@@ -110,6 +110,13 @@ void AIldriPawn::BeginPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("HordeNaer="), NearCamera);
 	FParse::Value(FCommandLine::Get(), TEXT("HordeVinkel="), NearPitch);
 	FParse::Value(FCommandLine::Get(), TEXT("HordeRundt="), NearYaw);
+	// -HordeStart=2800,0 starter et annet sted, for aa se paa kantene.
+	FString Start;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeStart="), Start, false))
+	{
+		FString X, Y;
+		if (Start.Split(TEXT(","), &X, &Y)) { StartLocation = FVector(FCString::Atof(*X), FCString::Atof(*Y), 0.0); }
+	}
 	Figure = NewObject<UIldriFigure>(this);
 	Figure->SetupAttachment(Capsule);
 	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
@@ -143,7 +150,7 @@ void AIldriPawn::ResetForRun()
 	LanternHeat = 0.f;
 	Drag = DragRate = Swing = SwingRate = 0.f;
 	ShakeLevel = 0.f;
-	SetActorLocationAndRotation(FVector(0.f, 0.f, IldriPawnPriv::HalfHeight), FRotator::ZeroRotator);
+	SetActorLocationAndRotation(StartLocation + FVector(0.f, 0.f, IldriPawnPriv::HalfHeight), FRotator::ZeroRotator);
 	if (Figure) { Figure->SnapFigure(); }
 	TickFigure(0.f);
 	TickPaint();
@@ -169,6 +176,7 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		RestartAction = NewObject<UInputAction>(this, TEXT("IldriRestart"));
 		ConfirmAction = NewObject<UInputAction>(this, TEXT("IldriConfirm"));
 		QuitAction = NewObject<UInputAction>(this, TEXT("IldriQuit"));
+		MapAction = NewObject<UInputAction>(this, TEXT("IldriMap"));
 
 		// X = hoeyre, Y = opp paa skjermen. Motsatte taster nuller hverandre ut.
 		MoveAction->ValueType = EInputActionValueType::Axis2D;
@@ -198,6 +206,7 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		InputMapping->MapKey(ConfirmAction, EKeys::Gamepad_FaceButton_Bottom);
 		InputMapping->MapKey(ConfirmAction, EKeys::Gamepad_Special_Right);
 		InputMapping->MapKey(QuitAction, EKeys::Escape);
+		InputMapping->MapKey(MapAction, EKeys::M);
 	}
 
 	const APlayerController* PlayerController = Cast<APlayerController>(GetController());
@@ -212,6 +221,7 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	Enhanced->BindAction(RestartAction, ETriggerEvent::Started, this, &AIldriPawn::OnRestartPressed);
 	Enhanced->BindAction(ConfirmAction, ETriggerEvent::Started, this, &AIldriPawn::OnConfirmPressed);
 	Enhanced->BindAction(QuitAction, ETriggerEvent::Started, this, &AIldriPawn::OnQuitPressed);
+	Enhanced->BindAction(MapAction, ETriggerEvent::Started, this, &AIldriPawn::OnMapPressed);
 }
 
 void AIldriPawn::OnRestartPressed()
@@ -240,6 +250,11 @@ void AIldriPawn::TryRestartAfterDeath()
 void AIldriPawn::OnQuitPressed()
 {
 	UKismetSystemLibrary::QuitGame(this, Cast<APlayerController>(GetController()), EQuitPreference::Quit, false);
+}
+
+void AIldriPawn::OnMapPressed()
+{
+	if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->NextMapLook(); }
 }
 
 FVector AIldriPawn::ReadMoveInput() const
@@ -498,10 +513,10 @@ void AIldriPawn::TickPaint()
 void AIldriPawn::TickCamera(float DeltaSeconds, bool bSnap)
 {
 	using namespace IldriPawnPriv;
-	// Stopp litt foer kanten, saa skjermen ikke fylles av tomrom utenfor arenaen.
+	// Stopp litt foer kanten, saa skjermen ikke fylles av tomrom. Oeverst staar porten, saa der ser vi lenger.
 	const double Limit = Hordespill::ArenaHalfSize - 450.0;
 	const FVector Location = GetActorLocation();
-	const FVector Target(FMath::Clamp(Location.X, -Limit, Limit), FMath::Clamp(Location.Y, -Limit, Limit), NearCamera > 0.f ? 115.0 : 60.0);
+	const FVector Target(FMath::Clamp(Location.X, -Limit, Limit + 500.0), FMath::Clamp(Location.Y, -Limit, Limit), NearCamera > 0.f ? 115.0 : 60.0);
 	CameraFocus = bSnap ? Target : FMath::Lerp(CameraFocus, Target, static_cast<double>(Approach(CameraSharpness, DeltaSeconds)));
 
 	ShakeLevel *= FMath::Exp(-7.f * DeltaSeconds);

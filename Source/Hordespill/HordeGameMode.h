@@ -34,6 +34,8 @@ public:
 	void NotifyPlayerDied();
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
 	void RestartRun();
+	/** Bytter mellom kartene i ArenaLook.cpp uten aa roere runden. */
+	void NextMapLook();
 
 private:
 	void TickBenchmark(float DeltaSeconds);

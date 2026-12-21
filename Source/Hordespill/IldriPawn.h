@@ -49,6 +49,7 @@ private:
 	void OnRestartPressed();
 	void OnConfirmPressed();
 	void OnQuitPressed();
+	void OnMapPressed();
 	void TryRestartAfterDeath();
 
 	FVector ReadMoveInput() const;
@@ -73,6 +74,7 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> RestartAction;
 	UPROPERTY() TObjectPtr<UInputAction> ConfirmAction;
 	UPROPERTY() TObjectPtr<UInputAction> QuitAction;
+	UPROPERTY() TObjectPtr<UInputAction> MapAction;
 
 	/** Null hvis mannequinen mangler; da brukes den enkle figuren under. */
 	UPROPERTY() TObjectPtr<UIldriFigure> Figure;
@@ -108,6 +110,7 @@ private:
 	float StridePhase = 0.f;
 	float CastPose = 0.f;
 	float NearCamera = 0.f;
+	FVector StartLocation = FVector::ZeroVector;
 	float NearPitch = 0.f;
 	float NearYaw = 0.f;
 	float LanternHeat = 0.f;

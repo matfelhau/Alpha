@@ -175,7 +175,7 @@ void AHordeHUD::DrawHint(float RunTime)
 	if (Alpha <= 0.f) { return; }
 	PutText(TEXT("WASD eller piltaster: beveg deg   \u2022   Ildkulene g\u00E5r av seg selv"),
 		ScreenW * 0.5f, ScreenH - 158.f * Unit, 18.f, Tinted(Hordespill::Cream, Alpha), true, true);
-	PutText(TEXT("R: ny runde   \u2022   Esc: avslutt"),
+	PutText(TEXT("R: ny runde   \u2022   M: bytt kart   \u2022   Esc: avslutt"),
 		ScreenW * 0.5f, ScreenH - 124.f * Unit, 14.f, Tinted(Hordespill::Yellow, Alpha), true, false);
 }
 
