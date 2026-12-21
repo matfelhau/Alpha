@@ -1,0 +1,106 @@
+#include "PickupSim.h"
+
+#include "HordespillTypes.h"
+
+namespace PickupSimPriv
+{
+	constexpr float PullStartSpeed = 350.f;
+	/** Farten oeker hele tiden, saa ingenting kan loepes fra. */
+	constexpr float PullAcceleration = 2600.f;
+	constexpr float HopSpeed = 260.f;
+
+	const FPickupRules PickupRules[static_cast<int32>(EPickupType::Count)] = {
+		{ 260.f, 48.f, true }, // Exp
+	};
+}
+
+const FPickupRules& FPickupSim::GetRules(EPickupType Type)
+{
+	return PickupSimPriv::PickupRules[static_cast<int32>(Type)];
+}
+
+void FPickupSim::Reset()
+{
+	Items.Reset();
+	MergeCursor = 0;
+}
+
+void FPickupSim::Drop(EPickupType Type, const FVector2f& Position, int32 Value)
+{
+	if (Value <= 0) { return; }
+	if (Items.Num() >= MaxItems && GetRules(Type).bCanMerge)
+	{
+		for (int32 Try = 0; Try < Items.Num(); ++Try)
+		{
+			MergeCursor = (MergeCursor + 1) % Items.Num();
+			if (Items[MergeCursor].Type == Type) { Items[MergeCursor].Value += Value; return; }
+		}
+	}
+	// Det som ikke kan slaas sammen er sjeldent, saa det faar plass uansett.
+	FPickup& Item = Items.AddDefaulted_GetRef();
+	const float Angle = Random.FRandRange(0.f, UE_TWO_PI);
+	const float Speed = PickupSimPriv::HopSpeed * Random.FRandRange(0.3f, 1.f);
+	Item.Type = Type;
+	Item.Value = Value;
+	Item.Position = Position;
+	Item.Velocity = FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Speed;
+}
+
+void FPickupSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool bCollect, TArray<FPickup>& Collected)
+{
+	using namespace PickupSimPriv;
+	constexpr float Limit = Hordespill::ArenaHalfSize - 30.f;
+	for (int32 Index = Items.Num() - 1; Index >= 0; --Index)
+	{
+		FPickup& Item = Items[Index];
+		Item.Age += DeltaSeconds;
+		if (Item.Age < HopTime)
+		{
+			Item.Position += Item.Velocity * DeltaSeconds;
+			Item.Position.X = FMath::Clamp(Item.Position.X, -Limit, Limit);
+			Item.Position.Y = FMath::Clamp(Item.Position.Y, -Limit, Limit);
+			continue;
+		}
+		if (!bCollect) { Item.PullTime = -1.f; continue; }
+
+		const FPickupRules& Rules = GetRules(Item.Type);
+		const FVector2f ToPlayer = PlayerPosition - Item.Position;
+		const float DistanceSquared = ToPlayer.SizeSquared();
+		if (Item.PullTime < 0.f)
+		{
+			if (DistanceSquared > FMath::Square(Rules.AttractRadius)) { continue; }
+			Item.PullTime = 0.f;
+		}
+		Item.PullTime += DeltaSeconds;
+		const float Distance = FMath::Sqrt(DistanceSquared);
+		const float Move = (PullStartSpeed + PullAcceleration * Item.PullTime) * DeltaSeconds;
+		// Move telles med, saa den ikke flyr forbi ved lav bildefrekvens.
+		if (Distance <= Rules.CollectRadius + Move)
+		{
+			Collected.Add(Item);
+			Items.RemoveAtSwap(Index, EAllowShrinking::No);
+			continue;
+		}
+		Item.Position += ToPlayer * (Move / Distance);
+	}
+}
+
+int32 FExpProgress::ToNext(int32 Level)
+{
+	// 5, 11, 18, 26, 35 ... Foerste nivaa kommer fort.
+	const int32 Step = FMath::Max(Level, 1) - 1;
+	return 5 + Step * 6 + Step * (Step - 1) / 2;
+}
+
+int32 FExpProgress::Add(int32 Amount)
+{
+	Exp += FMath::Max(Amount, 0);
+	int32 Gained = 0;
+	while (Exp >= ToNext(Level))
+	{
+		Exp -= ToNext(Level);
+		++Level;
+		++Gained;
+	}
+	return Gained;
+}

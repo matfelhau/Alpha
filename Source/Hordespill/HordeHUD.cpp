@@ -10,6 +10,7 @@
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Misc/App.h"
+#include "PickupManager.h"
 
 namespace HordeHUDPriv
 {
@@ -72,6 +73,7 @@ void AHordeHUD::DrawHUD()
 		DeathTime = 0.f;
 		DrawHealthBar(*Ildri, DeltaSeconds);
 		DrawCounters(*GameMode);
+		DrawExp(*GameMode, DeltaSeconds);
 		DrawHint(GameMode->GetRunTime());
 	}
 	if (GetWorld()->IsPaused())
@@ -151,6 +153,33 @@ void AHordeHUD::DrawCounters(const AHordeGameMode& GameMode)
 	PutText(FString::FromInt(Horde->GetAliveCount()), ValueX, 86.f * Unit, 24.f, Tinted(Hordespill::Cream, 1.f), false, true);
 }
 
+void AHordeHUD::DrawExp(const AHordeGameMode& GameMode, float DeltaSeconds)
+{
+	using namespace HordeHUDPriv;
+	const APickupManager* Pickups = GameMode.GetPickups();
+	if (!Pickups) { return; }
+	const FExpProgress& Progress = Pickups->GetProgress();
+	const float Since = Pickups->GetTimeSinceLevelUp();
+	const float Target = Progress.GetFraction();
+	// Glir oppover, men hopper til null ved nytt nivaa.
+	ShownExp = Target < ShownExp ? Target : FMath::Lerp(ShownExp, Target, 1.f - FMath::Exp(-14.f * DeltaSeconds));
+
+	const float Height = 14.f * Unit;
+	const FLinearColor Blue(FColor(0x5A, 0x9C, 0xFF));
+	const float Flash = FMath::Clamp(1.f - Since / 0.8f, 0.f, 1.f);
+	DrawRect(Tinted(Hordespill::Navy, 0.85f), 0.f, 0.f, ScreenW, Height);
+	DrawRect(FMath::Lerp(Blue, FLinearColor(Hordespill::Yellow), Flash), 0.f, 0.f, ScreenW * FMath::Max(ShownExp, Flash), Height * 0.8f);
+	DrawRect(Tinted(Hordespill::Gold, 1.f), 0.f, Height, ScreenW, FMath::Max(1.f, 2.f * Unit));
+
+	PutText(FString::Printf(TEXT("Niv\u00E5 %d"), Progress.GetLevel()), ScreenW * 0.5f, 96.f * Unit, 20.f, Tinted(Hordespill::Gold, 1.f), true, true);
+	const float Shout = FMath::Clamp((1.6f - Since) / 0.4f, 0.f, 1.f);
+	if (Shout > 0.f)
+	{
+		const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
+		PutText(FString::Printf(TEXT("Niv\u00E5 %d!"), Progress.GetLevel()), ScreenW * 0.5f, ScreenH * 0.27f, 52.f * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
+	}
+}
+
 void AHordeHUD::DrawFps()
 {
 	// Snitt over et halvt sekund, saa tallet er lesbart.
@@ -213,7 +242,12 @@ void AHordeHUD::DrawDeathScreen(const AHordeGameMode& GameMode)
 
 	const AHordeManager* Horde = GameMode.GetHorde();
 	const int32 Kills = Horde ? Horde->GetKillCount() : 0;
-	const float ColumnOffset = 120.f * Unit;
+	const float ColumnOffset = 190.f * Unit;
+	if (const APickupManager* Pickups = GameMode.GetPickups())
+	{
+		PutText(TEXT("Niv\u00E5"), CentreX, CentreY - 14.f * Unit, 18.f, Tinted(Hordespill::Gold, Details), true, false);
+		PutText(FString::FromInt(Pickups->GetProgress().GetLevel()), CentreX, CentreY + 32.f * Unit, 36.f, Tinted(Hordespill::Cream, Details), true, true);
+	}
 	PutText(TEXT("Tid"), CentreX - ColumnOffset, CentreY - 14.f * Unit, 18.f, Tinted(Hordespill::Gold, Details), true, false);
 	PutText(Clock(GameMode.GetRunTime()), CentreX - ColumnOffset, CentreY + 32.f * Unit, 36.f, Tinted(Hordespill::Cream, Details), true, true);
 	PutText(TEXT("Drepte"), CentreX + ColumnOffset, CentreY - 14.f * Unit, 18.f, Tinted(Hordespill::Gold, Details), true, false);

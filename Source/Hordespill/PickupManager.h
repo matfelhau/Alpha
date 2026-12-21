@@ -1,0 +1,54 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "PickupSim.h"
+#include "PickupManager.generated.h"
+
+class UInstancedStaticMeshComponent;
+
+/** Tegner det som ligger paa bakken, og holder EXP og nivaa for runden. */
+UCLASS()
+class HORDESPILL_API APickupManager : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	APickupManager();
+
+	void ResetForRun();
+	void Drop(EPickupType Type, const FVector& Location, int32 Value = 1);
+
+	const FExpProgress& GetProgress() const { return Progress; }
+	int32 GetCount() const { return Sim.Num(); }
+	/** Sekunder siden forrige nivaa, stort tall hvis ingen. */
+	float GetTimeSinceLevelUp() const { return LevelUpAge; }
+
+	virtual void Tick(float DeltaSeconds) override;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	void Draw();
+	void DrawLevelUp();
+	void SetUp(UInstancedStaticMeshComponent* Mesh, const TCHAR* MeshPath, int32 Count);
+
+	/** To kjegler per ting: en krystall. */
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Crystals;
+	/** Ringen naar hun gaar opp i nivaa. */
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Ring;
+
+	FPickupSim Sim;
+	FExpProgress Progress;
+	TArray<FPickup> Collected;
+	TArray<FTransform> CrystalTransforms;
+	TArray<float> CrystalData;
+	int32 LastDrawn = 0;
+	float Clock = 0.f;
+	float LevelUpAge = 1000.f;
+	bool bRingHidden = true;
+	bool bLinked = false;
+	/** -HordeExp=800 holder saa mange biter paa bakken, for ytelsestest. */
+	int32 FixedCount = 0;
+};

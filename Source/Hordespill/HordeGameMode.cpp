@@ -8,6 +8,7 @@
 #include "HordeHUD.h"
 #include "HordeManager.h"
 #include "IldriPawn.h"
+#include "PickupManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -38,6 +39,7 @@ void AHordeGameMode::StartPlay()
 	Arena = World->SpawnActor<AArenaActor>();
 	Horde = World->SpawnActor<AHordeManager>();
 	Fireballs = World->SpawnActor<AFireballManager>();
+	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
 
 	// -HordeBench=100,500,1000 maaler bildetid med fast bestand og avslutter.
@@ -115,6 +117,7 @@ void AHordeGameMode::RestartRun()
 	bRunOver = false;
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
+	Pickups->ResetForRun();
 	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
 	UE_LOG(LogHordespill, Display, TEXT("NY RUNDE"));
 }
