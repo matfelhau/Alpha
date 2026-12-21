@@ -38,6 +38,8 @@ public:
 private:
 	void TickBenchmark(float DeltaSeconds);
 	void TickScreenshots();
+	/** Pause til vinduet har fokus, saa runden aldri gaar uten at tastene virker. */
+	void TickFocus();
 
 	UPROPERTY() TObjectPtr<AArenaActor> Arena;
 	UPROPERTY() TObjectPtr<AHordeManager> Horde;
@@ -55,4 +57,7 @@ private:
 	float ShotClock = 0.f;
 	bool bQuitAfterShots = false;
 	bool bFlagsApplied = false;
+	bool bPauseWithoutFocus = true;
+	bool bLogMovement = false;
+	float MovementLogTime = 0.f;
 };

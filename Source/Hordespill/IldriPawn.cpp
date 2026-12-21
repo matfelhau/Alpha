@@ -14,6 +14,7 @@
 #include "HordeGameMode.h"
 #include "HordeManager.h"
 #include "HordespillTypes.h"
+#include "IldriFigure.h"
 #include "InputAction.h"
 #include "InputActionValue.h"
 #include "InputCoreTypes.h"
@@ -22,6 +23,8 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 namespace IldriPawnPriv
 {
@@ -34,7 +37,7 @@ namespace IldriPawnPriv
 	constexpr float RestartDelay = 0.4f;
 
 	constexpr float CameraPitch = -57.f;
-	constexpr float CameraDistance = 2700.f;
+	constexpr float CameraDistance = 2350.f;
 	constexpr float CameraFov = 50.f;
 	constexpr float CameraSharpness = 10.f;
 	constexpr float ShakeAmplitude = 16.f;
@@ -103,7 +106,21 @@ AIldriPawn::AIldriPawn()
 void AIldriPawn::BeginPlay()
 {
 	Super::BeginPlay();
-	BuildFigure();
+	// -HordeNaer=700 flytter kameraet naermere, bare for aa se paa figuren.
+	FParse::Value(FCommandLine::Get(), TEXT("HordeNaer="), NearCamera);
+	FParse::Value(FCommandLine::Get(), TEXT("HordeVinkel="), NearPitch);
+	FParse::Value(FCommandLine::Get(), TEXT("HordeRundt="), NearYaw);
+	Figure = NewObject<UIldriFigure>(this);
+	Figure->SetupAttachment(Capsule);
+	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
+	Figure->RegisterComponent();
+	if (!FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")) && Figure->Build()) { }
+	else
+	{
+		Figure->DestroyComponent();
+		Figure = nullptr;
+		BuildFigure();
+	}
 	ResetForRun();
 }
 
@@ -127,6 +144,7 @@ void AIldriPawn::ResetForRun()
 	Drag = DragRate = Swing = SwingRate = 0.f;
 	ShakeLevel = 0.f;
 	SetActorLocationAndRotation(FVector(0.f, 0.f, IldriPawnPriv::HalfHeight), FRotator::ZeroRotator);
+	if (Figure) { Figure->SnapFigure(); }
 	TickFigure(0.f);
 	TickPaint();
 	TickCamera(0.f, true);
@@ -287,6 +305,7 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From)
 
 FVector AIldriPawn::GetMuzzleLocation() const
 {
+	if (Figure) { return Figure->GetMuzzle(); }
 	if (FlamePivot) { return FlamePivot->GetComponentLocation() + FVector(0.0, 0.0, 14.0); }
 	return GetActorLocation() + FRotator(0.f, FacingYaw, 0.f).RotateVector(FVector(45.0, -35.0, 20.0));
 }
@@ -349,8 +368,10 @@ void AIldriPawn::TickFacing(float DeltaSeconds)
 {
 	if (!IsAlive()) { return; }
 	float TargetYaw = FacingYaw;
-	if (CastFacingTime > 0.f) { TargetYaw = CastYaw; }
-	else if (MoveVelocity.SizeSquared2D() > FMath::Square(40.0)) { TargetYaw = static_cast<float>(MoveVelocity.Rotation().Yaw); }
+	// Den menneskelige figuren loeper dit hun gaar; ellers ville beina gaatt feil vei.
+	const bool bMoving = MoveVelocity.SizeSquared2D() > FMath::Square(40.0);
+	if (CastFacingTime > 0.f && !(Figure && bMoving)) { TargetYaw = CastYaw; }
+	else if (bMoving) { TargetYaw = static_cast<float>(MoveVelocity.Rotation().Yaw); }
 
 	const float Step = FMath::FindDeltaAngleDegrees(FacingYaw, TargetYaw) * IldriPawnPriv::Approach(IldriPawnPriv::TurnSharpness, DeltaSeconds);
 	FacingYaw = FRotator3f::NormalizeAxis(FacingYaw + Step);
@@ -360,6 +381,20 @@ void AIldriPawn::TickFacing(float DeltaSeconds)
 
 void AIldriPawn::TickFigure(float DeltaSeconds)
 {
+	if (Figure)
+	{
+		CastPose *= FMath::Exp(-9.f * DeltaSeconds);
+		FIldriFigureState State;
+		State.Velocity = MoveVelocity;
+		State.FacingYaw = FacingYaw;
+		State.Speed01 = FMath::Min(1.f, static_cast<float>(MoveVelocity.Size2D()) / Hordespill::PlayerSpeed);
+		State.CastPose = CastPose;
+		State.Flash = GetHitFlash();
+		State.TimeSinceDeath = TimeSinceDeath;
+		State.bAlive = IsAlive();
+		Figure->UpdateFigure(State, DeltaSeconds);
+		return;
+	}
 	if (!FigureRoot) { return; }
 	const bool bAlive = IsAlive();
 
@@ -432,12 +467,17 @@ void AIldriPawn::TickFigure(float DeltaSeconds)
 	}
 }
 
+float AIldriPawn::GetHitFlash() const
+{
+	// Hvite blink saa lenge hun er usaarbar etter et treff.
+	const float Remaining = HitProtection / IldriPawnPriv::HitProtectionTime;
+	return Remaining > 0.f ? (0.5f + 0.5f * FMath::Cos((1.f - Remaining) * 3.f * UE_TWO_PI)) * (0.35f + 0.65f * Remaining) : 0.f;
+}
+
 void AIldriPawn::TickPaint()
 {
 	using namespace IldriPawnPriv;
-	// Hvite blink saa lenge hun er usaarbar etter et treff.
-	const float Remaining = HitProtection / HitProtectionTime;
-	const float Flash = Remaining > 0.f ? (0.5f + 0.5f * FMath::Cos((1.f - Remaining) * 3.f * UE_TWO_PI)) * (0.35f + 0.65f * Remaining) : 0.f;
+	const float Flash = GetHitFlash();
 
 	if (Paints.IsValidIndex(LanternGlass) && Paints[LanternGlass])
 	{
@@ -461,19 +501,19 @@ void AIldriPawn::TickCamera(float DeltaSeconds, bool bSnap)
 	// Stopp litt foer kanten, saa skjermen ikke fylles av tomrom utenfor arenaen.
 	const double Limit = Hordespill::ArenaHalfSize - 450.0;
 	const FVector Location = GetActorLocation();
-	const FVector Target(FMath::Clamp(Location.X, -Limit, Limit), FMath::Clamp(Location.Y, -Limit, Limit), 60.0);
+	const FVector Target(FMath::Clamp(Location.X, -Limit, Limit), FMath::Clamp(Location.Y, -Limit, Limit), NearCamera > 0.f ? 115.0 : 60.0);
 	CameraFocus = bSnap ? Target : FMath::Lerp(CameraFocus, Target, static_cast<double>(Approach(CameraSharpness, DeltaSeconds)));
 
 	ShakeLevel *= FMath::Exp(-7.f * DeltaSeconds);
 	if (ShakeLevel < 0.01f) { ShakeLevel = 0.f; }
 	ShakeTime = FMath::Fmod(ShakeTime + DeltaSeconds, 60.f);
 
-	const FRotator Rotation(CameraPitch, 0.f, 0.f);
+	const FRotator Rotation(NearPitch < 0.f ? NearPitch : CameraPitch, NearYaw, 0.f);
 	const FRotationMatrix Axes(Rotation);
 	const float Amount = ShakeAmplitude * ShakeLevel;
 	const FVector Shake = Axes.GetUnitAxis(EAxis::Y) * (Amount * FMath::PerlinNoise1D(ShakeTime * 19.f))
 		+ Axes.GetUnitAxis(EAxis::Z) * (Amount * FMath::PerlinNoise1D(ShakeTime * 19.f + 71.3f));
-	Camera->SetWorldLocationAndRotation(CameraFocus - Rotation.Vector() * CameraDistance + Shake, Rotation);
+	Camera->SetWorldLocationAndRotation(CameraFocus - Rotation.Vector() * (NearCamera > 0.f ? NearCamera : CameraDistance) + Shake, Rotation);
 }
 
 // --- Plassholderfigur ---

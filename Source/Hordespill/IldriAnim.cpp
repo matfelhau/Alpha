@@ -1,0 +1,106 @@
+#include "IldriAnim.h"
+
+#include "Animation/AnimInstanceProxy.h"
+#include "Animation/AnimNodeBase.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/AnimationPoseData.h"
+#include "AnimationRuntime.h"
+
+namespace
+{
+	constexpr float HeadScale = 1.28f;
+
+	/** Kjoerer paa arbeidstraad, saa alt som trengs kopieres i PreUpdate. */
+	struct FIldriAnimProxy : public FAnimInstanceProxy
+	{
+		explicit FIldriAnimProxy(UAnimInstance* Instance) : FAnimInstanceProxy(Instance) {}
+
+		virtual void PreUpdate(UAnimInstance* Instance, float DeltaSeconds) override
+		{
+			FAnimInstanceProxy::PreUpdate(Instance, DeltaSeconds);
+			const UIldriAnim* Anim = CastChecked<UIldriAnim>(Instance);
+			Idle = Anim->Idle;
+			Run = Anim->Run;
+			Fall = Anim->Fall;
+			RunWeight = Anim->RunWeight;
+			CastPose = Anim->CastPose;
+			DeathTime = Anim->DeathTime;
+			IdleTime = Anim->IdleTime;
+			RunTime = Anim->RunTime;
+		}
+
+		virtual bool Evaluate(FPoseContext& Output) override
+		{
+			if (DeathTime >= 0.f && Fall)
+			{
+				Sample(Fall, FMath::Min<double>(DeathTime, Fall->GetPlayLength() - 0.01), false, Output);
+			}
+			else
+			{
+				FPoseContext Standing(this);
+				FPoseContext Running(this);
+				Sample(Idle, IdleTime, true, Standing);
+				Sample(Run, RunTime, true, Running);
+				const FAnimationPoseData StandingData(Standing);
+				const FAnimationPoseData RunningData(Running);
+				FAnimationPoseData OutputData(Output);
+				FAnimationRuntime::BlendTwoPosesTogether(StandingData, RunningData, 1.f - RunWeight, OutputData);
+
+				// Venstre haand holder flammen. +X er hennes venstre, +Y er framover.
+				const FVector Upper = FMath::Lerp(FVector(0.50, 0.42, -0.72), FVector(0.22, 0.96, 0.02), CastPose);
+				const FVector Lower = FMath::Lerp(FVector(0.28, 0.86, 0.42), FVector(0.02, 1.0, 0.12), CastPose);
+				AimBone(Output, TEXT("upperarm_l"), TEXT("lowerarm_l"), Upper.GetSafeNormal());
+				AimBone(Output, TEXT("lowerarm_l"), TEXT("hand_l"), Lower.GetSafeNormal());
+			}
+			const FCompactPoseBoneIndex Head = FindBone(TEXT("head"));
+			if (Head.IsValid()) { Output.Pose[Head].SetScale3D(FVector(HeadScale)); }
+			return true;
+		}
+
+	private:
+		static void Sample(const UAnimSequence* Sequence, double Time, bool bLoop, FPoseContext& Context)
+		{
+			if (!Sequence) { Context.ResetToRefPose(); return; }
+			FAnimationPoseData Data(Context);
+			Sequence->GetAnimationPose(Data, FAnimExtractContext(Time, false, {}, bLoop));
+		}
+
+		FCompactPoseBoneIndex FindBone(const TCHAR* Name)
+		{
+			const FBoneContainer& Bones = GetRequiredBones();
+			const int32 Index = Bones.GetPoseBoneIndexForBoneName(FName(Name));
+			return Index == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(Index));
+		}
+
+		/** Vrir Bone saa linjen til Child peker i Direction (komponentrom). */
+		void AimBone(FPoseContext& Context, const TCHAR* BoneName, const TCHAR* ChildName, const FVector& Direction)
+		{
+			const FCompactPoseBoneIndex Bone = FindBone(BoneName);
+			const FCompactPoseBoneIndex Child = FindBone(ChildName);
+			if (!Bone.IsValid() || !Child.IsValid()) { return; }
+			FQuat Parent = FQuat::Identity;
+			for (FCompactPoseBoneIndex Index = Context.Pose.GetParentBoneIndex(Bone); Index.IsValid(); Index = Context.Pose.GetParentBoneIndex(Index))
+			{
+				Parent = Context.Pose[Index].GetRotation() * Parent;
+			}
+			const FQuat Current = Parent * Context.Pose[Bone].GetRotation();
+			const FVector Now = Current.RotateVector(Context.Pose[Child].GetTranslation()).GetSafeNormal();
+			const FQuat Wanted = FQuat::FindBetweenNormals(Now, Direction) * Current;
+			Context.Pose[Bone].SetRotation((Parent.Inverse() * Wanted).GetNormalized());
+		}
+
+		const UAnimSequence* Idle = nullptr;
+		const UAnimSequence* Run = nullptr;
+		const UAnimSequence* Fall = nullptr;
+		float RunWeight = 0.f;
+		float CastPose = 0.f;
+		float DeathTime = -1.f;
+		double IdleTime = 0.0;
+		double RunTime = 0.0;
+	};
+}
+
+FAnimInstanceProxy* UIldriAnim::CreateAnimInstanceProxy()
+{
+	return new FIldriAnimProxy(this);
+}

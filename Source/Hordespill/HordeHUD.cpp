@@ -74,6 +74,12 @@ void AHordeHUD::DrawHUD()
 		DrawCounters(*GameMode);
 		DrawHint(GameMode->GetRunTime());
 	}
+	if (GetWorld()->IsPaused())
+	{
+		DrawRect(FLinearColor(0.02f, 0.01f, 0.03f, 0.6f), 0.f, 0.f, ScreenW, ScreenH);
+		PutText(TEXT("Pause"), ScreenW * 0.5f, ScreenH * 0.44f, 54.f, HordeHUDPriv::Tinted(Hordespill::Cream, 1.f), true, true);
+		PutText(TEXT("Klikk i vinduet for \u00E5 spille"), ScreenW * 0.5f, ScreenH * 0.53f, 22.f, HordeHUDPriv::Tinted(Hordespill::Gold, 1.f), true, false);
+	}
 	DrawFps();
 }
 

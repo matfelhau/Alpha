@@ -1,6 +1,8 @@
 #include "HordeGameMode.h"
 
 #include "ArenaActor.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "FireballManager.h"
 #include "HordeHUD.h"
@@ -12,6 +14,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
+#include "Widgets/SWindow.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogHordespill, Log, All);
 
@@ -24,6 +27,7 @@ namespace
 AHordeGameMode::AHordeGameMode()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
 	DefaultPawnClass = AIldriPawn::StaticClass();
 	HUDClass = AHordeHUD::StaticClass();
 }
@@ -52,6 +56,13 @@ void AHordeGameMode::StartPlay()
 		ShotTimes.Sort();
 	}
 	bQuitAfterShots = FParse::Param(FCommandLine::Get(), TEXT("HordeQuit"));
+	// -HordeLogg skriver spillerens posisjon to ganger i sekundet. Automatiske kjoeringer skal ikke stoppe uten fokus.
+	bLogMovement = FParse::Param(FCommandLine::Get(), TEXT("HordeLogg"));
+	bPauseWithoutFocus = BenchCounts.Num() == 0 && ShotTimes.Num() == 0 && !FParse::Param(FCommandLine::Get(), TEXT("HordeAuto")) && FApp::CanEverRender();
+	if (bPauseWithoutFocus && GEngine && GEngine->GameViewport)
+	{
+		if (const TSharedPtr<SWindow> Window = GEngine->GameViewport->GetWindow()) { Window->HACK_ForceToFront(); }
+	}
 }
 
 AHordeGameMode* AHordeGameMode::Get(const UObject* WorldContext)
@@ -68,6 +79,8 @@ AIldriPawn* AHordeGameMode::GetIldri() const
 void AHordeGameMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bPauseWithoutFocus) { TickFocus(); }
+	if (GetWorld()->IsPaused()) { return; }
 	AIldriPawn* Ildri = GetIldri();
 	if (!Ildri) { return; }
 
@@ -79,6 +92,12 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 		Ildri->SetInvulnerable(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeGod")));
 	}
 	if (!bRunOver) { RunTime += DeltaSeconds; }
+	MovementLogTime += DeltaSeconds;
+	if (bLogMovement && MovementLogTime >= 0.5f)
+	{
+		MovementLogTime = 0.f;
+		UE_LOG(LogHordespill, Display, TEXT("POSISJON x=%.0f y=%.0f tid=%.1f liv=%.0f slutt=%d"), Ildri->GetActorLocation().X, Ildri->GetActorLocation().Y, RunTime, Ildri->GetHealth(), bRunOver ? 1 : 0);
+	}
 	if (BenchCounts.Num() > 0) { TickBenchmark(DeltaSeconds); }
 	if (ShotTimes.Num() > 0) { TickScreenshots(); }
 }
@@ -146,4 +165,12 @@ void AHordeGameMode::TickScreenshots()
 		FTimerHandle Handle;
 		GetWorldTimerManager().SetTimer(Handle, [] { FPlatformMisc::RequestExit(false); }, 2.f, false);
 	}
+}
+
+void AHordeGameMode::TickFocus()
+{
+	const bool bShouldPause = !FApp::HasFocus();
+	if (bShouldPause == GetWorld()->IsPaused()) { return; }
+	UGameplayStatics::SetGamePaused(this, bShouldPause);
+	UE_LOG(LogHordespill, Display, TEXT("%s"), bShouldPause ? TEXT("PAUSE uten fokus") : TEXT("FORTSETTER med fokus"));
 }

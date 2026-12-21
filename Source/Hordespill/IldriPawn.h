@@ -6,6 +6,7 @@
 
 class UCameraComponent;
 class UCapsuleComponent;
+class UIldriFigure;
 class UInputAction;
 class UInputMappingContext;
 class UMaterialInstanceDynamic;
@@ -56,6 +57,7 @@ private:
 	void TickFacing(float DeltaSeconds);
 	void TickFigure(float DeltaSeconds);
 	void TickPaint();
+	float GetHitFlash() const;
 	void TickCamera(float DeltaSeconds, bool bSnap);
 
 	void BuildFigure();
@@ -72,7 +74,10 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> ConfirmAction;
 	UPROPERTY() TObjectPtr<UInputAction> QuitAction;
 
-	// Ledd i plassholderfiguren.
+	/** Null hvis mannequinen mangler; da brukes den enkle figuren under. */
+	UPROPERTY() TObjectPtr<UIldriFigure> Figure;
+
+	// Ledd i den enkle reservefiguren.
 	UPROPERTY() TObjectPtr<USceneComponent> FigureRoot;
 	UPROPERTY() TObjectPtr<USceneComponent> BodyPivot;
 	UPROPERTY() TObjectPtr<USceneComponent> HeadPivot;
@@ -102,6 +107,9 @@ private:
 	float AnimTime = 0.f;
 	float StridePhase = 0.f;
 	float CastPose = 0.f;
+	float NearCamera = 0.f;
+	float NearPitch = 0.f;
+	float NearYaw = 0.f;
 	float LanternHeat = 0.f;
 	float PaintFlash = 0.f;
 	float Drag = 0.f;
