@@ -1,0 +1,3 @@
+# Bildene skal ligge som vanlige filer, ikke i LFS
+*.png -filter -diff -merge -text
+*.jpg -filter -diff -merge -text
