@@ -4,6 +4,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/SkeletalMesh.h"
+#include "FigurValg.h"
 #include "HordespillTypes.h"
 #include "IldriAnim.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -23,14 +24,18 @@ namespace
 	const TCHAR* const BodyMaterialPath = TEXT("/Game/Materialer/M_ToonFigur");
 	const TCHAR* const VertexMaterialPath = TEXT("/Game/Materialer/M_ToonVertex");
 
-	constexpr float RunRate = 1.25f;
-	constexpr float FallRate = 1.7f;
+	// Samme farger som i Verktoy/ildri_drakt.hlsl
+	const FLinearColor HairLight = FLinearColor(FColor(0xDE, 0xDA, 0xEE));
+	const FLinearColor HairShade = FLinearColor(FColor(0xB9, 0xB3, 0xDA));
+	const FLinearColor Black = FLinearColor(FColor(0x23, 0x22, 0x2E));
+	const FLinearColor White = FLinearColor(FColor(0xF1, 0xF1, 0xF7));
+	const FLinearColor Blue = FLinearColor(FColor(0x4A, 0x62, 0xB8));
+	const FLinearColor Gold = FLinearColor(FColor(0xC0, 0x9A, 0x6B));
 
-	constexpr int32 CapeColumns = 7;
-	constexpr int32 CapeRows = 10;
-	constexpr double CapeRowLength = 9.5;
-	constexpr int32 TailPoints = 8;
-	constexpr double TailSegment = 11.0;
+	constexpr int32 RibbonPoints = 9;
+	constexpr double RibbonSegment = 9.5;
+	constexpr int32 TailPoints = 9;
+	constexpr double TailSegment = 12.5;
 	constexpr int32 RingSides = 10;
 
 	constexpr float StepTime = 1.f / 120.f;
@@ -45,33 +50,23 @@ namespace
 	}
 
 	template <typename T>
-	T* LoadAsset(const TCHAR* Path)
+	T* LoadAsset(const FString& Path)
 	{
-		return FPackageName::DoesPackageExist(Path) ? LoadObject<T>(nullptr, Path) : nullptr;
-	}
-
-	double CapeHalfWidth(int32 Row)
-	{
-		return FMath::Lerp(14.0, 24.0, static_cast<double>(Row) / (CapeRows - 1));
+		return !Path.IsEmpty() && FPackageName::DoesPackageExist(Path) ? LoadObject<T>(nullptr, *Path) : nullptr;
 	}
 }
 
+// --- Oppbygging ---
+
 bool UIldriFigure::Build()
 {
-	USkeletalMesh* Mesh = LoadAsset<USkeletalMesh>(MeshPath);
-	UMaterialInterface* BodyMaterial = LoadAsset<UMaterialInterface>(BodyMaterialPath);
-	UMaterialInterface* VertexMaterial = LoadAsset<UMaterialInterface>(VertexMaterialPath);
-	UAnimSequence* Idle = LoadAsset<UAnimSequence>(IdlePath);
-	UAnimSequence* Run = LoadAsset<UAnimSequence>(RunPath);
-	if (!Mesh || !BodyMaterial || !VertexMaterial || !Idle || !Run)
-	{
-		UE_LOG(LogIldri, Warning, TEXT("Mannequinen mangler, bruker enkel figur. Kjoer Verktoy/hent_figur.ps1 og Verktoy/lag_innhold.py"));
-		return false;
-	}
+	if (!BuildModel() && !BuildMannequin()) { return false; }
+	bSnap = true;
+	return true;
+}
 
-	Paints.Add(UMaterialInstanceDynamic::Create(BodyMaterial, this));
-	Paints.Add(UMaterialInstanceDynamic::Create(VertexMaterial, this));
-
+bool UIldriFigure::AddBody(USkeletalMesh* Mesh)
+{
 	Body = NewObject<USkeletalMeshComponent>(this);
 	Body->SetupAttachment(this);
 	Body->SetSkeletalMesh(Mesh);
@@ -80,39 +75,108 @@ bool UIldriFigure::Build()
 	Body->SetDisablePostProcessBlueprint(true);
 	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	Body->SetAnimInstanceClass(UIldriAnim::StaticClass());
-	for (int32 Slot = 0; Slot < Body->GetNumMaterials(); ++Slot) { Body->SetMaterial(Slot, Paints[0]); }
 	Body->RegisterComponent();
 	Anim = Cast<UIldriAnim>(Body->GetAnimInstance());
-	if (!Anim) { return false; }
+	return Anim != nullptr;
+}
+
+bool UIldriFigure::BuildModel()
+{
+	const UFigurValg* Choice = GetDefault<UFigurValg>();
+	if (Choice->Modell.IsEmpty()) { return false; }
+	USkeletalMesh* Mesh = LoadAsset<USkeletalMesh>(Choice->Modell);
+	UMaterialInterface* VertexMaterial = LoadAsset<UMaterialInterface>(VertexMaterialPath);
+	if (!Mesh || !VertexMaterial || !AddBody(Mesh))
+	{
+		UE_LOG(LogIldri, Warning, TEXT("Fant ikke modellen %s, bruker den midlertidige figuren"), *Choice->Modell);
+		return false;
+	}
+	auto LoadAnimation = [Mesh](const FString& Path)
+	{
+		UAnimSequence* Sequence = LoadAsset<UAnimSequence>(Path);
+		const bool bFits = Sequence && Sequence->GetSkeleton() == Mesh->GetSkeleton();
+		if (!bFits) { UE_LOG(LogIldri, Warning, TEXT("Animasjonen '%s' mangler eller har et annet skjelett"), *Path); }
+		return bFits ? Sequence : nullptr;
+	};
+	Anim->Idle = LoadAnimation(Choice->Staa);
+	Anim->Run = LoadAnimation(Choice->Loep);
+	Anim->Fall = LoadAnimation(Choice->Doed);
+	Anim->UpperArmBone = Choice->Overarm;
+	Anim->LowerArmBone = Choice->Underarm;
+	Anim->HandBone = Choice->Haand;
+	HandBone = Choice->Haand;
+	if (Body->GetBoneIndex(HandBone) == INDEX_NONE) { UE_LOG(LogIldri, Warning, TEXT("Modellen har ikke benet '%s'"), *HandBone.ToString()); }
+	FlameLift = Choice->FlammeOver;
+	RunRate = Choice->LoepFart;
+	FallRate = Choice->DoedFart;
+	Turn = Choice->Rotasjon;
+	const double Height = Mesh->GetBounds().BoxExtent.Z * 2.0;
+	const double Scale = Choice->Skala > 0.f ? Choice->Skala : Choice->Hoeyde / FMath::Max(Height, 0.01);
+	Body->SetRelativeScale3D(FVector(Scale));
+	UE_LOG(LogIldri, Display, TEXT("Modell %s, hoeyde %.1f, skala %.3f"), *Choice->Modell, Height, Scale);
+
+	Paints.Add(UMaterialInstanceDynamic::Create(VertexMaterial, this));
+	BuildFlame();
+	return true;
+}
+
+bool UIldriFigure::BuildMannequin()
+{
+	USkeletalMesh* Mesh = LoadAsset<USkeletalMesh>(MeshPath);
+	UMaterialInterface* BodyMaterial = LoadAsset<UMaterialInterface>(BodyMaterialPath);
+	UMaterialInterface* VertexMaterial = LoadAsset<UMaterialInterface>(VertexMaterialPath);
+	UAnimSequence* Idle = LoadAsset<UAnimSequence>(IdlePath);
+	UAnimSequence* Run = LoadAsset<UAnimSequence>(RunPath);
+	if (!Mesh || !BodyMaterial || !VertexMaterial || !Idle || !Run || !AddBody(Mesh))
+	{
+		UE_LOG(LogIldri, Warning, TEXT("Mannequinen mangler, bruker enkel figur. Kjoer Verktoy/hent_figur.ps1 og Verktoy/lag_innhold.py"));
+		return false;
+	}
+	bMannequin = true;
+	Paints.Add(UMaterialInstanceDynamic::Create(VertexMaterial, this));
+	Paints.Add(UMaterialInstanceDynamic::Create(BodyMaterial, this));
+	for (int32 Slot = 0; Slot < Body->GetNumMaterials(); ++Slot) { Body->SetMaterial(Slot, Paints[1]); }
 	Anim->Idle = Idle;
 	Anim->Run = Run;
 	Anim->Fall = LoadAsset<UAnimSequence>(FallPath);
+	Anim->UpperArmBone = TEXT("upperarm_l");
+	Anim->LowerArmBone = TEXT("lowerarm_l");
+	Anim->HandBone = HandBone = TEXT("hand_l");
+	Anim->HeadBone = TEXT("head");
+	Anim->HeadScale = 1.28f;
+	RunRate = 1.25f;
+	FallRate = 1.7f;
 
-	// Hvilestillingen brukes til aa plassere haaret og male drakten.
-	const FReferenceSkeleton& Skeleton = Mesh->GetRefSkeleton();
-	auto RestOf = [&Skeleton](const TCHAR* Name)
-	{
-		FTransform Result = FTransform::Identity;
-		for (int32 Index = Skeleton.FindBoneIndex(FName(Name)); Index != INDEX_NONE; Index = Skeleton.GetParentIndex(Index))
-		{
-			Result = Result * Skeleton.GetRefBonePose()[Index];
-		}
-		return Result;
-	};
-	HeadRest = RestOf(TEXT("head"));
-	for (const TCHAR* Name : { TEXT("head"), TEXT("neck_01"), TEXT("spine_05"), TEXT("pelvis"), TEXT("upperarm_l"), TEXT("lowerarm_l"), TEXT("hand_l"), TEXT("calf_l"), TEXT("foot_l") })
-	{
-		UE_LOG(LogIldri, Display, TEXT("Hvile %s: %s"), Name, *RestOf(Name).GetLocation().ToCompactString());
-	}
-	UE_LOG(LogIldri, Display, TEXT("Hvile ramme: %s"), *Mesh->GetBounds().ToString());
-
+	HeadRest = GetRest(TEXT("head"));
 	BuildHair();
+	BuildSleeves();
 	BuildFlame();
 	Cloth = AddMesh(this, true);
-	Cape.SetNum(CapeColumns * CapeRows);
+	for (TArray<FPoint>& Ribbon : Ribbons) { Ribbon.SetNum(RibbonPoints); }
 	Tail.SetNum(TailPoints);
-	bSnap = true;
 	return true;
+}
+
+FTransform UIldriFigure::GetRest(FName Bone) const
+{
+	// Hvilestillingen brukes til aa plassere haar og ermer.
+	const FReferenceSkeleton& Skeleton = Body->GetSkeletalMeshAsset()->GetRefSkeleton();
+	FTransform Result = FTransform::Identity;
+	for (int32 Index = Skeleton.FindBoneIndex(Bone); Index != INDEX_NONE; Index = Skeleton.GetParentIndex(Index))
+	{
+		Result = Result * Skeleton.GetRefBonePose()[Index];
+	}
+	return Result;
+}
+
+void UIldriFigure::AddToBone(FSurface& Surface, FName Bone)
+{
+	// Flaten er bygget i figurens hvilestilling og foelger benet derfra.
+	UProceduralMeshComponent* Mesh = AddMesh(Body, false);
+	Mesh->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform, Bone);
+	Mesh->SetRelativeTransform(GetRest(Bone).Inverse());
+	Mesh->CreateMeshSection(0, Surface.Vertices, Surface.Triangles, Surface.Normals, {}, Surface.Colors, {}, false);
+	Mesh->SetMaterial(0, Paints[0]);
 }
 
 UProceduralMeshComponent* UIldriFigure::AddMesh(USceneComponent* Parent, bool bWorldSpace)
@@ -184,9 +248,6 @@ void UIldriFigure::BuildHair()
 {
 	// Bygges i figurens hvilestilling (X = hennes venstre, Y = framover, Z = opp) rundt hodets midte.
 	const FVector Center = HeadRest.GetLocation() + FVector(0.0, 1.0, 8.0);
-	const FLinearColor Red(Hordespill::Red);
-	const FLinearColor DarkRed = Red * 0.62f;
-	const FLinearColor Orange(Hordespill::Orange);
 	FSurface Surface;
 
 	// Hette over isse og bakhode, aapen foran ansiktet.
@@ -205,7 +266,7 @@ void UIldriFigure::BuildHair()
 				const FVector Unit(FMath::Sin(Polar) * FMath::Sin(Around), FMath::Sin(Polar) * FMath::Cos(Around), FMath::Cos(Polar));
 				Surface.Vertices.Add(CapCenter + Unit * Radius);
 				Surface.Normals.Add((Unit / Radius).GetSafeNormal());
-				Surface.Colors.Add(Pack(Red, 0.f));
+				Surface.Colors.Add(Pack(HairLight, 0.f));
 				Open.Add(Unit.Y > 0.35 && Unit.Z < 0.52);
 			}
 		}
@@ -223,26 +284,24 @@ void UIldriFigure::BuildHair()
 	}
 
 	// Lokker: start, bue, tupp rundt hodets midte, og halv bredde og tykkelse.
+	// Lokker: start, bue, tupp rundt hodets midte, og halv bredde og tykkelse.
 	struct FLock { FVector A, B, C; double Width, Depth; FLinearColor Root, Tip; };
 	const FLock Locks[] = {
 		// Pannelugg
-		{ { 0.5, 4.5, 12.5 }, { 0.5, 13.0, 9.5 }, { -1.2, 11.6, 0.2 }, 2.7, 1.3, Red, Red },
-		{ { 2.5, 4.5, 12.3 }, { 4.8, 12.6, 9.0 }, { 3.0, 11.2, 1.0 }, 2.7, 1.3, DarkRed, Red },
-		{ { -2.0, 4.5, 12.3 }, { -4.6, 12.6, 9.0 }, { -5.0, 10.6, 0.8 }, 2.7, 1.3, Red, Red },
-		{ { 4.0, 4.0, 12.0 }, { 8.6, 10.2, 8.0 }, { 7.2, 9.2, -0.5 }, 2.6, 1.3, Red, Orange },
-		{ { -4.0, 4.0, 12.0 }, { -8.6, 10.2, 8.0 }, { -8.4, 8.6, -0.8 }, 2.6, 1.3, DarkRed, Orange },
-		// Lange sidelokker med oransje tupper
-		{ { 7.0, 4.0, 8.5 }, { 12.2, 7.5, -2.0 }, { 8.8, 9.0, -17.0 }, 2.5, 1.5, Red, Orange },
-		{ { -7.0, 4.0, 8.5 }, { -12.2, 7.5, -2.0 }, { -8.8, 9.0, -17.0 }, 2.5, 1.5, Red, Orange },
-		{ { 8.0, 0.5, 7.0 }, { 13.0, 2.0, -4.0 }, { 11.5, 3.5, -14.0 }, 2.7, 1.6, DarkRed, Red },
-		{ { -8.0, 0.5, 7.0 }, { -13.0, 2.0, -4.0 }, { -11.5, 3.5, -14.0 }, 2.7, 1.6, DarkRed, Red },
-		// Nakke
-		{ { 6.0, -7.0, 2.0 }, { 10.0, -12.0, -8.0 }, { 9.0, -9.0, -16.5 }, 3.4, 1.8, Red, DarkRed },
-		{ { 2.2, -8.5, 2.0 }, { 3.5, -14.5, -8.0 }, { 4.2, -11.5, -18.0 }, 3.4, 1.8, Red, DarkRed },
-		{ { -2.2, -8.5, 2.0 }, { -3.5, -14.5, -8.0 }, { -4.2, -11.5, -18.0 }, 3.4, 1.8, Red, DarkRed },
-		{ { -6.0, -7.0, 2.0 }, { -10.0, -12.0, -8.0 }, { -9.0, -9.0, -16.5 }, 3.4, 1.8, Red, DarkRed },
-		// Den ene viltre lokken paa toppen
-		{ { 0.0, 1.0, 12.5 }, { 1.0, 1.0, 20.0 }, { 5.0, 7.5, 18.5 }, 0.7, 0.5, Red, Red },
+		{ { 0.5, 4.5, 12.5 }, { 0.5, 13.0, 9.5 }, { -1.2, 11.6, 0.2 }, 2.7, 1.3, HairLight, HairLight },
+		{ { 2.5, 4.5, 12.3 }, { 4.8, 12.6, 9.0 }, { 3.0, 11.2, 1.0 }, 2.7, 1.3, HairShade, HairLight },
+		{ { -2.0, 4.5, 12.3 }, { -4.6, 12.6, 9.0 }, { -5.0, 10.6, 0.8 }, 2.7, 1.3, HairLight, HairLight },
+		{ { 4.0, 4.0, 12.0 }, { 8.6, 10.2, 8.0 }, { 7.2, 9.2, -0.5 }, 2.6, 1.3, HairLight, HairShade },
+		{ { -4.0, 4.0, 12.0 }, { -8.6, 10.2, 8.0 }, { -8.4, 8.6, -0.8 }, 2.6, 1.3, HairShade, HairLight },
+		// Lange sidelokker
+		{ { 7.0, 4.0, 8.5 }, { 12.0, 7.5, -3.0 }, { 8.8, 9.0, -20.0 }, 2.3, 1.4, HairLight, HairShade },
+		{ { -7.0, 4.0, 8.5 }, { -12.0, 7.5, -3.0 }, { -8.8, 9.0, -20.0 }, 2.3, 1.4, HairLight, HairShade },
+		// Ytterst paa hetten, saa kanten mot nakken blir myk naar resten er samlet i halen
+		{ { 6.5, -6.0, 2.0 }, { 9.4, -9.0, -5.0 }, { 6.0, -8.0, -11.0 }, 3.0, 1.5, HairLight, HairShade },
+		{ { -6.5, -6.0, 2.0 }, { -9.4, -9.0, -5.0 }, { -6.0, -8.0, -11.0 }, 3.0, 1.5, HairLight, HairShade },
+		// Svart haarpynt som to vinger rundt festet til halen
+		{ { 1.5, -8.0, 14.5 }, { 7.5, -9.0, 19.0 }, { 13.5, -7.0, 19.5 }, 2.6, 1.0, Black, Blue },
+		{ { -1.5, -8.0, 14.5 }, { -7.5, -9.0, 19.0 }, { -13.5, -7.0, 19.5 }, 2.6, 1.0, Black, Blue },
 	};
 	for (const FLock& Lock : Locks)
 	{
@@ -262,12 +321,34 @@ void UIldriFigure::BuildHair()
 		const FVector Side = FVector::CrossProduct(FVector::UpVector, Middle).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
 		AddStrand(Surface, Centers, Sizes, Side, Lock.Root, Lock.Tip, 0.f);
 	}
+	// Svart holk med gullring der halen starter.
+	const FVector Knot = Center + FVector(0.0, -8.5, 11.5);
+	const FVector Up = FVector(0.0, -0.75, 0.66);
+	AddStrand(Surface, { Knot, Knot, Knot + Up * 6.0, Knot + Up * 6.0 }, { FVector2D(0.1, 0.1), FVector2D(5.2, 5.2), FVector2D(4.6, 4.6), FVector2D(0.1, 0.1) }, FVector::ForwardVector, Black, Black, 0.f);
+	AddStrand(Surface, { Knot + Up * 4.6, Knot + Up * 4.6, Knot + Up * 6.4, Knot + Up * 6.4 }, { FVector2D(0.1, 0.1), FVector2D(5.4, 5.4), FVector2D(5.4, 5.4), FVector2D(0.1, 0.1) }, FVector::ForwardVector, Gold, Gold, 0.f);
+	AddToBone(Surface, TEXT("head"));
+}
 
-	Hair = AddMesh(Body, false);
-	Hair->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform, TEXT("head"));
-	Hair->SetRelativeTransform(HeadRest.Inverse());
-	Hair->CreateMeshSection(0, Surface.Vertices, Surface.Triangles, Surface.Normals, {}, Surface.Colors, {}, false);
-	Hair->SetMaterial(0, Paints[1]);
+void UIldriFigure::BuildSleeves()
+{
+	// Loese, vide ermer som starter under bare skuldre: hvite med svart og blaa kant.
+	for (const TCHAR* Side : { TEXT("l"), TEXT("r") })
+	{
+		const FName Bone(*FString::Printf(TEXT("lowerarm_%s"), Side));
+		const FVector Elbow = GetRest(Bone).GetLocation();
+		const FVector Wrist = GetRest(FName(*FString::Printf(TEXT("hand_%s"), Side))).GetLocation();
+		FSurface Surface;
+		auto Cone = [&](double From, double To, double RadiusFrom, double RadiusTo, const FLinearColor& Color)
+		{
+			const FVector A = FMath::Lerp(Elbow, Wrist, From);
+			const FVector B = FMath::Lerp(Elbow, Wrist, To);
+			AddStrand(Surface, { A, A, B, B }, { FVector2D(0.1, 0.1), FVector2D(RadiusFrom, RadiusFrom), FVector2D(RadiusTo, RadiusTo), FVector2D(0.1, 0.1) }, FVector::RightVector, Color, Color, 0.f);
+		};
+		Cone(-0.12, 0.74, 5.2, 9.2, White);
+		Cone(0.74, 0.86, 9.3, 9.9, Black);
+		Cone(0.86, 0.96, 9.9, 10.4, Blue);
+		AddToBone(Surface, Bone);
+	}
 }
 
 void UIldriFigure::BuildFlame()
@@ -294,7 +375,7 @@ void UIldriFigure::BuildFlame()
 	Teardrop(Surface, ToCamera * 6.5, 5.6, 22.0, FLinearColor(Hordespill::Yellow), 2.6f);
 	Teardrop(Surface, ToCamera * 11.0, 3.0, 12.0, FLinearColor(Hordespill::Cream), 3.2f);
 	Flame->CreateMeshSection(0, Surface.Vertices, Surface.Triangles, Surface.Normals, {}, Surface.Colors, {}, false);
-	Flame->SetMaterial(0, Paints[1]);
+	Flame->SetMaterial(0, Paints[0]);
 	Flame->SetCastShadow(false);
 }
 
@@ -302,7 +383,7 @@ void UIldriFigure::BuildFlame()
 
 FVector UIldriFigure::GetMuzzle() const
 {
-	return Body ? Body->GetBoneLocation(TEXT("hand_l")) + FVector(0.0, 0.0, 14.0) : GetComponentLocation() + FVector(0.0, 0.0, 120.0);
+	return Body ? Body->GetSocketLocation(HandBone) + FVector(0.0, 0.0, 14.0) : GetComponentLocation() + FVector(0.0, 0.0, 120.0);
 }
 
 void UIldriFigure::SnapFigure()
@@ -315,8 +396,9 @@ void UIldriFigure::UpdateFigure(const FIldriFigureState& State, float DeltaSecon
 	if (!Body || !Anim) { return; }
 	Yaw = State.FacingYaw;
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
-	// Mannequinen ser langs +Y.
-	Body->SetRelativeRotation(FRotator(0.f, Yaw - 90.f, 0.f));
+	// Modellen ser langs +Y. Uten fallanimasjon velter hun som en stokk.
+	const float Topple = State.bAlive || Anim->Fall ? 0.f : FMath::Square(FMath::Min(1.f, State.TimeSinceDeath / 0.45f)) * 88.f;
+	Body->SetRelativeRotation(FQuat(FRotator(0.f, Yaw - 90.f, 0.f)) * FQuat(FRotator(0.f, 0.f, Topple)) * FQuat(Turn));
 
 	const float Blend = 1.f - FMath::Exp(-14.f * DeltaSeconds);
 	Anim->RunWeight = FMath::Lerp(Anim->RunWeight, State.Speed01, Blend);
@@ -329,40 +411,46 @@ void UIldriFigure::UpdateFigure(const FIldriFigureState& State, float DeltaSecon
 	{
 		Flash = State.Flash;
 		for (UMaterialInstanceDynamic* Paint : Paints) { Paint->SetScalarParameterValue(TEXT("Blink"), Flash); }
+		// En ferdig modell har egne materialer uten Blink, saa den blinker av og paa.
+		if (!bMannequin) { Body->SetVisibility(Flash < 0.5f); }
 	}
 
 	// Flammen staar rett opp over haandflaten og slukner naar hun doer.
 	const float Flicker = 1.f + 0.10f * FMath::Sin(Clock * 23.f) + 0.07f * FMath::Sin(Clock * 37.f + 1.f);
 	const float Size = State.bAlive ? 1.f + 0.4f * State.CastPose : FMath::Max(0.f, 1.f - State.TimeSinceDeath * 3.f);
 	Flame->SetVisibility(Size > 0.02f);
-	Flame->SetWorldLocationAndRotation(Body->GetBoneLocation(TEXT("hand_l")) + FVector(0.0, 0.0, 5.0), FRotator(FMath::Clamp(State.Velocity.X * 0.03, -20.0, 20.0), 0.0, FMath::Clamp(-State.Velocity.Y * 0.03, -20.0, 20.0)));
+	Flame->SetWorldLocationAndRotation(Body->GetSocketLocation(HandBone) + FVector(0.0, 0.0, FlameLift), FRotator(FMath::Clamp(State.Velocity.X * 0.03, -20.0, 20.0), 0.0, FMath::Clamp(-State.Velocity.Y * 0.03, -20.0, 20.0)));
 	Flame->SetWorldScale3D(FVector(Size, Size, Size * Flicker));
 
-	StepCloth(DeltaSeconds, State.Velocity, State.bAlive);
-	DrawCloth();
+	if (bMannequin)
+	{
+		StepCloth(DeltaSeconds, State.Velocity, State.bAlive);
+		DrawCloth();
+	}
 }
 
-FVector UIldriFigure::CapeAnchor(int32 Column) const
+FVector UIldriFigure::RibbonAnchor(int32 Side) const
 {
-	const FVector Left = Body->GetBoneLocation(TEXT("upperarm_l"));
-	const FVector Right = Body->GetBoneLocation(TEXT("upperarm_r"));
-	const FVector Forward = Body->GetComponentQuat().GetAxisY();
-	const FVector Across = (Left - Right).GetSafeNormal();
-	const FVector Up = FVector::CrossProduct(FVector::CrossProduct(Across, FVector::UpVector), Across).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
-	const double U = static_cast<double>(Column) / (CapeColumns - 1) * 2.0 - 1.0;
-	// Buer rundt nakken og ligger utenpaa ryggen.
-	return (Left + Right) * 0.5 + Across * (U * 15.0) - Forward * (11.0 - 4.0 * U * U) + Up * (5.0 - 2.0 * U * U);
+	const FTransform Hips = Body->GetSocketTransform(TEXT("pelvis"));
+	const FVector Rest = GetRest(TEXT("pelvis")).GetLocation() + FVector(Side == 0 ? 9.0 : -9.0, -15.0, 2.0);
+	return Hips.TransformPosition(GetRest(TEXT("pelvis")).InverseTransformPosition(Rest));
 }
 
 FVector UIldriFigure::TailAnchor() const
 {
 	const FTransform Head = Body->GetSocketTransform(TEXT("head"));
-	const FVector Rest = HeadRest.GetLocation() + FVector(6.0, -8.0, 17.0);
+	const FVector Rest = HeadRest.GetLocation() + FVector(0.0, -11.5, 23.0);
 	return Head.TransformPosition(HeadRest.InverseTransformPosition(Rest));
 }
 
 void UIldriFigure::StepCloth(float DeltaSeconds, const FVector& Velocity, bool bAlive)
 {
+	struct FChain { TArray<FPoint>* Points; FVector Target; FVector Start; double Segment, Wind, Behind, Phase; };
+	FChain Chains[] = {
+		{ &Tail, TailAnchor(), FVector::ZeroVector, TailSegment, 200.0, 17.0, 2.0 },
+		{ &Ribbons[0], RibbonAnchor(0), FVector::ZeroVector, RibbonSegment, 240.0, 16.0, 0.0 },
+		{ &Ribbons[1], RibbonAnchor(1), FVector::ZeroVector, RibbonSegment, 240.0, 16.0, 1.3 },
+	};
 	const FVector Origin = GetComponentLocation();
 	const FVector Forward = FRotator(0.f, Yaw, 0.f).Vector();
 	const FVector Left(Forward.Y, -Forward.X, 0.0);
@@ -370,101 +458,68 @@ void UIldriFigure::StepCloth(float DeltaSeconds, const FVector& Velocity, bool b
 	{
 		bSnap = false;
 		StepRest = 0.f;
-		for (int32 Row = 0; Row < CapeRows; ++Row)
+		for (const FChain& Chain : Chains)
 		{
-			for (int32 Column = 0; Column < CapeColumns; ++Column)
+			for (int32 Index = 0; Index < Chain.Points->Num(); ++Index)
 			{
-				const double U = static_cast<double>(Column) / (CapeColumns - 1) * 2.0 - 1.0;
-				FPoint& Point = Cape[Row * CapeColumns + Column];
-				Point.Now = CapeAnchor(Column) - FVector::UpVector * (Row * CapeRowLength) - Forward * (Row * 1.5) + Left * (U * (CapeHalfWidth(Row) - CapeHalfWidth(0)));
-				Point.Before = Point.Now;
+				FPoint& Point = (*Chain.Points)[Index];
+				Point.Now = Point.Before = Chain.Target + (-Forward * 0.3 - FVector::UpVector).GetSafeNormal() * (Index * Chain.Segment);
 			}
-		}
-		for (int32 Index = 0; Index < TailPoints; ++Index)
-		{
-			Tail[Index].Now = TailAnchor() + (Left * 0.4 - Forward * 0.5 - FVector::UpVector * 0.7).GetSafeNormal() * (Index * TailSegment);
-			Tail[Index].Before = Tail[Index].Now;
 		}
 		return;
 	}
-
-	// Festepunktene glir jevnt gjennom delstegene, ellers napper stoffet ved lav bildefrekvens.
-	TArray<FVector, TInlineAllocator<CapeColumns>> AnchorFrom, AnchorTo;
-	for (int32 Column = 0; Column < CapeColumns; ++Column) { AnchorFrom.Add(Cape[Column].Now); AnchorTo.Add(CapeAnchor(Column)); }
-	const FVector TailFrom = Tail[0].Now;
-	const FVector TailTo = TailAnchor();
-	const FVector HeadCenter = Body->GetSocketTransform(TEXT("head")).TransformPosition(HeadRest.InverseTransformPosition(HeadRest.GetLocation() + FVector(0.0, 0.0, 9.0)));
 
 	StepRest += FMath::Min(DeltaSeconds, 0.1f);
 	const int32 Steps = FMath::FloorToInt(StepRest / StepTime);
 	StepRest -= Steps * StepTime;
 	if (Steps == 0) { return; }
-
+	// Festepunktene glir jevnt gjennom delstegene, ellers napper stoffet ved lav bildefrekvens.
+	for (FChain& Chain : Chains) { Chain.Start = (*Chain.Points)[0].Now; }
+	const FVector HeadCenter = Body->GetSocketTransform(TEXT("head")).TransformPosition(HeadRest.InverseTransformPosition(HeadRest.GetLocation() + FVector(0.0, 0.0, 9.0)));
 	const double Keep = FMath::Exp(-AirDrag * StepTime);
-	auto Move = [&](FPoint& Point, double Phase, double Wind)
-	{
-		const FVector Old = Point.Now;
-		const double Wave = FMath::Sin(Clock * 6.0 + Phase) + 0.6 * FMath::Sin(Clock * 9.7 + Phase * 1.7);
-		const FVector Push = (Left * 0.6 - Forward) * (Wave * Wind * (0.35 + Velocity.Size2D() / 500.0)) - FVector::UpVector * Gravity;
-		Point.Now += (Point.Now - Point.Before) * Keep + Push * (StepTime * StepTime);
-		Point.Before = Old;
-	};
-	auto Hold = [](FPoint& A, FPoint& B, double Length, bool bFixedA)
-	{
-		const FVector Delta = B.Now - A.Now;
-		const double Distance = Delta.Size();
-		if (Distance < UE_KINDA_SMALL_NUMBER) { return; }
-		const FVector Fix = Delta * ((Distance - Length) / Distance);
-		if (bFixedA) { B.Now -= Fix; }
-		else { A.Now += Fix * 0.5; B.Now -= Fix * 0.5; }
-	};
-	auto KeepOut = [&](FPoint& Point, double Radius)
-	{
-		if (bAlive)
-		{
-			FVector Out = Point.Now - Origin;
-			Out.Z = 0.0;
-			const double Behind = FVector::DotProduct(Out, Forward);
-			// Stoffet holder seg bak ryggen og utenfor kroppen.
-			if (Behind > -Radius) { Point.Now -= Forward * (Behind + Radius); }
-		}
-		Point.Now.Z = FMath::Max(Point.Now.Z, Origin.Z + 3.0);
-	};
 
 	for (int32 Step = 1; Step <= Steps; ++Step)
 	{
 		const double Part = static_cast<double>(Step) / Steps;
-		for (int32 Index = CapeColumns; Index < Cape.Num(); ++Index) { Move(Cape[Index], Index / CapeColumns * 0.7 + Index % CapeColumns * 0.5, 260.0); }
-		for (int32 Index = 1; Index < TailPoints; ++Index) { Move(Tail[Index], Index * 0.8 + 2.0, 200.0); }
-		for (int32 Column = 0; Column < CapeColumns; ++Column) { Cape[Column].Now = Cape[Column].Before = FMath::Lerp(AnchorFrom[Column], AnchorTo[Column], Part); }
-		Tail[0].Now = Tail[0].Before = FMath::Lerp(TailFrom, TailTo, Part);
-
-		for (int32 Pass = 0; Pass < 4; ++Pass)
+		for (FChain& Chain : Chains)
 		{
-			for (int32 Row = 1; Row < CapeRows; ++Row)
+			TArray<FPoint>& Points = *Chain.Points;
+			Points[0].Now = Points[0].Before = FMath::Lerp(Chain.Start, Chain.Target, Part);
+			for (int32 Index = 1; Index < Points.Num(); ++Index)
 			{
-				const double Spacing = CapeHalfWidth(Row) * 2.0 / (CapeColumns - 1);
-				for (int32 Column = 0; Column < CapeColumns; ++Column)
+				FPoint& Point = Points[Index];
+				const FVector Old = Point.Now;
+				const double Phase = Chain.Phase + Index * 0.8;
+				const double Wave = FMath::Sin(Clock * 6.0 + Phase) + 0.6 * FMath::Sin(Clock * 9.7 + Phase * 1.7);
+				const FVector Push = (Left * 0.6 - Forward) * (Wave * Chain.Wind * (0.35 + Velocity.Size2D() / 500.0)) - FVector::UpVector * Gravity;
+				Point.Now += (Point.Now - Point.Before) * Keep + Push * (StepTime * StepTime);
+				Point.Before = Old;
+			}
+			for (int32 Pass = 0; Pass < 4; ++Pass)
+			{
+				for (int32 Index = 1; Index < Points.Num(); ++Index)
 				{
-					FPoint& Point = Cape[Row * CapeColumns + Column];
-					Hold(Cape[(Row - 1) * CapeColumns + Column], Point, CapeRowLength, Row == 1);
-					if (Column > 0) { Hold(Cape[Row * CapeColumns + Column - 1], Point, Spacing, false); }
+					FPoint& A = Points[Index - 1];
+					FPoint& B = Points[Index];
+					const FVector Delta = B.Now - A.Now;
+					const double Distance = Delta.Size();
+					if (Distance < UE_KINDA_SMALL_NUMBER) { continue; }
+					const FVector Fix = Delta * ((Distance - Chain.Segment) / Distance);
+					if (Index == 1) { B.Now -= Fix; }
+					else { A.Now += Fix * 0.5; B.Now -= Fix * 0.5; }
 				}
 			}
-			for (int32 Index = 1; Index < TailPoints; ++Index) { Hold(Tail[Index - 1], Tail[Index], TailSegment, Index == 1); }
-		}
-		for (int32 Index = CapeColumns; Index < Cape.Num(); ++Index)
-		{
-			// Hoftene stikker lenger bak enn ryggen.
-			KeepOut(Cape[Index], FMath::Min(12.0 + 2.0 * (Index / CapeColumns), 20.0));
-		}
-		for (int32 Index = 1; Index < TailPoints; ++Index)
-		{
-			FPoint& Point = Tail[Index];
-			const FVector FromHead = Point.Now - HeadCenter;
-			const double Distance = FromHead.Size();
-			if (Distance < 17.0 && Distance > UE_KINDA_SMALL_NUMBER) { Point.Now = HeadCenter + FromHead * (17.0 / Distance); }
-			KeepOut(Point, 8.0);
+			for (int32 Index = 1; Index < Points.Num(); ++Index)
+			{
+				FVector& Now = Points[Index].Now;
+				const FVector FromHead = Now - HeadCenter;
+				const double Distance = FromHead.Size();
+				if (Distance < 17.0 && Distance > UE_KINDA_SMALL_NUMBER) { Now = HeadCenter + FromHead * (17.0 / Distance); }
+				// Haar og baand holder seg bak ryggen og over gulvet.
+				const double Along = FVector::DotProduct(Now - Origin, Forward);
+				if (bAlive && Along > -Chain.Behind) { Now -= Forward * (Along + Chain.Behind); }
+				Now.Z = FMath::Max(Now.Z, Origin.Z + 3.0);
+			}
 		}
 	}
 }
@@ -473,93 +528,37 @@ void UIldriFigure::DrawCloth()
 {
 	const FVector Origin = GetComponentLocation();
 	Cloth->SetWorldLocation(Origin);
-	const bool bFirst = CapeSurface.Triangles.Num() == 0;
-
-	// Kappe: roed med flammekant i oransje nederst.
-	constexpr int32 Fine = 3;
-	constexpr int32 FineColumns = (CapeColumns - 1) * Fine + 1;
-	constexpr int32 FineRows = (CapeRows - 1) * Fine + 1;
-	auto At = [this](int32 Row, int32 Column) { return Cape[FMath::Clamp(Row, 0, CapeRows - 1) * CapeColumns + FMath::Clamp(Column, 0, CapeColumns - 1)].Now; };
 	auto Curve = [](const FVector& A, const FVector& B, const FVector& C, const FVector& D, double T)
 	{
 		return B + (C - A) * (0.5 * T) + (A * 2.0 - B * 5.0 + C * 4.0 - D) * (0.5 * T * T) + (B * 3.0 - A - C * 3.0 + D) * (0.5 * T * T * T);
 	};
-	CapeSurface.Vertices.SetNum(FineColumns * FineRows);
-	CapeSurface.Normals.SetNum(FineColumns * FineRows);
-	for (int32 Row = 0; Row < FineRows; ++Row)
+	const FVector Side = FRotator(0.f, Yaw + 90.f, 0.f).Vector();
+	auto Draw = [&](int32 Section, const TArray<FPoint>& Points, TFunctionRef<FVector2D(double)> Size, const FLinearColor& Root, const FLinearColor& Tip)
 	{
-		const int32 R = FMath::Min(Row / Fine, CapeRows - 2);
-		const double V = static_cast<double>(Row) / Fine - R;
-		for (int32 Column = 0; Column < FineColumns; ++Column)
+		const int32 Rows = (Points.Num() - 1) * 3 + 1;
+		TArray<FVector, TInlineAllocator<32>> Centers;
+		TArray<FVector2D, TInlineAllocator<32>> Sizes;
+		auto Node = [&Points](int32 Index) { return Points[FMath::Clamp(Index, 0, Points.Num() - 1)].Now; };
+		for (int32 Row = 0; Row < Rows; ++Row)
 		{
-			const int32 C = FMath::Min(Column / Fine, CapeColumns - 2);
-			const double U = static_cast<double>(Column) / Fine - C;
-			FVector Lines[4];
-			for (int32 Index = 0; Index < 4; ++Index) { Lines[Index] = Curve(At(R + Index - 1, C - 1), At(R + Index - 1, C), At(R + Index - 1, C + 1), At(R + Index - 1, C + 2), U); }
-			FVector Position = Curve(Lines[0], Lines[1], Lines[2], Lines[3], V);
-			// To spisser nederst, som paa karakterarket.
-			const double Across = static_cast<double>(Column) / (FineColumns - 1);
-			const double Notch = 0.5 + 0.5 * FMath::Cos(Across * UE_DOUBLE_TWO_PI * 2.0);
-			const double Low = FMath::Clamp((static_cast<double>(Row) / (FineRows - 1) - 0.75) / 0.25, 0.0, 1.0);
-			if (Row > 0) { Position += (Lines[1] - Lines[2]).GetSafeNormal() * (Notch * Low * 11.0); }
-			CapeSurface.Vertices[Row * FineColumns + Column] = Position - Origin;
+			const int32 I = FMath::Min(Row / 3, Points.Num() - 2);
+			Centers.Add(Curve(Node(I - 1), Node(I), Node(I + 1), Node(I + 2), Row / 3.0 - I) - Origin);
+			Sizes.Add(Size(static_cast<double>(Row) / (Rows - 1)));
 		}
-	}
-	for (int32 Row = 0; Row < FineRows; ++Row)
+		FSurface Surface;
+		AddStrand(Surface, Centers, Sizes, Side, Root, Tip, 0.f);
+		if (bClothDrawn) { Cloth->UpdateMeshSection(Section, Surface.Vertices, Surface.Normals, {}, Surface.Colors, {}); return; }
+		Cloth->CreateMeshSection(Section, Surface.Vertices, Surface.Triangles, Surface.Normals, {}, Surface.Colors, {}, false);
+		Cloth->SetMaterial(Section, Paints[0]);
+	};
+	// Halen er smal ved holken og spiss nederst.
+	Draw(0, Tail, [](double T)
 	{
-		for (int32 Column = 0; Column < FineColumns; ++Column)
-		{
-			const FVector Down = CapeSurface.Vertices[FMath::Min(Row + 1, FineRows - 1) * FineColumns + Column] - CapeSurface.Vertices[FMath::Max(Row - 1, 0) * FineColumns + Column];
-			const FVector Over = CapeSurface.Vertices[Row * FineColumns + FMath::Min(Column + 1, FineColumns - 1)] - CapeSurface.Vertices[Row * FineColumns + FMath::Max(Column - 1, 0)];
-			CapeSurface.Normals[Row * FineColumns + Column] = FVector::CrossProduct(Over, Down).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
-		}
-	}
-	if (bFirst)
-	{
-		for (int32 Row = 0; Row < FineRows; ++Row)
-		{
-			for (int32 Column = 0; Column < FineColumns; ++Column)
-			{
-				const double Across = static_cast<double>(Column) / (FineColumns - 1);
-				const double Edge = 0.80 + 0.07 * FMath::Cos(Across * UE_DOUBLE_TWO_PI * 3.0);
-				const bool bOrange = static_cast<double>(Row) / (FineRows - 1) > Edge;
-				CapeSurface.Colors.Add(Pack(FLinearColor(bOrange ? Hordespill::Orange : Hordespill::Red), 0.f));
-				if (Row + 1 < FineRows && Column + 1 < FineColumns)
-				{
-					const int32 A = Row * FineColumns + Column;
-					CapeSurface.Triangles.Append({ A, A + 1, A + FineColumns, A + 1, A + FineColumns + 1, A + FineColumns });
-				}
-			}
-		}
-		OrientTriangles(CapeSurface, 0);
-	}
-
-	// Hestehale: myk form langs kjeden, smal ved strikken og spiss nederst.
-	constexpr int32 TailRows = (TailPoints - 1) * 3 + 1;
-	TArray<FVector, TInlineAllocator<TailRows>> Centers;
-	TArray<FVector2D, TInlineAllocator<TailRows>> Sizes;
-	for (int32 Row = 0; Row < TailRows; ++Row)
-	{
-		const int32 I = FMath::Min(Row / 3, TailPoints - 2);
-		auto Node = [this](int32 Index) { return Tail[FMath::Clamp(Index, 0, TailPoints - 1)].Now; };
-		Centers.Add(Curve(Node(I - 1), Node(I), Node(I + 1), Node(I + 2), Row / 3.0 - I) - Origin);
-		const double T = static_cast<double>(Row) / (TailRows - 1);
-		const double Half = 9.5 * FMath::Pow(FMath::Sin(UE_DOUBLE_PI * FMath::Pow(T, 0.62)), 0.8);
-		Sizes.Add(FVector2D(Half, Half * 0.75));
-	}
-	TailSurface = FSurface();
-	AddStrand(TailSurface, Centers, Sizes, FVector(FRotator(0.f, Yaw + 90.f, 0.f).Vector()), FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.f);
-
-	if (bFirst)
-	{
-		Cloth->CreateMeshSection(0, CapeSurface.Vertices, CapeSurface.Triangles, CapeSurface.Normals, {}, CapeSurface.Colors, {}, false);
-		Cloth->CreateMeshSection(1, TailSurface.Vertices, TailSurface.Triangles, TailSurface.Normals, {}, TailSurface.Colors, {}, false);
-		Cloth->SetMaterial(0, Paints[1]);
-		Cloth->SetMaterial(1, Paints[1]);
-	}
-	else
-	{
-		Cloth->UpdateMeshSection(0, CapeSurface.Vertices, CapeSurface.Normals, {}, CapeSurface.Colors, {});
-		Cloth->UpdateMeshSection(1, TailSurface.Vertices, TailSurface.Normals, {}, TailSurface.Colors, {});
-	}
+		const double Half = 8.5 * FMath::Pow(FMath::Max(0.0, FMath::Sin(UE_DOUBLE_PI * FMath::Pow(T, 0.55))), 0.75);
+		return FVector2D(Half, Half * 0.7);
+	}, HairLight, HairShade);
+	auto RibbonSize = [](double T) { return FVector2D(T > 0.9 ? 4.4 * (1.0 - T) * 10.0 : FMath::Lerp(2.6, 4.4, T), 0.5); };
+	Draw(1, Ribbons[0], RibbonSize, Black, Blue);
+	Draw(2, Ribbons[1], RibbonSize, Black, Blue);
+	bClothDrawn = true;
 }

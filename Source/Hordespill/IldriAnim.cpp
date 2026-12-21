@@ -8,8 +8,6 @@
 
 namespace
 {
-	constexpr float HeadScale = 1.28f;
-
 	/** Kjoerer paa arbeidstraad, saa alt som trengs kopieres i PreUpdate. */
 	struct FIldriAnimProxy : public FAnimInstanceProxy
 	{
@@ -27,6 +25,11 @@ namespace
 			DeathTime = Anim->DeathTime;
 			IdleTime = Anim->IdleTime;
 			RunTime = Anim->RunTime;
+			UpperArm = Anim->UpperArmBone;
+			LowerArm = Anim->LowerArmBone;
+			Hand = Anim->HandBone;
+			HeadName = Anim->HeadBone;
+			HeadScale = Anim->HeadScale;
 		}
 
 		virtual bool Evaluate(FPoseContext& Output) override
@@ -49,10 +52,10 @@ namespace
 				// Venstre haand holder flammen. +X er hennes venstre, +Y er framover.
 				const FVector Upper = FMath::Lerp(FVector(0.50, 0.42, -0.72), FVector(0.22, 0.96, 0.02), CastPose);
 				const FVector Lower = FMath::Lerp(FVector(0.28, 0.86, 0.42), FVector(0.02, 1.0, 0.12), CastPose);
-				AimBone(Output, TEXT("upperarm_l"), TEXT("lowerarm_l"), Upper.GetSafeNormal());
-				AimBone(Output, TEXT("lowerarm_l"), TEXT("hand_l"), Lower.GetSafeNormal());
+				AimBone(Output, UpperArm, LowerArm, Upper.GetSafeNormal());
+				AimBone(Output, LowerArm, Hand, Lower.GetSafeNormal());
 			}
-			const FCompactPoseBoneIndex Head = FindBone(TEXT("head"));
+			const FCompactPoseBoneIndex Head = FindBone(HeadName);
 			if (Head.IsValid()) { Output.Pose[Head].SetScale3D(FVector(HeadScale)); }
 			return true;
 		}
@@ -65,15 +68,15 @@ namespace
 			Sequence->GetAnimationPose(Data, FAnimExtractContext(Time, false, {}, bLoop));
 		}
 
-		FCompactPoseBoneIndex FindBone(const TCHAR* Name)
+		FCompactPoseBoneIndex FindBone(FName Name)
 		{
 			const FBoneContainer& Bones = GetRequiredBones();
-			const int32 Index = Bones.GetPoseBoneIndexForBoneName(FName(Name));
+			const int32 Index = Bones.GetPoseBoneIndexForBoneName(Name);
 			return Index == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(Index));
 		}
 
 		/** Vrir Bone saa linjen til Child peker i Direction (komponentrom). */
-		void AimBone(FPoseContext& Context, const TCHAR* BoneName, const TCHAR* ChildName, const FVector& Direction)
+		void AimBone(FPoseContext& Context, FName BoneName, FName ChildName, const FVector& Direction)
 		{
 			const FCompactPoseBoneIndex Bone = FindBone(BoneName);
 			const FCompactPoseBoneIndex Child = FindBone(ChildName);
@@ -97,6 +100,11 @@ namespace
 		float DeathTime = -1.f;
 		double IdleTime = 0.0;
 		double RunTime = 0.0;
+		FName UpperArm;
+		FName LowerArm;
+		FName Hand;
+		FName HeadName;
+		float HeadScale = 1.f;
 	};
 }
 

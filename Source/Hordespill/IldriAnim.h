@@ -26,6 +26,13 @@ public:
 	double IdleTime = 0.0;
 	double RunTime = 0.0;
 
+	/** Beina som rettes mot flammen, og hodet som forstoerres. Ukjente navn hoppes over. */
+	FName UpperArmBone;
+	FName LowerArmBone;
+	FName HandBone;
+	FName HeadBone;
+	float HeadScale = 1.f;
+
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;
 };
