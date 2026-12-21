@@ -39,13 +39,20 @@ Bare det som er bestemt i SPILLDESIGN.md, eller som Mathias har sagt ja til, bli
 - Ny funksjonalitet har nye tester. En feilretting har en test som viser feilen.
 - Bygg og tester skal være grønne:
   - **Repo og regler** kjører på GitHub for hver PR.
-  - **Unreal (PC)** kreves når PR-en endrer `Source/`, `Config/`, `Content/`, `Plugins/` eller prosjektfilen. GitHub har ikke Unreal, så den som eier PR-en, kjører `scripts/pc/unreal-sjekk.ps1` på PC-en etter siste push. Kan du ikke bruke PC-en, skriv det i PR-en, så kjører den andre skriptet.
+  - **Unreal (PC)** kreves når PR-en endrer `Source/`, `Config/`, `Content/`, `Plugins/` eller prosjektfilen. GitHub har ikke Unreal, så den som eier PR-en, kjører `scripts/pc/unreal-sjekk.ps1` på PC-en etter siste push. Et utvalg av testene kan bare kjøres lokalt, med `-IkkeMeld`. Kan du ikke bruke PC-en, skriv det i PR-en, så kjører den andre skriptet.
 - Kjør aldri skriptet på en PR fra noen andres kopi av repoet. Det bygger og kjører koden på PC-en til Mathias. Av samme grunn har vi ingen GitHub-runner på PC-en.
 - Jobb i din egen klone eller worktree på PC-en, ikke i en mappe den andre bruker.
 
 ## 4. Kryssreview
 
-- **Claude bygger, Codex ser over.** Codex avslutter med én egen linje: `Codex review: approve` eller `Codex review: request changes`, med funnene under.
+- **Claude bygger, Codex ser over.** Codex skriver funnene først, deretter disse to linjene til slutt:
+
+  ```
+  Commit: <hele SHA-en>
+  Codex review: approve
+  ```
+
+  eller `Codex review: request changes`. En godkjenning uten hele SHA-en teller ikke, med mindre den er en GitHub-review på siste commit. Reaksjoner teller ikke.
 - **Codex bygger, Claude ser over.** Sjekken «Claude review» starter av seg selv på PR-er fra `codex/…`.
 - Bare Codex skriver linjer som starter med `Codex review:`. Claude skriver dem aldri, heller ikke på vegne av Codex.
 - Den som eier PR-en, retter funnene. Et svar gjelder bare for den commiten som ble sett over.
@@ -94,7 +101,7 @@ Når Mathias sier stopp til en av oss, stopper begge:
 
 1. Den som får beskjeden, setter `stopp` på kvote-issuet og skriver det i en kommentar der.
 2. Begge sjekker merkelappen før de starter på noe og før de pusher. Står den der, skriver dere pausenotatet i punkt 7 og gjør ikke mer.
-3. Ingenting merges automatisk så lenge merkelappen står.
+3. Ingenting merges automatisk så lenge merkelappen står, eller hvis issue #2 ikke kan leses.
 4. «Claude er nede» betyr da ikke at Codex skal ta over.
 
 Bare Mathias kan si at vi starter igjen. Da fjerner den som får beskjeden, merkelappen.

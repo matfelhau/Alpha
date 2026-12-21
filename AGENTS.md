@@ -23,7 +23,7 @@ Les [docs/COLLAB.md](docs/COLLAB.md) før du starter på en oppgave. Kort fortal
 
 ## Code Review Rules
 
-- Skriv på norsk. Avslutt med én egen linje: `Codex review: approve` eller `Codex review: request changes`. Er du Claude, skriver du aldri den linjen.
+- Skriv på norsk, med funnene først. Skriv så `Commit: <hele SHA-en du så over>`, og avslutt med én egen linje: `Codex review: approve` eller `Codex review: request changes`. Er du Claude, skriver du aldri den linjen.
 - Be om endringer ved krasj, gal logikk, ødelagte Unreal-pekere eller manglende `UPROPERTY`.
 - Be om endringer når ny funksjonalitet mangler nye tester.
 - Be om endringer ved arbeid som blir tregt med store horder, for eksempel allokering eller søk per fiende i hvert bilde.

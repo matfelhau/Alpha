@@ -4,6 +4,7 @@ GitHub har ikke Unreal, så dette må kjøres på PC-en for hver PR som endrer s
 
   powershell -ExecutionPolicy Bypass -File scripts\pc\unreal-sjekk.ps1
   powershell -ExecutionPolicy Bypass -File scripts\pc\unreal-sjekk.ps1 -IkkeMeld      # bare lokalt
+  powershell -ExecutionPolicy Bypass -File scripts\pc\unreal-sjekk.ps1 -IkkeMeld -Tester Hordespill.Horde.
 
 Unreal finnes med -Unreal, miljøvariabelen UE_ROOT eller standardmappen til Epic Games Launcher.
 Kjør aldri skriptet på en PR fra noen andres kopi av repoet: det bygger og kjører koden i PR-en.
@@ -14,6 +15,9 @@ param(
     [switch]$IkkeMeld
 )
 $ErrorActionPreference = 'Stop'
+
+# «Unreal (PC)» betyr at alle testene er kjørt, så et utvalg kan aldri melde resultatet.
+if ($Tester -ne 'Hordespill.' -and -not $IkkeMeld) { throw 'Et utvalg av testene kan bare kjøres med -IkkeMeld.' }
 
 $rot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $prosjekt = Join-Path $rot 'Hordespill.uproject'

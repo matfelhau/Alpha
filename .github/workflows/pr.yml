@@ -28,8 +28,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - name: Tester for samarbeidsskriptene
-        run: node --test 'scripts/collab/*.test.mjs'
+      - name: Tester for skriptene
+        run: node --test 'scripts/*/*.test.mjs'
       - name: AGENTS.md og CLAUDE.md er like
         run: cmp AGENTS.md CLAUDE.md
       - name: Prosjektfilen er gyldig JSON

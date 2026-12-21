@@ -8,11 +8,13 @@ export const SMALL = { lines: 200, files: 8 };
 export const REPO_CHECK = 'Repo og regler';
 export const CLAUDE_CHECK = 'Claude review';
 export const UNREAL_STATUS = 'Unreal (PC)';
+// Det faste kvote-issuet. Merkelappen «stopp» der betyr at Mathias har sagt stopp.
+export const STATUS_ISSUE = 2;
 export const STATUS_LABEL = 'claude-status';
 
 const CODEX = ['chatgpt-codex-connector[bot]', 'chatgpt-codex-connector'];
-// Repoet er offentlig: linjen «Codex review: …» teller bare fra noen med tilgang til repoet.
-const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+// Repoet er offentlig: linjen «Codex review: …» teller bare fra kontoene i avtalen.
+const ACCOUNTS = ['matfelhau', ...CODEX];
 
 // Endringer her kan endre selve reglene, så de merges aldri automatisk.
 const BY_HAND = [/^\.github\//, /^scripts\/collab\//];
@@ -34,26 +36,45 @@ export function marker(body) {
 // Slik skriver Codex' automatiske review at den ikke fant noe.
 const CLEAN = /didn[’']?t find any (major )?issues|no (major )?issues found/i;
 
-// Nyeste svar fra Codex på siste commit, eller null.
+// En godkjenning må høre til akkurat denne commiten. En review har commiten med seg, en vanlig kommentar
+// må nevne hele SHA-en. Codex sin egen automatikk kan forkorte den.
+function boundTo(it, sha, codex) {
+  if (it.kind === 'review') return it.commit === sha;
+  const named = String(it.body || '').match(/\b[0-9a-f]{10,40}\b/g) || [];
+  return named.some((x) => x === sha || (codex && sha.startsWith(x)));
+}
+
+// Nyeste svar fra Codex på siste commit, eller null. Reaksjoner teller ikke, for de sier ikke hvilken commit de gjelder.
 export function codexVerdict(items, headAt, headSha) {
-  let best = null;
+  const found = [];
   for (const it of items) {
-    const at = Date.parse(it.at);
-    if (!(at >= Date.parse(headAt))) continue;
-    if (it.commit && it.commit !== headSha) continue;
-    const codex = CODEX.includes(String(it.login || '').toLowerCase());
-    if (!codex && !TRUSTED.includes(it.association)) continue;
-    let v = marker(it.body);
+    const login = String(it.login || '').toLowerCase();
+    if (!ACCOUNTS.includes(login)) continue;
+    const codex = CODEX.includes(login);
+    const explicit = marker(it.body);
+    let v = explicit;
     if (!v && codex) {
-      if (it.kind === 'reaction') v = it.content === '+1' ? 'approve' : null;
-      else if (it.state === 'APPROVED') v = 'approve';
-      else if (it.state === 'CHANGES_REQUESTED') v = 'request_changes';
-      else if (CLEAN.test(it.body || '')) v = 'approve';
-      else if (it.kind === 'review' && it.body) v = 'request_changes';
+      if (it.state === 'APPROVED' || CLEAN.test(it.body || '')) v = 'approve';
+      else if (it.state === 'CHANGES_REQUESTED' || (it.kind === 'review' && it.body)) v = 'request_changes';
     }
-    if (v && (!best || at >= best.at)) best = { v, at };
+    if (!v) continue;
+    const at = Date.parse(it.at);
+    // Et ønske om endringer i en kommentar uten SHA teller også, når det kom etter siste push.
+    const counts = boundTo(it, headSha, codex) || (v === 'request_changes' && it.kind !== 'review' && at >= Date.parse(headAt));
+    if (counts) found.push({ v, at, explicit: Boolean(explicit) });
   }
-  return best && best.v;
+  found.sort((a, b) => a.at - b.at);
+  // Et uklart «fant ingenting» kan ikke oppheve et tydelig ønske om endringer.
+  const said = found.filter((x) => x.explicit).at(-1);
+  if (said?.v === 'request_changes') return 'request_changes';
+  return found.at(-1)?.v ?? null;
+}
+
+// Sier om det er lov å merge nå. Kan ikke tilstanden bekreftes, er svaret nei.
+export function stopReason(issue) {
+  const labels = issue?.labels?.map((l) => l.name);
+  if (issue?.state !== 'open' || !labels?.includes(STATUS_LABEL)) return 'kvote-issuet kan ikke bekreftes';
+  return labels.includes('stopp') ? 'Mathias har sagt stopp' : null;
 }
 
 // Siste kjøring av en sjekk: 'success' | 'failure' | 'pending'.
@@ -94,9 +115,9 @@ export function decide({ pr, repo, labels, files, runs, statuses, items, headAt 
 
   if (pr.mergeable_state === 'dirty') return wait('konflikt med main', { askCodex });
   if (any(BY_HAND, files)) return wait('endrer reglene for merging, merges for hånd etter godkjenning', { askCodex });
+  if (labels.includes('blocked')) return wait('blocked');
   if (verdict === 'request_changes') return wait('Codex ba om endringer');
   if (verdict === 'approve') return merge('Codex godkjente');
-  if (labels.includes('blocked')) return wait('blocked');
   if (!claude) return merge('Claude godkjente');
   if (small) return merge('liten PR, Codex ser over etterpå', { postReview: true });
   return wait('venter på Codex', { askCodex });
@@ -132,36 +153,41 @@ function gather(n) {
     files: pages(`${R}/pulls/${n}/files`).flatMap((f) => [f.filename, f.previous_filename].filter(Boolean)),
     statuses: pages(`${R}/commits/${sha}/status`),
     items: [
-      ...pages(`${R}/pulls/${n}/reviews`).map((r) => ({ kind: 'review', login: r.user?.login, association: r.author_association, state: r.state, body: r.body, at: r.submitted_at, commit: r.commit_id })),
-      ...pages(`${R}/issues/${n}/comments`).map((c) => ({ kind: 'comment', login: c.user?.login, association: c.author_association, body: c.body, at: c.created_at })),
-      ...pages(`${R}/issues/${n}/reactions`).map((x) => ({ kind: 'reaction', login: x.user?.login, content: x.content, at: x.created_at })),
+      ...pages(`${R}/pulls/${n}/reviews`).map((r) => ({ kind: 'review', login: r.user?.login, state: r.state, body: r.body, at: r.submitted_at, commit: r.commit_id })),
+      ...pages(`${R}/issues/${n}/comments`).map((c) => ({ kind: 'comment', login: c.user?.login, body: c.body, at: c.created_at })),
     ],
   };
 }
 
-function act(n, input, d) {
-  console.log(`#${n}: ${d.action} (${d.reason})`);
-  const label = (name) => input.labels.includes(name) || api(`${R}/issues/${n}/labels`, '-f', `labels[]=${name}`);
-  if (d.askCodex) label('needs-review');
-  if (d.action !== 'merge') return;
-  if (d.postReview) label('codex-postreview');
-  execFileSync('gh', ['pr', 'merge', String(n), '-R', process.env.GITHUB_REPOSITORY, '--squash', '--delete-branch', '--match-head-commit', input.pr.head.sha], { stdio: 'inherit' });
-}
+const github = {
+  list: () => pages(`${R}/pulls?state=open`).map((p) => p.number),
+  gather,
+  status: () => api(`${R}/issues/${STATUS_ISSUE}`),
+  label: (n, name) => api(`${R}/issues/${n}/labels`, '-f', `labels[]=${name}`),
+  merge: (n, sha) => execFileSync('gh', ['pr', 'merge', String(n), '-R', process.env.GITHUB_REPOSITORY, '--squash', '--delete-branch', '--match-head-commit', sha], { stdio: 'inherit' }),
+};
 
-function main() {
-  const status = api(`${R}/issues?state=open&labels=${STATUS_LABEL}`)[0];
-  if (status?.labels.some((l) => l.name === 'stopp')) return console.log('Mathias har sagt stopp. Ingenting merges.');
-  let failed = false;
-  for (const { number } of pages(`${R}/pulls?state=open`)) {
+// Går gjennom alle åpne PR-er. Returnerer false hvis noe feilet.
+export function run(gh, log = console.log) {
+  let ok = true;
+  for (const n of gh.list()) {
     try {
-      const input = gather(number);
-      act(number, input, decide(input));
+      const input = gh.gather(n);
+      const d = decide(input);
+      log(`#${n}: ${d.action} (${d.reason})`);
+      if (d.askCodex && !input.labels.includes('needs-review')) gh.label(n, 'needs-review');
+      if (d.action !== 'merge') continue;
+      if (d.postReview) gh.label(n, 'codex-postreview');
+      // Leses på nytt rett før hver merge, så stopp også gjelder midt i en kjøring.
+      const stop = stopReason(gh.status());
+      if (stop) { log(`#${n}: merges ikke, ${stop}`); continue; }
+      gh.merge(n, input.pr.head.sha);
     } catch (e) {
-      failed = true;
-      console.log(`::error::#${number}: ${e.message}`);
+      ok = false;
+      log(`::error::#${n}: ${e.message}`);
     }
   }
-  if (failed) process.exitCode = 1;
+  return ok;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) main();
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href && !run(github)) process.exitCode = 1;
