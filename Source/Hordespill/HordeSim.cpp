@@ -1,0 +1,525 @@
+#include "HordeSim.h"
+
+namespace
+{
+	constexpr float SimMaxFrameTime = 0.1f;
+	constexpr float SimMaxSubStep = 1.f / 60.f;
+	constexpr float SimSteerRate = 8.f;
+	constexpr float SimPushDecay = 8.f;
+	constexpr float SimMaxPush = 1400.f;
+	constexpr float SimStunTime = 0.14f;
+	constexpr float SimFlashTime = 0.13f;
+	constexpr float SimSeparationStrength = 0.3f;
+	constexpr float SimMaxSeparationStep = 14.f;
+	constexpr float SimTouchMargin = 10.f;
+	constexpr int32 SimMaxRunAlive = 1500;
+	constexpr int32 SimMaxSpawnPerUpdate = 40;
+
+	/** Lengden, og retningen i Direction. Fallback brukes naar vektoren er null. */
+	float SimSplitLength(const FVector2f& Vector, const FVector2f& Fallback, FVector2f& Direction)
+	{
+		const float Length = FMath::Sqrt(Vector.X * Vector.X + Vector.Y * Vector.Y);
+		Direction = Length > 0.001f ? Vector / Length : Fallback;
+		return Length;
+	}
+
+	FVector2f SimAngleToVector(float Radians)
+	{
+		return FVector2f(FMath::Cos(Radians), FMath::Sin(Radians));
+	}
+}
+
+FHordeSim::FHordeSim(int32 Seed)
+{
+	Reset(Seed);
+}
+
+void FHordeSim::Reset(int32 Seed)
+{
+	Random.Initialize(Seed);
+	Positions.Reset();
+	Velocities.Reset();
+	Pushes.Reset();
+	Radii.Reset();
+	States.Reset();
+	Dying.Reset();
+	FreeSlots.Reset(MaxSlots);
+	// Lave plasser deles ut foerst, saa tegningen slipper aa oppdatere hele bufferet.
+	for (int32 Slot = MaxSlots - 1; Slot >= 0; --Slot) { FreeSlots.Add(Slot); }
+	AliveCount = 0;
+	KillCount = 0;
+	SpawnedTotal = 0;
+	ClumpLeft = 0;
+	ClumpAngle = 0.f;
+	Clock = 0.f;
+	bGridDirty = true;
+}
+
+// --- Bestand ---
+
+bool FHordeSim::AddEnemy(const FVector2f& Position)
+{
+	if (Positions.Num() >= Hordespill::MaxEnemies) { RemoveDead(); }
+	if (Positions.Num() >= Hordespill::MaxEnemies || FreeSlots.Num() == 0) { return false; }
+
+	const float Radius = Hordespill::EnemyRadius * static_cast<float>(Random.FRandRange(MinSize, MaxSize));
+	const float Limit = Hordespill::ArenaHalfSize - Radius;
+
+	FHordeEnemyState State;
+	State.Health = Hordespill::EnemyHealth;
+	State.Variation = Random.FRand();
+	State.SpeedScale = static_cast<float>(Random.FRandRange(0.85, 1.15));
+	State.Phase = Random.FRand();
+	State.Facing = SimAngleToVector(State.Variation * UE_TWO_PI);
+	State.Slot = FreeSlots.Pop(EAllowShrinking::No);
+
+	Positions.Add(FVector2f(FMath::Clamp(Position.X, -Limit, Limit), FMath::Clamp(Position.Y, -Limit, Limit)));
+	Velocities.Add(FVector2f(0.f, 0.f));
+	Pushes.Add(FVector2f(0.f, 0.f));
+	Radii.Add(Radius);
+	States.Add(State);
+	++AliveCount;
+	bGridDirty = true;
+	return true;
+}
+
+void FHordeSim::ReleaseSlot(int32 Slot)
+{
+	if (Slot != INDEX_NONE) { FreeSlots.Add(Slot); }
+}
+
+void FHordeSim::RemoveDead()
+{
+	for (int32 Index = States.Num() - 1; Index >= 0; --Index)
+	{
+		if (States[Index].Health > 0.f) { continue; }
+		Positions.RemoveAtSwap(Index, EAllowShrinking::No);
+		Velocities.RemoveAtSwap(Index, EAllowShrinking::No);
+		Pushes.RemoveAtSwap(Index, EAllowShrinking::No);
+		Radii.RemoveAtSwap(Index, EAllowShrinking::No);
+		States.RemoveAtSwap(Index, EAllowShrinking::No);
+		bGridDirty = true;
+	}
+}
+
+FVector2f FHordeSim::PickSpawnPoint(const FVector2f& PlayerPosition)
+{
+	const float Limit = Hordespill::ArenaHalfSize - MaxRadius;
+	// Smaa flokker fra samme kant gir mer liv enn jevn stroem.
+	if (ClumpLeft <= 0)
+	{
+		ClumpLeft = Random.RandRange(5, 12);
+		ClumpAngle = Random.FRand() * UE_TWO_PI;
+	}
+	--ClumpLeft;
+	for (int32 Try = 0; Try < 32; ++Try)
+	{
+		const float Angle = Try == 0 ? ClumpAngle + (Random.FRand() - 0.5f) * 0.7f : Random.FRand() * UE_TWO_PI;
+		const float Distance = static_cast<float>(Random.FRandRange(SpawnMinDistance, SpawnMaxDistance));
+		const FVector2f Point = PlayerPosition + SimAngleToVector(Angle) * Distance;
+		if (FMath::Abs(Point.X) <= Limit && FMath::Abs(Point.Y) <= Limit)
+		{
+			// Flokken blir vaerende paa en side som faktisk har plass.
+			ClumpAngle = Angle;
+			return Point;
+		}
+	}
+	// Mot midten er det alltid plass, ogsaa fra et hjoerne.
+	FVector2f Inward;
+	SimSplitLength(FVector2f(0.f, 0.f) - PlayerPosition, FVector2f(1.f, 0.f), Inward);
+	return PlayerPosition + Inward * (SpawnMinDistance + 100.f);
+}
+
+int32 FHordeSim::SpawnedByTime(float RunTime)
+{
+	const float T = FMath::Max(0.f, RunTime);
+	// 25 fiender de foerste 3 sekundene.
+	const float Intro = FMath::Min(1.f, T / 3.f);
+	const float Opening = 25.f * Intro * (2.f - Intro);
+	// Integralet av takten (1 + 0.04 t) * (1 + 0.6 sin(w t)): jevn vekst med en boelgetopp hvert 25. sekund.
+	constexpr float W = UE_TWO_PI / 25.f;
+	const float Steady = T + 0.02f * T * T;
+	const float Waves = 0.6f * ((1.f - (1.f + 0.04f * T) * FMath::Cos(W * T)) / W + 0.04f * FMath::Sin(W * T) / (W * W));
+	return FMath::FloorToInt(FMath::Min(Opening + Steady + Waves, 1000000.f));
+}
+
+void FHordeSim::UpdateSpawning(float RunTime, const FVector2f& PlayerPosition)
+{
+	const int32 Target = SpawnedByTime(RunTime);
+	int32 Count = FMath::Min(Target - SpawnedTotal, SimMaxSpawnPerUpdate);
+	for (; Count > 0; --Count)
+	{
+		// Fullt: hopp over dem i stedet for aa spare dem opp til en plutselig flom.
+		if (AliveCount >= SimMaxRunAlive || !AddEnemy(PickSpawnPoint(PlayerPosition)))
+		{
+			SpawnedTotal = Target;
+			return;
+		}
+		++SpawnedTotal;
+	}
+}
+
+void FHordeSim::SetPopulation(int32 Count, const FVector2f& PlayerPosition)
+{
+	Count = FMath::Clamp(Count, 0, Hordespill::MaxEnemies);
+	for (int32 Index = States.Num() - 1; Index >= 0 && AliveCount > Count; --Index)
+	{
+		FHordeEnemyState& State = States[Index];
+		if (State.Health <= 0.f) { continue; }
+		State.Health = 0.f;
+		ReleaseSlot(State.Slot);
+		State.Slot = INDEX_NONE;
+		--AliveCount;
+	}
+
+	constexpr float MinPlayerDistance = 700.f;
+	const float Limit = Hordespill::ArenaHalfSize - MaxRadius;
+	while (AliveCount < Count)
+	{
+		FVector2f Point = PickSpawnPoint(PlayerPosition);
+		for (int32 Try = 0; Try < 16; ++Try)
+		{
+			const FVector2f Candidate(static_cast<float>(Random.FRandRange(-Limit, Limit)), static_cast<float>(Random.FRandRange(-Limit, Limit)));
+			if (FVector2f::DistSquared(Candidate, PlayerPosition) >= MinPlayerDistance * MinPlayerDistance)
+			{
+				Point = Candidate;
+				break;
+			}
+		}
+		if (!AddEnemy(Point)) { break; }
+	}
+}
+
+// --- Rutenett ---
+
+int32 FHordeSim::CellCoord(float Value)
+{
+	return FMath::Clamp(FMath::FloorToInt((Value + Hordespill::ArenaHalfSize) / CellSize), 0, GridWidth - 1);
+}
+
+void FHordeSim::EnsureGrid() const
+{
+	if (!bGridDirty) { return; }
+	bGridDirty = false;
+
+	const int32 Count = Positions.Num();
+	CellStart.Reset();
+	CellStart.SetNumZeroed(GridWidth * GridWidth + 1, EAllowShrinking::No);
+	CellItems.SetNumUninitialized(Count, EAllowShrinking::No);
+	CellPositions.SetNumUninitialized(Count, EAllowShrinking::No);
+	CellRadii.SetNumUninitialized(Count, EAllowShrinking::No);
+
+	for (const FVector2f& Position : Positions)
+	{
+		++CellStart[CellCoord(Position.Y) * GridWidth + CellCoord(Position.X) + 1];
+	}
+	for (int32 Cell = 1; Cell < CellStart.Num(); ++Cell) { CellStart[Cell] += CellStart[Cell - 1]; }
+
+	CellCursor = CellStart;
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const FVector2f& Position = Positions[Index];
+		const int32 Place = CellCursor[CellCoord(Position.Y) * GridWidth + CellCoord(Position.X)]++;
+		CellItems[Place] = Index;
+		CellPositions[Place] = Position;
+		CellRadii[Place] = Radii[Index];
+	}
+}
+
+int32 FHordeSim::FindNearest(const FVector2f& From, float Range) const
+{
+	if (AliveCount == 0 || Range <= 0.f) { return INDEX_NONE; }
+	EnsureGrid();
+
+	const int32 CenterX = CellCoord(From.X);
+	const int32 CenterY = CellCoord(From.Y);
+	int32 Best = INDEX_NONE;
+	float BestDistance = Range;
+	float BestSquared = Range * Range;
+
+	// Ring for ring utover. Alt i ring R ligger minst (R - 1) ruter unna.
+	for (int32 Ring = 0; Ring < GridWidth && (Ring - 1) * CellSize <= BestDistance; ++Ring)
+	{
+		const int32 MinY = FMath::Max(0, CenterY - Ring);
+		const int32 MaxY = FMath::Min(GridWidth - 1, CenterY + Ring);
+		for (int32 Y = MinY; Y <= MaxY; ++Y)
+		{
+			const bool bFullRow = Y == CenterY - Ring || Y == CenterY + Ring;
+			const int32 StepX = bFullRow ? 1 : 2 * Ring;
+			for (int32 X = CenterX - Ring; X <= CenterX + Ring; X += StepX)
+			{
+				if (X < 0 || X >= GridWidth) { continue; }
+				const int32 Cell = Y * GridWidth + X;
+				for (int32 Place = CellStart[Cell]; Place < CellStart[Cell + 1]; ++Place)
+				{
+					const float Squared = FVector2f::DistSquared(CellPositions[Place], From);
+					if (Squared <= BestSquared && IsAlive(CellItems[Place]))
+					{
+						Best = CellItems[Place];
+						BestSquared = Squared;
+						BestDistance = FMath::Sqrt(Squared);
+					}
+				}
+			}
+		}
+	}
+	return Best;
+}
+
+int32 FHordeSim::FindTouching(const FVector2f& PlayerPosition) const
+{
+	const int32 Index = FindNearest(PlayerPosition, Hordespill::PlayerRadius + MaxRadius + SimTouchMargin);
+	if (Index == INDEX_NONE) { return INDEX_NONE; }
+	const float Reach = Hordespill::PlayerRadius + Radii[Index] + SimTouchMargin;
+	return FVector2f::DistSquared(Positions[Index], PlayerPosition) <= Reach * Reach ? Index : INDEX_NONE;
+}
+
+FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback)
+{
+	FHordeSimHit Hit;
+	if (AliveCount == 0) { return Hit; }
+	EnsureGrid();
+
+	const FVector2f Delta = End - Start;
+	const float LengthSquared = Delta.SizeSquared();
+	const float MaxReach = FMath::Max(0.f, Radius) + MaxRadius;
+	const int32 MinX = CellCoord(FMath::Min(Start.X, End.X) - MaxReach);
+	const int32 MaxX = CellCoord(FMath::Max(Start.X, End.X) + MaxReach);
+	const int32 MinY = CellCoord(FMath::Min(Start.Y, End.Y) - MaxReach);
+	const int32 MaxY = CellCoord(FMath::Max(Start.Y, End.Y) + MaxReach);
+
+	int32 Best = INDEX_NONE;
+	float BestTime = 2.f;
+	float BestStartSquared = 0.f;
+	for (int32 Y = MinY; Y <= MaxY; ++Y)
+	{
+		const int32 RowEnd = CellStart[Y * GridWidth + MaxX + 1];
+		for (int32 Place = CellStart[Y * GridWidth + MinX]; Place < RowEnd; ++Place)
+		{
+			// Sveipet sirkel mot sirkel: loes |ToStart + Delta * t| = Reach for minste t.
+			const FVector2f ToStart = Start - CellPositions[Place];
+			const float Reach = FMath::Max(0.f, Radius) + CellRadii[Place];
+			const float StartSquared = ToStart.SizeSquared();
+			const float C = StartSquared - Reach * Reach;
+			float Time = 0.f;
+			if (C > 0.f)
+			{
+				const float B = ToStart.X * Delta.X + ToStart.Y * Delta.Y;
+				if (B >= 0.f || LengthSquared < UE_SMALL_NUMBER) { continue; }
+				const float Discriminant = B * B - LengthSquared * C;
+				if (Discriminant < 0.f) { continue; }
+				Time = (-B - FMath::Sqrt(Discriminant)) / LengthSquared;
+				if (Time > 1.f) { continue; }
+			}
+			const bool bEarlier = Time < BestTime || (Time == BestTime && StartSquared < BestStartSquared);
+			if (bEarlier && IsAlive(CellItems[Place]))
+			{
+				Best = CellItems[Place];
+				BestTime = Time;
+				BestStartSquared = StartSquared;
+			}
+		}
+	}
+	if (Best == INDEX_NONE) { return Hit; }
+
+	FHordeEnemyState& State = States[Best];
+	Hit.bHit = true;
+	Hit.Time = BestTime;
+	Hit.EnemyPosition = Positions[Best];
+
+	// Mest i kulas retning, litt bort fra treffpunktet.
+	FVector2f Forward;
+	FVector2f Away;
+	SimSplitLength(Delta, FVector2f(0.f, 0.f), Forward);
+	SimSplitLength(Positions[Best] - (Start + Delta * BestTime), Forward, Away);
+	FVector2f PushDirection;
+	SimSplitLength(Forward * 0.75f + Away * 0.25f, State.Facing * -1.f, PushDirection);
+
+	FVector2f& Push = Pushes[Best];
+	Push += PushDirection * Knockback;
+	FVector2f ClampedDirection;
+	const float PushLength = SimSplitLength(Push, FVector2f(0.f, 0.f), ClampedDirection);
+	Push = ClampedDirection * FMath::Min(PushLength, SimMaxPush);
+
+	State.Health -= Damage;
+	State.Flash = 1.f;
+	State.Stun = SimStunTime;
+	if (State.Health > 0.f) { return Hit; }
+
+	State.Health = 0.f;
+	Hit.bKilled = true;
+	--AliveCount;
+	++KillCount;
+	if (Dying.Num() >= MaxDying)
+	{
+		ReleaseSlot(Dying[0].Slot);
+		Dying.RemoveAtSwap(0, EAllowShrinking::No);
+	}
+	FHordeDying& Dead = Dying.AddDefaulted_GetRef();
+	Dead.Position = Positions[Best];
+	Dead.Velocity = Push;
+	Dead.Facing = State.Facing;
+	Dead.Radius = Radii[Best];
+	Dead.Phase = State.Phase;
+	Dead.Slot = State.Slot;
+	State.Slot = INDEX_NONE;
+	return Hit;
+}
+
+// --- Bevegelse ---
+
+void FHordeSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool bChase)
+{
+	RemoveDead();
+	// Fanger ogsaa NaN. Lange hakk gir litt sakte film i stedet for ustabilitet.
+	if (!(DeltaSeconds > 0.f)) { return; }
+	const float Frame = FMath::Min(DeltaSeconds, SimMaxFrameTime);
+	const int32 Steps = FMath::Max(1, FMath::CeilToInt(Frame / SimMaxSubStep - 0.01f));
+	const float H = Frame / static_cast<float>(Steps);
+	for (int32 Index = 0; Index < Steps; ++Index) { SubStep(H, PlayerPosition, bChase); }
+
+	for (int32 Index = Dying.Num() - 1; Index >= 0; --Index)
+	{
+		FHordeDying& Dead = Dying[Index];
+		Dead.Age += Frame;
+		Dead.Position += Dead.Velocity * Frame;
+		Dead.Velocity *= FMath::Exp(-SimPushDecay * Frame);
+		if (Dead.Age >= DeathDuration)
+		{
+			ReleaseSlot(Dead.Slot);
+			Dying.RemoveAtSwap(Index, EAllowShrinking::No);
+		}
+	}
+}
+
+void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
+{
+	Clock += H;
+	EnsureGrid();
+	OldPositions = Positions;
+	const float Steer = FMath::Min(1.f, SimSteerRate * H);
+	const float Turn = FMath::Min(1.f, 10.f * H);
+	const float PushKeep = FMath::Exp(-SimPushDecay * H);
+
+	for (int32 Index = 0; Index < Positions.Num(); ++Index)
+	{
+		FHordeEnemyState& State = States[Index];
+		const FVector2f Position = OldPositions[Index];
+		const float Radius = Radii[Index];
+
+		FVector2f Direction;
+		if (bChase)
+		{
+			SimSplitLength(PlayerPosition - Position, State.Facing, Direction);
+		}
+		else
+		{
+			Direction = SimAngleToVector(State.Variation * UE_TWO_PI + 2.f * FMath::Sin(Clock * 0.5f + State.Variation * 40.f));
+		}
+
+		// Naboer: skyv fra hverandre, og finn ut om noen staar i veien.
+		FVector2f Separation(0.f, 0.f);
+		float Blocked = 0.f;
+		float BlockedSide = 0.f;
+		const int32 X = CellCoord(Position.X);
+		const int32 Y = CellCoord(Position.Y);
+		const int32 MinX = FMath::Max(0, X - 1);
+		const int32 MaxX = FMath::Min(GridWidth - 1, X + 1);
+		for (int32 Row = FMath::Max(0, Y - 1); Row <= FMath::Min(GridWidth - 1, Y + 1); ++Row)
+		{
+			const int32 RowEnd = CellStart[Row * GridWidth + MaxX + 1];
+			for (int32 Place = CellStart[Row * GridWidth + MinX]; Place < RowEnd; ++Place)
+			{
+				const int32 Other = CellItems[Place];
+				if (Other == Index) { continue; }
+				const FVector2f Offset = Position - CellPositions[Place];
+				const float Contact = Radius + CellRadii[Place];
+				const float Squared = Offset.SizeSquared();
+				const float Near = Contact * 1.08f;
+				if (Squared >= Near * Near) { continue; }
+
+				// Samme punkt: en retning som er motsatt for de to.
+				FVector2f Away;
+				const float Distance = SimSplitLength(Offset, FVector2f(0.f, 0.f), Away);
+				if (Distance <= 0.001f) { Away = SimAngleToVector(static_cast<float>(Index + Other) * 2.4f) * (Index < Other ? 1.f : -1.f); }
+				if (Distance < Contact) { Separation += Away * ((Contact - Distance) * SimSeparationStrength); }
+
+				const float Ahead = -(Away.X * Direction.X + Away.Y * Direction.Y);
+				if (Ahead > 0.5f)
+				{
+					Blocked = FMath::Max(Blocked, Ahead);
+					BlockedSide += Direction.X * Away.Y - Direction.Y * Away.X;
+				}
+			}
+		}
+		FVector2f SeparationDirection;
+		const float SeparationLength = SimSplitLength(Separation, FVector2f(0.f, 0.f), SeparationDirection);
+		Separation = SeparationDirection * FMath::Min(SeparationLength, SimMaxSeparationStep);
+
+		// I koe: brems og gli rundt den som staar foran. Uten dette presses horden sammen til en klump.
+		const float FullSpeed = Hordespill::EnemySpeed * State.SpeedScale * (bChase ? 1.f : 0.3f);
+		FVector2f Desired = Direction * FullSpeed;
+		if (Blocked > 0.f)
+		{
+			const float Side = FMath::Abs(BlockedSide) > 0.15f ? FMath::Sign(BlockedSide) : (State.Variation < 0.5f ? -1.f : 1.f);
+			const FVector2f Around(-Direction.Y * Side, Direction.X * Side);
+			Desired = (Direction * 0.3f + Around * 0.4f) * FullSpeed;
+		}
+		if (State.Stun > 0.f) { Desired *= 0.1f; }
+
+		FVector2f& Velocity = Velocities[Index];
+		FVector2f& Push = Pushes[Index];
+		Velocity += (Desired - Velocity) * Steer;
+		const FVector2f PushMove = Push * H;
+		Positions[Index] = Position + Velocity * H + PushMove + Separation;
+		KeepOutOfPlayerAndInArena(Index, PlayerPosition);
+
+		// Farten er det fienden faktisk fikk til, saa press ikke bygger seg opp i en stillestaaende klynge.
+		FVector2f ActualDirection;
+		const float ActualSpeed = SimSplitLength((Positions[Index] - Position - PushMove) / H, FVector2f(0.f, 0.f), ActualDirection);
+		Velocity = ActualDirection * FMath::Min(ActualSpeed, FullSpeed);
+		Push *= PushKeep;
+
+		SimSplitLength(State.Facing + (Direction - State.Facing) * Turn, Direction, State.Facing);
+		State.Flash = FMath::Max(0.f, State.Flash - H / SimFlashTime);
+		State.Stun = FMath::Max(0.f, State.Stun - H);
+		State.Age += H;
+		State.Phase = FMath::Frac(State.Phase + H * (0.9f + 1.7f * FMath::Min(ActualSpeed, FullSpeed) / Hordespill::EnemySpeed));
+	}
+	bGridDirty = true;
+}
+
+void FHordeSim::KeepOutOfPlayerAndInArena(int32 Index, const FVector2f& PlayerPosition)
+{
+	FVector2f& Position = Positions[Index];
+	const float Limit = Hordespill::ArenaHalfSize - Radii[Index];
+	const float Reach = Hordespill::PlayerRadius + Radii[Index];
+
+	FVector2f Away;
+	if (SimSplitLength(Position - PlayerPosition, SimAngleToVector(static_cast<float>(Index) * 2.4f), Away) < Reach)
+	{
+		Position = PlayerPosition + Away * Reach;
+	}
+	const FVector2f Free = Position;
+	Position.X = FMath::Clamp(Position.X, -Limit, Limit);
+	Position.Y = FMath::Clamp(Position.Y, -Limit, Limit);
+	if (Position == Free) { return; }
+
+	// Klemt mellom spiller og vegg: gli langs veggen til det er plass.
+	const FVector2f Offset = Position - PlayerPosition;
+	if (Offset.SizeSquared() >= Reach * Reach) { return; }
+	if (Position.X != Free.X)
+	{
+		const float Slide = FMath::Sqrt(FMath::Max(0.f, Reach * Reach - Offset.X * Offset.X));
+		const float Side = Offset.Y >= 0.f ? 1.f : -1.f;
+		const float Wanted = PlayerPosition.Y + Side * Slide;
+		Position.Y = FMath::Abs(Wanted) <= Limit ? Wanted : PlayerPosition.Y - Side * Slide;
+	}
+	else
+	{
+		const float Slide = FMath::Sqrt(FMath::Max(0.f, Reach * Reach - Offset.Y * Offset.Y));
+		const float Side = Offset.X >= 0.f ? 1.f : -1.f;
+		const float Wanted = PlayerPosition.X + Side * Slide;
+		Position.X = FMath::Abs(Wanted) <= Limit ? Wanted : PlayerPosition.X - Side * Slide;
+	}
+}
