@@ -42,7 +42,7 @@ namespace SlashNumbers
 	/** Radiant Arc. Resonance trenger fem treff, saa Sound slaar svakere, oftere og videre. */
 	FSlashSettings GetArc(EHordeElement Element);
 	FSlashSettings GetReap();
-	/** Flare Kick, sparket til Tamsin. */
+	/** Flare Kick, sparket til Ronja (id tamsin). */
 	FSlashSettings GetKick();
 	/** Tallene med kortene og vaapenet. Factors har alt begge, saa vaapenet skal ikke regnes inn andre steder. */
 	FSlashSettings WithFactors(FSlashSettings Settings, const FUpgradeFactors& Factors);
