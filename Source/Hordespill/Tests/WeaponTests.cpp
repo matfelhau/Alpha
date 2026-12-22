@@ -1,6 +1,7 @@
 #include "../ChordSim.h"
 #include "../HordeRoster.h"
 #include "../SlashSim.h"
+#include "../Weapons/WaveSim.h"
 #include "../Weapons/WeaponSim.h"
 #include "Misc/AutomationTest.h"
 
@@ -181,6 +182,55 @@ bool FWeaponPushTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponWaveTest, "Hordespill.Vaapen.FirstLightBoelgeBareForAurora", WeaponTest::Flags)
+bool FWeaponWaveTest::RunTest(const FString&)
+{
+	FWeaponSim Own;
+	FWeaponSim Borrowed;
+	FWeaponSim Other;
+	Own.Reset(EWeaponEffect::FirstHit, true);
+	Borrowed.Reset(EWeaponEffect::FirstHit);
+	Other.Reset(EWeaponEffect::WideFourth, true);
+	for (int32 Number = 1; Number <= 9; ++Number)
+	{
+		TestEqual(FString::Printf(TEXT("Sveip %d"), Number), Own.NextAttack().bWave, Number % 3 == 0);
+		TestFalse(TEXT("Ikke for andre figurer"), Borrowed.NextAttack().bWave);
+		TestFalse(TEXT("Ikke fra andre vaapen"), Other.NextAttack().bWave);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponWaveHitTest, "Hordespill.Vaapen.BoelgenTrefferEnGangUtenforSveipet", WeaponTest::Flags)
+bool FWeaponWaveHitTest::RunTest(const FString&)
+{
+	// Naer, midt i, ytterst, for langt unna, bak, og til siden for buen.
+	const FVector2f Enemies[] = { FVector2f(100.f, 0.f), FVector2f(450.f, 0.f), FVector2f(700.f, 100.f), FVector2f(900.f, 0.f), FVector2f(-450.f, 0.f), FVector2f(0.f, 450.f) };
+	const int32 Expected[] = { 0, 1, 1, 0, 0, 0 };
+	for (const float Fps : { 2.f, 30.f, 60.f, 300.f })
+	{
+		FHordeSim Horde(3);
+		for (const FVector2f& Enemy : Enemies) { Horde.AddEnemy(Enemy); }
+		FWaveSim Wave;
+		Wave.Reset();
+		TestFalse(TEXT("Ingen boelge foer sveipet"), Wave.Step(1.f / Fps));
+		Wave.Launch(FVector2f(0.f, 0.f), 0.f, FMath::DegreesToRadians(120.f), 300.f, 1.f);
+		int32 Hits[6] = {};
+		for (int32 Frame = 0; Frame < Fps + 2.f; ++Frame)
+		{
+			if (!Wave.Step(1.f / Fps)) { continue; }
+			Horde.HitInCircle(Wave.GetCenter(), Wave.GetRadius(), 0.1f, 0.f, EHordeEffect::None, Wave.GetStruck(),
+				[&Wave](const FVector2f& Offset, float Radius) { return Wave.Reaches(Offset, Radius); },
+				[&](const FHordeSimHit& Hit)
+				{
+					for (int32 Index = 0; Index < 6; ++Index) { Hits[Index] += Hit.EnemyPosition == Enemies[Index] ? 1 : 0; }
+				});
+		}
+		for (int32 Index = 0; Index < 6; ++Index) { TestEqual(FString::Printf(TEXT("Fiende %d ved %.0f FPS"), Index, Fps), Hits[Index], Expected[Index]); }
+		TestFalse(TEXT("Boelgen er borte etter et sekund"), Wave.IsActive());
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponTextTest, "Hordespill.Vaapen.TekstBareForEffekterSomVirker", WeaponTest::Flags)
 bool FWeaponTextTest::RunTest(const FString&)
 {
@@ -196,6 +246,9 @@ bool FWeaponTextTest::RunTest(const FString&)
 		const EWeaponEffect Effect = WeaponRules::GetEffect(Weapon.Id);
 		TestEqual(Weapon.Id.ToString() + TEXT(" har tekst bare naar effekten finnes"), WeaponRules::GetText(Effect).IsEmpty(), Effect == EWeaponEffect::None);
 	}
+	TestTrue(TEXT("Aurora faar vite om boelgen"), WeaponRules::GetSignatureText(EWeaponEffect::FirstHit, TEXT("Aurora")).Contains(TEXT("With Aurora")));
+	TestTrue(TEXT("Ingen ekstra tekst foer Lyric faar Drop"), WeaponRules::GetSignatureText(EWeaponEffect::WideFourth, TEXT("Lyric")).IsEmpty());
+	TestTrue(TEXT("Ingen ekstra tekst foer Juniper faar Harvest"), WeaponRules::GetSignatureText(EWeaponEffect::Execute, TEXT("Juniper")).IsEmpty());
 	return true;
 }
 

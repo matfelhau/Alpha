@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "SlashSim.h"
+#include "Weapons/WaveSim.h"
 #include "SlashManager.generated.h"
 
 class AIldriPawn;
@@ -28,17 +29,23 @@ private:
 	/** Tallene for den valgte figuren, elementet, kortene og vaapenet. false naar hun ikke sveiper. */
 	bool GetSettings(const AIldriPawn& Ildri, FSlashSettings& Out) const;
 	void Draw(const AIldriPawn* Ildri);
+	void DrawWave(const AIldriPawn* Ildri);
 	/** Loev og blomsterblader som foelger haanden i Reap. */
 	void DrawPetals(const FVector& Base, bool bShow);
 
 	/** Lysbuen etter haanden. */
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Trail;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Paint;
+	/** Boelgen First Light sender ut. */
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> WaveMesh;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> WavePaint;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Petals;
 
 	FSlashSim Sim;
+	FWaveSim Wave;
 	FLinearColor Color = FLinearColor::White;
-	bool bBuilt = false;
+	/** Sveipet som gaar, skal sende ut en boelge naar det treffer. */
+	bool bWaveNext = false;
 	bool bPetals = false;
 	bool bPetalsShown = false;
 	bool bLinked = false;

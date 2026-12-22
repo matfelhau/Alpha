@@ -44,6 +44,8 @@ namespace SlashNumbers
 	FSlashSettings GetReap();
 	/** Tallene med kortene og vaapenet. Factors har alt begge, saa vaapenet skal ikke regnes inn andre steder. */
 	FSlashSettings WithFactors(FSlashSettings Settings, const FUpgradeFactors& Factors);
+	/** Beroerer fienden en bue rundt origo? Facing og Arc er i radianer. */
+	bool IsInArc(const FVector2f& Offset, float EnemyRadius, float Facing, float Arc);
 }
 
 /** Ren simulering av sveipene. De foelger den som slaar. */
@@ -74,6 +76,7 @@ public:
 	float GetFade() const { return 1.f - FMath::Clamp((Age - HitTime - Swing.Follow) / SlashNumbers::FadeTime, 0.f, 1.f); }
 	/** Vinkelen i radianer der haanden er naar den er kommet Share av veien. */
 	float GetAngle(float Share) const { return Facing + Side * GetArc() * (Share - 0.5f); }
+	float GetFacing() const { return Facing; }
 	float GetArc() const { return FMath::DegreesToRadians(Swing.Arc); }
 	float GetCooldown() const { return Cooldown; }
 

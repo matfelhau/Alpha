@@ -168,6 +168,8 @@ TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Fi
 		Entry.Passive = WeaponRules::GetText(WeaponRules::GetEffect(Weapon->Id));
 		Entry.Rarity = Weapon->Rarity;
 		Entry.bSignature = Weapon->SignatureOf == Character->Id;
+		const FString Extra = Entry.bSignature ? WeaponRules::GetSignatureText(WeaponRules::GetEffect(Weapon->Id), Character->Name) : FString();
+		if (!Extra.IsEmpty()) { Entry.Passive += TEXT("\n") + Extra; }
 		Entry.Stats = Selection ? Selection->GetWeaponStats(Character->Id, Weapon->Id) : Weapon->Stats;
 		if (UHordeRoster::HasWeaponModel(*Weapon)) { Entry.Model = Weapon->Model; }
 	}

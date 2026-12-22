@@ -27,8 +27,14 @@ FString WeaponRules::GetText(EWeaponEffect Effect)
 	}
 }
 
-void FWeaponSim::Reset(EWeaponEffect InEffect)
+FString WeaponRules::GetSignatureText(EWeaponEffect Effect, const FString& Character)
 {
+	return Effect == EWeaponEffect::FirstHit ? GameText::WeaponWave(Character) : FString();
+}
+
+void FWeaponSim::Reset(EWeaponEffect InEffect, bool bInSignature)
+{
+	bSignature = bInSignature;
 	Effect = InEffect;
 	Attacks = 0;
 }
@@ -39,6 +45,7 @@ FWeaponAttack FWeaponSim::NextAttack()
 	FWeaponAttack Attack;
 	if (Effect == EWeaponEffect::WideFourth && Attacks % WeaponRules::WideEvery == 0) { Attack.Area = WeaponRules::WideFactor; }
 	Attack.bFullCircle = Effect == EWeaponEffect::FullCircleFifth && Attacks % WeaponRules::FullCircleEvery == 0;
+	Attack.bWave = bSignature && Effect == EWeaponEffect::FirstHit && Attacks % WeaponRules::WaveEvery == 0;
 	return Attack;
 }
 

@@ -32,11 +32,14 @@ namespace WeaponRules
 	constexpr float FirstHitDamage = 2.f;
 	constexpr float ExecuteBelow = 0.15f;
 	constexpr float PushFactor = 6.f;
+	constexpr int32 WaveEvery = 3;
 
 	/** None for vaapen som ikke har en effekt i spillet ennaa. */
 	HORDESPILL_API EWeaponEffect GetEffect(FName Weapon);
 	/** Teksten paa Weapon-siden. Tom for None. */
 	HORDESPILL_API FString GetText(EWeaponEffect Effect);
+	/** Det vaapenet gir i tillegg til figuren det er signaturen til. Tom til evnen det gjelder finnes. */
+	HORDESPILL_API FString GetSignatureText(EWeaponEffect Effect, const FString& Character);
 }
 
 /** Hva vaapenet gjoer med ett grunnangrep. */
@@ -45,6 +48,8 @@ struct FWeaponAttack
 	/** Faktor paa rekkevidden. */
 	float Area = 1.f;
 	bool bFullCircle = false;
+	/** Sveipet sender en boelge ut gjennom horden. */
+	bool bWave = false;
 	bool IsSpecial() const { return bFullCircle || Area > 1.f; }
 };
 
@@ -52,7 +57,8 @@ struct FWeaponAttack
 class HORDESPILL_API FWeaponSim
 {
 public:
-	void Reset(EWeaponEffect InEffect);
+	/** bInSignature: figuren har sitt eget signaturvaapen. */
+	void Reset(EWeaponEffect InEffect, bool bInSignature = false);
 	EWeaponEffect GetEffect() const { return Effect; }
 	/** Kalles en gang naar et grunnangrep starter. */
 	FWeaponAttack NextAttack();
@@ -66,4 +72,5 @@ public:
 private:
 	EWeaponEffect Effect = EWeaponEffect::None;
 	int32 Attacks = 0;
+	bool bSignature = false;
 };

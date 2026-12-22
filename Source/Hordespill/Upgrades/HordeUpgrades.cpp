@@ -25,7 +25,7 @@ void UHordeUpgrades::ResetForRun()
 	Sim.Reset(FMath::Rand());
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const FHordeWeapon* Equipped = Selection ? Selection->GetWeapon(Selection->GetSelected().Id) : nullptr;
-	Weapon.Reset(WeaponRules::GetEffect(Equipped ? Equipped->Id : FName()));
+	Weapon.Reset(WeaponRules::GetEffect(Equipped ? Equipped->Id : FName()), Equipped && Selection->IsSignature(Selection->GetSelected().Id, Equipped->Id));
 	const AHordeGameMode* GameMode = GetGameMode();
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetHitBonus(Weapon.GetHitBonus()); }
 	UpdateFactors();
