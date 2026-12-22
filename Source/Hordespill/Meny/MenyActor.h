@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "MenyFlyt.h"
 #include "MenyInnstillinger.h"
+#include "TalentVisning.h"
 #include "MenyActor.generated.h"
 
 class AHordeGameMode;
@@ -82,7 +83,14 @@ public:
 	/** Volum gjelder med en gang. */
 	void SetVolume(EMenyinnstilling Row, int32 Percent);
 	void ApplyVideo();
-	/** Neste element paa Overview og neste vaapen paa Weapon. */
+	/** Talents til figuren som vises. */
+	FTalentVisning GetTalents() const;
+	void MarkTalent(int32 Index);
+	/** Betaler for neste nivaa av det markerte talentet. Skjer ikke noe hvis det ikke gaar. */
+	void UpgradeTalent();
+	/** Eksempeltall til bilder av siden. */
+	void ShowSampleTalents(const TArray<int32>& Levels, int32 Embers);
+	/** Neste element paa Overview, neste vaapen paa Weapon og neste talent paa Talents. */
 	void MoveOption(int32 Step);
 	/** Hvor mange det er aa velge mellom paa fanen som vises. */
 	int32 GetNumOptions() const;
@@ -146,6 +154,11 @@ private:
 	bool bResultStaged = false;
 	TSharedPtr<FRundeResultat> Result;
 	int32 ShownFigure = 0;
+	int32 ShownTalent = 0;
+	/** Tomme til lagringen fra shoppen (#46) er her. Da eier den begge. */
+	FTalentBook TalentBook;
+	int32 TalentEmbers = 0;
+	bool bTalentSample = false;
 	FMenyInnstillinger Settings;
 	/** Slik det var sist det ble tatt i bruk. */
 	FMenyInnstillinger InUse;

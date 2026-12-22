@@ -108,6 +108,11 @@ namespace MenyActorPriv
 			{ TEXT("05_element_sound"), 1.5f, [](AMenyActor&) { return true; } },
 			{ TEXT("05_element_bloom"), 1.5f, [](AMenyActor& Menu) { Menu.MoveOption(1); return true; } },
 			{ TEXT("05_tab_talents"), 3.f, [](AMenyActor& Menu) { Menu.MoveOption(1); Menu.ShowTab(EMenyfane::Talents); return true; } },
+			{ TEXT("05_tab_talents_lyric"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); Menu.MoveOption(1); return true; } },
+			// Slik siden blir naar talents kan kjoepes. Tallene er eksempler.
+			{ TEXT("05_tab_talents_sample"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowSampleTalents({ 3, 2, 1 }, 240); return true; } },
+			{ TEXT("05_tab_talents_bought"), 0.5f, [](AMenyActor& Menu) { Menu.Confirm(); return true; } },
+			{ TEXT("05_tab_talents_max"), 0.5f, [](AMenyActor& Menu) { Menu.ShowSampleTalents({ 3, 5, 1 }, 0); return true; } },
 			{ TEXT("05_tab_awakening"), 1.5f, [](AMenyActor& Menu) { Menu.ShowTab(EMenyfane::Awakening); return true; } },
 			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Play); return true; } },
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
@@ -253,7 +258,12 @@ void AMenyActor::Move(int32 Step)
 void AMenyActor::Confirm()
 {
 	if (IsLocked()) { return; }
-	if (Flow.GetSide() == EMenyside::Characters) { SelectShownFigure(); return; }
+	if (Flow.GetSide() == EMenyside::Characters)
+	{
+		if (Flow.GetTab() == EMenyfane::Talents) { UpgradeTalent(); }
+		else { SelectShownFigure(); }
+		return;
+	}
 	if (Flow.GetSide() == EMenyside::Upgrade) { PickCard(Flow.GetMarked()); return; }
 	if (Flow.GetSide() == EMenyside::Settings) { ApplyVideo(); return; }
 	Handle(Flow.Confirm());
@@ -292,6 +302,7 @@ int32 AMenyActor::GetNumOptions() const
 	{
 	case EMenyfane::Overview: return MenyFigurer::GetElements(UHordeSelection::Get(this), ShownFigure).Num();
 	case EMenyfane::Weapon: return MenyFigurer::GetWeapons(UHordeSelection::Get(this), ShownFigure).Num();
+	case EMenyfane::Talents: return GetTalents().Rows.Num();
 	default: return 0;
 	}
 }
@@ -308,11 +319,46 @@ void AMenyActor::MoveOption(int32 Step)
 		MenyFigurer::SetElement(UHordeSelection::Get(this), ShownFigure, Elements[(Now + Direction + Count) % Count]);
 		return;
 	}
+	if (Flow.GetTab() == EMenyfane::Talents)
+	{
+		ShownTalent = (GetTalents().Marked + Direction + Count) % Count;
+		return;
+	}
 	const TArray<FMenyVaapen> Weapons = MenyFigurer::GetWeapons(UHordeSelection::Get(this), ShownFigure);
 	const int32 Now = Weapons.IndexOfByPredicate([](const FMenyVaapen& Weapon) { return Weapon.bEquipped; });
 	// Uten vaapen i haanden gir begge retninger et gyldig valg.
 	const int32 Next = Now == INDEX_NONE ? (Direction > 0 ? 0 : Count - 1) : (Now + Direction + Count) % Count;
 	MenyFigurer::EquipWeapon(UHordeSelection::Get(this), ShownFigure, Weapons[Next].Id);
+}
+
+FTalentVisning AMenyActor::GetTalents() const
+{
+	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
+	if (!Figures.IsValidIndex(ShownFigure) || Figures[ShownFigure].bUndecided) { return FTalentVisning(); }
+	return FTalentVisning::Read(Figures[ShownFigure].Id, MenyFigurer::GetAbilities(UHordeSelection::Get(this), ShownFigure), TalentBook, TalentEmbers, ShownTalent, bTalentSample);
+}
+
+void AMenyActor::MarkTalent(int32 Index)
+{
+	if (GetTalents().Rows.IsValidIndex(Index)) { ShownTalent = Index; }
+}
+
+void AMenyActor::UpgradeTalent()
+{
+	const FTalentVisning View = GetTalents();
+	if (!View.Rows.IsValidIndex(View.Marked)) { return; }
+	const FName Figure = MenyFigurer::All()[ShownFigure].Id;
+	if (TalentBook.Upgrade(Figure, View.Marked, TalentEmbers, View.Rows[View.Marked].bReady))
+	{
+		UE_LOG(LogMeny, Display, TEXT("MENY talent=%s/%d nivaa=%d"), *Figure.ToString(), View.Marked, TalentBook.GetLevel(Figure, View.Marked));
+	}
+}
+
+void AMenyActor::ShowSampleTalents(const TArray<int32>& Levels, int32 Embers)
+{
+	bTalentSample = true;
+	TalentEmbers = Embers;
+	for (int32 Index = 0; Index < Levels.Num(); ++Index) { TalentBook.SetLevel(MenyFigurer::All()[ShownFigure].Id, Index, Levels[Index]); }
 }
 
 void AMenyActor::OpenSettings()
