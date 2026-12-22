@@ -92,6 +92,7 @@ namespace GameText
 	inline const TCHAR* const Rings = TEXT("Ability rings");
 	inline const TCHAR* const QuietHud = TEXT("Quiet HUD");
 	inline const TCHAR* const Reactions = TEXT("Reaction names");
+	inline const TCHAR* const BigPull = TEXT("Big EXP number");
 	inline const TCHAR* const Wildfire = TEXT("Wildfire");
 
 	// Resultatet
