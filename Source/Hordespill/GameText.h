@@ -60,8 +60,6 @@ namespace GameText
 	inline const TCHAR* const BestStreak = TEXT("Best streak");
 	inline const TCHAR* const GetReady = TEXT("Get ready");
 	inline const TCHAR* const Exp = TEXT("EXP");
-	inline const TCHAR* const Health = TEXT("Health");
-	inline const TCHAR* const BossChest = TEXT("Boss Chest");
 	inline FString Gained(int32 Amount) { return FString::Printf(TEXT("+%d"), Amount); }
 	inline const TCHAR* const Countdown = TEXT("Countdown after a pause");
 	inline const TCHAR* const PickupFeed = TEXT("Pickup feed");
