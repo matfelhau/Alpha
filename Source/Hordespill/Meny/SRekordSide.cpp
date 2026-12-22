@@ -101,7 +101,7 @@ TAttribute<EVisibility> SRekordSide::ShownOn(ERekordfane Tab, EVisibility Visibl
 
 TSharedRef<SWidget> SRekordSide::BuildTab(const TCHAR* Name, ERekordfane Tab)
 {
-	return MenyDeler::Tab(Name, [this, Tab] { return Choice.GetTab() == Tab; }, [this, Tab] { ShowTab(Tab); });
+	return MenyDeler::TabLabel(Name, [this, Tab] { return Choice.GetTab() == Tab; }, [this, Tab] { ShowTab(Tab); });
 }
 
 TSharedRef<SWidget> SRekordSide::BuildAreas(ERekordfane Tab)

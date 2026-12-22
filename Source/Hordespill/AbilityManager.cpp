@@ -21,6 +21,7 @@
 #include "HordeRoster.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Meny/InnstillingLagring.h"
 #include "Meadow/MeadowManager.h"
 #include "Materials/MaterialInterface.h"
 #include "Meny/RundeVisning.h"
@@ -403,7 +404,7 @@ void AAbilityManager::ShowSlots(float Speed) const
 	AHordeHUD* Hud = Player ? Player->GetHUD<AHordeHUD>() : nullptr;
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (!Hud || !GameMode) { return; }
-	static const TCHAR* const Keys[NumSlots] = { TEXT("Q"), TEXT("E") };
+	const FMenyTaster& Keys = UInnstillingLagring::GetCurrentKeys();
 	const float Pace = FMath::Max(0.01f, Speed);
 	TArray<FRundeEvne> Shown;
 	for (int32 Index = 0; Index < NumSlots; ++Index)
@@ -412,7 +413,7 @@ void AAbilityManager::ShowSlots(float Speed) const
 		if (!Slot.IsUsed()) { continue; }
 		FRundeEvne& Ability = Shown.AddDefaulted_GetRef();
 		Ability.Icon = Slot.Ability;
-		Ability.Key = Keys[Index];
+		Ability.Key = Keys.GetName(static_cast<EMenytast>(static_cast<int32>(EMenytast::Ability1) + Index), false);
 		Ability.Cooldown = Slot.Cooldown.Length / Pace;
 		Ability.Left = Slot.Cooldown.GetWait() / Pace;
 		if (Slot.Ability == AbilityLook::DropName)

@@ -101,7 +101,7 @@ void SRundeDetaljer::Construct(const FArguments& Args, AMenyActor* InOwner)
 	{
 		Tabs->AddSlot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f)
 		[
-			MenyDeler::Tab(Name.Key, [this, Tab = Name.Value] { return Choice.Tab == Tab; }, [this, Tab = Name.Value] { ShowTab(Tab); })
+			MenyDeler::TabLabel(Name.Key, [this, Tab = Name.Value] { return Choice.Tab == Tab; }, [this, Tab = Name.Value] { ShowTab(Tab); })
 		];
 	}
 	ChildSlot

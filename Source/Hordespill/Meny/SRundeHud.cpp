@@ -1,9 +1,11 @@
 #include "SRundeHud.h"
 
 #include "../GameText.h"
+#include "HudPen.h"
 #include "MenyFigurer.h"
 #include "MenyStil.h"
 #include "Rendering/DrawElements.h"
+#include "RundeRo.h"
 #include "RundeTegning.h"
 #include "RundeTreff.h"
 #include "RundeVisning.h"
@@ -16,7 +18,7 @@ namespace RundeHudPriv
 	void DrawVeils(const FPen& Pen)
 	{
 		DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Pen.W, 210.f), Ink(0.8f * Pen.Fade), Ink(0.f), false);
-		DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(0.f, Pen.H - 250.f), FVector2f(Pen.W, 250.f), Ink(0.f), Ink(0.88f * Pen.Fade), false);
+		DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(0.f, Pen.H - 285.f), FVector2f(Pen.W, 285.f), Ink(0.f), Ink(0.88f * Pen.Fade), false);
 	}
 
 	void DrawAbility(const FPen& Pen, const FRundeEvne& Ability, const FVector2f& Center, const FLinearColor& Tint)
@@ -50,12 +52,11 @@ namespace RundeHudPriv
 			Put(Pen, Ability.Badge, Body(16.f, EWeight::SemiBold), Badge.X, Badge.Y, EAlign::Center, Cream());
 		}
 		const FVector2f Key(Center.X, Center.Y + 72.f);
-		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Key - FVector2f(15.f, 13.f), FVector2f(30.f, 26.f), Gold(0.75f * Pen.Fade));
-		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Key - FVector2f(13.5f, 11.5f), FVector2f(27.f, 23.f), Ink(Pen.Fade));
-		Put(Pen, Ability.Key, Body(13.f, EWeight::SemiBold), Key.X, Key.Y, EAlign::Center, Gold());
+		DrawKey(Pen, Ability.Key, Key);
 	}
 
 	const FLinearColor Alarm(FColor(0xFF, 0x5A, 0x5F));
+	const FLinearColor Fresh(FColor(0x94, 0xE0, 0x9A));
 
 	void DrawNumbers(const FPen& Pen, const FRundeVisning& View)
 	{
@@ -94,6 +95,13 @@ namespace RundeHudPriv
 			const float Thick = FMath::Lerp(7.f, 13.f, Mark.Weight);
 			Stroke(Pen, Points, Ink(0.5f * Mark.Shown * Pen.Fade), Thick + 5.f);
 			Stroke(Pen, Points, Alarm.CopyWithNewOpacity(Mark.Shown * Pen.Fade), Thick);
+		}
+		if (View.HealedShown > 0.f && View.Healed > 0)
+		{
+			// Paa motsatt side av tapet, saa begge kan staa samtidig.
+			FSlateFontInfo Gain = Body(30.f, EWeight::SemiBold);
+			Gain.OutlineSettings = FFontOutlineSettings(3, Ink(0.9f * View.HealedShown * Pen.Fade));
+			Put(Pen, GameText::Gained(View.Healed), Gain, Center.X + 60.f, Center.Y - 100.f - 24.f * View.HealedRise, EAlign::Center, Fresh.CopyWithNewOpacity(View.HealedShown), false);
 		}
 		if (View.LostShown <= 0.f || View.Lost <= 0) { return; }
 		FSlateFontInfo Font = Body(30.f, EWeight::SemiBold);
@@ -137,12 +145,12 @@ namespace RundeHudPriv
 		}
 	}
 
-	/** Liv, nivaa, EXP, element og evner, nederst i midten. */
+	/** Liv, element og evner, midt over EXP-linja. */
 	void DrawCluster(const FPen& Pen, const FRundeVisning& View)
 	{
 		constexpr float Width = 420.f;
 		const float X = Pen.W * 0.5f;
-		const float Y = Pen.H - 100.f;
+		const float Y = Pen.H - 137.f;
 		const float Left = X - Width * 0.5f;
 		const FLinearColor Tint = MenyFigurer::GetTint(View.Element);
 
@@ -154,7 +162,7 @@ namespace RundeHudPriv
 		}
 		DrawElement(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X, Y - 52.f), 31.f, MenyFigurer::GetElementName(View.Element), Tint.CopyWithNewOpacity(Pen.Fade));
 
-		Put(Pen, GameText::LevelNumber(View.Level), Heading(21.f, 20), Left, Y - 28.f, EAlign::Left, Gold());
+		Put(Pen, GameText::Health, Heading(21.f, 20), Left, Y - 28.f, EAlign::Left, Gold());
 		const FSlateFontInfo Small = Body(17.25f);
 		const float Max = Put(Pen, FString::Printf(TEXT(" / %d"), FMath::RoundToInt32(View.MaxHealth)), Small, Left + Width, Y - 28.f, EAlign::Right, Cream(0.75f));
 		Put(Pen, FString::FromInt(RundeTekst::Health(View.Health, View.MaxHealth)), Body(17.25f, EWeight::SemiBold), Left + Width - Max, Y - 28.f, EAlign::Right, Cream());
@@ -181,22 +189,56 @@ namespace RundeHudPriv
 		const float Filled = InnerWidth * FMath::Clamp(View.Health / Whole, 0.f, 1.f);
 		const float Trailing = InnerWidth * FMath::Clamp(View.TrailHealth / Whole, 0.f, 1.f);
 		if (Trailing > Filled) { DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, Inner, FVector2f(Trailing, 14.f), Gold(Pen.Fade)); }
-		if (Filled > 0.f)
+		const float Settled = InnerWidth * FMath::Clamp(FMath::Min(View.SettledHealth, View.Health) / Whole, 0.f, 1.f);
+		if (Filled - Settled > 0.5f)
+		{
+			// Det hun nettopp fikk. Det roede tar igjen etter hvert.
+			const FVector2f New = Inner + FVector2f(Settled, 0.f);
+			DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, New - FVector2f(3.f, 3.f), FVector2f(Filled - Settled + 6.f, 20.f), Fresh.CopyWithNewOpacity(0.35f * Pen.Fade));
+			DrawGradient(Pen.Out, Pen.Layer + 4, Pen.Geometry, New, FVector2f(Filled - Settled, 14.f), FLinearColor(FColor(0xA6, 0xEB, 0xA4)).CopyWithNewOpacity(Pen.Fade), FLinearColor(FColor(0x62, 0xBF, 0x66)).CopyWithNewOpacity(Pen.Fade), false);
+		}
+		if (Settled > 0.f)
 		{
 			const float White = 0.7f * View.Flash;
 			const FLinearColor Top = FMath::Lerp(FLinearColor(FColor(0xF0, 0x70, 0x5F)), Cream(), White).CopyWithNewOpacity(Pen.Fade);
 			const FLinearColor Bottom = FMath::Lerp(FLinearColor(FColor(0xC9, 0x3F, 0x45)), Cream(), White).CopyWithNewOpacity(Pen.Fade);
-			DrawGradient(Pen.Out, Pen.Layer + 4, Pen.Geometry, Inner, FVector2f(Filled, 14.f), Top, Bottom, false);
+			DrawGradient(Pen.Out, Pen.Layer + 4, Pen.Geometry, Inner, FVector2f(FMath::Min(Filled, Settled), 14.f), Top, Bottom, false);
 		}
+	}
 
+	/** Hele bredden nederst, med nivaaet i midten. Lyser opp naar neste nivaa er naer. */
+	void DrawExp(const FPen& Pen, const FRundeVisning& View)
+	{
+		constexpr float Left = 48.f;
+		constexpr float Tall = 14.f;
+		const float Width = Pen.W - 2.f * Left;
+		const float Top = Pen.H - 38.f;
+		const float Glow = FMath::Max(RundeExp::GetNear(View.Exp), View.LevelFlash);
 		const FLinearColor Blue(FColor(0x6F, 0xA8, 0xFF));
-		const FVector2f Exp(Left, Y + 25.f);
 		const float Reached = Width * FMath::Clamp(FMath::Max(View.Exp, View.LevelFlash), 0.f, 1.f);
-		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Exp - FVector2f(1.f, 1.f), FVector2f(Width + 2.f, 10.f), Blue.CopyWithNewOpacity(0.45f * Pen.Fade));
-		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Exp, FVector2f(Width, 8.f), Ink(Pen.Fade));
-		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, Exp, FVector2f(Reached, 8.f), FMath::Lerp(Blue, Gold(), View.LevelFlash).CopyWithNewOpacity(Pen.Fade));
-		DrawDiamond(Pen.Out, Pen.Layer + 3, Pen.Geometry, Exp + FVector2f(Reached, 4.f), 7.f, Blue.CopyWithNewOpacity(Pen.Fade));
-		DrawDiamond(Pen.Out, Pen.Layer + 4, Pen.Geometry, Exp + FVector2f(Reached, 4.f), 5.f, FLinearColor(FColor(0xDC, 0xE9, 0xFF)).CopyWithNewOpacity(Pen.Fade));
+		for (int32 Ring = 1; Glow > 0.f && Ring <= 4; ++Ring)
+		{
+			// Lagt oppaa hverandre blir de lysest naermest linja.
+			const FVector2f Out(3.f * Ring, 3.f * Ring);
+			DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Left, Top) - Out, FVector2f(Reached, Tall) + Out * 2.f, FMath::Lerp(Blue, Gold(), View.LevelFlash).CopyWithNewOpacity(0.16f * Glow * Pen.Fade));
+		}
+		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(Left - 1.f, Top - 1.f), FVector2f(Width + 2.f, Tall + 2.f), Blue.CopyWithNewOpacity(0.45f * Pen.Fade));
+		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left, Top), FVector2f(Width, Tall), Ink(Pen.Fade));
+		if (Reached > 0.f)
+		{
+			const FLinearColor From = FMath::Lerp(FLinearColor(FColor(0x3F, 0x78, 0xDC)), Gold(), View.LevelFlash);
+			const FLinearColor To = FMath::Lerp(FMath::Lerp(Blue, FLinearColor(FColor(0xA8, 0xCC, 0xFF)), Glow), Gold(), View.LevelFlash);
+			DrawGradient(Pen.Out, Pen.Layer + 3, Pen.Geometry, FVector2f(Left, Top), FVector2f(Reached, Tall), From.CopyWithNewOpacity(Pen.Fade), To.CopyWithNewOpacity(Pen.Fade), true);
+		}
+		const FVector2f Center(Pen.W * 0.5f, Top + Tall * 0.5f - 6.f);
+		// Hele ruteren skal vaere innenfor skjermen.
+		constexpr float Radius = 35.f;
+		FPen Above = Pen;
+		Above.Layer += 3;
+		DrawDiamond(Above.Out, Above.Layer + 1, Above.Geometry, Center, Radius, Ink(Pen.Fade));
+		DrawDiamondLine(Above.Out, Above.Layer + 2, Above.Geometry, Center, Radius, FMath::Lerp(Blue, Gold(), View.LevelFlash).CopyWithNewOpacity(Pen.Fade), 2.5f);
+		Put(Above, FString::FromInt(View.Level), Body(25.f, EWeight::SemiBold), Center.X, Center.Y, EAlign::Center, Cream());
+		Put(Pen, GameText::ExpToGo(View.ExpLeft), Body(15.f, EWeight::SemiBold), Left + Width, Top - 20.f, EAlign::Right, FLinearColor(FColor(0xC4, 0xD8, 0xFF)));
 	}
 
 	void DrawPowerups(const FPen& Pen, const FRundeVisning& View)
@@ -296,7 +338,7 @@ namespace RundeHudPriv
 		// Aldri over linjene oeverst og nederst, eller utenfor kanten.
 		const FVector2f Center(
 			FMath::Clamp(Boss.AttackPlace.X * Pen.W, 90.f, FMath::Max(90.f, Pen.W - Wide - 30.f)),
-			FMath::Clamp(Boss.AttackPlace.Y * Pen.H, 210.f, FMath::Max(210.f, Pen.H - 290.f)));
+			FMath::Clamp(Boss.AttackPlace.Y * Pen.H, 210.f, FMath::Max(210.f, Pen.H - 326.f)));
 		const float Fade = Pen.Fade * Boss.AttackShown;
 		DrawGradient(Pen.Out, Pen.Layer + 1, Pen.Geometry, Center - FVector2f(0.f, Tall * 0.5f), FVector2f(Wide, Tall), Ink(0.9f * Fade), Ink(0.f), true);
 		DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, Radius, Ink(Fade));
@@ -329,28 +371,36 @@ int32 SRundeHud::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 
 	DrawNumbers(World, *View);
 	DrawHits(World, *View);
-	DrawVeils(Pen);
-	DrawCluster(Pen, *View);
-	DrawPowerups(Pen, *View);
+	// Det som blir borte naar det er rolig. Bossen, pilene og farene blir staaende.
+	const FPen Quiet{ Out, Above, Page, Pen.W, Pen.H, Pen.Fade * View->Awake };
+	if (Quiet.Fade > 0.f)
+	{
+		DrawVeils(Quiet);
+		DrawCluster(FHudPen(Quiet, View->Places, EHudDel::Cluster).Pen, *View);
+		DrawExp(FHudPen(Quiet, View->Places, EHudDel::Exp).Pen, *View);
+		DrawPowerups(FHudPen(Quiet, View->Places, EHudDel::Powerups).Pen, *View);
+	}
 	DrawArrows(Pen, *View);
 	const FString Clock = RundeTekst::Clock(View->RunTime);
 	const bool bBoss = View->Boss.Shown > 0.f;
 	// Bossen overtar plassen i midten, og tiden flytter til hoeyre saa lenge den lever.
+	const FHudPen Corner(Quiet, View->Places, EHudDel::Kills);
 	if (bBoss)
 	{
-		Put(Pen, Clock, Body(28.f, EWeight::Medium, 30), Pen.W - 48.f, 40.f, EAlign::Right, Cream());
+		Put(FHudPen(Pen, View->Places, EHudDel::Kills).Pen, Clock, Body(28.f, EWeight::Medium, 30), Pen.W - 48.f, 40.f, EAlign::Right, Cream());
 		DrawBoss(Pen, View->Boss);
 		DrawAttack(Pen, View->Boss);
 	}
 	else
 	{
-		Put(Pen, Clock, Body(40.5f, EWeight::Medium, 30), Pen.W * 0.5f, 47.f, EAlign::Center, Cream());
-		DrawTimeline(Pen, View->Timeline);
+		const FHudPen Top(Quiet, View->Places, EHudDel::Clock);
+		Put(Top.Pen, Clock, Body(40.5f, EWeight::Medium, 30), Pen.W * 0.5f, 47.f, EAlign::Center, Cream());
+		DrawTimeline(Top.Pen, View->Timeline);
 	}
 
 	const float KillsY = bBoss ? 80.f : 60.f;
-	const float Kills = Put(Pen, RundeTekst::Grouped(View->Kills), Body(21.f, EWeight::SemiBold), Pen.W - 48.f, KillsY, EAlign::Right, Cream());
-	DrawIcon(Pen, TEXT("Skull"), FVector2f(Pen.W - 48.f - Kills - 28.f, KillsY), 12.5f, Gold(Pen.Fade), 2.1f);
+	const float Kills = Put(Corner.Pen, RundeTekst::Grouped(View->Kills), Body(21.f, EWeight::SemiBold), Pen.W - 48.f, KillsY, EAlign::Right, Cream());
+	DrawIcon(Corner.Pen, TEXT("Skull"), FVector2f(Pen.W - 48.f - Kills - 28.f, KillsY), 12.5f, Gold(Corner.Pen.Fade), 2.1f);
 	if (View->Fps > 0) { Put(Pen, GameText::Fps(View->Fps), Body(10.f), Pen.W - 16.f, Pen.H - 14.f, EAlign::Right, Cream(0.6f)); }
 	return FRundeLagListe::Draw(Layers.Over, FPen{ Out, Above + 8, Page, Pen.W, Pen.H, View->Shown }, *View);
 }

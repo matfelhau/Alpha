@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Fonts/SlateFontInfo.h"
 #include "Layout/Geometry.h"
+#include "Misc/Attribute.h"
 #include "Rendering/DrawElements.h"
 
 /** Farger, skrift og smaa tegninger som alle menyskjermene deler. Alle maal er ved 1920 x 1080. */
@@ -16,6 +17,11 @@ namespace MenyStil
 	FSlateFontInfo Heading(float Size, int32 Spacing = 40);
 	enum class EWeight : uint8 { Regular, Medium, SemiBold };
 	FSlateFontInfo Body(float Size, EWeight Weight = EWeight::Regular, int32 Spacing = 0);
+
+	/** Valget i Settings. Gjelder teksten i menyene og paa kortene, ikke skjermen under runden. */
+	void SetTextScale(float Scale);
+	/** Skriften i den valgte stoerrelsen. Overskrifter er store nok fra foer. */
+	TAttribute<FSlateFontInfo> Scaled(const FSlateFontInfo& Font);
 
 	/** Fargeovergang mellom to kanter av en rute. bAcross = fra venstre til hoeyre. */
 	void DrawGradient(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Offset, const FVector2f& Size, const FLinearColor& From, const FLinearColor& To, bool bAcross);

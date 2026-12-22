@@ -44,6 +44,25 @@ FSlateFontInfo MenyStil::Body(float Size, EWeight Weight, int32 Spacing)
 	return MakeFont(Fonts[static_cast<int32>(Weight)], Size, Spacing);
 }
 
+namespace
+{
+	float TextScale = 1.f;
+	constexpr float LargeText = 30.f;
+}
+
+void MenyStil::SetTextScale(float Scale) { TextScale = Scale; }
+
+TAttribute<FSlateFontInfo> MenyStil::Scaled(const FSlateFontInfo& Font)
+{
+	if (Font.Size >= LargeText) { return Font; }
+	return TAttribute<FSlateFontInfo>::CreateLambda([Font]
+	{
+		FSlateFontInfo Now = Font;
+		Now.Size *= TextScale;
+		return Now;
+	});
+}
+
 void MenyStil::DrawGradient(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Offset, const FVector2f& Size, const FLinearColor& From, const FLinearColor& To, bool bAcross)
 {
 	TArray<FSlateGradientStop> Stops;
