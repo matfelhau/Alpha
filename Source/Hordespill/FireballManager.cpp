@@ -7,6 +7,7 @@
 #include "Engine/StaticMesh.h"
 #include "HordeGameMode.h"
 #include "HordeManager.h"
+#include "HordeRoster.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Kismet/GameplayStatics.h"
@@ -147,7 +148,7 @@ void AFireballManager::Tick(float DeltaSeconds)
 		Ildri->AddCameraKick(Result.Kills > 0 ? FireballLook::KillKick : FireballLook::HitKick);
 	}
 	// Etter flyttingen, saa en ny kule vises i haanden foerst.
-	if (bFighting) { TryShoot(DeltaSeconds, *Ildri, *Horde); }
+	if (bFighting && UHordeSelection::HasAbility(this, TEXT("Fireball"))) { TryShoot(DeltaSeconds, *Ildri, *Horde); }
 
 	UpdateLight(DeltaSeconds, Result);
 	DrawAll();

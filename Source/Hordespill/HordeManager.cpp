@@ -141,12 +141,27 @@ FHordeHit AHordeManager::HitAlongSegment(const FVector& Start, const FVector& En
 	Hit.bKilled = SimHit.bKilled;
 	// Kulas eget sted i treffoeyeblikket.
 	if (SimHit.bHit) { Hit.Location = FMath::Lerp(Start, End, static_cast<double>(SimHit.Time)); }
-	if (SimHit.bKilled)
-	{
-		const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
-		if (APickupManager* Pickups = GameMode ? GameMode->GetPickups() : nullptr) { Pickups->Drop(EPickupType::Exp, HordeTo3D(SimHit.EnemyPosition, 0.f)); }
-	}
+	if (SimHit.bKilled) { DropReward(SimHit.EnemyPosition); }
 	return Hit;
+}
+
+void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit)
+{
+	Sim.HitInCircle(FVector2f(FVector2D(Center)), Radius, Damage, Knockback, Struck, [this, &OnHit](const FHordeSimHit& SimHit)
+	{
+		if (SimHit.bKilled) { DropReward(SimHit.EnemyPosition); }
+		FHordeHit Hit;
+		Hit.bHit = true;
+		Hit.bKilled = SimHit.bKilled;
+		Hit.Location = HordeTo3D(SimHit.EnemyPosition, 0.f);
+		OnHit(Hit);
+	});
+}
+
+void AHordeManager::DropReward(const FVector2f& Position)
+{
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (APickupManager* Pickups = GameMode ? GameMode->GetPickups() : nullptr) { Pickups->Drop(EPickupType::Exp, HordeTo3D(Position, 0.f)); }
 }
 
 int32 AHordeManager::GetAliveCount() const { return Sim.GetAliveCount(); }

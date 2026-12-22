@@ -344,7 +344,6 @@ FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f&
 	}
 	if (Best == INDEX_NONE) { return Hit; }
 
-	FHordeEnemyState& State = States[Best];
 	Hit.bHit = true;
 	Hit.Time = BestTime;
 	Hit.EnemyPosition = Positions[Best];
@@ -355,10 +354,47 @@ FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f&
 	SimSplitLength(Delta, FVector2f(0.f, 0.f), Forward);
 	SimSplitLength(Positions[Best] - (Start + Delta * BestTime), Forward, Away);
 	FVector2f PushDirection;
-	SimSplitLength(Forward * 0.75f + Away * 0.25f, State.Facing * -1.f, PushDirection);
+	SimSplitLength(Forward * 0.75f + Away * 0.25f, States[Best].Facing * -1.f, PushDirection);
+	Hit.bKilled = Hurt(Best, PushDirection, Damage, Knockback);
+	return Hit;
+}
 
-	FVector2f& Push = Pushes[Best];
-	Push += PushDirection * Knockback;
+void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit)
+{
+	if (AliveCount == 0) { return; }
+	EnsureGrid();
+	const float MaxReach = FMath::Max(0.f, Radius) + MaxRadius;
+	const int32 MinX = CellCoord(Center.X - MaxReach);
+	const int32 MaxX = CellCoord(Center.X + MaxReach);
+	const int32 MaxY = CellCoord(Center.Y + MaxReach);
+	for (int32 Y = CellCoord(Center.Y - MaxReach); Y <= MaxY; ++Y)
+	{
+		const int32 RowEnd = CellStart[Y * GridWidth + MaxX + 1];
+		for (int32 Place = CellStart[Y * GridWidth + MinX]; Place < RowEnd; ++Place)
+		{
+			const int32 Index = CellItems[Place];
+			const FVector2f Offset = Positions[Index] - Center;
+			const float Reach = FMath::Max(0.f, Radius) + Radii[Index];
+			if (!IsAlive(Index) || Offset.SizeSquared() > Reach * Reach) { continue; }
+			const int32 Slot = States[Index].Slot;
+			if (Struck[Slot]) { continue; }
+			Struck[Slot] = true;
+			FVector2f Direction;
+			SimSplitLength(Offset, States[Index].Facing * -1.f, Direction);
+			FHordeSimHit Hit;
+			Hit.bHit = true;
+			Hit.EnemyPosition = Positions[Index];
+			Hit.bKilled = Hurt(Index, Direction, Damage, Knockback);
+			OnHit(Hit);
+		}
+	}
+}
+
+bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback)
+{
+	FHordeEnemyState& State = States[Index];
+	FVector2f& Push = Pushes[Index];
+	Push += Direction * Knockback;
 	FVector2f ClampedDirection;
 	const float PushLength = SimSplitLength(Push, FVector2f(0.f, 0.f), ClampedDirection);
 	Push = ClampedDirection * FMath::Min(PushLength, SimMaxPush);
@@ -366,10 +402,9 @@ FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f&
 	State.Health -= Damage;
 	State.Flash = 1.f;
 	State.Stun = SimStunTime;
-	if (State.Health > 0.f) { return Hit; }
+	if (State.Health > 0.f) { return false; }
 
 	State.Health = 0.f;
-	Hit.bKilled = true;
 	--AliveCount;
 	++KillCount;
 	if (Dying.Num() >= MaxDying)
@@ -378,14 +413,14 @@ FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f&
 		Dying.RemoveAtSwap(0, EAllowShrinking::No);
 	}
 	FHordeDying& Dead = Dying.AddDefaulted_GetRef();
-	Dead.Position = Positions[Best];
+	Dead.Position = Positions[Index];
 	Dead.Velocity = Push;
 	Dead.Facing = State.Facing;
-	Dead.Radius = Radii[Best];
+	Dead.Radius = Radii[Index];
 	Dead.Phase = State.Phase;
 	Dead.Slot = State.Slot;
 	State.Slot = INDEX_NONE;
-	return Hit;
+	return true;
 }
 
 // --- Bevegelse ---
