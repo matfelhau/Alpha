@@ -1,6 +1,7 @@
 #include "StatSample.h"
 
 #include "CardList.h"
+#include "CardWorth.h"
 #include "Math/RandomStream.h"
 #include "RecordBook.h"
 
@@ -38,7 +39,7 @@ FStatBook StatSample::Make()
 		Run.Kills = FMath::RoundToInt32(Minutes * Minutes * Random.FRandRange(24.f, 30.f));
 		Run.Level = 2 + FMath::RoundToInt32(1.6f * Minutes);
 		Run.bDied = Index % 14 != 5;
-		if (Minutes > 8.f) { Run.Fights.Add({ EHordeKind::Bellwether, 48.f, true }); }
+		if (Minutes > 8.f) { Run.Fights.Add({ EHordeKind::Bellwether, 48.f, true, 490.f }); }
 
 		FRunTally& Tally = Run.Tally;
 		const double Dealt = Run.Kills * Random.FRandRange(24.f, 30.f);
@@ -77,6 +78,19 @@ FStatBook StatSample::Make()
 		Tally.Add(ERunSum::Hits, Hits);
 		Tally.Add(ERunSum::Shots, Hits / 5);
 
+		Tally.BiggestHit = { Random.FRandRange(120.f, 260.f) + 22.f * Minutes, Run.Seconds * Random.FRandRange(0.6f, 0.9f) };
+		Tally.Streak = { FMath::RoundToDouble(Run.Kills * 0.08), Run.Seconds * Random.FRandRange(0.7f, 0.95f) };
+		if (Tally.Get(ERunSum::CloseCalls) > 0.0) { Tally.Closest = { static_cast<double>(Random.RandRange(3, 20)), Run.Seconds * Random.FRandRange(0.3f, 0.6f) }; }
+		// En vei som svinger rundt i enga, med flest drap mot slutten.
+		const float Turn = Random.FRandRange(0.f, UE_TWO_PI);
+		for (float Time = 0.f; Time < Run.Seconds; Time += 4.f)
+		{
+			const float Along = Time / 60.f;
+			const FVector2f Place(2600.f * FMath::Sin(0.9f * Along + Turn) + 700.f * FMath::Sin(3.1f * Along), 1500.f * Along - 900.f * FMath::Cos(1.7f * Along + Turn));
+			Tally.Path.Update(Time, Place, FMath::RoundToInt32(Run.Kills * FMath::Square(Time / Run.Seconds)));
+		}
+		if (Minutes > 8.f) { Tally.Chests.Add(500.f); }
+
 		TMap<EHordeUpgrade, int32> Levels;
 		for (int32 Choice = 1; Choice < Run.Level; ++Choice)
 		{
@@ -107,6 +121,18 @@ FStatBook StatSample::Make()
 			Tally.Add(ERunSum::FiveStars, Stars == 5 ? 1.0 : 0.0);
 			Tally.Add(static_cast<ERunSum>(static_cast<int32>(ERunSum::PickedLeft) + Slot), 1.0);
 		}
+		// Kortene var paa det nivaaet bare i den siste delen av runden.
+		for (const TPair<EHordeUpgrade, int32>& Entry : Levels) { Tally.CardDamage.Add(CardList::GetKey(Entry.Key, Run.Element), 0.7 * Dealt * FCardWorth::GetPart(Entry.Key, Entry.Value) * (Entry.Key == EHordeUpgrade::Potency ? 0.2 : 1.0)); }
+		const double Shares[] = { 0.58, 0.31, 0.11 };
+		for (int32 Mate = 0; Mate < 3; ++Mate)
+		{
+			const FSampleFigure& Member = Figures[(static_cast<int32>(&Figure - Figures) + Mate) % 3];
+			FRunMate& Helper = Tally.Team.AddDefaulted_GetRef();
+			Helper.Character = Member.Id;
+			Helper.Element = RecordRules::GetKey(Mate == 0 ? Run.Element : Member.Element);
+			Helper.Damage = Dealt * Shares[Mate];
+		}
+		TeamShare::GiveFlowers(Tally.Team, FMath::RoundToInt32(Run.Kills * 0.3f), false);
 		// Ett kort per runde av de to som bare kommer en gang.
 		const FName Rare = bAurora && Minutes > 5.f ? CardList::GetKey(FCardId{ EHordeUpgrade::Count, EHordeElement::Sound, ECardType::SecondElement }) : Pick < 5 && Minutes > 7.f ? CardList::GetKey(FCardId{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::Fusion, EHordeFusion::WildGarden }) : FName();
 		if (!Rare.IsNone())

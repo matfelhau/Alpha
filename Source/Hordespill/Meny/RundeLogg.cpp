@@ -20,6 +20,13 @@ void FRundeLogg::Update(float InTime, int32 InKills, const FVector2f& Place, con
 	bHasPlace = true;
 
 	const bool bAlive = !LivingBoss.IsEmpty();
+	if (bAlive && bBossAlive && Bosses.Last().Name != LivingBoss)
+	{
+		// To bosser: den foerste falt, og kampen fortsetter mot den andre.
+		Bosses.Last().To = Time;
+		Bosses.Last().bDefeated = true;
+		bBossAlive = false;
+	}
 	if (bAlive && !bBossAlive) { Bosses.Add({ LivingBoss, Time, Time, false }); }
 	if (bBossAlive)
 	{

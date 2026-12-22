@@ -111,6 +111,12 @@ void AHordeManager::BeginPlay()
 	{
 		for (FKindDraw& Kind : Kinds) { Kind.Parts[0].Mesh->SetCastShadow(false); }
 	}
+	// -HordeFare=4 starter paa det nivaaet, til proever og bilder.
+	int32 DangerStart = 1;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeFare="), DangerStart)) { SetDangerStart(DangerStart); Danger.Reset(); }
+	// -HordeTrinn=2 gir de to foerste trinnene i Endless fra starten.
+	int32 StageStart = 0;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeTrinn="), StageStart)) { Stages.SetStart(StageStart); Stages.Reset(); }
 	// -HordeBlanding: den faste bestanden fra -HordeBench faar med alle monstrene.
 	bMixedPopulation = FParse::Param(FCommandLine::Get(), TEXT("HordeBlanding"));
 
@@ -130,6 +136,8 @@ void AHordeManager::BeginPlay()
 	bEffectOnAll = FParse::Param(FCommandLine::Get(), TEXT("HordeEffektAlle"));
 	Effects = GetWorld()->SpawnActor<AEffectManager>();
 	Bosses = GetWorld()->SpawnActor<ABossManager>();
+	SecondBoss = GetWorld()->SpawnActor<ABossManager>();
+	if (Bosses) { Bosses->SetPartner(SecondBoss); }
 	Chests = GetWorld()->SpawnActor<AChestManager>();
 
 	RunSeed = static_cast<int32>(FPlatformTime::Cycles() & 0x7fffffff);
@@ -228,11 +236,14 @@ void AHordeManager::SetUpPool(FPool& Pool, UInstancedStaticMeshComponent* Mesh, 
 void AHordeManager::ResetForRun()
 {
 	Numbers.Reset();
+	ReactionNames.Reset();
 	Sim.Reset(++RunSeed);
 	for (int32& Kills : KillsByKind) { Kills = 0; }
 	Flowers = 0;
 	Brain.Reset();
 	Patterns.Reset(RunSeed);
+	Danger.Reset();
+	Stages.Reset(Plan.bStages);
 	Shots.Reset();
 	Scrap.Reset();
 	Wildfire.Reset();
@@ -241,7 +252,7 @@ void AHordeManager::ResetForRun()
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const FTrainingSetup* Setup = GameMode ? GameMode->GetTraining() : nullptr;
 	if (Setup) { Training.Reset(*Setup, RunSeed); }
-	if (Bosses) { Bosses->ResetForRun(Setup); }
+	if (Bosses) { Bosses->ResetForRun(Plan, Setup); }
 	if (Chests) { Chests->ResetForRun(); }
 }
 
@@ -317,6 +328,8 @@ void AHordeManager::HandleReactions(float DeltaSeconds, bool bActive)
 		}
 		Wildfire.Step(DeltaSeconds, Effects->EditFlowers(), Sim, bActive);
 	}
+	ReactionNames.Step(DeltaSeconds);
+	ReactionNames.Add(Sim.GetReactions());
 	Sim.ClearReactions();
 }
 
@@ -340,6 +353,8 @@ void AHordeManager::HandleDeaths()
 		Flowers += Death.bFlower ? 1 : 0;
 		if (Death.bFlower && Effects) { Effects->AddFlower(Death.Position); }
 		if (Death.bScrap) { Scrap.Drop(Death.Position); }
+		// Paa Training Ground kommer bossen igjen og igjen, uten opptrinn.
+		if (Bosses && bRewards && EnemyKinds::IsBoss(Death.Kind)) { Bosses->NoteFinalHit(Death.LastHit); }
 		if (Chests && bRewards && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
 	}
 	Sim.ClearDeaths();
@@ -390,6 +405,7 @@ void AHordeManager::SetActorHiddenInGame(bool bNewHidden)
 	Super::SetActorHiddenInGame(bNewHidden);
 	if (Effects) { Effects->SetActorHiddenInGame(bNewHidden); }
 	if (Bosses) { Bosses->SetActorHiddenInGame(bNewHidden); }
+	if (SecondBoss) { SecondBoss->SetActorHiddenInGame(bNewHidden); }
 	if (Chests) { Chests->SetActorHiddenInGame(bNewHidden); }
 }
 
@@ -423,10 +439,16 @@ void AHordeManager::Tick(float DeltaSeconds)
 	else if (bChase)
 	{
 		const float RunTime = GameMode->GetRunTime();
+		Danger.Step(RunTime);
+		Sim.SetStrength(Danger.GetStrength());
+		FString Ignored;
+		Stages.Step(RunTime, !Bosses || (!Bosses->GetMoments().IsTakingOver() && !Bosses->GetMoments().IsCalm() && Bosses->GetAnnouncement(Ignored) <= 0.f));
+		Sim.SetPace(Stages.GetPace());
+		if (Bosses) { Bosses->SetPair(Plan.bBosses && Stages.Has(EHordeStage::TwoBosses)); }
 		float BossTime = UE_BIG_NUMBER;
 		const bool bBoss = Bosses && !Bosses->GetNextBossTime(BossTime);
 		Patterns.Step(RunTime, PlayerPosition, bBoss, BossTime, Sim);
-		Sim.SetSpawnScale((Bosses ? Bosses->GetSpawnScale() : 1.f) * Patterns.GetSpawnScale());
+		Sim.SetSpawnScale((Bosses ? Bosses->GetSpawnScale() : 1.f) * Patterns.GetSpawnScale() * Stages.GetSpawnScale());
 		Sim.UpdateSpawning(RunTime, PlayerPosition);
 	}
 
@@ -448,9 +470,9 @@ void AHordeManager::Tick(float DeltaSeconds)
 		if (Toucher != INDEX_NONE) { Ildri->TakeHit(Sim.GetTouchDamage(Toucher), HordeTo3D(Sim.GetPosition(Toucher), 0.f), Sim.GetState(Toucher).Kind); }
 	}
 	// Kula flyr videre naar hun ikke kunne ta skade. Lange hakk gaar i sakte film, som resten av horden.
-	Shots.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), PlayerPosition, bHunt, [Ildri](const FEnemyShot& Shot)
+	Shots.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), PlayerPosition, bHunt, [this, Ildri](const FEnemyShot& Shot)
 	{
-		return Ildri->TakeHit(Shot.Damage, HordeTo3D(Shot.Position - Shot.Velocity * 0.1f, 0.f), Shot.Kind, true);
+		return Ildri->TakeHit(Shot.Damage * Sim.GetDamageScale(Shot.Kind), HordeTo3D(Shot.Position - Shot.Velocity * 0.1f, 0.f), Shot.Kind, true);
 	});
 	DrawClock = FMath::Fmod(DrawClock + DeltaSeconds, 60.f);
 	Draw();
@@ -458,12 +480,15 @@ void AHordeManager::Tick(float DeltaSeconds)
 	{
 		for (const FHordeWave& Wave : Sim.GetWaves()) { Effects->AddWave(Wave); }
 		for (const FHordeEcho& Echo : Sim.GetEchoes()) { Effects->AddEcho(Echo); }
+		for (const FHordeLeap& Leap : Sim.GetLeaps()) { Effects->AddLeap(Leap); }
+		for (const FVector2f& Burst : Sim.GetBursts()) { Effects->AddBurst(Burst); }
 		Effects->Update(DeltaSeconds, Sim, Scrap, Wildfire);
 	}
 	Events.Waves += Sim.GetWaves().Num();
 	Events.Echoes += Sim.GetEchoes().Num();
 	Sim.ClearWaves();
 	Sim.ClearEchoes();
+	Sim.ClearAwakeningEvents();
 
 	const UInnstillingLagring* Settings = UInnstillingLagring::Get();
 	const EMenyskadetall Wanted = Settings ? Settings->GetDamageNumbers() : EMenyskadetall::All;

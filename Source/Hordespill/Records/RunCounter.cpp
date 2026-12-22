@@ -62,8 +62,40 @@ void FRunTally::Reach(ERunPeak Peak, double Value)
 	if (Value > 0.0 && (Best <= 0.0 || (RunStats::IsLowestBest(Peak) ? Value < Best : Value > Best))) { Best = Value; }
 }
 
+void FRunPath::Update(float Time, const FVector2f& Place, int32 TotalKills)
+{
+	if (Time < Step * Points.Num()) { return; }
+	if (Points.Num() >= MaxPoints)
+	{
+		// Annethvert punkt blir igjen, og drapene foelger med til det neste.
+		const int32 Half = MaxPoints / 2;
+		for (int32 Index = 0; Index < Half; ++Index)
+		{
+			Points[Index] = Points[2 * Index];
+			Kills[Index] = Kills[2 * Index] + (Index > 0 ? Kills[2 * Index - 1] : 0);
+		}
+		Counted -= Kills.Last();
+		Points.SetNum(Half);
+		Kills.SetNum(Half);
+		Step *= 2.f;
+		if (Time < Step * Points.Num()) { return; }
+	}
+	const int32 New = FMath::Max(0, TotalKills - Counted);
+	Counted += New;
+	// Hopper bildet over flere punkter, stod spilleren stille imens.
+	while (Points.Num() < MaxPoints && Step * Points.Num() <= Time)
+	{
+		Points.Add(Place);
+		Kills.Add(0);
+	}
+	Kills.Last() = New;
+}
+
 void FRunCounter::Update(const FRunMoment& Now)
 {
+	Tally.Path.Update(Now.Time, Now.Place, Now.Kills);
+	if (Now.BiggestHit > Tally.BiggestHit.Value) { Tally.BiggestHit = { Now.BiggestHit, Now.Time }; }
+	if (Now.BestStreak > Tally.Streak.Value) { Tally.Streak = { static_cast<double>(Now.BestStreak), Now.Time }; }
 	if (!bStarted)
 	{
 		bStarted = true;
@@ -97,13 +129,18 @@ void FRunCounter::Update(const FRunMoment& Now)
 	{
 		Tally.Add(ERunSum::LowSeconds, Seconds);
 		Tally.Add(ERunSum::KillsLow, NewKills);
-		Lowest = Lowest > 0.f ? FMath::Min(Lowest, Share) : Share;
+		if (Lowest <= 0.f || Share < Lowest)
+		{
+			Lowest = Share;
+			Low = { Now.Health, Now.Time };
+		}
 	}
 	else if (Lowest > 0.f && Share >= RunStats::SafeHealth)
 	{
 		Tally.Add(ERunSum::CloseCalls, 1.0);
 		Tally.Reach(ERunPeak::LowestHealth, 100.0 * Lowest);
 		Lowest = 0.f;
+		if (Tally.Closest.Value <= 0.0 || Low.Value < Tally.Closest.Value) { Tally.Closest = Low; }
 	}
 	Tally.Reach(ERunPeak::UnhurtSeconds, Now.Time - UnhurtSince);
 	Tally.Reach(ERunPeak::MostAlive, Now.Alive);

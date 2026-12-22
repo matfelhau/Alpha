@@ -1,5 +1,6 @@
 #include "BossManager.h"
 
+#include "AbilityManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "EffectManager.h"
@@ -7,6 +8,7 @@
 #include "Fiender/TrainingSim.h"
 #include "GameText.h"
 #include "HAL/PlatformTime.h"
+#include "HordeGameMode.h"
 #include "HordeSim.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
@@ -152,16 +154,39 @@ void ABossManager::SetUpModel(int32 Which, UInstancedStaticMeshComponent* Mesh, 
 
 // --- Grensesnitt ---
 
-void ABossManager::ResetForRun(const FTrainingSetup* Training)
+void ABossManager::SetPartner(ABossManager* InPartner)
 {
-	if (Training) { Brain.Repeat(Training->Boss, 3.f); }
+	Partner = InPartner;
+	if (!Partner) { return; }
+	Partner->bIsPartner = true;
+	Partner->ResetForRun(FHordePlan());
+}
+
+const ABossManager& ABossManager::GetLead() const
+{
+	if (bAlive || !Partner) { return *this; }
+	return Partner->bAlive || bPartnerLast ? *Partner : *this;
+}
+
+FString ABossManager::GetBossName(EHordeKind Kind) { return Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern; }
+
+void ABossManager::ResetForRun(const FHordePlan& Plan, const FTrainingSetup* Training)
+{
+	if (bIsPartner) { Brain.Repeat(EHordeKind::Count, 0.f); }
+	else if (Training) { Brain.Repeat(Training->Boss, 3.f); }
+	else if (!Plan.bBosses) { Brain.Repeat(Plan.Boss, Plan.BossTime, true); }
 	else { Brain.StopRepeating(); }
+	bPair = false;
+	bAnyAlive = false;
+	bPartnerLast = false;
+	if (Partner) { Partner->ResetForRun(Plan); }
 	Brain.Reset(++RunSeed);
 	Shown = FBossView();
 	bAlive = false;
 	FallTime = -1.f;
 	BossEffects = FHordeEffects();
 	Moments.Reset();
+	FinalDamage = 0.f;
 	SetTimeScale(1.f);
 }
 
@@ -172,36 +197,61 @@ void ABossManager::SetTimeScale(float Scale)
 	UGameplayStatics::SetGlobalTimeDilation(this, Scale);
 }
 
-void ABossManager::StepMoments(bool bWasAlive)
+void ABossManager::StepMoments(bool bFellNow)
 {
-	if (bAlive && !bWasAlive) { Moments.Arrive(Shown.Kind, RunTimeNow); }
-	else if (bWasAlive && !bAlive) { Moments.Defeat(Shown.Kind, RunTimeNow); }
+	const bool bWasAny = bAnyAlive;
+	bAnyAlive = bAlive || (Partner && Partner->bAlive);
+	if (bAnyAlive && !bWasAny)
+	{
+		bPartnerLast = false;
+		Moments.Arrive(Shown.Kind, RunTimeNow, bPair);
+	}
+	else if (bWasAny && !bAnyAlive)
+	{
+		bPartnerLast = !bFellNow;
+		Moments.Defeat(GetLead().Shown.Kind, RunTimeNow, FinalDamage);
+	}
 	else { Moments.Step(static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1))); }
-	SetTimeScale(Moments.GetTimeScale());
+	FinalDamage = 0.f;
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const AAbilityManager* Abilities = GameMode ? GameMode->GetAbilities() : nullptr;
+	SetTimeScale(FMath::Min(Moments.GetTimeScale(), Abilities ? Abilities->GetMoments().GetTimeScale() : 1.f));
 }
 
 void ABossManager::BeforeStep(float DeltaSeconds, float RunTime, const FVector2f& Player, bool bChase, FHordeSim& Sim, FEnemyShotSim& Shots, AIldriPawn* Ildri)
 {
 	RunTimeNow = RunTime;
 	const EBossMove Before = Brain.GetView().Move;
+	const bool bWasActive = Brain.GetView().IsActive();
 	Brain.Step(DeltaSeconds, RunTime, Player, bChase, Sim, Shots, [this, Ildri](float Damage, const FVector2f& From)
 	{
 		return Ildri && Ildri->TakeHit(Damage, BossLook::Ground(From, 0.0), Brain.GetView().Kind);
 	});
+	if (Partner)
+	{
+		const FBossView& Mine = Brain.GetView();
+		if (bPair && !bWasActive && Mine.IsActive()) { Partner->Brain.Invite(EnemyKinds::OtherBoss(Mine.Kind), Mine.Round, RunTime, Mine.Position); }
+		Partner->BeforeStep(DeltaSeconds, RunTime, Player, bChase, Sim, Shots, Ildri);
+		// Neste kamp begynner foerst naar begge er borte.
+		if (Partner->Brain.GetView().IsActive()) { Brain.Hold(RunTime); }
+	}
+	if (Ildri && !bIsPartner) { Ildri->SetCloseUp(GetLead().Shown.Position, Moments.GetCloseUp()); }
 	if (!Ildri || !bChase) { return; }
 	const FBossView& View = Brain.GetView();
 	if (View.Move == Before) { return; }
 	// Stampet, og braket naar den stormer i kanten.
 	if (Before == EBossMove::Toll) { Ildri->AddCameraKick(0.7f); }
 	else if (Before == EBossMove::Charge && View.Move == EBossMove::Pant && View.Length >= BossTuning::StunTime) { Ildri->AddCameraKick(0.6f); }
+	else if (View.Move == EBossMove::Broken) { Ildri->AddCameraKick(0.8f); }
 	else if (View.Move == EBossMove::Rest) { Ildri->AddCameraKick(0.25f); }
 }
 
 bool ABossManager::GetBossBar(FString& OutName, float& OutFraction) const
 {
-	if (!bAlive) { return false; }
-	OutName = Shown.Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern;
-	OutFraction = Shown.Health;
+	const ABossManager& Lead = GetLead();
+	if (!Lead.bAlive) { return false; }
+	OutName = GetBossName(Lead.Shown.Kind);
+	OutFraction = Lead.Shown.Health;
 	return true;
 }
 
@@ -214,6 +264,8 @@ TConstArrayView<float> ABossManager::GetPhaseMarks()
 float ABossManager::GetAttackNotice(FString& OutName, FName& OutIcon, FVector& OutPlace) const
 {
 	const float Strength = bAlive ? Shown.GetAttackNotice() : 0.f;
+	// Bare ett navn om gangen: det som er tydeligst.
+	if (Partner && Partner->bAlive && Partner->Shown.GetAttackNotice() > Strength) { return Partner->GetAttackNotice(OutName, OutIcon, OutPlace); }
 	if (Strength <= 0.f) { return 0.f; }
 	switch (Shown.Move)
 	{
@@ -232,30 +284,32 @@ float ABossManager::GetAnnouncement(FString& OutText) const
 {
 	EHordeKind Kind = EHordeKind::Count;
 	const float Strength = Brain.GetAnnouncement(Kind);
-	if (Strength > 0.f) { OutText = GameText::BossArrives(Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern); }
+	if (Strength > 0.f) { OutText = bPair ? GameText::BossesArrive(GetBossName(Kind), GetBossName(EnemyKinds::OtherBoss(Kind))) : GameText::BossArrives(GetBossName(Kind)); }
 	return Strength;
 }
 
 bool ABossManager::GetBossPlace(EHordeKind& OutKind, FVector2f& OutPosition) const
 {
-	if (!bAlive) { return false; }
-	OutKind = Shown.Kind;
-	OutPosition = Shown.Position;
+	const ABossManager& Lead = GetLead();
+	if (!Lead.bAlive) { return false; }
+	OutKind = Lead.Shown.Kind;
+	OutPosition = Lead.Shown.Position;
 	return true;
 }
 
 bool ABossManager::GetNextBoss(FString& OutName, float& OutRunTime) const
 {
 	EHordeKind Kind = EHordeKind::Count;
-	if (!Brain.GetNext(Kind, OutRunTime)) { return false; }
-	OutName = Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern;
+	if ((Partner && Partner->bAlive) || !Brain.GetNext(Kind, OutRunTime)) { return false; }
+	OutName = GetBossName(Kind);
 	return true;
 }
 
 TArray<FString> ABossManager::GetDefeatedNames() const
 {
 	TArray<FString> Names;
-	for (const EHordeKind Kind : Brain.GetDefeated()) { Names.Add(Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern); }
+	for (const EHordeKind Kind : Brain.GetDefeated()) { Names.Add(GetBossName(Kind)); }
+	if (Partner) { Names.Append(Partner->GetDefeatedNames()); }
 	return Names;
 }
 
@@ -265,6 +319,7 @@ void ABossManager::Update(float DeltaSeconds, const FHordeSim& Sim)
 {
 	if (!Balls.Mesh) { return; }
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
+	if (Partner) { Partner->Update(DeltaSeconds, Sim); }
 
 	const bool bWasAlive = bAlive;
 	bAlive = Brain.Observe(Sim);
@@ -292,7 +347,7 @@ void ABossManager::Update(float DeltaSeconds, const FHordeSim& Sim)
 		FallTime += DeltaSeconds;
 		if (FallTime >= BossLook::FallDuration) { FallTime = -1.f; }
 	}
-	StepMoments(bWasAlive);
+	if (!bIsPartner) { StepMoments(bWasAlive && !bAlive); }
 
 	for (FPool* Pool : { &Balls, &Cones, &Cylinders, &Marks, &Orbs, &Models[0], &Models[1] }) { Pool->Used = 0; }
 	if (bAlive || FallTime >= 0.f) { DrawBoss(); }
@@ -301,6 +356,7 @@ void ABossManager::Update(float DeltaSeconds, const FHordeSim& Sim)
 		DrawLane();
 		DrawRings();
 		DrawCasting();
+		DrawBroken();
 	}
 	const bool bContinues = bWasAlive && (bAlive || FallTime >= 0.f);
 	for (FPool* Pool : { &Balls, &Cones, &Cylinders, &Marks, &Orbs, &Models[0], &Models[1] }) { Flush(*Pool, bContinues || FallTime > 0.f); }
@@ -359,6 +415,16 @@ void ABossManager::Animate(float DeltaSeconds, const FHordeSim& Sim)
 			Side = 0.05 * FMath::Sin(Shown.Time * 4.0);
 			Light *= 0.4f;
 			break;
+		case EBossMove::Broken:
+		{
+			// Over paa siden, og opp igjen mot slutten.
+			const double Tip = FMath::Clamp(FMath::Min(Shown.Time / 0.35, (Shown.Length - Shown.Time) / 0.45), 0.0, 1.0);
+			Side = 1.2 * Tip * Tip + 0.03 * FMath::Sin(Shown.Time * 9.0);
+			Up = 85.0 * Tip * Tip;
+			Head = 0.9f;
+			Light *= 0.3f;
+			break;
+		}
 		case EBossMove::Toll:
 		{
 			// Reiser seg paa bakbeina, og slaar ned helt til slutt.
@@ -406,6 +472,13 @@ void ABossManager::Animate(float DeltaSeconds, const FHordeSim& Sim)
 			Height = HoverLift * (1.f - Progress * Progress);
 			Light = FMath::Lerp(Light, 0.12f, Progress);
 			break;
+		case EBossMove::Broken:
+			Height = 0.f;
+			Light = 0.12f;
+			Middle = -0.35f;
+			Spread = 0.08f;
+			Flap = 3.f;
+			break;
 		case EBossMove::Rest:
 			Height = 0.f;
 			Light = 0.12f;
@@ -433,6 +506,7 @@ void ABossManager::Animate(float DeltaSeconds, const FHordeSim& Sim)
 		const FVector2f Right(-Shown.Facing.Y, Shown.Facing.X);
 		Forward = 0.0004 * (Shown.Velocity.X * Shown.Facing.X + Shown.Velocity.Y * Shown.Facing.Y);
 		Side = -0.0005 * (Shown.Velocity.X * Right.X + Shown.Velocity.Y * Right.Y);
+		if (Shown.Move == EBossMove::Broken) { Side += 0.45 * FMath::Clamp(FMath::Min(Shown.Time / 0.3, (Shown.Length - Shown.Time) / 0.4), 0.0, 1.0); }
 	}
 
 	Squash -= 0.05 * Pose.Flash;
@@ -462,7 +536,7 @@ void ABossManager::DrawBoss()
 		Pose.Base.Z = Standing.Base.Z * (1.0 - Tip * Tip) + (bRam ? 90.0 : 30.0) * Tip + 26.0 * FMath::Sin(FMath::Clamp((Time - 0.55) / 0.17, 0.0, 1.0) * UE_DOUBLE_PI);
 		Pose.Turn = Standing.Turn * (bRam ? Roll(1.35 * Tip * Tip) : FQuat(FVector::UpVector, 3.5 * Tip) * Nod(0.5 * Tip));
 		Pose.Stretch = Standing.Stretch * (1.0 - Gone * Gone);
-		Pose.Flash = static_cast<float>(FMath::Max(1.0 - Time * 4.0, 0.0) + 0.8 * Gone);
+		Pose.Flash = static_cast<float>(0.35 * FMath::Max(1.0 - Time * 4.0, 0.0) + 0.8 * Gone);
 		Pose.Head = FMath::Lerp(Standing.Head, 0.9f, static_cast<float>(Tip));
 		Pose.Wings = FMath::Lerp(Standing.Wings, 0.9f, static_cast<float>(Tip));
 		Pose.Light = Standing.Light * static_cast<float>(1.0 - Tip) + 3.f * static_cast<float>(Gone);
@@ -846,6 +920,20 @@ void ABossManager::DrawRings()
 		DrawArc(Ring, Ring.Radius, 2.f * FBossRing::HalfBand, 58.f * Left, Danger, 1.6f, 1);
 		DrawArc(Ring, Ring.Radius + 6.f, 18.f, 78.f * Left, Hordespill::Yellow, 2.2f, 1);
 		Posts(Ring, Ring.Radius, 120.0 * Left);
+	}
+}
+
+void ABossManager::DrawBroken()
+{
+	using namespace BossLook;
+	if (Shown.Move != EBossMove::Broken) { return; }
+	const double Shows = FMath::Clamp(FMath::Min(Shown.Time / 0.3, (Shown.Length - Shown.Time) / 0.3), 0.0, 1.0);
+	const FVector Center = Ground(Shown.Position, Shown.Kind == EHordeKind::Bellwether ? 330.0 : 300.0);
+	constexpr int32 Stars = 5;
+	for (int32 Index = 0; Index < Stars; ++Index)
+	{
+		const double Angle = UE_DOUBLE_TWO_PI * Index / Stars + 3.5 * Shown.Time;
+		Push(Orbs, Center + Around(Angle, 130.0, 14.0 * FMath::Sin(2.0 * Angle)), FVector(34.0 * Shows), FQuat::Identity, FLinearColor(Warning), 0.f, 1.6f);
 	}
 }
 

@@ -128,4 +128,32 @@ bool FWildfireHurtTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FReactionStrengthTest, "Hordespill.Reaksjoner.StyrkenGjelderHverReaksjonOgNullstilles", ReactionTest::Flags)
+bool FReactionStrengthTest::RunTest(const FString& Parameters)
+{
+	using namespace ReactionTest;
+	auto Damage = [](float Strength, float Effects)
+	{
+		FHordeSim Sim(1);
+		FFlowerSim Flowers;
+		FWildfireSim Fire;
+		Sim.SetReactionStrength(EHordeReaction::Wildfire, Strength);
+		Sim.SetEffectStrength(Effects);
+		Sim.AddEnemy(FVector2f(0.f, 0.f));
+		Flowers.Plant(FVector2f(0.f, 0.f));
+		Fire.Ignite(FVector2f(0.f, 0.f), 300.f, Flowers);
+		Burn(Fire, Flowers, Sim, 0.4f);
+		return Hordespill::EnemyHealth - Sim.GetState(0).Health;
+	};
+	TestEqual(TEXT("Sterkere brann"), Damage(1.5f, 1.f), 1.5f * WildfireRules::Damage, 0.001f);
+	TestEqual(TEXT("Oppaa styrken til effektene"), Damage(1.5f, 1.2f), 1.8f * WildfireRules::Damage, 0.001f);
+	TestEqual(TEXT("Aldri under null"), Damage(-1.f, 1.f), 0.f, 0.001f);
+	FHordeSim Sim(1);
+	TestEqual(TEXT("Vanlig er 1"), Sim.GetReactionStrength(EHordeReaction::Wildfire), 1.f);
+	Sim.SetReactionStrength(EHordeReaction::Wildfire, 2.f);
+	Sim.Reset(2);
+	TestEqual(TEXT("Ny runde har vanlig styrke"), Sim.GetReactionStrength(EHordeReaction::Wildfire), 1.f);
+	return true;
+}
+
 #endif

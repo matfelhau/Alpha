@@ -45,6 +45,27 @@ TConstArrayView<FGoal> GoalRules::GetGoals()
 		{ TEXT("Lampwisps1"), EGoalMeasure::KindKills, 100, 50, EHordeKind::Lampwisp },
 		{ TEXT("Runs1"), EGoalMeasure::Runs, 10, 40 },
 		{ TEXT("Runs2"), EGoalMeasure::Runs, 50, 120 },
+		// Oenskene paa Notice Board i Haven. Teksten staar i Haven/HavenBoard.cpp.
+		{ TEXT("WishAurora1"), EGoalMeasure::Bosses, 5, 60, EHordeKind::Count, TEXT("aurora") },
+		{ TEXT("WishJuniper1"), EGoalMeasure::Flowers, 500, 40, EHordeKind::Count, TEXT("juniper") },
+		{ TEXT("WishLyric1"), EGoalMeasure::Kills, 2000, 40, EHordeKind::Count, TEXT("lyric") },
+		{ TEXT("WishTamsin1"), EGoalMeasure::Kills, 1000, 40, EHordeKind::Count, TEXT("tamsin") },
+		{ TEXT("WishClementine1"), EGoalMeasure::KindKills, 300, 40, EHordeKind::Skitter, TEXT("clementine") },
+		{ TEXT("WishIsolde1"), EGoalMeasure::KindKills, 40, 40, EHordeKind::Thornback, TEXT("isolde") },
+		{ TEXT("WishOdette1"), EGoalMeasure::KindKills, 60, 40, EHordeKind::Lampwisp, TEXT("odette") },
+		{ TEXT("WishSable1"), EGoalMeasure::Bosses, 3, 60, EHordeKind::Count, TEXT("sable") },
+		{ TEXT("WishLuna1"), EGoalMeasure::Flowers, 300, 40, EHordeKind::Count, TEXT("luna") },
+		{ TEXT("WishVesper1"), EGoalMeasure::KindKills, 40, 40, EHordeKind::Lancer, TEXT("vesper") },
+		{ TEXT("WishAurora2"), EGoalMeasure::Runs, 10, 80, EHordeKind::Count, TEXT("aurora") },
+		{ TEXT("WishJuniper2"), EGoalMeasure::Flowers, 2500, 80, EHordeKind::Count, TEXT("juniper") },
+		{ TEXT("WishLyric2"), EGoalMeasure::Kills, 10000, 80, EHordeKind::Count, TEXT("lyric") },
+		{ TEXT("WishTamsin2"), EGoalMeasure::KindKills, 1500, 80, EHordeKind::Skitter, TEXT("tamsin") },
+		{ TEXT("WishClementine2"), EGoalMeasure::Runs, 8, 80, EHordeKind::Count, TEXT("clementine") },
+		{ TEXT("WishIsolde2"), EGoalMeasure::KindKills, 150, 80, EHordeKind::Lampwisp, TEXT("isolde") },
+		{ TEXT("WishOdette2"), EGoalMeasure::KindKills, 150, 80, EHordeKind::Lancer, TEXT("odette") },
+		{ TEXT("WishSable2"), EGoalMeasure::Bosses, 10, 100, EHordeKind::Count, TEXT("sable") },
+		{ TEXT("WishLuna2"), EGoalMeasure::Runs, 12, 80, EHordeKind::Count, TEXT("luna") },
+		{ TEXT("WishVesper2"), EGoalMeasure::KindKills, 150, 80, EHordeKind::Thornback, TEXT("vesper") },
 	};
 	return Goals;
 }
