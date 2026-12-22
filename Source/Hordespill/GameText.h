@@ -42,6 +42,9 @@ namespace GameText
 	inline const TCHAR* const Play = TEXT("Play");
 	inline const TCHAR* const Characters = TEXT("Characters");
 	inline const TCHAR* const Settings = TEXT("Settings");
+	inline const TCHAR* const Updates = TEXT("Updates");
+	inline const TCHAR* const NoUpdates = TEXT("No updates to show");
+	inline const TCHAR* const HintScroll = TEXT("Scroll");
 	inline const TCHAR* const Quit = TEXT("Quit");
 	inline const TCHAR* const Resume = TEXT("Resume");
 	inline const TCHAR* const PlayAgain = TEXT("Play again");

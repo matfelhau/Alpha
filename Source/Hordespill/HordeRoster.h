@@ -145,6 +145,17 @@ struct FHordeCharacter
 	UPROPERTY(Config) FName LowerArm;
 };
 
+/** Klippene en figur spiller mellom rundene av Idle paa Characters. */
+USTRUCT()
+struct FHordeIdleActs
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Config) FName Character;
+	/** Slutten paa navnet, etter figurens Idle: «Spark» gir ..._IdleSpark. */
+	UPROPERTY(Config) TArray<FString> Clips;
+};
+
 /** Alle figurene i spillet, i rekkefoelgen de vises. */
 UCLASS(Config = Game, DefaultConfig)
 class HORDESPILL_API UHordeRoster : public UObject
@@ -159,6 +170,8 @@ public:
 	const TArray<FHordeWeapon>& GetWeapons() const { return Weapons; }
 	/** null for ukjent id. */
 	const FHordeWeapon* FindWeapon(FName Id) const;
+	/** Stiene til klippene. Tom hvis figuren ikke har noen. */
+	TArray<FString> GetIdleActs(const FHordeCharacter& Character) const;
 
 	/** Modellen finnes paa disk. Alltid false med -HordeReserve, til bilder som kan deles. */
 	static bool HasModel(const FHordeCharacter& Character);
@@ -175,6 +188,7 @@ private:
 	friend struct FRosterTestAccess;
 	UPROPERTY(Config) TArray<FHordeCharacter> Characters;
 	UPROPERTY(Config) TArray<FHordeWeapon> Weapons;
+	UPROPERTY(Config) TArray<FHordeIdleActs> IdleActs;
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnHordeSelectionChanged, const FHordeCharacter&);
