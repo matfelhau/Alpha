@@ -257,7 +257,7 @@ bool FMonsterRootTest::RunTest(const FString& Parameters)
 		Fight.Horde.AddEnemy(FVector2f(800.f, 0.f), EHordeKind::Lancer);
 		while (!FMonsterSim::IsAiming(State(Fight))) { Fight.Step(Frame); }
 		Fight.Run(bWhileStorming ? 1.f : 0.5f);
-		TestEqual(TEXT("Testen treffer rett oeyeblikk"), FMonsterSim::IsStorming(State(Fight)), bWhileStorming);
+		TestTrue(TEXT("Testen treffer rett oeyeblikk"), FMonsterSim::IsStorming(State(Fight)) == bWhileStorming);
 		Fight.Horde.ApplyEffect(0, EHordeEffect::Rooted);
 		const FVector2f Held = Fight.Horde.GetPosition(0);
 		bool bCalm = true;
@@ -572,7 +572,7 @@ bool FMonsterStressTest::RunTest(const FString& Parameters)
 		Fights[Round % 2].Run(0.5f);
 		Best[Round % 2] = FMath::Min(Best[Round % 2], (FPlatformTime::Seconds() - Start) * 1000.0 / 30.0);
 	}
-	AddInfo(FString::Printf(TEXT("YTELSE 1500: %.3f ms per bilde med bare Gloamling, %.3f ms blandet med %d store (%+.0f %%)"), Best[0], Best[1], Large, (Best[1] / Best[0] - 1.0) * 100.0));
+	AddInfo(FString::Printf(TEXT("YTELSE 1500: %.3f ms per bilde med bare Gloamling, %.3f ms blandet med %d store (%.0f %% mer)"), Best[0], Best[1], Large, (Best[1] / Best[0] - 1.0) * 100.0));
 	TestEqual(TEXT("Alle de store er med"), Large, 48);
 	// Maalet er 25 %. Romslig her, for maalingen svinger.
 	TestTrue(TEXT("Blandet horde er omtrent like rask"), Best[1] < Best[0] * 1.6 + 0.1);

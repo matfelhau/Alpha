@@ -2,6 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Fiender/EnemyShotSim.h"
+#include "Fiender/MonsterLook.h"
+#include "Fiender/MonsterSim.h"
 #include "HordeSim.h"
 #include "HordeManager.generated.h"
 
@@ -40,6 +43,13 @@ public:
 	/** 1 er vanlig styrke. Gjelder ut runden, ResetForRun setter 1 igjen. Se FHordeSim::SetEffectStrength. */
 	void SetEffectStrength(float Strength) { Sim.SetEffectStrength(Strength); }
 	float GetEffectStrength() const { return Sim.GetEffectStrength(); }
+	/** Hvor mye av den vanlige stroemmen som slipper inn, f.eks. mindre under en bosskamp. ResetForRun setter 1. */
+	void SetSpawnScale(float Scale) { Sim.SetSpawnScale(Scale); }
+	/** Til bossene. Styr dem foer horden tikker, og ikke hold paa indekser fra en rute til den neste. */
+	FHordeSim& GetSim() { return Sim; }
+	const FHordeSim& GetSim() const { return Sim; }
+	/** Alle fiendekulene. Horden flytter, tegner og lar dem treffe, uansett hvem som skjoet. */
+	FEnemyShotSim& GetShots() { return Shots; }
 	/** Effekter og blomster paa slagfeltet. */
 	AEffectManager* GetEffects() const { return Effects; }
 
@@ -60,54 +70,80 @@ private:
 	{
 		UInstancedStaticMeshComponent* Mesh = nullptr;
 		int32 PerSlot = 1;
+		float Glow = 0.f;
+		float ChargeGlow = 0.f;
+		bool bFlash = false;
 		TArray<FTransform> Now;
 		TArray<FTransform> Before;
 	};
 
-	/** Utseendet til en fiende denne ruten. */
-	struct FPose
+	/** En type fiende med sine egne tegneplasser og sitt eget utseende. Koster ingenting naar ingen av typen er ute. */
+	struct FKindDraw
 	{
-		FVector2f Position;
-		FVector2f Facing;
-		float Radius;
-		float Phase;
-		float Grow;
-		float Squash;
-		float Lift;
+		FPart Parts[MonsterLook::MaxParts];
+		int32 NumParts = 0;
+		int32 FirstSlot = 0;
+		/** En ferdig modell i stedet for grunnformene. Da er den eneste delen. */
+		bool bModel = false;
+		/** Synlig forrige rute / denne ruten, per tegneplass i blokken. */
+		TArray<uint8> WasVisible;
+		TArray<uint8> IsVisible;
+		int32 UsedSlots = 0;
+		int32 LastUsedSlots = 0;
+		/** Plassene som oppdateres denne ruten. */
+		int32 NumDrawn = 0;
 	};
 
-	UInstancedStaticMeshComponent* MakePart(const TCHAR* Name, int32 PartIndex, int32 PerSlot, bool bShadow);
-	void SetUpPart(FPart& Part, const TCHAR* MeshPath, const FLinearColor& ColorA, const FLinearColor& ColorB, float Glow);
+	/** Fast pool av en grunnform. Ubrukte har skala 0. */
+	struct FPool
+	{
+		UInstancedStaticMeshComponent* Mesh = nullptr;
+		TArray<FTransform> Transforms;
+		TArray<float> Data;
+		int32 Used = 0;
+		int32 LastUsed = 0;
+	};
+
+	UInstancedStaticMeshComponent* MakeMesh(const TCHAR* Name, bool bShadow);
+	void SetUpKind(EHordeKind Kind);
+	static void SetUpPart(FPart& Part, int32 NumSlots, const FLinearColor& ColorA, const FLinearColor& ColorB);
+	static void SetUpPool(FPool& Pool, UInstancedStaticMeshComponent* Mesh, const TCHAR* MeshPath, int32 Count);
+	static void Push(FPool& Pool, const FVector& Location, const FVector& Diameter, const FQuat& Rotation, const FLinearColor& Color, float Glow);
+	static void Flush(FPool& Pool);
+
 	void Draw();
-	void WriteSlot(int32 Slot, const FPose& Pose);
-	void SetFlash(int32 Slot, float Flash);
-	/** Farger kroppen etter effektene, saa de synes ogsaa langt unna. */
-	void SetTint(int32 Slot, const FHordeEffects& On);
-	static FLinearColor BodyColor(int32 Slot);
+	void DrawEnemies();
+	/** Strekene paa bakken foran en Lancer som sikter. */
+	void DrawWarnings();
+	void DrawShots();
+	void WriteSlot(EHordeKind Kind, int32 Slot, const FMonsterPose& Pose);
+	void SetFlash(EHordeKind Kind, int32 Slot, float Flash);
+	/** Farger kroppen etter effektene, saa de synes ogsaa langt unna. Charge faar hornet og kula til aa gloede. */
+	void SetTint(EHordeKind Kind, int32 Slot, const FHordeEffects& On, float Charge);
 
-	static constexpr int32 NumParts = 3;
-
-	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Body;
-	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Horns;
-	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Eyes;
+	/** Alle delene til alle typene, MonsterLook::MaxParts per type. Ubrukte er tomme. */
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> PartMeshes;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> WarningMesh;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ShotMesh;
 
 	UPROPERTY() TObjectPtr<AEffectManager> Effects;
 	EHordeEffect ForcedEffect = EHordeEffect::None;
 	bool bEffectOnAll = false;
 
-	FPart Parts[NumParts];
-	/** Synlig forrige rute / denne ruten, per tegneplass. */
-	TArray<uint8> WasVisible;
-	TArray<uint8> IsVisible;
+	FKindDraw Kinds[MonsterLook::NumKinds];
+	FPool Warnings;
+	FPool ShotBalls;
 	/** Sist opplastede treffblink per plass, saa custom data bare sendes ved endring. */
 	TArray<uint8> SentFlash;
-	/** Sist opplastede effektfarge per plass. */
-	TArray<uint8> SentTint;
-	int32 LastUsedSlots = 0;
+	/** Sist opplastede effektfarge og ladning per plass. */
+	TArray<uint16> SentTint;
 
 	FHordeSim Sim;
+	FMonsterSim Brain;
+	FEnemyShotSim Shots;
 	FVector2f PlayerPosition = FVector2f(0.f, 0.f);
 	int32 FixedPopulation = -1;
+	bool bMixedPopulation = false;
 	int32 RunSeed = 1;
 	bool bHasTickPrerequisite = false;
 };
