@@ -251,7 +251,8 @@ void SideTegning::DrawMark(const FPen& Pen, FName Icon, const FVector2f& Center,
 
 FName SideTegning::GetAbilityIcon(FName Ability)
 {
-	if (Ability == TEXT("RadiantArc") || Ability == TEXT("Reap")) { return TEXT("Arc"); }
+	if (Ability == TEXT("RadiantArc") || Ability == TEXT("Reap") || Ability == TEXT("FlareKick")) { return TEXT("Arc"); }
+	if (Ability == TEXT("PetalRing")) { return TEXT("Rings"); }
 	return Ability == TEXT("PowerChord") ? FName(TEXT("Chord")) : Ability;
 }
 

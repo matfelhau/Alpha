@@ -2,8 +2,10 @@
 
 #include "../../BeatClock.h"
 #include "../../ChordSim.h"
+#include "../../Evner/BlazeSim.h"
 #include "../../Evner/DropSim.h"
 #include "../../Evner/GardenSim.h"
+#include "../../Evner/PetalSim.h"
 #include "../../Evner/TeamSim.h"
 #include "../../AbilitySim.h"
 #include "../../Fiender/BossSim.h"
@@ -13,6 +15,7 @@
 #include "../MenyActor.h"
 #include "../MenyFigurer.h"
 #include "../MenyMelding.h"
+#include "../MenyStil.h"
 #include "Bondside.h"
 #include "Elementside.h"
 #include "FigurPositur.h"
@@ -68,6 +71,7 @@ namespace
 		case EHordeElement::Time: return TEXT("Part of the damage hits once more.");
 		case EHordeElement::Gravity: return TEXT("Enemies are pulled together, and take more damage in a crowd.");
 		case EHordeElement::Magnetism: return TEXT("Pulls scrap and shots toward the enemy.");
+		case EHordeElement::Ink: return TEXT("Marked enemies share the damage they take.");
 		default: return TEXT("");
 		}
 	}
@@ -78,9 +82,9 @@ namespace
 	TArray<FEvnetall> GetNumbers(FName Ability, EHordeElement Element)
 	{
 		using namespace SideTekst;
-		if (Ability == TEXT("RadiantArc") || Ability == TEXT("Reap"))
+		if (Ability == TEXT("RadiantArc") || Ability == TEXT("Reap") || Ability == TEXT("FlareKick"))
 		{
-			const FSlashSettings Slash = Ability == TEXT("Reap") ? SlashNumbers::GetReap() : SlashNumbers::GetArc(Element);
+			const FSlashSettings Slash = Ability == TEXT("Reap") ? SlashNumbers::GetReap() : Ability == TEXT("FlareKick") ? SlashNumbers::GetKick() : SlashNumbers::GetArc(Element);
 			return { { Damage, Number(Slash.Damage) }, { Every, Seconds(Slash.Interval) }, { Range, Meters(Slash.Radius) } };
 		}
 		if (Ability == TEXT("Trail"))
@@ -110,6 +114,31 @@ namespace
 		{
 			const FHarvestSettings Harvest;
 			return { { Damage, Number(Harvest.Damage) }, { Range, Meters(Harvest.Radius) }, { Cooldown, Seconds(Harvest.Cooldown) } };
+		}
+		if (Ability == TEXT("WildfireDash"))
+		{
+			const FDashSettings Dash;
+			return { { Damage, Number(Dash.Damage) }, { Range, Meters(Dash.Distance) }, { Cooldown, Seconds(Dash.Cooldown) } };
+		}
+		if (Ability == TEXT("Flashpoint"))
+		{
+			const FFlashpointSettings Blast;
+			return { { Damage, FString::Printf(TEXT("%s-%s"), *Number(Blast.Damage), *Number(Blast.MaxDamage)) }, { Cooldown, Seconds(Blast.Cooldown) } };
+		}
+		if (Ability == TEXT("PetalRing"))
+		{
+			const FPetalRingSettings Petals;
+			return { { Damage, Number(Petals.Damage) }, { Every, Seconds(Petals.Interval) }, { Range, Meters(Petals.EndRadius) } };
+		}
+		if (Ability == TEXT("SafeGarden"))
+		{
+			const FSafeGardenSettings Safe;
+			return { { Healing, FString::Printf(TEXT("%s/s"), *Number(Safe.Heal)) }, { Lasts, Seconds(Safe.Time) }, { Cooldown, Seconds(Safe.Cooldown) } };
+		}
+		if (Ability == TEXT("GoldenHour"))
+		{
+			const FGoldenHourSettings Storm;
+			return { { Damage, FString::Printf(TEXT("%s-%s"), *Number(Storm.Damage), *Number(Storm.MaxDamage)) }, { Lasts, Seconds(Storm.Time) }, { Cooldown, Seconds(Storm.Cooldown) } };
 		}
 		return {};
 	}

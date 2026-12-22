@@ -13,12 +13,7 @@ namespace SideTekst
 	inline const TCHAR* const BestTime = TEXT("Best time");
 	inline const TCHAR* const NoRecord = TEXT("Not set");
 	inline const TCHAR* const Boon = TEXT("Boon");
-	inline const TCHAR* const NoBoon = TEXT("No boon");
-	inline const TCHAR* const BoonPower = TEXT("Boon of Power");
-	inline const TCHAR* const BoonVitality = TEXT("Boon of Vitality");
-	inline FString StartWith(const FString& Card) { return FString::Printf(TEXT("Start with %s level 1"), *Card); }
 	inline FString Owned(int32 Count) { return FString::Printf(TEXT("x%d"), Count); }
-	inline const TCHAR* const NoneLeft = TEXT("You have none. Find them in the Shop.");
 	inline const TCHAR* const HelpsWith = TEXT("Helps with");
 	inline const TCHAR* const EmptySlot = TEXT("No helper");
 	inline const TCHAR* const Add = TEXT("Add");
@@ -38,8 +33,6 @@ namespace SideTekst
 	inline const TCHAR* const Open = TEXT("Open");
 
 	inline const TCHAR* const Weapons = TEXT("Weapons");
-	inline FString MadeFor(const FString& Name) { return FString::Printf(TEXT("Made for %s"), *Name); }
-	inline FString FitsAny(const FString& Kind) { return FString::Printf(TEXT("%s for anyone who can use it"), *Kind); }
 	inline const TCHAR* const NotOwned = TEXT("Not in your collection yet");
 	inline const TCHAR* const Equip = TEXT("Equip");
 	inline FString InUseBy(const FString& Name) { return FString::Printf(TEXT("%s uses this"), *Name); }
@@ -72,6 +65,8 @@ namespace SideTekst
 	inline const TCHAR* const Damage = TEXT("Damage");
 	inline const TCHAR* const Cooldown = TEXT("Cooldown");
 	inline const TCHAR* const Rings = TEXT("Rings");
+	inline const TCHAR* const Healing = TEXT("Healing");
+	inline const TCHAR* const Lasts = TEXT("Lasts");
 	inline const TCHAR* const FullChain = TEXT("Full chain");
 	inline FString Times(float Value) { return FString::Printf(TEXT("%.3g times damage"), Value); }
 	inline const TCHAR* const Every = TEXT("Every");

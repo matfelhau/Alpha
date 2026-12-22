@@ -15,10 +15,22 @@ namespace
 	constexpr float Beat = 0.6f;
 	constexpr float TrailFrom = -330.f;
 	constexpr float TrailTo = 330.f;
-	constexpr float TrailTime = 1.7f;
+	constexpr float BlastReach = 290.f;
+	constexpr float BlastSpeed = 380.f;
+	constexpr float GardenReach = 175.f;
+	constexpr float StormReach = 130.f;
+	constexpr float StormTime = 1.9f;
 	constexpr int32 NumFlowers = 9;
 
-	bool IsSweep(FName Ability) { return Ability == TEXT("RadiantArc") || Ability == TEXT("Reap"); }
+	bool IsSweep(FName Ability) { return Ability == TEXT("RadiantArc") || Ability == TEXT("Reap") || Ability == TEXT("FlareKick"); }
+	bool IsTrail(FName Ability) { return Ability == TEXT("Trail") || Ability == TEXT("WildfireDash"); }
+	bool IsStorm(FName Ability) { return Ability == TEXT("GoldenHour"); }
+	/** Fiendene den dreper, blir til blomster. */
+	bool LeavesFlowers(FName Ability) { return Ability == TEXT("Reap") || Ability == TEXT("PetalRing"); }
+	/** Fiendene staar fast i stedet for aa doe. */
+	bool IsRooting(FName Ability) { return Ability == TEXT("Overgrowth") || Ability == TEXT("SafeGarden"); }
+	/** Sekunder hun bruker paa strekket. */
+	float GetTrailTime(FName Ability) { return Ability == TEXT("WildfireDash") ? 0.35f : 1.7f; }
 	bool IsGarden(FName Ability) { return Ability == TEXT("Overgrowth") || Ability == TEXT("Harvest"); }
 
 	struct FSweep
@@ -33,6 +45,7 @@ namespace
 	TArray<FSweep> GetSweeps(FName Ability)
 	{
 		if (Ability == TEXT("Reap")) { return { { 0.7f, 0.2f, 3.3f, 250.f }, { 1.9f, 3.3f, 3.3f, 250.f } }; }
+		if (Ability == TEXT("FlareKick")) { return { { 0.6f, -0.2f, 2.1f, 220.f }, { 1.3f, 0.7f, 2.1f, 220.f }, { 2.f, 2.9f, 2.1f, 220.f } }; }
 		return { { 0.5f, -0.3f, 2.3f, 190.f }, { 1.15f, 2.6f, 2.3f, 190.f }, { 1.8f, 0.9f, 3.6f, 235.f } };
 	}
 
@@ -46,6 +59,7 @@ namespace
 	{
 		if (Ability == TEXT("Burst")) { return { { 0.8f, BurstReach } }; }
 		if (Ability == TEXT("Encore")) { return { { 0.8f, RingReach }, { 0.95f, RingReach }, { 1.1f, RingReach }, { 1.25f, RingReach }, { 1.4f, RingReach } }; }
+		if (Ability == TEXT("PetalRing")) { return { { 0.4f, RingReach }, { 1.4f, RingReach } }; }
 		TArray<FRing> Rings;
 		if (Ability != TEXT("PowerChord") && Ability != TEXT("Drop")) { return Rings; }
 		// Drop blir stoerre for hvert treff paa takten.
@@ -60,6 +74,13 @@ namespace
 	}
 
 	float GetFlowerTime(FName Ability, int32 Index) { return Ability == TEXT("Harvest") ? 0.9f + 0.13f * Index : 0.5f + 0.05f * Index; }
+
+	/** Stormen feier fra venstre mot hoeyre, foran og bak henne. */
+	FVector2f GetStorm(float Time)
+	{
+		const float Share = FMath::Clamp((Time - 0.6f) / StormTime, 0.f, 1.f);
+		return FVector2f(FMath::Lerp(-260.f, 290.f, Share), 95.f * FMath::Sin(UE_TWO_PI * Share));
+	}
 
 	/** Fra bakken til flaten. */
 	FVector2f ToView(const FVector2f& Center, const FVector2f& Ground) { return Center + FVector2f(Ground.X, Ground.Y * Flat); }
@@ -95,7 +116,7 @@ namespace
 
 bool Evnefilm::Knows(FName Ability)
 {
-	return IsSweep(Ability) || IsGarden(Ability) || Ability == TEXT("Trail") || Ability == TEXT("Fireball") || GetRings(Ability).Num() > 0;
+	return IsSweep(Ability) || IsGarden(Ability) || IsTrail(Ability) || IsStorm(Ability) || Ability == TEXT("Flashpoint") || Ability == TEXT("SafeGarden") || Ability == TEXT("Fireball") || GetRings(Ability).Num() > 0;
 }
 
 FVector2f Evnefilm::GetEnemy(int32 Index)
@@ -126,10 +147,21 @@ float Evnefilm::GetHitTime(FName Ability, const FVector2f& Offset)
 		}
 		return -1.f;
 	}
-	if (Ability == TEXT("Trail"))
+	if (Ability == TEXT("Flashpoint")) { return Distance <= BlastReach ? 0.7f + Distance / BlastSpeed : -1.f; }
+	if (Ability == TEXT("SafeGarden")) { return Distance > 0.75f * GardenReach && Distance < 1.35f * GardenReach ? 1.f : -1.f; }
+	if (IsStorm(Ability))
+	{
+		for (int32 Step = 0; Step <= 40; ++Step)
+		{
+			const float Time = 0.6f + StormTime * Step / 40.f;
+			if (FVector2f::Distance(Offset, GetStorm(Time)) < 0.8f * StormReach) { return Time; }
+		}
+		return -1.f;
+	}
+	if (IsTrail(Ability))
 	{
 		if (FMath::Abs(Offset.Y) > 62.f || Offset.X < TrailFrom || Offset.X > TrailTo) { return -1.f; }
-		return 0.3f + TrailTime * (Offset.X - TrailFrom) / (TrailTo - TrailFrom) + 0.35f;
+		return 0.3f + GetTrailTime(Ability) * (Offset.X - TrailFrom) / (TrailTo - TrailFrom) + 0.35f;
 	}
 	if (Ability == TEXT("Fireball"))
 	{
@@ -156,8 +188,8 @@ void Evnefilm::Draw(const RundeTegning::FPen& Pen, FName Ability, float Time, co
 		const FVector2f Spot = Place + FVector2f(FMath::Frac(0.618f * Blade + 0.13f) * (Size.X - 24.f) + 12.f, FMath::Frac(0.3819f * Blade * 1.7f + 0.31f) * (Size.Y - 32.f) + 22.f);
 		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Spot, FVector2f(2.5f, 9.f), FLinearColor(0.22f, 0.36f, 0.12f, 0.55f * Pen.Fade));
 	}
-	const bool bTrail = Ability == TEXT("Trail");
-	const float Along = bTrail ? FMath::Clamp((Time - 0.3f) / TrailTime, 0.f, 1.f) : 0.f;
+	const bool bTrail = IsTrail(Ability);
+	const float Along = bTrail ? FMath::Clamp((Time - 0.3f) / GetTrailTime(Ability), 0.f, 1.f) : 0.f;
 	const FVector2f Player = bTrail ? FVector2f(FMath::Lerp(TrailFrom, TrailTo, Along), 0.f) : FVector2f(0.f, 0.f);
 	const FPen Ground = Above(Pen, 2);
 	const float End = 1.f - FMath::Clamp((Time - Length + 0.45f) / 0.35f, 0.f, 1.f);
@@ -195,12 +227,33 @@ void Evnefilm::Draw(const RundeTegning::FPen& Pen, FName Ability, float Time, co
 		DrawFlower(Ground, Spot, 19.f * Grown, Tint);
 	}
 
+	if (Ability == TEXT("SafeGarden"))
+	{
+		const float Grown = FMath::SmoothStep(0.4f, 1.f, Time) * End;
+		DrawGlow(Ground, Center, FVector2f(GardenReach, GardenReach * Flat) * (1.15f * Grown), Tint.CopyWithNewOpacity(0.45f));
+		DrawEllipse(Ground, Center, FVector2f(GardenReach, GardenReach * Flat) * Grown, Tint.CopyWithNewOpacity(0.8f * Grown), 4.f);
+		for (int32 Index = 0; Grown > 0.f && Index < 14; ++Index)
+		{
+			const float Angle = UE_TWO_PI * Index / 14.f;
+			DrawFlower(Ground, ToView(Center, FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * (GardenReach * Grown)), 14.f * Grown, Tint);
+		}
+	}
+	if (IsStorm(Ability))
+	{
+		// Blomstene staar i engen til stormen tar dem med seg.
+		const float Gone = FMath::SmoothStep(0.25f, 0.7f, Time);
+		for (int32 Index = 0; Index < NumFlowers; ++Index)
+		{
+			if (Gone < 1.f) { DrawFlower(Ground, ToView(Center, FMath::Lerp(GetFlower(Index), GetStorm(Time), Gone)), 17.f * FMath::Min(1.f, Time * 4.f), Tint); }
+		}
+	}
+
 	for (int32 Index = 0; Index < NumEnemies; ++Index)
 	{
 		const FVector2f Stand = GetEnemy(Index);
 		const float Hit = GetHitTime(Ability, Stand);
 		const float Since = Hit < 0.f ? -1.f : Time - Hit;
-		const bool bRooted = Ability == TEXT("Overgrowth");
+		const bool bRooted = IsRooting(Ability);
 		// De som ikke er truffet, kommer sakte naermere.
 		const float Walk = 1.12f - 0.12f * FMath::Min(Since >= 0.f ? Hit : Time, Length) / Length;
 		FVector2f Spot = Stand * Walk;
@@ -209,11 +262,21 @@ void Evnefilm::Draw(const RundeTegning::FPen& Pen, FName Ability, float Time, co
 		{
 			Spot += Stand.GetSafeNormal() * (46.f * FMath::Min(1.f, Since * 5.f));
 			Alive *= 1.f - FMath::Clamp((Since - 0.12f) / 0.3f, 0.f, 1.f);
-			// Fiender som Reap dreper, blir til blomster.
-			if (Ability == TEXT("Reap") && Since > 0.3f) { DrawFlower(Ground, ToView(Center, Spot), 16.f * FMath::Min(1.f, (Since - 0.3f) * 4.f) * End, Tint); }
+			if (LeavesFlowers(Ability) && Since > 0.3f) { DrawFlower(Ground, ToView(Center, Spot), 16.f * FMath::Min(1.f, (Since - 0.3f) * 4.f) * End, Tint); }
+		}
+		const FVector2f Body = ToView(Center, Spot);
+		if (Ability == TEXT("Flashpoint"))
+		{
+			// De brenner foerst, og saa smeller de utover fra henne.
+			if (Hit >= 0.f && Since < 0.f) { DrawGlow(Ground, Body, FVector2f(44.f, 40.f) * (0.8f + 0.2f * FMath::Sin(Time * 11.f + Index)), Tint.CopyWithNewOpacity(0.8f)); }
+			if (Since >= 0.f && Since < 0.4f)
+			{
+				const float Share = Since / 0.4f;
+				DrawGlow(Ground, Body, FVector2f(110.f, 74.f) * (0.4f + Share), Tint.CopyWithNewOpacity(1.f - Share));
+				DrawEllipse(Ground, Body, FVector2f(84.f, 84.f * Flat) * Share, Cream(1.f - Share), 4.f);
+			}
 		}
 		if (Alive <= 0.f) { continue; }
-		const FVector2f Body = ToView(Center, Spot);
 		// Etter dybden, saa den naermeste dekker den bak.
 		const FPen Up = Above(Pen, 10 + FMath::Clamp(FMath::RoundToInt32((Body.Y - Place.Y) / 24.f), 0, 24));
 		const bool bLit = Since >= 0.f && (Since < 0.14f || bRooted);
@@ -230,6 +293,18 @@ void Evnefilm::Draw(const RundeTegning::FPen& Pen, FName Ability, float Time, co
 		if (Radius <= 0.f || Radius > Ring.Reach * 1.35f) { continue; }
 		const float Shown = 1.f - FMath::Clamp((Radius - Ring.Reach) / (0.35f * Ring.Reach), 0.f, 1.f);
 		const float Now = FMath::Min(Radius, Ring.Reach);
+		if (Ability == TEXT("PetalRing"))
+		{
+			for (int32 Petal = 0; Petal < 8; ++Petal)
+			{
+				const float Angle = UE_TWO_PI * Petal / 8.f + 4.f * (Time - Ring.Time);
+				const FVector2f Spot = ToView(Center, FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Now);
+				DrawGlow(Ground, Spot, FVector2f(40.f, 34.f), Tint.CopyWithNewOpacity(0.7f * Shown));
+				DrawDiamond(Front.Out, Front.Layer, Front.Geometry, Spot, 15.f, Tint.CopyWithNewOpacity(Shown * Pen.Fade));
+				DrawDiamond(Front.Out, Front.Layer + 1, Front.Geometry, Spot, 6.f, Cream(Shown * Pen.Fade));
+			}
+			continue;
+		}
 		DrawEllipse(Front, Center, FVector2f(Now, Now * Flat), Tint.CopyWithNewOpacity(Shown), 6.f);
 		DrawEllipse(Front, Center, FVector2f(Now, Now * Flat) * 0.86f, Cream(0.6f * Shown), 2.f);
 		DrawGlow(Ground, Center, FVector2f(Now, Now * Flat), Tint.CopyWithNewOpacity(0.3f * Shown));
@@ -247,6 +322,22 @@ void Evnefilm::Draw(const RundeTegning::FPen& Pen, FName Ability, float Time, co
 		const FVector2f Spot = ToView(Center, Target * Share);
 		DrawGlow(Front, Spot, FVector2f(46.f, 46.f), Tint);
 		DrawDiamond(Front.Out, Front.Layer + 1, Front.Geometry, Spot, 13.f, Cream(Pen.Fade));
+	}
+
+	if (IsStorm(Ability) && Time > 0.5f)
+	{
+		const FVector2f Eye = GetStorm(Time);
+		const float Power = FMath::SmoothStep(0.5f, 0.8f, Time) * (1.f - FMath::SmoothStep(0.6f + StormTime, 0.9f + StormTime, Time));
+		DrawGlow(Ground, ToView(Center, Eye), FVector2f(StormReach, StormReach * Flat) * 1.3f, Gold(0.6f * Power));
+		for (int32 Leaf = 0; Leaf < 34; ++Leaf)
+		{
+			// Bredere oppover, som en virvel.
+			const float Height = FMath::Frac(0.618f * Leaf);
+			const float Angle = 2.4f * Leaf + Time * (9.f - 4.f * Height);
+			const float Reach = StormReach * (0.35f + 0.65f * Height);
+			const FVector2f Spot = ToView(Center, Eye + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Reach) - FVector2f(0.f, 90.f * Height);
+			DrawDiamond(Front.Out, Front.Layer, Front.Geometry, Spot, 5.f + 4.f * FMath::Frac(0.37f * Leaf), (Leaf % 3 == 0 ? Tint : Gold()).CopyWithNewOpacity(Power * Pen.Fade));
+		}
 	}
 
 	const FVector2f Her = ToView(Center, Player);
