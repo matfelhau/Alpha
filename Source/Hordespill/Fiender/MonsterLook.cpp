@@ -41,12 +41,13 @@ namespace MonsterLookPriv
 		{ TEXT("LampwispKule"), false, 1, FColor(0xA6, 0x3C, 0xFF), FColor(0xA6, 0x3C, 0xFF), 1.8f, 3.f, false },
 	};
 
+	// Lampwisp har ingen hale under kappen lenger, saa modellen loeftes like mye som halen var lang. Da svever kappen like hoeyt som foer.
 	const MonsterLook::FModelLook Models[MonsterLook::NumKinds] = {
 		{ TEXT("/Game/Monstre/Gloamling/SM_Gloamling"), 1.f, 0.f, 0.f },
 		{ TEXT("/Game/Monstre/Skitter/SM_Skitter"), 1.f, 0.f, 0.f },
 		{ TEXT("/Game/Monstre/Thornback/SM_Thornback"), 1.f, 0.f, 0.f },
 		{ TEXT("/Game/Monstre/Lancer/SM_Lancer"), 1.f, 0.f, 0.f },
-		{ TEXT("/Game/Monstre/Lampwisp/SM_Lampwisp"), 1.f, 0.f, 0.f },
+		{ TEXT("/Game/Monstre/Lampwisp/SM_Lampwisp"), 1.f, 17.7f, 0.f },
 	};
 
 	/** Hvor hoeyt bunnen av Lampwisp svever. */
