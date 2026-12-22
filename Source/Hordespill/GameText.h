@@ -90,6 +90,7 @@ namespace GameText
 	/** «1,284 kills». */
 	inline const TCHAR* const KillsAfter = TEXT("kills");
 	inline const TCHAR* const MoveSpeed = TEXT("Move speed");
+	inline const TCHAR* const Health = TEXT("Health");
 	inline const TCHAR* const PickupRange = TEXT("Pickup range");
 	inline const TCHAR* const UnitSeconds = TEXT(" s");
 	inline const TCHAR* const UnitPerSecond = TEXT(" / s");
@@ -210,6 +211,7 @@ namespace GameText
 	inline const TCHAR* const ChooseUpgrade = TEXT("Choose an upgrade");
 	inline const TCHAR* const KeysCards = TEXT("1 / 2 / 3");
 	// Kisten fra en boss
+	inline const TCHAR* const BossChest = TEXT("Boss Chest");
 	inline FString BossDefeated(const FString& Name) { return FString::Printf(TEXT("%s Defeated"), *Name); }
 	inline const TCHAR* const Continue = TEXT("Continue");
 	inline const TCHAR* const NewUpgrade = TEXT("New");
