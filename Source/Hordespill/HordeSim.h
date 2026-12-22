@@ -263,6 +263,8 @@ public:
 	const TArray<FHordeDying>& GetDying() const { return Dying; }
 	/** Hvor horden er, lest fra rutenettet: Visit(midten av ruten, antall) for hver rute med noen i, og en gang for hver store fiende. */
 	void VisitCrowd(TFunctionRef<void(const FVector2f&, int32)> Visit) const;
+	/** De levende som er farlige aa komme borti, innen Margin fra der de treffer spilleren: Visit(indeks, avstanden dit). Ett oppslag i rutenettet. */
+	void VisitNear(const FVector2f& PlayerPosition, float Margin, TFunctionRef<void(int32, float)> Visit) const;
 
 private:
 	static constexpr float MinSize = 0.88f;
