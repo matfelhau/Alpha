@@ -10,6 +10,7 @@ Alt byttes på samme måte, så «gå tilbake» er prøvd hver gang en ny versjo
 
 Lageret inneholder modeller og innkjøpte pakker, og skal aldri inn i git. Saved røres ikke, så innstillingene følger med.
 Skriptet sletter aldri en lagret versjon.
+Prøvene ligger i versjoner.test.ps1.
 #>
 param(
     [Parameter(Position = 0)][ValidateSet('meny', 'bytt', 'lagre', 'installer', 'sjekk')][string]$Handling = 'meny',
@@ -22,9 +23,10 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $bytte = Join-Path $Rot '.bytte'
+$laas = $null
 $merke = Join-Path $Rot 'installert.txt'
 # Dette ligger i spillmappen, men hører ikke til en versjon.
-$utenfor = '^(\.git|\.bytte|Saved|Intermediate|DerivedDataCache|Import|Meshy_AI_.*|installert\.txt|G. tilbake\.bat)$'
+$utenfor = '^(\.git|\.bytte.*|Saved|Intermediate|DerivedDataCache|Import|Meshy_AI_.*|installert\.txt|G. tilbake\.bat)$'
 
 function Deler([string]$mappe) { @(Get-ChildItem -LiteralPath $mappe -Force | Where-Object { $_.Name -notmatch $utenfor } | ForEach-Object Name) }
 
@@ -106,36 +108,97 @@ function Flytt([string]$fra, [string]$til) {
     }
 }
 
-# Et bytte som ble avbrutt, tas tilbake til versjonen som lå der. Er alt flyttet, gjenstår bare oppryddingen.
+# Bare én kjøring om gangen per spillmappe. Låsen er det åpne håndtaket, ikke filen, så den slippes også når kjøringen krasjer.
+function TaLaas {
+    try { $script:laas = [IO.FileStream]::new("$Rot\.bytte.laas", 'OpenOrCreate', 'ReadWrite', 'None') }
+    catch {
+        $feil = $_.Exception
+        while ($feil.InnerException) { $feil = $feil.InnerException }
+        if ($feil.HResult -eq 0x80070020) { throw 'Et bytte pågår allerede. Ingenting er endret.' }
+        throw $feil
+    }
+}
+
+function SlippLaas {
+    if (-not $script:laas) { return }
+    $script:laas.Dispose()
+    # Har en annen kjøring alt tatt låsen, blir filen liggende til den er ferdig.
+    Remove-Item -LiteralPath "$Rot\.bytte.laas" -Force -ErrorAction SilentlyContinue
+}
+
+# Gir sluttkoden. PowerShell 5.1 gjør ellers advarsler fra git til feil.
+function KjorGit {
+    $ErrorActionPreference = 'Continue'
+    git -C $Rot @args 2>$null | Out-Null
+    $LASTEXITCODE
+}
+
+# Det som er staged, finnes bare i indeksen og er ikke med i kopiene.
+function KrevIngenStaged {
+    if (-not (Test-Path "$Rot\.git")) { return }
+    $kode = KjorGit diff --cached --quiet
+    if ($kode -eq 1) { throw "Det ligger endringer i $Rot som er lagt til i git (staged), men ikke committet. Commit dem eller ta dem ut med «git restore --staged .» først. Ingenting er byttet." }
+    if ($kode) { throw "Git kunne ikke lese $Rot (kode $kode). Ingenting er byttet." }
+}
+
+# Git skal vise riktig versjon. Ingen gren flyttes, og filene røres ikke.
+function SettGit([string]$sha) {
+    if (-not $sha -or -not (Test-Path "$Rot\.git") -or (KjorGit cat-file -e "$sha^{commit}")) { return }
+    # Indeksen byttes før HEAD. Da er den lik en av dem hvis vi ble avbrutt her, og ellers har noen lagt til noe.
+    if ((KjorGit diff --cached --quiet) -and (KjorGit diff --cached --quiet $sha)) {
+        throw 'Filene er byttet, men noe ble lagt til i git (staged) underveis. Commit det eller ta det ut, og kjør på nytt for å fullføre.'
+    }
+    if ((KjorGit read-tree $sha) -or (KjorGit update-ref --no-deref HEAD $sha)) { throw 'Filene er byttet, men git kunne ikke oppdateres. Kjør på nytt for å fullføre.' }
+    [void](KjorGit update-index -q --refresh)
+}
+
+# Et bytte som ble avbrutt, tas tilbake til versjonen som lå der. Er alt flyttet, fullføres det.
 function Rydd {
     if (-not (Test-Path $bytte)) { return }
     if (Test-Path "$bytte\plan.txt") {
-        if (-not (Test-Path "$bytte\ferdig")) {
+        $plan = @([IO.File]::ReadAllLines("$bytte\plan.txt"))
+        $fra = "$($plan -match '^fra ')" -replace '^fra '
+        $til = "$($plan -match '^til ')" -replace '^til '
+        if (Test-Path "$bytte\ferdig") {
+            [IO.File]::WriteAllText($merke, $til)
+            SettGit (Info $til).sha
+        }
+        else {
             Write-Host 'Forrige bytte ble avbrutt. Henter tilbake versjonen som lå der ...'
-            foreach ($del in [IO.File]::ReadAllLines("$bytte\plan.txt")) {
+            foreach ($del in $plan -match '^(inn|ut) ') {
                 $handling, $navn = $del -split ' ', 2
                 $her = Join-Path $Rot $navn
                 if ($handling -eq 'inn' -and -not (Test-Path -LiteralPath "$bytte\ny\$navn") -and (Test-Path -LiteralPath $her)) { Flytt $her "$bytte\ny\$navn" }
                 if (Test-Path -LiteralPath "$bytte\gammel\$navn") { Flytt "$bytte\gammel\$navn" $her }
             }
         }
+        # Noe kan være endret etter at kopien ble kontrollert. Bare det som også ligger i lageret, kan slettes.
+        $rest = Summer "$bytte\gammel"
+        if ($rest.Count -and (-not $fra -or @(Avvik (LesSummer $fra) $rest).Count)) {
+            $vare = "$Rot\.bytte-endret-" + (Get-Date -f 'yyyyMMdd-HHmmss-fff')
+            Flytt "$bytte\gammel" $vare
+            Write-Host "Noe ble endret mens byttet pågikk. Filene som lå der, er tatt vare på i $vare."
+        }
         Remove-Item -LiteralPath "$bytte\plan.txt"
     }
-    # Bare kopier: den nye ligger i lageret, og den gamle ble kontrollert mot lageret før byttet.
+    # Bare kopier nå: alt som er igjen her, ligger også i lageret.
     Remove-Item -LiteralPath $bytte -Recurse -Force
 }
 
 function Bytt([string]$navn) {
     KrevLukket
     Rydd
+    KrevIngenStaged
     Write-Host "Kontrollerer $navn ..."
     Kontroller $navn
 
     $naa = Installert
     $har = Summer $Rot
+    $fra = $naa
     if ($naa -and (Test-Path "$Lager\$naa\sjekksummer.txt") -and -not @(Avvik (LesSummer $naa) $har).Count) { Kontroller $naa }
     elseif ($har.Count) {
         $kopi = 'kopi-' + (Get-Date -f 'yyyyMMdd-HHmmss')
+        $fra = $kopi
         Write-Host "Det som ligger der nå, er ikke lagret. Tar vare på det som $kopi ..."
         $sha = git -C $Rot rev-parse HEAD 2>$null
         Lagre $kopi $Rot "$sha" "Kopi tatt før byttet til $navn" ''
@@ -147,9 +210,10 @@ function Bytt([string]$navn) {
     if (@(Avvik (LesSummer $navn) (Summer "$bytte\ny")).Count) { throw 'Kopien ble ikke riktig. Ingenting er byttet.' }
 
     KrevLukket
+    KrevIngenStaged
     $inn = Deler "$bytte\ny"
     $ut = @(Deler $Rot | Where-Object { $inn -notcontains $_ })
-    [IO.File]::WriteAllLines("$bytte\plan.uferdig", [string[]](@($inn | ForEach-Object { "inn $_" }) + @($ut | ForEach-Object { "ut $_" })))
+    [IO.File]::WriteAllLines("$bytte\plan.uferdig", [string[]](@("fra $fra", "til $navn") + @($inn | ForEach-Object { "inn $_" }) + @($ut | ForEach-Object { "ut $_" })))
     Move-Item -LiteralPath "$bytte\plan.uferdig" "$bytte\plan.txt"
     $steg = 0
     try {
@@ -166,17 +230,8 @@ function Bytt([string]$navn) {
         Rydd
         throw 'Byttet ble tatt tilbake. Lukk programmer som bruker spillmappen, og prøv igjen.'
     }
-    [IO.File]::WriteAllText($merke, $navn)
+    # Setter merket og git, og fjerner den gamle kopien. Blir det avbrutt her, gjør neste kjøring det ferdig.
     Rydd
-
-    # Git skal vise riktig versjon. Ingen gren flyttes, og filene røres ikke.
-    $sha = (Info $navn).sha
-    if ($sha -and (Test-Path "$Rot\.git")) {
-        $ErrorActionPreference = 'Continue'
-        git -C $Rot cat-file -e "$sha^{commit}" 2>$null
-        if ($LASTEXITCODE -eq 0) { git -C $Rot update-ref --no-deref HEAD $sha; git -C $Rot read-tree $sha; git -C $Rot update-index -q --refresh 2>$null | Out-Null }
-        $ErrorActionPreference = 'Stop'
-    }
     Write-Host "Ferdig. $navn ligger i $Rot."
 }
 
@@ -209,10 +264,11 @@ try {
             Lagre $Navn $Kilde $Sha (LoggTekst $Navn $Kilde $Nytt) "spill-$Navn"
             Write-Host "$Navn er lagret i $Lager\$Navn."
         }
-        'installer' { KrevLukket; Rydd; KrevSikret; Bytt $Navn }
-        'bytt' { Bytt $Navn }
+        'installer' { KrevLukket; TaLaas; Rydd; KrevSikret; Bytt $Navn }
+        'bytt' { TaLaas; Bytt $Navn }
         'meny' {
             KrevLukket
+            TaLaas
             Rydd
             $alle = @(Versjoner)
             if (-not $alle.Count) { throw 'Fant ingen lagrede versjoner.' }
@@ -229,6 +285,7 @@ try {
             else { Bytt $alle[$tall - 1].navn }
         }
     }
+    SlippLaas
     exit 0
 }
-catch { Write-Host "`n  $($_.Exception.Message)" -ForegroundColor Yellow; exit 1 }
+catch { SlippLaas; Write-Host "`n  $($_.Exception.Message)" -ForegroundColor Yellow; exit 1 }
