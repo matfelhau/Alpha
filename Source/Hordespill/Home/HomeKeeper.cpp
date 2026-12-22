@@ -106,12 +106,6 @@ FSecretFacts UHomeKeeper::GetSecretFacts() const
 	return Facts;
 }
 
-bool UHomeKeeper::Reward(int32 Starlight)
-{
-	UHordeProgress* Progress = UGameInstance::GetSubsystem<UHordeProgress>(GetGameInstance());
-	return Progress && Progress->Grant(Starlight);
-}
-
 bool UHomeKeeper::Claim(FName Goal)
 {
 	UHordeProgress* Progress = UGameInstance::GetSubsystem<UHordeProgress>(GetGameInstance());

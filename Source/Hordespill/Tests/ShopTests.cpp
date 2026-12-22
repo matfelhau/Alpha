@@ -294,6 +294,28 @@ bool FShopFailedSaveTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShopRunBonusTest, "Hordespill.Shop.Oppdragene", ShopTest::Flags)
+bool FShopRunBonusTest::RunTest(const FString&)
+{
+	UHordeProgress* Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
+	Progress->BeginRun();
+	Progress->AddRunBonus(8);
+	Progress->AddRunBonus(10);
+	Progress->AddRunBonus(-5);
+	TestEqual(TEXT("Ingenting utbetales midt i runden"), Progress->GetWallet().Starlight, 0);
+	FRunRecord Run;
+	Run.Seconds = 600.f;
+	const int32 Reward = FWallet::GetReward(Run.Seconds);
+	Progress->EndRun(Run);
+	TestTrue(TEXT("Tiden og oppdragene vises hver for seg"), Progress->GetLastReward() == Reward && Progress->GetLastBonus() == 18);
+	TestEqual(TEXT("Summen stemmer med saldoen"), Progress->GetWallet().Starlight, Reward + 18);
+
+	Progress->BeginRun();
+	Progress->EndRun(Run);
+	TestTrue(TEXT("Oppdragene betales bare en gang"), Progress->GetLastBonus() == 0 && Progress->GetWallet().Starlight == 2 * Reward + 18);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDangerPayTest, "Hordespill.Shop.FarligereRunderGirMer", ShopTest::Flags)
 bool FDangerPayTest::RunTest(const FString&)
 {
