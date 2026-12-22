@@ -1,6 +1,7 @@
 #include "HordeHUD.h"
 
 #include "BossManager.h"
+#include "ChestManager.h"
 #include "GameText.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
@@ -12,8 +13,12 @@
 #include "HordeManager.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Meny/Lag/RundeLagSystem.h"
 #include "Meny/MenyActor.h"
+#include "Meny/MenyStil.h"
+#include "Meny/RundePil.h"
 #include "Meny/RundeResultat.h"
+#include "Meny/RundeTreff.h"
 #include "Meny/RundeVisning.h"
 #include "Meny/SRundeHud.h"
 #include "Misc/App.h"
@@ -23,7 +28,6 @@
 namespace HordeHUDPriv
 {
 	constexpr float HintSeconds = 8.f;
-	constexpr float LowHealth = 0.35f;
 
 	FLinearColor Tinted(const FColor& Base, float Alpha)
 	{
@@ -37,7 +41,8 @@ void AHordeHUD::BeginPlay()
 	const TSharedRef<FRundeVisning> NewView = MakeShared<FRundeVisning>();
 	View = NewView;
 	if (!FApp::CanEverRender() || !GEngine || !GEngine->GameViewport) { return; }
-	SAssignNew(Meters, SRundeHud, NewView);
+	ExtraLayers = FRundeLagListe::Make();
+	SAssignNew(Meters, SRundeHud, NewView).Layers(ExtraLayers);
 	// Under menyene.
 	GEngine->GameViewport->AddViewportWidgetContent(Meters.ToSharedRef(), 10);
 }
@@ -86,12 +91,13 @@ void AHordeHUD::DrawHUD()
 	HurtFlash *= FMath::Exp(-4.f * DeltaSeconds);
 
 	float Edge = HurtFlash * 0.55f;
-	const float Fraction = Health / FMath::Max(1.f, Ildri->GetMaxHealth());
-	if (Fraction < HordeHUDPriv::LowHealth && Ildri->IsAlive())
+	const float Danger = RundeFare::GetDanger(Health, Ildri->GetMaxHealth());
+	View->Low = 0.f;
+	if (Danger > 0.f)
 	{
-		const float Danger = 1.f - Fraction / HordeHUDPriv::LowHealth;
 		const float Pulse = 0.75f + 0.25f * FMath::Sin(static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds(), 1000.0)) * 5.f);
 		Edge = FMath::Max(Edge, (0.18f + 0.27f * Danger) * Pulse);
+		View->Low = Pulse;
 	}
 	if (Edge > 0.01f) { DrawEdges(FLinearColor(Hordespill::Red), Edge); }
 
@@ -105,13 +111,18 @@ void AHordeHUD::DrawHUD()
 	{
 		DeathTime = 0.f;
 		ReadPlayer(*GameMode, *Ildri, DeltaSeconds);
+		ReadHits(*Ildri, GameMode->GetRunTime());
+		ReadNumbers(*GameMode);
 		ReadPowerups(*GameMode);
 		ReadBoss(*GameMode, DeltaSeconds);
+		ReadArrows(*GameMode, *Ildri);
+		ExtraLayers.Read({ *this, *GameMode, *Ildri, DeltaSeconds, FVector2f(ScreenW, ScreenH) });
 		DrawLevelUp(*GameMode);
 		DrawWarning(*GameMode);
 		DrawHint(GameMode->GetRunTime());
 	}
-	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()))
+	const URundeLagSystem* Lag = URundeLagSystem::Get(this);
+	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()) && !(Lag && Lag->IsCountingDown() && FApp::HasFocus()))
 	{
 		DrawRect(FLinearColor(0.02f, 0.01f, 0.03f, 0.6f), 0.f, 0.f, ScreenW, ScreenH);
 		PutText(GameText::Paused, ScreenW * 0.5f, ScreenH * 0.44f, 54.f, HordeHUDPriv::Tinted(Hordespill::Cream, 1.f), true, true);
@@ -162,6 +173,95 @@ void AHordeHUD::ReadPlayer(const AHordeGameMode& GameMode, const AIldriPawn& Ild
 		View->Level = Progress.GetLevel();
 		View->LevelFlash = FMath::Clamp(1.f - Pickups->GetTimeSinceLevelUp() / 0.8f, 0.f, 1.f);
 	}
+}
+
+void AHordeHUD::ReadHits(const AIldriPawn& Ildri, float RunTime)
+{
+	View->Marks.Reset();
+	View->LostShown = 0.f;
+	const FVector Place = Ildri.GetActorLocation();
+	const FVector Middle = Project(Place);
+	if (Middle.Z <= 0.0 || ScreenW < 1.f || ScreenH < 1.f) { return; }
+	View->Player = FVector2f(static_cast<float>(Middle.X) / ScreenW, static_cast<float>(Middle.Y) / ScreenH);
+	for (const FRundeTreff& Hit : Ildri.GetHits().GetHits())
+	{
+		const float Shown = RundeFare::GetMark(RunTime - Hit.Time);
+		if (Shown <= 0.f) { continue; }
+		View->Lost = Hit.GetDamage();
+		View->LostShown = Shown;
+		// En meter mot den som traff, sett paa skjermen. Den kan alt vaere bak kameraet.
+		const FVector Toward = (FVector(Hit.From.X, Hit.From.Y, Place.Z) - Place).GetSafeNormal2D();
+		if (Toward.IsNearlyZero()) { continue; }
+		const FVector Side = Project(Place + Toward * 100.0) - Middle;
+		FRundeMerke& Mark = View->Marks.AddDefaulted_GetRef();
+		Mark.Angle = RundeFare::GetAngle(FVector2f(static_cast<float>(Side.X), static_cast<float>(Side.Y)));
+		Mark.Shown = Shown;
+		Mark.Weight = FMath::Clamp(4.f * (Hit.Before - Hit.After) / View->MaxHealth, 0.f, 1.f);
+	}
+}
+
+void AHordeHUD::ReadNumbers(const AHordeGameMode& GameMode)
+{
+	View->Numbers.Reset();
+	const AHordeManager* Horde = GameMode.GetHorde();
+	if (!Horde || ScreenW < 1.f || ScreenH < 1.f) { return; }
+	for (const FSkadetall& Number : Horde->GetNumbers())
+	{
+		const FVector Place = Project(FVector(Number.Position.X, Number.Position.Y, Number.Height));
+		if (Place.Z <= 0.0 || Place.X < 0.0 || Place.Y < 0.0 || Place.X > ScreenW || Place.Y > ScreenH) { continue; }
+		FRundeTall& Shown = View->Numbers.AddDefaulted_GetRef();
+		Shown.Place = FVector2f(static_cast<float>(Place.X) / ScreenW, static_cast<float>(Place.Y) / ScreenH);
+		Shown.Amount = Number.Amount;
+		Shown.Sort = Number.Sort;
+		Shown.Shown = Number.GetShown();
+		Shown.Side = Number.Side;
+		Shown.Rise = Number.Age / FSkadetallListe::Life;
+	}
+}
+
+void AHordeHUD::ReadArrows(const AHordeGameMode& GameMode, const AIldriPawn& Ildri)
+{
+	View->Arrows.Reset();
+	const AHordeManager* Horde = GameMode.GetHorde();
+	const ABossManager* Bosses = Horde ? Horde->GetBosses() : nullptr;
+	EHordeKind Kind = EHordeKind::Count;
+	FVector2f Place(0.f, 0.f);
+	if (Bosses && Bosses->GetBossPlace(Kind, Place))
+	{
+		// Navnet er alt lest av ReadBoss.
+		AddArrow(Ildri.GetActorLocation(), Place, Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern"), FLinearColor(FColor(0xC7, 0x9B, 0xFF)), View->Boss.Name);
+	}
+	// Bare den naermeste kisten. De andre faar pil naar den er aapnet.
+	const AChestManager* Chests = Horde ? Horde->GetChests() : nullptr;
+	const FVector2f Player(static_cast<float>(Ildri.GetActorLocation().X), static_cast<float>(Ildri.GetActorLocation().Y));
+	const FHordeChest* Nearest = nullptr;
+	if (Chests)
+	{
+		for (const FHordeChest& Chest : Chests->GetChests())
+		{
+			if (!Nearest || FVector2f::DistSquared(Chest.Position, Player) < FVector2f::DistSquared(Nearest->Position, Player)) { Nearest = &Chest; }
+		}
+	}
+	if (Nearest) { AddArrow(Ildri.GetActorLocation(), Nearest->Position, TEXT("Chest"), MenyStil::Gold(), GameText::BossChest); }
+}
+
+void AHordeHUD::AddArrow(const FVector& From, const FVector2f& Target, FName Icon, const FLinearColor& Tint, const FString& Name)
+{
+	if (ScreenW < 1.f || ScreenH < 1.f) { return; }
+	const FVector Goal(Target.X, Target.Y, From.Z);
+	const FVector Seen = Project(Goal);
+	if (Seen.Z > 0.0 && RundePil::IsSeen(FVector2f(static_cast<float>(Seen.X) / ScreenW, static_cast<float>(Seen.Y) / ScreenH))) { return; }
+	// Retningen leses rett ved spilleren, for maalet kan vaere bak kameraet.
+	const FVector Middle = Project(From);
+	const FVector Side = Project(From + (Goal - From).GetSafeNormal2D() * 100.0) - Middle;
+	const FVector2f Direction = FVector2f(static_cast<float>(Side.X), static_cast<float>(Side.Y)).GetSafeNormal();
+	if (Middle.Z <= 0.0 || Direction.IsNearlyZero()) { return; }
+	FRundePil& Arrow = View->Arrows.AddDefaulted_GetRef();
+	Arrow.Icon = Icon;
+	Arrow.Tint = Tint;
+	Arrow.Name = Name;
+	Arrow.Meters = FMath::Max(1, FMath::RoundToInt32(FVector::Dist2D(From, Goal) / 100.0));
+	Arrow.Direction = Direction;
 }
 
 void AHordeHUD::ReadPowerups(const AHordeGameMode& GameMode)

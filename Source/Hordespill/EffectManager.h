@@ -25,6 +25,8 @@ public:
 	void Update(float DeltaSeconds, const FHordeSim& Horde);
 
 	const FFlowerSim& GetFlowers() const { return Flowers; }
+	/** For evnene til Juniper, som planter og plukker. */
+	FFlowerSim& EditFlowers() { return Flowers; }
 
 	/** Farge og glow paa en fiende med disse effektene. Base er fargen uten. */
 	static FLinearColor TintBody(const FLinearColor& Base, const FShownEffects& On, float& OutGlow);

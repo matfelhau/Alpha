@@ -74,6 +74,7 @@ void FHordeSim::Reset(int32 Seed)
 	Effects.Reset();
 	StruckWaves.Reset();
 	StruckEchoes.Reset();
+	Marks.Reset();
 	EffectStrength = 1.f;
 	PendingWaves.Reset();
 	Dying.Reset();
@@ -287,6 +288,24 @@ void FHordeSim::SetPopulation(int32 Count, const FVector2f& PlayerPosition, bool
 }
 
 // --- Rutenett ---
+
+void FHordeSim::VisitCrowd(TFunctionRef<void(const FVector2f&, int32)> Visit) const
+{
+	EnsureGrid();
+	for (int32 Y = 0; Y < GridWidth; ++Y)
+	{
+		for (int32 X = 0; X < GridWidth; ++X)
+		{
+			const int32 Cell = Y * GridWidth + X;
+			const int32 Count = CellStart[Cell + 1] - CellStart[Cell];
+			if (Count > 0) { Visit(FVector2f((X + 0.5f) * CellSize - Hordespill::ArenaHalfSize, (Y + 0.5f) * CellSize - Hordespill::ArenaHalfSize), Count); }
+		}
+	}
+	for (const int32 Index : LargeItems)
+	{
+		if (IsAlive(Index)) { Visit(Positions[Index], 1); }
+	}
+}
 
 int32 FHordeSim::CellCoord(float Value)
 {
@@ -662,6 +681,7 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	const float Crowded = On.Crush > 0.f && Source != EHordeDamage::Other ? CrushedRules::GetDamageFactor(On.Crowd, EffectStrength) : 1.f;
 	const float Taken = Damage * State.HurtScale * FirstHit * Crowded;
 	LoseHealth(State, Taken, Source);
+	AddMark(Index, Taken, Source, false);
 	if (Effect == EHordeEffect::Echo) { Effects[Index].EchoDamage += EchoRules::GetDamage(Taken, EffectStrength); }
 	if (bBasic && State.Health > 0.f && State.Health < State.MaxHealth * HitBonus.ExecuteBelow && !EnemyKinds::IsBoss(State.Kind)) { LoseHealth(State, State.Health, Source); }
 	State.Flash = 1.f;
@@ -676,6 +696,13 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	}
 	Die(Index, Effect == EHordeEffect::Rooted || On.Root > 0.f);
 	return true;
+}
+
+void FHordeSim::AddMark(int32 Index, float Amount, EHordeDamage Source, bool bBurn)
+{
+	// Other er bosser som tramper, ikke spilleren.
+	if (!bMarking || Amount <= 0.f || Source == EHordeDamage::Other || Marks.Num() >= MaxMarks) { return; }
+	Marks.Add({ Positions[Index], Radii[Index], Amount, Source, bBurn });
 }
 
 void FHordeSim::Die(int32 Index, bool bFlower)
@@ -758,6 +785,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 			{
 				// Tar livet rett ut, ikke gjennom Hurt, saa et ekko aldri starter et nytt.
 				LoseHealth(States[Index], On.EchoDamage, EHordeDamage::Effect);
+				AddMark(Index, On.EchoDamage, EHordeDamage::Effect, false);
 				States[Index].Flash = 1.f;
 				if (StruckEchoes.Num() < MaxEchoes) { StruckEchoes.Add({ Positions[Index], Radii[Index] }); }
 				if (States[Index].Health <= 0.f)
@@ -773,7 +801,18 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 			const float Burned = FMath::Min(H, On.Burn);
 			On.Burn -= Burned;
 			if (!bDamage) { continue; }
-			LoseHealth(States[Index], BurnPerSecond * EffectStrength * Burned, EHordeDamage::Effect);
+			const float Hurts = BurnPerSecond * EffectStrength * Burned;
+			LoseHealth(States[Index], Hurts, EHordeDamage::Effect);
+			if (bMarking)
+			{
+				// Ett tall i sekundet, og resten naar brannen slukker.
+				On.BurnDone += Hurts;
+				if (On.Burn <= 0.f || On.BurnDone >= 0.999f * BurnPerSecond * EffectStrength)
+				{
+					AddMark(Index, On.BurnDone, EHordeDamage::Effect, true);
+					On.BurnDone = 0.f;
+				}
+			}
 			if (States[Index].Health <= 0.f) { Die(Index, On.Root > 0.f); }
 		}
 	}
