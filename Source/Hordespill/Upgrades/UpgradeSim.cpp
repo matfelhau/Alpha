@@ -7,6 +7,11 @@ void FUpgradeSim::Reset(int32 Seed)
 	WithoutFive = 0;
 	FusionNeeds = EHordeUpgrade::Count;
 	bFused = false;
+	for (bool& bGone : Banished) { bGone = false; }
+	bHolding = false;
+	RerollsLeft = UpgradeRules::Rerolls;
+	BanishesLeft = UpgradeRules::Banishes;
+	HoldsLeft = UpgradeRules::Holds;
 	DropChoices();
 }
 
@@ -50,7 +55,7 @@ TArray<EHordeUpgrade> FUpgradeSim::GetDeck() const
 	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index)
 	{
 		const EHordeUpgrade Card = static_cast<EHordeUpgrade>(Index);
-		if (Card != EHordeUpgrade::Mend && GetTaken(Card) < GetMaxLevel(Card)) { Deck.Add(Card); }
+		if (Card != EHordeUpgrade::Mend && !Banished[Index] && GetTaken(Card) < GetMaxLevel(Card)) { Deck.Add(Card); }
 	}
 	return Deck;
 }
@@ -60,31 +65,45 @@ int32 FUpgradeSim::GetMaxStars(EHordeUpgrade Card) const
 	return Card == EHordeUpgrade::Mend ? 5 : FMath::Clamp(2 + GetMaxLevel(Card) - GetTaken(Card), 3, 5);
 }
 
-void FUpgradeSim::DrawOffer()
+void FUpgradeSim::DrawOffer(const TArray<FUpgradeOffer>& Avoid)
 {
 	Offer.Reset();
 	if (Waiting <= 0) { return; }
 	if (IsFusionReady()) { Offer.Add(MakeFusion()); }
 	TArray<EHordeUpgrade> Deck = GetDeck();
-	while (Offer.Num() < UpgradeRules::CardsPerOffer && Deck.Num() > 0)
+	// Det sparte kortet kommer en gang, hvis det fortsatt er plass til flere nivaaer.
+	if (bHolding && Deck.Contains(Held.Card))
 	{
-		const int32 Pick = Random.RandRange(0, Deck.Num() - 1);
-		Offer.Add({ Deck[Pick] });
-		Deck.RemoveAt(Pick);
+		Held.Stars = FMath::Min(Held.Stars, GetMaxStars(Held.Card));
+		Offer.Add(Held);
+		Deck.Remove(Held.Card);
+	}
+	bHolding = false;
+	const int32 FirstNew = Offer.Num();
+	TArray<EHordeUpgrade> Later;
+	for (const FUpgradeOffer& Entry : Avoid)
+	{
+		if (Deck.Remove(Entry.Card) > 0) { Later.Add(Entry.Card); }
+	}
+	while (Offer.Num() < UpgradeRules::CardsPerOffer && Deck.Num() + Later.Num() > 0)
+	{
+		TArray<EHordeUpgrade>& From = Deck.Num() > 0 ? Deck : Later;
+		const int32 Pick = Random.RandRange(0, From.Num() - 1);
+		Offer.Add({ From[Pick] });
+		From.RemoveAt(Pick);
 	}
 	if (Offer.Num() < UpgradeRules::CardsPerOffer) { Offer.Add({ EHordeUpgrade::Mend }); }
-	DrawStars();
+	DrawStars(FirstNew);
 }
 
-void FUpgradeSim::DrawStars()
+void FUpgradeSim::DrawStars(int32 First)
 {
 	const float Five = UpgradeRules::FiveStars + UpgradeRules::FiveStarsGrowth * WithoutFive;
 	bool bFive = false;
 	TArray<int32> Open;
-	for (int32 Index = 0; Index < Offer.Num(); ++Index)
+	// Fusion har alltid fem stjerner, og bruker ikke opp garantien.
+	for (int32 Index = First; Index < Offer.Num(); ++Index)
 	{
-		// Fusion har alltid fem stjerner, og bruker ikke opp garantien.
-		if (Offer[Index].bFusion) { continue; }
 		Offer[Index].Stars = RollStars(Offer[Index].Card, Five);
 		bFive |= Offer[Index].Stars == 5;
 		if (GetMaxStars(Offer[Index].Card) == 5) { Open.Add(Index); }
@@ -103,10 +122,63 @@ bool FUpgradeSim::Choose(int32 Index, FUpgradeOffer& OutTaken)
 	if (!Offer.IsValidIndex(Index)) { return false; }
 	OutTaken = Offer[Index];
 	bFused |= OutTaken.bFusion;
+	// Tar spilleren det sparte kortet likevel, er ikke Hold brukt.
+	if (bHolding && IsLeveled(OutTaken) && Held.Card == OutTaken.Card)
+	{
+		bHolding = false;
+		++HoldsLeft;
+	}
 	// En kiste kan ha gitt nivaaer mens tilbudet laa der, saa taket gjelder ogsaa her.
 	Give(OutTaken.Card, OutTaken.GetLevels());
 	--Waiting;
 	DrawOffer();
+	return true;
+}
+
+bool FUpgradeSim::Reroll()
+{
+	if (!IsChoosing() || RerollsLeft <= 0) { return false; }
+	--RerollsLeft;
+	// Et kort som er spart, venter til neste nivaa.
+	const bool bKeep = bHolding;
+	bHolding = false;
+	const TArray<FUpgradeOffer> Before = Offer;
+	DrawOffer(Before);
+	bHolding = bKeep;
+	return true;
+}
+
+bool FUpgradeSim::Banish(int32 Index)
+{
+	if (!Offer.IsValidIndex(Index) || BanishesLeft <= 0 || !IsLeveled(Offer[Index])) { return false; }
+	--BanishesLeft;
+	const EHordeUpgrade Gone = Offer[Index].Card;
+	Banished[static_cast<int32>(Gone)] = true;
+	if (bHolding && Held.Card == Gone)
+	{
+		bHolding = false;
+		++HoldsLeft;
+	}
+	TArray<EHordeUpgrade> Deck = GetDeck();
+	bool bHasMend = false;
+	for (const FUpgradeOffer& Entry : Offer)
+	{
+		Deck.Remove(Entry.Card);
+		bHasMend |= Entry.Card == EHordeUpgrade::Mend;
+	}
+	if (Deck.Num() == 0 && bHasMend) { Offer.RemoveAt(Index); return true; }
+	FUpgradeOffer& Fresh = Offer[Index];
+	Fresh.Card = Deck.Num() > 0 ? Deck[Random.RandRange(0, Deck.Num() - 1)] : EHordeUpgrade::Mend;
+	Fresh.Stars = RollStars(Fresh.Card, UpgradeRules::FiveStars);
+	return true;
+}
+
+bool FUpgradeSim::Hold(int32 Index)
+{
+	if (!Offer.IsValidIndex(Index) || HoldsLeft <= 0 || bHolding || !IsLeveled(Offer[Index])) { return false; }
+	--HoldsLeft;
+	Held = Offer[Index];
+	bHolding = true;
 	return true;
 }
 

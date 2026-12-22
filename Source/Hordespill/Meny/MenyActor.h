@@ -28,9 +28,26 @@ struct FMenyKort
 	int32 Gain = 1;
 	/** 3 til 5 gir stjerner og kant i fargen til sjeldenheten. 0 = ingen. */
 	int32 Stars = 0;
+	/** Et vanlig kort med nivaaer, som kan fjernes og spares. */
+	bool bLeveled = false;
+};
+
+/** Valgene under kortene. */
+enum class EKortvalg : uint8 { Reroll, Banish, Hold, Count };
+
+struct FMenyKortvalg
+{
+	int32 Rerolls = 0;
+	int32 Banishes = 0;
+	int32 Holds = 0;
+	/** Navnet paa kortet som er spart til neste nivaa. */
+	FString Held;
+	int32 GetLeft(EKortvalg Choice) const { return Choice == EKortvalg::Reroll ? Rerolls : Choice == EKortvalg::Banish ? Banishes : Holds; }
+	bool CanUse(EKortvalg Choice, const FMenyKort* Card) const { return GetLeft(Choice) > 0 && (Choice == EKortvalg::Reroll || (Card && Card->bLeveled)); }
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnMenyKortValgt, int32);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnMenyKortvalg, EKortvalg, int32);
 
 /**
  * Menyene fra spillet aapnes til runden starter, og pause og resultat etterpaa.
@@ -101,7 +118,14 @@ public:
 	 * Viser kortene og stopper runden. Tom liste lukker dem og lar runden gaa videre.
 	 * Kalles paa nytt etter hvert valg, ogsaa naar flere nivaaer kom paa en gang.
 	 */
-	void SetOffer(const TArray<FMenyKort>& Cards);
+	void SetOffer(const TArray<FMenyKort>& Cards, const FMenyKortvalg& Choices = FMenyKortvalg());
+	const FMenyKortvalg& GetCardChoices() const { return CardChoices; }
+	/** Det markerte kortet, eller null. */
+	const FMenyKort* GetMarkedCard() const;
+	/** Reroll, Banish eller Hold paa det markerte kortet. */
+	void UseCardChoice(EKortvalg Choice);
+	/** Valget, og plassen til det markerte kortet. Svaret kommer med SetOffer. */
+	FOnMenyKortvalg OnCardChoice;
 	const TArray<FMenyKort>& GetOffer() const { return Offer; }
 	/** Viser det en kiste ga, og stopper runden til spilleren gaar videre. Powerupene skal alt vaere delt ut. */
 	void ShowChest(const TArray<FMenyKort>& Cards, const FString& Boss);
@@ -176,6 +200,7 @@ private:
 	TArray<FIntPoint> Resolutions;
 	bool bVolumeChanged = false;
 	TArray<FMenyKort> Offer;
+	FMenyKortvalg CardChoices;
 	int32 OfferNumber = 0;
 	TArray<FMenyKort> Chest;
 	FString ChestBoss;

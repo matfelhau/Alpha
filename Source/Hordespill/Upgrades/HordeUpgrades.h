@@ -10,6 +10,7 @@ class AHordeGameMode;
 class AMenyActor;
 enum class EHordeElement : uint8;
 struct FMenyKort;
+enum class EKortvalg : uint8;
 struct FHordeWeaponStats;
 
 /** Kobler kortene til runden: viser dem i menyen, og lar det spilleren velger, virke med en gang. */
@@ -48,6 +49,7 @@ private:
 	/** Kortet for et tilbud. Level er nivaaet spilleren har fra foer. */
 	FMenyKort MakeOfferCard(const FUpgradeOffer& Offer, int32 Level) const;
 	void Fuse();
+	void OnChoice(EKortvalg Choice, int32 Index);
 	void OnPicked(int32 Index);
 	/** Tar kortet og lar det virke. */
 	void Take(int32 Index);

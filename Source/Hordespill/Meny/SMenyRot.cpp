@@ -11,6 +11,7 @@
 #include "RundeTegning.h"
 #include "SMenyKnapp.h"
 #include "SMenyKort.h"
+#include "SMenyKortvalg.h"
 #include "SMenySkyver.h"
 #include "SMenyTegning.h"
 #include "STalentSide.h"
@@ -370,6 +371,9 @@ FReply SMenyRot::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 		if (Key == EKeys::One || Key == EKeys::NumPadOne) { Owner->PickCard(0); return FReply::Handled(); }
 		if (Key == EKeys::Two || Key == EKeys::NumPadTwo) { Owner->PickCard(1); return FReply::Handled(); }
 		if (Key == EKeys::Three || Key == EKeys::NumPadThree) { Owner->PickCard(2); return FReply::Handled(); }
+		if (Key == EKeys::R || Key == EKeys::Gamepad_FaceButton_Left) { Owner->UseCardChoice(EKortvalg::Reroll); return FReply::Handled(); }
+		if (Key == EKeys::B || Key == EKeys::Gamepad_FaceButton_Top) { Owner->UseCardChoice(EKortvalg::Banish); return FReply::Handled(); }
+		if (Key == EKeys::H || Key == EKeys::Gamepad_RightShoulder) { Owner->UseCardChoice(EKortvalg::Hold); return FReply::Handled(); }
 	}
 	if (GetSide() == EMenyside::Characters)
 	{
@@ -893,13 +897,20 @@ TSharedRef<SWidget> SMenyRot::BuildUpgrade()
 {
 	return SNew(SOverlay)
 		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.4f, 0.55f, 0.5f) ]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.f, 0.f, 0.f, 30.f)
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.f, 0.f, 0.f, 90.f)
 		[
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::LevelUpTitle, Heading(60.f, 60), Cream()) ]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f, 0.f, 6.f) [ Rule(560.f, true) ]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::ChooseUpgrade, Body(21.f), Cream(0.85f)) ]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 48.f, 0.f, 0.f) [ SAssignNew(Cards, SBox) ]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 34.f, 0.f, 0.f) [ SAssignNew(Cards, SBox) ]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 26.f, 0.f, 0.f)
+			[
+				SNew(SMenyKortvalg)
+				.OnRead_Lambda([this] { return Owner.IsValid() ? Owner->GetCardChoices() : FMenyKortvalg(); })
+				.OnReadCard_Lambda([this]() -> const FMenyKort* { return Owner.IsValid() ? Owner->GetMarkedCard() : nullptr; })
+				.OnPress_Lambda([this](EKortvalg Choice) { if (Owner.IsValid()) { Owner->UseCardChoice(Choice); } })
+			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(34.f, 0.f, 0.f, 96.f) // over livmaaleren
 		[

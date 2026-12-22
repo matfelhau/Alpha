@@ -441,9 +441,10 @@ void AMenyActor::NotifyPlayerDied()
 	if (bHeld) { UGameplayStatics::SetGamePaused(this, false); }
 }
 
-void AMenyActor::SetOffer(const TArray<FMenyKort>& Cards)
+void AMenyActor::SetOffer(const TArray<FMenyKort>& Cards, const FMenyKortvalg& Choices)
 {
 	Offer = Cards;
+	CardChoices = Choices;
 	++OfferNumber;
 	if (Offer.Num() > 0) { Flow.OfferUpgrade(Offer.Num()); }
 	else { Flow.EndUpgrade(); }
@@ -482,6 +483,21 @@ void AMenyActor::PickCard(int32 Index)
 	SideTime = 0.f;
 	UE_LOG(LogMeny, Display, TEXT("MENY kort=%s"), *Offer[Index].Name);
 	OnCardPicked.Broadcast(Index);
+}
+
+const FMenyKort* AMenyActor::GetMarkedCard() const
+{
+	return Offer.IsValidIndex(Flow.GetMarked()) ? &Offer[Flow.GetMarked()] : nullptr;
+}
+
+void AMenyActor::UseCardChoice(EKortvalg Choice)
+{
+	if (IsLocked() || Flow.GetSide() != EMenyside::Upgrade || !CardChoices.CanUse(Choice, GetMarkedCard())) { return; }
+	const int32 Index = Flow.GetMarked();
+	UE_LOG(LogMeny, Display, TEXT("MENY kortvalg=%d kort=%d"), static_cast<int32>(Choice), Index);
+	OnCardChoice.Broadcast(Choice, Index);
+	// Det samme kortet er markert etterpaa, saa Hold og Banish ikke flytter markeringen.
+	if (Choice != EKortvalg::Reroll) { Flow.Mark(Index); }
 }
 
 void AMenyActor::SyncSide()

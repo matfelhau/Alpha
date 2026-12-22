@@ -135,6 +135,15 @@ namespace GameText
 	inline const TCHAR* const LevelUpTitle = TEXT("Level Up");
 	inline const TCHAR* const ChooseUpgrade = TEXT("Choose an upgrade");
 	inline const TCHAR* const KeysCards = TEXT("1 / 2 / 3");
+	inline const TCHAR* const Reroll = TEXT("Reroll");
+	inline const TCHAR* const RerollNote = TEXT("New cards");
+	inline const TCHAR* const Banish = TEXT("Banish");
+	inline FString BanishNote(const FString& Name) { return FString::Printf(TEXT("No more %s"), *Name); }
+	inline const TCHAR* const CannotBanish = TEXT("Not this card");
+	inline const TCHAR* const Hold = TEXT("Hold");
+	inline const TCHAR* const HoldNote = TEXT("Back at next level");
+	inline FString HeldNote(const FString& Name) { return FString::Printf(TEXT("%s is saved"), *Name); }
+	inline const TCHAR* const CannotHold = TEXT("Not this card");
 	// Kisten fra en boss
 	inline const TCHAR* const BossChest = TEXT("Boss Chest");
 	inline FString BossDefeated(const FString& Name) { return FString::Printf(TEXT("%s Defeated"), *Name); }

@@ -59,6 +59,11 @@ namespace UpgradeRules
 	/** Andel av fullt liv, per nivaa kortet gir. */
 	inline constexpr float Mend = 0.30f;
 
+	/** Saa mange ganger per runde. */
+	inline constexpr int32 Rerolls = 2;
+	inline constexpr int32 Banishes = 1;
+	inline constexpr int32 Holds = 1;
+
 	/** Sjansene gjelder hvert kort. Resten er 3 stjerner. */
 	inline constexpr float FourStars = 0.20f;
 	inline constexpr float FiveStars = 0.05f;
@@ -92,6 +97,19 @@ public:
 	int32 GetWaiting() const { return Waiting; }
 	/** Tar kortet og legger fram neste tilbud. false hvis plassen er tom. */
 	bool Choose(int32 Index, FUpgradeOffer& OutTaken);
+	/** Nye kort i det samme valget. Saa langt det gaar, ingen av dem som laa der. false naar det ikke gaar. */
+	bool Reroll();
+	/** Tar kortet ut av resten av runden, og legger et nytt paa plassen. Ikke Mend og Fusion. */
+	bool Banish(int32 Index);
+	/** Sparer kortet til neste nivaa, med de samme stjernene. Valget naa gjenstaar. Ikke Mend og Fusion. */
+	bool Hold(int32 Index);
+	int32 GetRerolls() const { return RerollsLeft; }
+	int32 GetBanishes() const { return BanishesLeft; }
+	int32 GetHolds() const { return HoldsLeft; }
+	/** Kortet som er spart til neste nivaa. Count = ingen. */
+	EHordeUpgrade GetHeld() const { return bHolding ? Held.Card : EHordeUpgrade::Count; }
+	/** Vanlige kort med nivaaer kan fjernes og spares. */
+	static bool IsLeveled(const FUpgradeOffer& Entry) { return !Entry.bFusion && GetMaxLevel(Entry.Card) > 0; }
 	/** Count tilfeldige kort utenom valgene, med de samme sjansene for stjerner. Ulike kort saa langt det gaar. Er alt paa topp, blir det Mend. */
 	TArray<FUpgradeOffer> GrantRandom(int32 Count);
 
@@ -101,8 +119,10 @@ public:
 	FUpgradeFactors GetFactors() const;
 
 private:
-	void DrawOffer();
-	void DrawStars();
+	/** Avoid er kort som helst ikke skal komme. */
+	void DrawOffer(const TArray<FUpgradeOffer>& Avoid = {});
+	/** Stjernene til kortene fra First og ut. De foer har alt sine. */
+	void DrawStars(int32 First);
 	bool IsFusionReady() const;
 	FUpgradeOffer MakeFusion() const;
 	/** Kortene som ikke er paa topp. Uten Mend. */
@@ -121,4 +141,10 @@ private:
 	/** Count = ingen Fusion med dette vaapenet. */
 	EHordeUpgrade FusionNeeds = EHordeUpgrade::Count;
 	bool bFused = false;
+	bool Banished[static_cast<int32>(EHordeUpgrade::Count)] = {};
+	FUpgradeOffer Held;
+	bool bHolding = false;
+	int32 RerollsLeft = UpgradeRules::Rerolls;
+	int32 BanishesLeft = UpgradeRules::Banishes;
+	int32 HoldsLeft = UpgradeRules::Holds;
 };

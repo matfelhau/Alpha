@@ -14,7 +14,9 @@ DEFINE_LOG_CATEGORY_STATIC(LogUpgrades, Log, All);
 void UHordeUpgrades::SetMenu(AMenyActor* InMenu)
 {
 	Menu = InMenu;
-	if (InMenu) { InMenu->OnCardPicked.AddUObject(this, &UHordeUpgrades::OnPicked); }
+	if (!InMenu) { return; }
+	InMenu->OnCardPicked.AddUObject(this, &UHordeUpgrades::OnPicked);
+	InMenu->OnCardChoice.AddUObject(this, &UHordeUpgrades::OnChoice);
 }
 
 AHordeGameMode* UHordeUpgrades::GetGameMode() const
@@ -76,6 +78,12 @@ void UHordeUpgrades::AddLevels(int32 Levels)
 	if (!bShown) { ShowOffer(); }
 }
 
+void UHordeUpgrades::OnChoice(EKortvalg Choice, int32 Index)
+{
+	const bool bDone = Choice == EKortvalg::Reroll ? Sim.Reroll() : Choice == EKortvalg::Banish ? Sim.Banish(Index) : Sim.Hold(Index);
+	if (bDone) { ShowOffer(); }
+}
+
 void UHordeUpgrades::OnPicked(int32 Index)
 {
 	Take(Index);
@@ -97,7 +105,12 @@ void UHordeUpgrades::ShowOffer()
 	{
 		Cards.Add(MakeOfferCard(Offer, Sim.GetTaken(Offer.Card)));
 	}
-	Menu->SetOffer(Cards);
+	FMenyKortvalg Choices;
+	Choices.Rerolls = Sim.GetRerolls();
+	Choices.Banishes = Sim.GetBanishes();
+	Choices.Holds = Sim.GetHolds();
+	if (Sim.GetHeld() != EHordeUpgrade::Count) { Choices.Held = MakeCard(Sim.GetHeld(), GetElement(), 0).Name; }
+	Menu->SetOffer(Cards, Choices);
 }
 
 FMenyKort UHordeUpgrades::MakeOfferCard(const FUpgradeOffer& Offer, int32 Level) const
@@ -105,6 +118,7 @@ FMenyKort UHordeUpgrades::MakeOfferCard(const FUpgradeOffer& Offer, int32 Level)
 	if (Offer.bFusion && Recipe) { return MakeFusionCard(*Recipe); }
 	FMenyKort Card = MakeCard(Offer.Card, GetElement(), Level, Offer.GetLevels());
 	Card.Stars = Offer.Stars;
+	Card.bLeveled = FUpgradeSim::IsLeveled(Offer);
 	return Card;
 }
 
