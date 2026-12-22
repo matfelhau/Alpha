@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "HudPlass.h"
 #include "MenyMelding.h"
 #include "RundeTegning.h"
 
@@ -31,6 +32,8 @@ public:
 	virtual ~IRundeLag() = default;
 	/** Hver rute mens runden er i gang, foer Draw. Regn ut alt her. Ingen soek per fiende. */
 	virtual void Read(const FRundeLagKilde& Source) {}
+	/** Et eksempel til forhaandsvisningen i Settings, i stedet for Read. false naar laget ikke skal vises der. */
+	virtual bool ShowSample(const UObject* World) { return false; }
 	/** Kan bruke Pen.Layer og de sju neste. Maalene er ved 1920 x 1080: Pen.W og Pen.H er hele skjermen. Gang all gjennomsiktighet med Pen.Fade. */
 	virtual void Draw(const RundeTegning::FPen& Pen, const FRundeVisning& View) const = 0;
 };
@@ -45,18 +48,30 @@ struct FRundeLag
 	int32 Order = 1000;
 	/** Hoerer til verden og ligger under tallene og linjene. Ellers ligger det over. */
 	bool bUnder = false;
+	/** Toner ut sammen med tallene og linjene naar ingen fiender er i naerheten (Quiet HUD). Ikke for ting som bare viser seg et oeyeblikk. */
+	bool bQuiet = false;
+	/** Flyttes sammen med denne delen. Count staar fast. */
+	EHudDel Place = EHudDel::Count;
 	TFunction<TSharedRef<IRundeLag>()> Make;
 };
 
 /** Lagene til en skjerm, i rekkefoelgen de tegnes. */
 struct FRundeLagListe
 {
-	TArray<TSharedRef<IRundeLag>> Under;
-	TArray<TSharedRef<IRundeLag>> Over;
+	struct FDel
+	{
+		TSharedRef<IRundeLag> Layer;
+		bool bQuiet;
+		EHudDel Place;
+	};
+	TArray<FDel> Under;
+	TArray<FDel> Over;
 
 	static FRundeLagListe Make();
+	/** Bare lagene som har et eksempel. */
+	static FRundeLagListe MakeSample(const UObject* World);
 	void Read(const FRundeLagKilde& Source) const;
 	/** Gir foerste ledige lag etter disse. */
-	static int32 Draw(const TArray<TSharedRef<IRundeLag>>& Layers, RundeTegning::FPen Pen, const FRundeVisning& View);
+	static int32 Draw(const TArray<FDel>& Layers, RundeTegning::FPen Pen, const FRundeVisning& View);
 	static constexpr int32 LayersEach = 8;
 };

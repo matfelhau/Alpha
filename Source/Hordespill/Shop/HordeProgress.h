@@ -31,6 +31,8 @@ public:
 	/** Gjelder foerst naar det er lagret. false uten aa endre noe hvis det ikke gaar. */
 	bool Buy(EShopItem Item);
 	bool Exchange(int32 Amount);
+	/** Starlight som ikke kommer fra en runde, f.eks. fra et maal. false uten aa endre noe hvis det ikke kan lagres. */
+	bool Grant(int32 Starlight);
 	const FSummonBook& GetSummons() const { return Progress.Summons; }
 	FSummonSaving GetSaving() const;
 	/** Tom uten aa betale noe hvis det ikke gaar, eller ikke kan lagres. */

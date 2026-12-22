@@ -318,7 +318,9 @@ bool FSummonStoreTest::RunTest(const FString&)
 	UHordeProgress* Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
 	Progress->Open(Store);
 	TestEqual(TEXT("Uten Starlight skjer ingenting"), Progress->Summon(ESummonBanner::Characters, 10).Num(), 0);
-	Progress->EndRun(600.f);
+	FRunRecord Run;
+	Run.Seconds = 600.f;
+	Progress->EndRun(Run);
 	TestEqual(TEXT("Foerste runde gir ti gratis"), Progress->GetSummons().FreePulls, SummonRules::WelcomePulls);
 
 	AddExpectedMessage(TEXT("kunne ikke lagres"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
@@ -336,7 +338,7 @@ bool FSummonStoreTest::RunTest(const FString&)
 	TestTrue(TEXT("Alt er der etter omstart"), After.Pulls == 10 && After.FreePulls == 0 && After.bWelcomed && After.History.Num() == 10 && Again->GetWallet().Starlight == Starlight);
 	TestTrue(TEXT("ogsaa det som er trukket"), After.Weapons.OrderIndependentCompareEqual(Before.Weapons) && After.Characters.OrderIndependentCompareEqual(Before.Characters) && After.History[0].Id == Before.History[0].Id);
 	TestEqual(TEXT("og hvor langt det er til garantien"), After.GetPullsToFive(ESummonBanner::Characters), Before.GetPullsToFive(ESummonBanner::Characters));
-	Again->EndRun(600.f);
+	Again->EndRun(Run);
 	TestEqual(TEXT("De gratis trekkene kommer bare en gang"), Again->GetSummons().FreePulls, 0);
 	return true;
 }

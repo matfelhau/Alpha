@@ -124,6 +124,13 @@ bool UHordeProgress::UpgradeTalent(FName Figure, int32 Talent)
 	return Next.Talents.Upgrade(Figure, Talent, Next.Wallet.Embers, TalentRules::IsReady(Figure, Talent)) && Commit(Next);
 }
 
+bool UHordeProgress::Grant(int32 Starlight)
+{
+	FProgress Next = Progress;
+	Next.Wallet.Earn(Starlight);
+	return Commit(Next);
+}
+
 const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 {
 	// En premie eller en runde fra sist kan vente paa aa bli lagret.
