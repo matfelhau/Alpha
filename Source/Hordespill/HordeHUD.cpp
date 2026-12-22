@@ -258,6 +258,13 @@ void AHordeHUD::ReadArrows(const AHordeGameMode& GameMode, const AIldriPawn& Ild
 		// Navnet er alt lest av ReadBoss.
 		AddArrow(Ildri.GetActorLocation(), Place, Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern"), FLinearColor(FColor(0xC7, 0x9B, 0xFF)), View->Boss.Name);
 	}
+	FString SecondName;
+	float SecondHealth = 0.f;
+	const ABossManager* Second = Bosses ? Bosses->GetSecond() : nullptr;
+	if (Second && Second->GetBossPlace(Kind, Place) && Second->GetBossBar(SecondName, SecondHealth))
+	{
+		AddArrow(Ildri.GetActorLocation(), Place, Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern"), FLinearColor(FColor(0xC7, 0x9B, 0xFF)), SecondName);
+	}
 	// Bare den naermeste kisten. De andre faar pil naar den er aapnet.
 	const AChestManager* Chests = Horde ? Horde->GetChests() : nullptr;
 	const FVector2f Player(static_cast<float>(Ildri.GetActorLocation().X), static_cast<float>(Ildri.GetActorLocation().Y));

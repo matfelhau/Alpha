@@ -28,7 +28,8 @@ namespace DangerRules
 		{ 120.f, { 1.15f, 1.1f }, 1.2f },
 		{ 240.f, { 1.3f, 1.2f }, 1.4f },
 		{ 420.f, { 1.5f, 1.3f }, 1.6f },
-		{ 600.f, { 1.75f, 1.4f }, 1.8f },
+		// Ikke ti minutter: da sier trinnene i Endless fra.
+		{ 660.f, { 1.75f, 1.4f }, 1.8f },
 	};
 
 	/** Saa lenge vises et nytt nivaa. */

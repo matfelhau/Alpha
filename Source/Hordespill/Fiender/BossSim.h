@@ -161,9 +161,13 @@ public:
 	void Reset(int32 Seed);
 	/** Den foerste blir denne, saa mange sekunder ut i runden. Gjelder ogsaa etter Reset. */
 	void Force(EHordeKind Kind, float Seconds);
-	/** Til Training Ground: bare denne, saa mange sekunder etter start og etter hver seier. Count gir ingen bosser. Gjelder fra neste Reset. */
-	void Repeat(EHordeKind Kind, float Seconds) { bRepeat = true; RepeatKind = Kind; RepeatTime = Seconds; }
-	void StopRepeating() { bRepeat = false; }
+	/** Bare denne, saa mange sekunder etter start og etter hver seier. bInOnce gir den bare en gang. Count gir ingen bosser. Gjelder fra neste Reset. */
+	void Repeat(EHordeKind Kind, float Seconds, bool bInOnce = false) { bRepeat = true; bOnce = bInOnce; RepeatKind = Kind; RepeatTime = Seconds; }
+	void StopRepeating() { bRepeat = false; bOnce = false; }
+	/** Kommer med en gang, uten eget varsel, paa den andre siden av spilleren enn Other. En gang, og etter det ingen flere. */
+	void Invite(EHordeKind Kind, int32 Round, float RunTime, const FVector2f& Other);
+	/** Neste boss venter til tidligst en pause etter RunTime. */
+	void Hold(float RunTime);
 
 	/** En gang per bilde, foer FHordeSim::Step. OnHit(skade, fra) kalles naar en ring naar spilleren, og returnerer true hvis skaden telte. */
 	void Step(float DeltaSeconds, float RunTime, const FVector2f& Player, bool bChase, FHordeSim& Sim, FEnemyShotSim& Shots, TFunctionRef<bool(float, const FVector2f&)> OnHit);
@@ -232,6 +236,11 @@ private:
 	EHordeKind FirstKind = EHordeKind::Bellwether;
 	float FirstTime = BossTuning::Period;
 	bool bRepeat = false;
+	bool bOnce = false;
+	/** Den ene har kommet og falt. */
+	bool bOnceDone = false;
+	bool bInvited = false;
+	FVector2f OtherPlace = FVector2f(0.f, 0.f);
 	EHordeKind RepeatKind = EHordeKind::Count;
 	float RepeatTime = 0.f;
 	TArray<EHordeKind> Defeated;

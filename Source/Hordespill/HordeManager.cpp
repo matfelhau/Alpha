@@ -114,6 +114,9 @@ void AHordeManager::BeginPlay()
 	// -HordeFare=4 starter paa det nivaaet, til proever og bilder.
 	int32 DangerStart = 1;
 	if (FParse::Value(FCommandLine::Get(), TEXT("HordeFare="), DangerStart)) { SetDangerStart(DangerStart); Danger.Reset(); }
+	// -HordeTrinn=2 gir de to foerste trinnene i Endless fra starten.
+	int32 StageStart = 0;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeTrinn="), StageStart)) { Stages.SetStart(StageStart); Stages.Reset(); }
 	// -HordeBlanding: den faste bestanden fra -HordeBench faar med alle monstrene.
 	bMixedPopulation = FParse::Param(FCommandLine::Get(), TEXT("HordeBlanding"));
 
@@ -133,6 +136,8 @@ void AHordeManager::BeginPlay()
 	bEffectOnAll = FParse::Param(FCommandLine::Get(), TEXT("HordeEffektAlle"));
 	Effects = GetWorld()->SpawnActor<AEffectManager>();
 	Bosses = GetWorld()->SpawnActor<ABossManager>();
+	SecondBoss = GetWorld()->SpawnActor<ABossManager>();
+	if (Bosses) { Bosses->SetPartner(SecondBoss); }
 	Chests = GetWorld()->SpawnActor<AChestManager>();
 
 	RunSeed = static_cast<int32>(FPlatformTime::Cycles() & 0x7fffffff);
@@ -238,6 +243,7 @@ void AHordeManager::ResetForRun()
 	Brain.Reset();
 	Patterns.Reset(RunSeed);
 	Danger.Reset();
+	Stages.Reset(Plan.bStages);
 	Shots.Reset();
 	Scrap.Reset();
 	Wildfire.Reset();
@@ -246,7 +252,7 @@ void AHordeManager::ResetForRun()
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const FTrainingSetup* Setup = GameMode ? GameMode->GetTraining() : nullptr;
 	if (Setup) { Training.Reset(*Setup, RunSeed); }
-	if (Bosses) { Bosses->ResetForRun(Setup); }
+	if (Bosses) { Bosses->ResetForRun(Plan, Setup); }
 	if (Chests) { Chests->ResetForRun(); }
 }
 
@@ -399,6 +405,7 @@ void AHordeManager::SetActorHiddenInGame(bool bNewHidden)
 	Super::SetActorHiddenInGame(bNewHidden);
 	if (Effects) { Effects->SetActorHiddenInGame(bNewHidden); }
 	if (Bosses) { Bosses->SetActorHiddenInGame(bNewHidden); }
+	if (SecondBoss) { SecondBoss->SetActorHiddenInGame(bNewHidden); }
 	if (Chests) { Chests->SetActorHiddenInGame(bNewHidden); }
 }
 
@@ -434,10 +441,14 @@ void AHordeManager::Tick(float DeltaSeconds)
 		const float RunTime = GameMode->GetRunTime();
 		Danger.Step(RunTime);
 		Sim.SetStrength(Danger.GetStrength());
+		FString Ignored;
+		Stages.Step(RunTime, !Bosses || (!Bosses->GetMoments().IsTakingOver() && !Bosses->GetMoments().IsCalm() && Bosses->GetAnnouncement(Ignored) <= 0.f));
+		Sim.SetPace(Stages.GetPace());
+		if (Bosses) { Bosses->SetPair(Plan.bBosses && Stages.Has(EHordeStage::TwoBosses)); }
 		float BossTime = UE_BIG_NUMBER;
 		const bool bBoss = Bosses && !Bosses->GetNextBossTime(BossTime);
 		Patterns.Step(RunTime, PlayerPosition, bBoss, BossTime, Sim);
-		Sim.SetSpawnScale((Bosses ? Bosses->GetSpawnScale() : 1.f) * Patterns.GetSpawnScale());
+		Sim.SetSpawnScale((Bosses ? Bosses->GetSpawnScale() : 1.f) * Patterns.GetSpawnScale() * Stages.GetSpawnScale());
 		Sim.UpdateSpawning(RunTime, PlayerPosition);
 	}
 

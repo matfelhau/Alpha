@@ -154,10 +154,32 @@ void ABossManager::SetUpModel(int32 Which, UInstancedStaticMeshComponent* Mesh, 
 
 // --- Grensesnitt ---
 
-void ABossManager::ResetForRun(const FTrainingSetup* Training)
+void ABossManager::SetPartner(ABossManager* InPartner)
 {
-	if (Training) { Brain.Repeat(Training->Boss, 3.f); }
+	Partner = InPartner;
+	if (!Partner) { return; }
+	Partner->bIsPartner = true;
+	Partner->ResetForRun(FHordePlan());
+}
+
+const ABossManager& ABossManager::GetLead() const
+{
+	if (bAlive || !Partner) { return *this; }
+	return Partner->bAlive || bPartnerLast ? *Partner : *this;
+}
+
+FString ABossManager::GetBossName(EHordeKind Kind) { return Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern; }
+
+void ABossManager::ResetForRun(const FHordePlan& Plan, const FTrainingSetup* Training)
+{
+	if (bIsPartner) { Brain.Repeat(EHordeKind::Count, 0.f); }
+	else if (Training) { Brain.Repeat(Training->Boss, 3.f); }
+	else if (!Plan.bBosses) { Brain.Repeat(Plan.Boss, Plan.BossTime, true); }
 	else { Brain.StopRepeating(); }
+	bPair = false;
+	bAnyAlive = false;
+	bPartnerLast = false;
+	if (Partner) { Partner->ResetForRun(Plan); }
 	Brain.Reset(++RunSeed);
 	Shown = FBossView();
 	bAlive = false;
@@ -175,10 +197,20 @@ void ABossManager::SetTimeScale(float Scale)
 	UGameplayStatics::SetGlobalTimeDilation(this, Scale);
 }
 
-void ABossManager::StepMoments(bool bWasAlive)
+void ABossManager::StepMoments(bool bFellNow)
 {
-	if (bAlive && !bWasAlive) { Moments.Arrive(Shown.Kind, RunTimeNow); }
-	else if (bWasAlive && !bAlive) { Moments.Defeat(Shown.Kind, RunTimeNow, FinalDamage); }
+	const bool bWasAny = bAnyAlive;
+	bAnyAlive = bAlive || (Partner && Partner->bAlive);
+	if (bAnyAlive && !bWasAny)
+	{
+		bPartnerLast = false;
+		Moments.Arrive(Shown.Kind, RunTimeNow, bPair);
+	}
+	else if (bWasAny && !bAnyAlive)
+	{
+		bPartnerLast = !bFellNow;
+		Moments.Defeat(GetLead().Shown.Kind, RunTimeNow, FinalDamage);
+	}
 	else { Moments.Step(static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1))); }
 	FinalDamage = 0.f;
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
@@ -190,11 +222,20 @@ void ABossManager::BeforeStep(float DeltaSeconds, float RunTime, const FVector2f
 {
 	RunTimeNow = RunTime;
 	const EBossMove Before = Brain.GetView().Move;
+	const bool bWasActive = Brain.GetView().IsActive();
 	Brain.Step(DeltaSeconds, RunTime, Player, bChase, Sim, Shots, [this, Ildri](float Damage, const FVector2f& From)
 	{
 		return Ildri && Ildri->TakeHit(Damage, BossLook::Ground(From, 0.0), Brain.GetView().Kind);
 	});
-	if (Ildri) { Ildri->SetCloseUp(Shown.Position, Moments.GetCloseUp()); }
+	if (Partner)
+	{
+		const FBossView& Mine = Brain.GetView();
+		if (bPair && !bWasActive && Mine.IsActive()) { Partner->Brain.Invite(EnemyKinds::OtherBoss(Mine.Kind), Mine.Round, RunTime, Mine.Position); }
+		Partner->BeforeStep(DeltaSeconds, RunTime, Player, bChase, Sim, Shots, Ildri);
+		// Neste kamp begynner foerst naar begge er borte.
+		if (Partner->Brain.GetView().IsActive()) { Brain.Hold(RunTime); }
+	}
+	if (Ildri && !bIsPartner) { Ildri->SetCloseUp(GetLead().Shown.Position, Moments.GetCloseUp()); }
 	if (!Ildri || !bChase) { return; }
 	const FBossView& View = Brain.GetView();
 	if (View.Move == Before) { return; }
@@ -207,9 +248,10 @@ void ABossManager::BeforeStep(float DeltaSeconds, float RunTime, const FVector2f
 
 bool ABossManager::GetBossBar(FString& OutName, float& OutFraction) const
 {
-	if (!bAlive) { return false; }
-	OutName = Shown.Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern;
-	OutFraction = Shown.Health;
+	const ABossManager& Lead = GetLead();
+	if (!Lead.bAlive) { return false; }
+	OutName = GetBossName(Lead.Shown.Kind);
+	OutFraction = Lead.Shown.Health;
 	return true;
 }
 
@@ -222,6 +264,8 @@ TConstArrayView<float> ABossManager::GetPhaseMarks()
 float ABossManager::GetAttackNotice(FString& OutName, FName& OutIcon, FVector& OutPlace) const
 {
 	const float Strength = bAlive ? Shown.GetAttackNotice() : 0.f;
+	// Bare ett navn om gangen: det som er tydeligst.
+	if (Partner && Partner->bAlive && Partner->Shown.GetAttackNotice() > Strength) { return Partner->GetAttackNotice(OutName, OutIcon, OutPlace); }
 	if (Strength <= 0.f) { return 0.f; }
 	switch (Shown.Move)
 	{
@@ -240,30 +284,32 @@ float ABossManager::GetAnnouncement(FString& OutText) const
 {
 	EHordeKind Kind = EHordeKind::Count;
 	const float Strength = Brain.GetAnnouncement(Kind);
-	if (Strength > 0.f) { OutText = GameText::BossArrives(Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern); }
+	if (Strength > 0.f) { OutText = bPair ? GameText::BossesArrive(GetBossName(Kind), GetBossName(EnemyKinds::OtherBoss(Kind))) : GameText::BossArrives(GetBossName(Kind)); }
 	return Strength;
 }
 
 bool ABossManager::GetBossPlace(EHordeKind& OutKind, FVector2f& OutPosition) const
 {
-	if (!bAlive) { return false; }
-	OutKind = Shown.Kind;
-	OutPosition = Shown.Position;
+	const ABossManager& Lead = GetLead();
+	if (!Lead.bAlive) { return false; }
+	OutKind = Lead.Shown.Kind;
+	OutPosition = Lead.Shown.Position;
 	return true;
 }
 
 bool ABossManager::GetNextBoss(FString& OutName, float& OutRunTime) const
 {
 	EHordeKind Kind = EHordeKind::Count;
-	if (!Brain.GetNext(Kind, OutRunTime)) { return false; }
-	OutName = Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern;
+	if ((Partner && Partner->bAlive) || !Brain.GetNext(Kind, OutRunTime)) { return false; }
+	OutName = GetBossName(Kind);
 	return true;
 }
 
 TArray<FString> ABossManager::GetDefeatedNames() const
 {
 	TArray<FString> Names;
-	for (const EHordeKind Kind : Brain.GetDefeated()) { Names.Add(Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern); }
+	for (const EHordeKind Kind : Brain.GetDefeated()) { Names.Add(GetBossName(Kind)); }
+	if (Partner) { Names.Append(Partner->GetDefeatedNames()); }
 	return Names;
 }
 
@@ -273,6 +319,7 @@ void ABossManager::Update(float DeltaSeconds, const FHordeSim& Sim)
 {
 	if (!Balls.Mesh) { return; }
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
+	if (Partner) { Partner->Update(DeltaSeconds, Sim); }
 
 	const bool bWasAlive = bAlive;
 	bAlive = Brain.Observe(Sim);
@@ -300,7 +347,7 @@ void ABossManager::Update(float DeltaSeconds, const FHordeSim& Sim)
 		FallTime += DeltaSeconds;
 		if (FallTime >= BossLook::FallDuration) { FallTime = -1.f; }
 	}
-	StepMoments(bWasAlive);
+	if (!bIsPartner) { StepMoments(bWasAlive && !bAlive); }
 
 	for (FPool* Pool : { &Balls, &Cones, &Cylinders, &Marks, &Orbs, &Models[0], &Models[1] }) { Pool->Used = 0; }
 	if (bAlive || FallTime >= 0.f) { DrawBoss(); }

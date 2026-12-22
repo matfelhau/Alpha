@@ -1,9 +1,10 @@
 #include "BossMoments.h"
 
-void FBossMoments::Arrive(EHordeKind Boss, float RunTime)
+void FBossMoments::Arrive(EHordeKind Boss, float RunTime, bool bInPair)
 {
 	Reset();
 	Kind = Boss;
+	bPair = bInPair;
 	ArriveAge = 0.f;
 	ArrivedAt = RunTime;
 }

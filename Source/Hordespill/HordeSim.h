@@ -152,7 +152,7 @@ public:
 	/** Slipper inn det spawnkurven krever, og gruppene av monstre. Kalles en gang per rute. */
 	void UpdateSpawning(float RunTime, const FVector2f& PlayerPosition);
 	/** Hvor mye av den vanlige stroemmen som slipper inn, f.eks. mindre under en bosskamp. 1 er vanlig, 0 stopper den. Reset setter 1. */
-	void SetSpawnScale(float Scale) { SpawnScale = FMath::Clamp(Scale, 0.f, 1.f); }
+	void SetSpawnScale(float Scale) { SpawnScale = FMath::Clamp(Scale, 0.f, 3.f); }
 	float GetSpawnScale() const { return SpawnScale; }
 	/** Etterfyller eller fjerner saa bestanden er Count, spredt utover arenaen. Bare Gloamling, eller med alle monstrene naar bMixed er satt. */
 	void SetPopulation(int32 Count, const FVector2f& PlayerPosition, bool bMixed = false);
@@ -211,6 +211,9 @@ public:
 	/** Danger Level. Livet gjelder dem som kommer inn etter dette, skaden gjelder alle. Bossene er unntatt. Reset setter vanlig styrke. */
 	void SetStrength(const FHordeStrength& Wanted) { Strength = Wanted; }
 	const FHordeStrength& GetStrength() const { return Strength; }
+	/** Farten til horden, 1 er vanlig. Gjelder ikke bossene eller stormingen til Lancer. Reset setter 1. */
+	void SetPace(float Wanted) { Pace = FMath::Max(0.f, Wanted); }
+	float GetPace() const { return Pace; }
 	/** Hvor sterke effektene er denne runden: brannskade, skaden fra sjokkboelger og hvor lenge roettene holder. Reset setter 1. */
 	void SetEffectStrength(float Wanted) { EffectStrength = FMath::Max(0.f, Wanted); }
 	float GetEffectStrength() const { return EffectStrength; }
@@ -339,6 +342,7 @@ private:
 	float EffectStrength = 1.f;
 	FReactionStrength ReactionStrength;
 	FHordeStrength Strength;
+	float Pace = 1.f;
 	FHordeHitBonus HitBonus;
 	float RootedDamage = 1.f;
 	EHordeEffect SecondEffect = EHordeEffect::None;
