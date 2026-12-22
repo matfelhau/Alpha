@@ -8,7 +8,9 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "../ChestSim.h"
 #include "../FireballManager.h"
+#include "../GameText.h"
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
 #include "../HordeRoster.h"
@@ -123,8 +125,18 @@ namespace MenyActorPriv
 					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
 					return true;
 				}, true },
+			// Mens det beste kortet er paa vei, og naar alle er framme.
+			{ TEXT("08_chest_opening"), 1.6f, [](AMenyActor& Menu)
+				{
+					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
+					const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
+					if (GameMode && GameMode->GetUpgrades()) { Menu.ShowChest(GameMode->GetUpgrades()->GrantRandom(5), GameText::Bellwether); }
+					return true;
+				} },
+			{ TEXT("08_chest"), 2.f, [](AMenyActor&) { return true; } },
 			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu)
 				{
+					if (Menu.GetFlow().GetSide() == EMenyside::Chest) { Menu.Confirm(); return false; }
 					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
 					Menu.Back();
 					return true;
@@ -245,7 +257,7 @@ bool AMenyActor::IsSelected(int32 Index) const
 bool AMenyActor::IsLocked() const
 {
 	return CurtainTime > 0.f || (Flow.GetSide() == EMenyside::Result && !bResultReady)
-		|| (Flow.GetSide() == EMenyside::Upgrade && SideTime < MenyActorPriv::CardLock);
+		|| ((Flow.GetSide() == EMenyside::Upgrade || Flow.GetSide() == EMenyside::Chest) && SideTime < MenyActorPriv::CardLock);
 }
 
 void AMenyActor::Move(int32 Step)
@@ -269,6 +281,7 @@ void AMenyActor::Confirm()
 		return;
 	}
 	if (Flow.GetSide() == EMenyside::Upgrade) { PickCard(Flow.GetMarked()); return; }
+	if (Flow.GetSide() == EMenyside::Chest) { SkipOrCloseChest(); return; }
 	if (Flow.GetSide() == EMenyside::Settings) { ApplyVideo(); return; }
 	Handle(Flow.Confirm());
 	SyncSide();
@@ -284,6 +297,7 @@ void AMenyActor::Choose(EMenyvalg Choice)
 void AMenyActor::Back()
 {
 	if (IsLocked()) { return; }
+	if (Flow.GetSide() == EMenyside::Chest) { SkipOrCloseChest(); return; }
 	Handle(Flow.Back());
 	SyncSide();
 }
@@ -434,6 +448,28 @@ void AMenyActor::SetOffer(const TArray<FMenyKort>& Cards)
 	SyncSide();
 	if (Flow.GetSide() == EMenyside::Upgrade) { SideTime = 0.f; }
 	if (Flow.GetSide() == EMenyside::Playing || Flow.GetSide() == EMenyside::Upgrade) { UGameplayStatics::SetGamePaused(this, Flow.IsHoldingRun()); }
+}
+
+void AMenyActor::ShowChest(const TArray<FMenyKort>& Cards, const FString& Boss)
+{
+	if (Cards.Num() == 0 || !Flow.OpenChest()) { return; }
+	TArray<int32> Stars;
+	for (const FMenyKort& Card : Cards) { Stars.Add(Card.Stars); }
+	Chest.Reset();
+	for (const int32 Index : FChestSim::Arrange(Stars)) { Chest.Add(Cards[Index]); }
+	ChestBoss = Boss;
+	++ChestNumber;
+	SyncSide();
+	UGameplayStatics::SetGamePaused(this, true);
+}
+
+void AMenyActor::SkipOrCloseChest()
+{
+	const float Ready = FChestSim::GetShowTime(Chest.Num());
+	if (SideTime < Ready) { SideTime = Ready; return; }
+	Flow.CloseChest();
+	SyncSide();
+	UGameplayStatics::SetGamePaused(this, Flow.IsHoldingRun());
 }
 
 void AMenyActor::PickCard(int32 Index)

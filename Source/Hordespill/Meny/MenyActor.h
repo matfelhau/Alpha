@@ -104,6 +104,15 @@ public:
 	 */
 	void SetOffer(const TArray<FMenyKort>& Cards);
 	const TArray<FMenyKort>& GetOffer() const { return Offer; }
+	/** Viser det en kiste ga, og stopper runden til spilleren gaar videre. Powerupene skal alt vaere delt ut. */
+	void ShowChest(const TArray<FMenyKort>& Cards, const FString& Boss);
+	/** Fra venstre, med det beste i midten. */
+	const TArray<FMenyKort>& GetChest() const { return Chest; }
+	const FString& GetChestBoss() const { return ChestBoss; }
+	/** Oeker for hver kiste. */
+	int32 GetChestNumber() const { return ChestNumber; }
+	/** Foerste trykk viser alt med en gang, det neste lukker. */
+	void SkipOrCloseChest();
 	/** Oeker hver gang tilbudet er nytt. */
 	int32 GetOfferNumber() const { return OfferNumber; }
 	/** Kortet med denne plassen i tilbudet er valgt. */
@@ -172,6 +181,9 @@ private:
 	bool bVolumeChanged = false;
 	TArray<FMenyKort> Offer;
 	int32 OfferNumber = 0;
+	TArray<FMenyKort> Chest;
+	FString ChestBoss;
+	int32 ChestNumber = 0;
 	int32 PodiumFigure = INDEX_NONE;
 	/** None naar det er figuren som staar der. */
 	FName PodiumWeapon;

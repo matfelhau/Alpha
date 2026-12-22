@@ -95,6 +95,10 @@ struct FBossView
 	int32 ShotsLeft = 0;
 
 	bool IsActive() const { return Kind != EHordeKind::Count; }
+	/** Hvor tydelig navnet paa angrepet skal staa, 0..1. Vises kort mens angrepet varsles. */
+	float GetAttackNotice() const;
+	/** 1 fra start, 2 under halvt liv. */
+	int32 GetPhase() const { return bAngry ? 2 : 1; }
 	/** Hvor langt i Move, 0..1. */
 	float GetProgress() const { return Length > 0.f ? FMath::Clamp(Time / Length, 0.f, 1.f) : 1.f; }
 	/** Call: der fiende nummer Index kommer. */
@@ -110,6 +114,9 @@ namespace BossTuning
 	inline constexpr float ArriveDistance = 1400.f;
 	inline constexpr float HealthPerRound = 0.6f;
 	inline constexpr float SpawnScale = 0.45f;
+	/** Under saa mye liv er den i siste fase. */
+	inline constexpr float AngryHealth = 0.5f;
+	inline constexpr float NoticeTime = 1.6f;
 
 	inline constexpr float AimTime = 1.15f;
 	inline constexpr float AimAgainTime = 0.95f;
@@ -119,6 +126,9 @@ namespace BossTuning
 	inline constexpr float ChargeLength = 1500.f;
 	inline constexpr float ChargeTouch = 1.4f;
 	inline constexpr float TrampleRadius = 215.f;
+	/** Varselet paa bakken: halve bredden, og hvor langt forbi enden kroppen naar. */
+	inline constexpr float LaneHalf = 235.f;
+	inline constexpr float LaneBody = 130.f;
 	inline constexpr float PantTime = 0.9f;
 	inline constexpr float StunTime = 1.6f;
 	inline constexpr float TollTime = 1.f;
@@ -192,7 +202,7 @@ private:
 	void StepCharge(const FContext& On);
 
 	void StepLantern(const FContext& On);
-	void Glide(const FContext& On);
+	void Glide(const FContext& On, float MostSpeed);
 	void StartPattern(const FContext& On);
 	void PickFanGap(const FContext& On);
 	void FinishPattern();
