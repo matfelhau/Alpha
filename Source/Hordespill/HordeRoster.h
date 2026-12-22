@@ -194,6 +194,8 @@ public:
 	const FHordeWeapon* FindWeapon(FName Id) const;
 	/** Stiene til klippene. Tom hvis figuren ikke har noen. */
 	TArray<FString> GetIdleActs(const FHordeCharacter& Character) const;
+	/** Posituren naar figuren trekkes. Ligger ved siden av Idle, og kan mangle paa disken. */
+	static FString GetRevealPath(const FHordeCharacter& Character);
 	/** Figuren paa tittelskjermen og i hovedmenyen. None = den som er valgt. */
 	FName GetCover() const { return Cover; }
 

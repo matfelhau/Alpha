@@ -1,5 +1,15 @@
 [
 	{
+		"version": "v11",
+		"date": "2026-12-22",
+		"title": "Shop and Summon",
+		"changes": [
+			"Shop: earn Starlight in runs and spend it on boons and Shards",
+			"Shards buy a 4-star weapon you choose, or temper one you own",
+			"Summon: spend Starlight on characters and weapons, with every chance shown"
+		]
+	},
+	{
 		"version": "v10",
 		"date": "2026-12-22",
 		"title": "Team of Three",

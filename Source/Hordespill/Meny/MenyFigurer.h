@@ -55,6 +55,8 @@ namespace MenyFigurer
 	HORDESPILL_API int32 GetCover();
 
 	HORDESPILL_API FString GetElementName(EHordeElement Element);
+	/** Vaapentypen slik den heter i menyene. */
+	HORDESPILL_API FString GetWeaponKind(EHordeHold Hold);
 	/** Navnet paa effekten elementet legger paa fienden. */
 	HORDESPILL_API const TCHAR* GetEffectName(EHordeElement Element);
 	HORDESPILL_API FLinearColor GetTint(EHordeElement Element);
