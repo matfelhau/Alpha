@@ -34,9 +34,10 @@ AHordeGameMode* UHordeUpgrades::GetGameMode() const
 	return GetTypedOuter<AHordeGameMode>();
 }
 
-void UHordeUpgrades::ResetForRun()
+void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 {
 	Sim.Reset(FMath::Rand());
+	for (const EHordeUpgrade Boon : Boons) { Sim.Grant(Boon); }
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const FHordeWeapon* Equipped = Selection ? Selection->GetWeapon(Selection->GetSelected().Id) : nullptr;
 	Weapon.Reset(WeaponRules::GetEffect(Equipped ? Equipped->Id : FName()), Equipped && Selection->IsSignature(Selection->GetSelected().Id, Equipped->Id));

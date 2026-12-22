@@ -75,6 +75,8 @@ struct FHordeSimHit
 	/** Hvor langs segmentet kula traff, 0..1. */
 	float Time = 0.f;
 	FVector2f EnemyPosition = FVector2f(0.f, 0.f);
+	/** Gjelder bare mens OnHit kjoerer. */
+	int32 Index = INDEX_NONE;
 };
 
 /** Hva som gjorde skaden, til resultatskjermen. */
@@ -204,11 +206,15 @@ public:
 	float GetEffectStrength() const { return EffectStrength; }
 	/** Gjelder til det settes paa nytt. Reset endrer det ikke. */
 	void SetHitBonus(const FHordeHitBonus& Bonus) { HitBonus = Bonus; }
+	/** Skaden fra angrepene til spilleren ganges med dette naar fienden staar fast. Reset endrer det ikke. */
+	void SetRootedDamage(float Factor) { RootedDamage = Factor; }
 	/** Element nummer to: legges paa i tillegg i alle angrepene til spilleren, men ikke av brann, skrap og andre effekter. Reset roerer den ikke. */
 	void SetSecondEffect(EHordeEffect Effect) { SecondEffect = Effect; }
 	EHordeEffect GetSecondEffect() const { return SecondEffect; }
 	/** Som et treff uten skade. */
 	void ApplyEffect(int32 Index, EHordeEffect Effect);
+	/** Lar fienden saa vidt bevege seg saa lenge. Store fiender og bosser stopper ikke. */
+	void Stop(int32 Index, float Seconds);
 
 	int32 GetAliveCount() const { return AliveCount; }
 	int32 GetKillCount() const { return KillCount; }
@@ -305,6 +311,7 @@ private:
 	FRandomStream Random;
 	float EffectStrength = 1.f;
 	FHordeHitBonus HitBonus;
+	float RootedDamage = 1.f;
 	EHordeEffect SecondEffect = EHordeEffect::None;
 	int32 AliveCount = 0;
 	int32 KillCount = 0;

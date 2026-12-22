@@ -200,7 +200,7 @@ namespace GameText
 	inline const TCHAR* const TalentsSoon = TEXT("Upgrading talents is coming soon.");
 	inline const TCHAR* const Upgrade = TEXT("Upgrade");
 	inline const TCHAR* const MaxLevel = TEXT("Max level");
-	inline const TCHAR* const NotEnoughEmbers = TEXT("Not enough Embers");
+	inline const TCHAR* const NotEnoughEmbers = TEXT("Not enough Embers. Get more in the Shop.");
 	inline FString EmbersCount(int32 Count) { return FString::FormatAsNumber(Count) + TEXT(" Embers"); }
 	inline FString MoreDamage(int32 Percent) { return FString::Printf(TEXT("+%d%% damage"), Percent); }
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");
@@ -327,6 +327,93 @@ namespace GameText
 	inline const TCHAR* const WallOfSoundText = TEXT("Every ring is followed by two echoes.");
 	inline const TCHAR* const WildGarden = TEXT("Wild Garden");
 	inline const TCHAR* const WildGardenText = TEXT("Reap goes all the way around you and reaches farther.");
+
+	// Valutaene og shoppen
+	inline const TCHAR* const Shop = TEXT("Shop");
+	inline const TCHAR* const Starlight = TEXT("Starlight");
+	inline const TCHAR* const Moonglass = TEXT("Moonglass");
+	inline const TCHAR* const Supplies = TEXT("Supplies");
+	inline const TCHAR* const BoonPower = TEXT("Boon of Power");
+	inline const TCHAR* const BoonPowerText = TEXT("Start your next run with Power level 1.");
+	inline const TCHAR* const BoonVitality = TEXT("Boon of Vitality");
+	inline const TCHAR* const BoonVitalityText = TEXT("Start your next run with Vitality level 1.");
+	inline const TCHAR* const OneRun = TEXT("One run");
+	inline const TCHAR* const Embers = TEXT("Embers");
+	inline const TCHAR* const EmbersText = TEXT("Raises the talents of a character.");
+	inline const TCHAR* const Shard = TEXT("Shard");
+	inline const TCHAR* const ShardText = TEXT("20 shards buy a 4-star weapon you choose.");
+	inline FString Times(int32 Count) { return FString::Printf(TEXT("\u00d7 %d"), Count); }
+	inline FString Owned(int32 Count) { return TEXT("Owned ") + FString::FormatAsNumber(Count); }
+	inline const TCHAR* const SaveFailed = TEXT("Could not save your progress");
+	inline const TCHAR* const NotEnough = TEXT("Not enough Starlight");
+	inline const TCHAR* const NeedsEarned = TEXT("Needs earned Starlight");
+	inline const TCHAR* const EarnedOnly = TEXT("Summons and Shards only take Starlight you earn in runs.");
+	inline const TCHAR* const Buy = TEXT("Buy");
+	inline const TCHAR* const Exchange = TEXT("Exchange");
+	inline const TCHAR* const GetMoonglass = TEXT("Get Moonglass");
+	inline const TCHAR* const NotForSale = TEXT("Not for sale yet");
+	/** Eksempelpris. Den ekte prisen maa komme fra butikken spillet selges i. */
+	inline FString Kroner(int32 Price) { return FString::Printf(TEXT("kr %d"), Price); }
+	inline FString Reward(int32 Count) { return TEXT("+") + FString::FormatAsNumber(Count); }
+
+	// Summon. Skriften har ingen stjerne, saa den skrives med ord.
+	inline const TCHAR* const Summon = TEXT("Summon");
+	inline FString SummonTimes(int32 Count) { return FString::Printf(TEXT("Summon \u00d7%d"), Count); }
+	inline const TCHAR* const Weapons = TEXT("Weapons");
+	inline const TCHAR* const OwnedMark = TEXT("Owned");
+	inline const TCHAR* const YourPick = TEXT("Your pick");
+	inline const TCHAR* const FourStarWithin = TEXT("4-star or better within");
+	inline const TCHAR* const FiveStarWithin = TEXT("5-star within");
+	inline const TCHAR* const PickWithin = TEXT("Your pick within");
+	inline const TCHAR* const Free = TEXT("Free");
+	inline const TCHAR* const Details = TEXT("Details");
+	inline const TCHAR* const History = TEXT("History");
+	inline const TCHAR* const Close = TEXT("Close");
+	inline FString SignatureOf(const FString& Name) { return TEXT("Signature weapon of ") + Name; }
+	inline FString ChancesAreFor(const FString& Name) { return Name + TEXT(". These are the chances on every single summon."); }
+	inline FString FiveStar(const FString& Name) { return TEXT("5-star ") + Name; }
+	inline const TCHAR* const FourStarWeapon = TEXT("4-star weapon");
+	inline const TCHAR* const EitherBoon = TEXT("Boon of Power or Vitality, equal chance");
+	inline const TCHAR* const Boon = TEXT("Boon");
+	inline FString ShardCount(int32 Count) { return FString::Printf(TEXT("%d %s"), Count, Count == 1 ? TEXT("Shard") : TEXT("Shards")); }
+	inline FString SavingFor(const FString& Name) { return TEXT("Saving for ") + Name; }
+	inline FString SavedOf(int32 Have, int32 Goal) { return FString::Printf(TEXT("%s / %s"), *FString::FormatAsNumber(Have), *FString::FormatAsNumber(Goal)); }
+	/** Goal er garantien, saa det kan gaa fortere. */
+	inline FString RunsLeft(int32 Runs, int32 Minutes) { return Runs == 0 ? FString(TEXT("Enough to be certain")) : FString::Printf(TEXT("At most %d more %d-minute %s"), Runs, Minutes, Runs == 1 ? TEXT("run") : TEXT("runs")); }
+	inline const TCHAR* const Temper = TEXT("Temper");
+	inline const TCHAR* const Turn = TEXT("Turn");
+	inline const TCHAR* const FullyTempered = TEXT("Fully tempered");
+	inline FString YourShards(int32 Count) { return TEXT("You have ") + ShardCount(Count); }
+	inline FString GetFor(int32 Count) { return TEXT("Get for ") + ShardCount(Count); }
+	inline FString TemperFor(int32 Count) { return TEXT("Temper for ") + ShardCount(Count); }
+	inline FString TemperDamage(int32 Percent) { return FString::Printf(TEXT("Temper: +%d%% damage"), Percent); }
+	inline FString TemperChange(int32 Now, int32 Next) { return FString::Printf(TEXT("Damage +%d%% \u2192 +%d%%"), Now, Next); }
+	inline FString PercentExact(float Number) { return FString::Printf(TEXT("%.1f%%"), Number); }
+	inline const TCHAR* const Guarantees = TEXT("Guarantees");
+	inline FString NeverWithoutFour(int32 Count) { return FString::Printf(TEXT("%d summons never pass without a 4-star or better."), Count); }
+	inline FString NeverWithoutPick(int32 Count, const FString& Name) { return FString::Printf(TEXT("%d summons never pass without %s."), Count, *Name); }
+	inline const TCHAR* const CountStartsOver = TEXT("Each count starts over when you get it.");
+	inline const TCHAR* const CountsAreSeparate = TEXT("The two tabs count separately.");
+	inline const TCHAR* const PickCanChange = TEXT("You can change your pick. The count stays.");
+	inline const TCHAR* const OnAverage = TEXT("On average");
+	inline FString AverageFive(int32 Count) { return FString::Printf(TEXT("About 1 in %d summons is 5-star, guarantees included."), Count); }
+	inline const TCHAR* const NoSummons = TEXT("No summons yet.");
+	/** Last er 0 naar alle vises. */
+	inline FString SummonsMade(int32 Count, int32 Last)
+	{
+		const FString Total = FString::Printf(TEXT("%s %s in total."), *FString::FormatAsNumber(Count), Count == 1 ? TEXT("summon") : TEXT("summons"));
+		return Last > 0 ? Total + FString::Printf(TEXT(" The last %d are shown."), Last) : Total;
+	}
+	inline const TCHAR* const GetStarlight = TEXT("Get Starlight");
+	inline FString StarlightLeft(int32 Count, int32 Price) { return FString::Printf(TEXT("You have %s earned Starlight. One summon costs %d."), *FString::FormatAsNumber(Count), Price); }
+	inline const TCHAR* const PlayARun = TEXT("Play a run");
+	inline const TCHAR* const LongerRuns = TEXT("Longer runs give more.");
+	inline const TCHAR* const HoldEnter = TEXT("Hold Enter");
+	inline const TCHAR* const SkipLabel = TEXT("Skip");
+	inline const TCHAR* const NextLabel = TEXT("Next");
+	inline FString ShownOf(int32 Count, int32 All) { return FString::Printf(TEXT("%d / %d"), Count, All); }
+	inline FString AwakeningNumber(int32 Number) { return FString::Printf(TEXT("Awakening %d"), Number); }
+	inline FString ShardsInstead(int32 Count) { return FString::Printf(TEXT("You have them all, so you get %s."), *ShardCount(Count)); }
 
 	inline const TCHAR* const Fusion = TEXT("Fusion");
 	inline const TCHAR* const Fuse = TEXT("Fuse");

@@ -9,6 +9,18 @@
 		]
 	},
 	{
+		"version": "v11",
+		"date": "2026-12-22",
+		"title": "Shop, Summon and Talents",
+		"changes": [
+			"The Bellwether, Mother Lantern, Lancer and Thornback have clearer faces, horns and wings",
+			"Shop: earn Starlight in runs and spend it on boons and Shards",
+			"Shards buy a 4-star weapon you choose, or temper one you own",
+			"Summon: spend Starlight on characters and weapons, with every chance shown",
+			"Talents: spend Embers to strengthen and change the abilities of Aurora, Lyric and Juniper"
+		]
+	},
+	{
 		"version": "v10",
 		"date": "2026-12-22",
 		"title": "Team of Three",
