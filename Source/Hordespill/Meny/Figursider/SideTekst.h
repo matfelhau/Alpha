@@ -79,4 +79,12 @@ namespace SideTekst
 	inline const TCHAR* const Back = TEXT("Back");
 	inline const TCHAR* const Element = TEXT("Element");
 	inline const TCHAR* const Abilities = TEXT("Abilities");
+
+	inline const TCHAR* const RowShow = TEXT("Showcase");
+	inline const TCHAR* const PlayStyle = TEXT("Play style");
+	inline const TCHAR* const NextFigure = TEXT("Next");
+	inline FString HowToPlay(const FString& Name) { return FString::Printf(TEXT("How %s plays"), *Name); }
+
+	inline const TCHAR* const Inspect = TEXT("Inspect");
+	inline const TCHAR* const Detail = TEXT("Details");
 }
