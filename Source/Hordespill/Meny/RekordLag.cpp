@@ -21,8 +21,8 @@ public:
 	{
 		float Best = 0.f;
 		const UHordeProgress* Progress = UHordeProgress::Get(&Source.GameMode);
-		// Training Ground og historien teller ikke.
-		if (Progress && !Source.GameMode.GetTraining() && !Source.GameMode.GetStory()) { Best = Progress->GetBestBeforeRun(); }
+		// Training Ground, historien og Boss Rush teller ikke.
+		if (Progress && !Source.GameMode.GetTraining() && Source.GameMode.IsEndless()) { Best = Progress->GetBestBeforeRun(); }
 		// Til bilder: -HordeRekord=20 er en rekord paa 20 sekunder. Lagres ikke.
 		static const float Sample = [] { float Seconds = 0.f; FParse::Value(FCommandLine::Get(), TEXT("HordeRekord="), Seconds); return Seconds; }();
 		if (Sample > 0.f) { Best = Sample; }

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "../Records/StatSaveGame.h"
 #include "../Records/Unlocks.h"
+#include "../Story/RushResult.h"
 #include "../Story/StoryResult.h"
 #include "ProgressSaveGame.h"
 #include "Subsystems/GameInstanceSubsystem.h"
@@ -52,6 +53,12 @@ public:
 	const FStoryBook& GetStory() const { return Progress.Story; }
 	/** Foerer inn en klart runde i historien og gir belonningen for kapitlet. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
 	void FinishStory(FStoryResult& Result);
+	/** Bossene spilleren har moett, i den faste rekkefoelgen. */
+	TArray<EHordeKind> GetRushBosses() const;
+	/** Boss Rush aapnes naar begge bossene fra de vanlige rundene er slaatt. Kapittel 2 skal overta naar det finnes. */
+	bool IsRushOpen() const;
+	/** Foerer tidene inn i rekordene, ogsaa naar ikke alle ble slaatt. Kan det ikke lagres naa, lagres det sammen med neste endring. */
+	void FinishRush(FRushResult& Result, FName Character);
 	const FTalentBook& GetTalents() const { return Progress.Talents; }
 	/** Betaler med Embers. Merkes fra neste runde. */
 	bool UpgradeTalent(FName Figure, int32 Talent);

@@ -178,6 +178,8 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 		if (!Menu && FString(FCommandLine::Get()).Contains(TEXT("HordeRegler="))) { RestartRun(); }
 		// -HordeHistorie=kapittel,runde fra 1, til proever og bilder.
 		if (FParse::Value(FCommandLine::Get(), TEXT("HordeHistorie="), Wanted, false) && Wanted.ParseIntoArray(Words, TEXT(",")) == 2 && SetStory(FCString::Atoi(*Words[0]) - 1, FCString::Atoi(*Words[1]) - 1)) { RestartRun(); }
+		// -HordeBossRush starter Boss Rush med alle bossene, til proever og bilder.
+		if (FParse::Param(FCommandLine::Get(), TEXT("HordeBossRush")) && SetBossRush()) { RestartRun(); }
 		Ildri->SetInvulnerable(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeGod")));
 	}
 	// Musikken gaar videre i pausen, saa takten i spillet dras inn paa den igjen etterpaa.
@@ -206,6 +208,7 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 		Counter.Update(Moment);
 		CountCards();
 		TickStory(DeltaSeconds);
+		if (Rush.Step(DeltaSeconds, RunLog.GetBosses())) { FinishRun(); }
 	}
 	MovementLogTime += DeltaSeconds;
 	if (bLogMovement && MovementLogTime >= 0.5f)
@@ -226,6 +229,7 @@ void AHordeGameMode::NotifyPlayerDied()
 {
 	if (bRunOver) { return; }
 	Story.Fail();
+	Rush.Fail();
 	FinishRun();
 }
 
@@ -235,6 +239,23 @@ bool AHordeGameMode::SetStory(int32 Chapter, int32 Run)
 	StoryChapter = Chapter;
 	StoryRun = Run;
 	bTraining = false;
+	bRushChosen = false;
+	return true;
+}
+
+TArray<EHordeKind> AHordeGameMode::GetRushBosses() const
+{
+	// Automatiske kjoeringer uten menyer har ingen framgang, og faar alle.
+	const UHordeProgress* Progress = Menu ? UHordeProgress::Get(this) : nullptr;
+	return Progress ? Progress->GetRushBosses() : RushRules::GetBosses();
+}
+
+bool AHordeGameMode::SetBossRush()
+{
+	if (GetRushBosses().Num() == 0) { return false; }
+	EndStory();
+	bTraining = false;
+	bRushChosen = true;
 	return true;
 }
 
@@ -264,6 +285,19 @@ void AHordeGameMode::RecordStory()
 	// Automatiske kjoeringer uten menyer lagrer ingenting.
 	UHordeProgress* Progress = Menu && StoryResult.bCleared ? UHordeProgress::Get(this) : nullptr;
 	if (Progress) { Progress->FinishStory(StoryResult); }
+}
+
+void AHordeGameMode::RecordRush()
+{
+	if (!Rush.IsActive() || RushResult.Times.Num() > 0) { return; }
+	RushResult.Times = Rush.GetTimes();
+	RushResult.bCleared = Rush.IsCleared();
+	RushResult.Total = Rush.GetTotal();
+	UE_LOG(LogHordespill, Display, TEXT("BOSS RUSH slaatt=%d av=%d tid=%.1f runde=%.1f"), Rush.GetDone(), Rush.GetNeeded(), RushResult.Total, RunTime);
+	// Automatiske kjoeringer uten menyer lagrer ingenting.
+	UHordeProgress* Progress = Menu ? UHordeProgress::Get(this) : nullptr;
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	if (Progress) { Progress->FinishRush(RushResult, Selection ? Selection->GetSelected().Id : FName()); }
 }
 
 void AHordeGameMode::FinishRun()
@@ -363,6 +397,7 @@ void AHordeGameMode::CountTeam(FRunRecord& Run) const
 void AHordeGameMode::RewardRun()
 {
 	RecordStory();
+	RecordRush();
 	// Trening gir verken Starlight eller rekorder, og bruker ikke opp boons.
 	if (bRewarded || bRunIsTraining || !Menu) { return; }
 	bRewarded = true;
@@ -371,7 +406,7 @@ void AHordeGameMode::RewardRun()
 	FRunRecord Run;
 	Run.Seconds = RunTime;
 	const AIldriPawn* Player = GetIldri();
-	Run.bStory = Story.IsActive();
+	Run.bStory = !IsEndless();
 	Run.bDied = bRunOver && (!Run.bStory || (Player && !Player->IsAlive()));
 	if (const UHordeSelection* Selection = UHordeSelection::Get(this))
 	{
@@ -445,8 +480,9 @@ void AHordeGameMode::RestartRun()
 	CardWorth.Reset();
 	// Foer horden, som leser maalet.
 	StoryResult = FStoryResult();
+	RushResult = FRushResult();
 	const FStoryRun* Chosen = GetChosenStory();
-	if (Chosen || Story.IsActive())
+	if (Chosen || bRushChosen || !IsEndless())
 	{
 		FHordePlan Plan;
 		if (Chosen)
@@ -456,10 +492,21 @@ void AHordeGameMode::RestartRun()
 			Plan.Boss = Chosen->Boss;
 			Plan.BossTime = Chosen->BossSeconds;
 		}
+		else if (bRushChosen)
+		{
+			Plan.bStages = false;
+			Plan.bBosses = false;
+			Plan.bHorde = false;
+			Plan.Queue = GetRushBosses();
+			Plan.BossTime = RushRules::First;
+			Plan.QueuePause = RushRules::Pause;
+		}
 		Horde->SetPlan(Plan);
 	}
 	if (Chosen) { Story.Start(StoryChapter, StoryRun, *Chosen); }
 	else { Story.Stop(); }
+	if (bRushChosen) { Rush.Start(GetRushBosses()); }
+	else { Rush.Stop(); }
 	StoryMarks->ResetForRun();
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
