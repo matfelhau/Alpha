@@ -58,6 +58,12 @@ namespace UpgradeRules
 	inline constexpr float Potency = 0.25f;
 	/** Andel av fullt liv, per nivaa kortet gir. */
 	inline constexpr float Mend = 0.30f;
+	/** Tallet over for dette kortet. */
+	HORDESPILL_API float GetPerLevel(EHordeUpgrade Card);
+	/** Det saa mange nivaaer gir til sammen, i hele prosent. */
+	HORDESPILL_API int32 GetPercent(EHordeUpgrade Card, int32 Levels);
+	/** Evnen kortet hjelper mest, av dem figuren har. NAME_None naar ingen skiller seg ut. */
+	HORDESPILL_API FName GetGoodWith(EHordeUpgrade Card, const TArray<FName>& Abilities);
 
 	/** Saa mange ganger per runde. */
 	inline constexpr int32 Rerolls = 2;

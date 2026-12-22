@@ -144,10 +144,11 @@ void MenyStil::DrawStar(FSlateWindowElementList& Out, int32 Layer, const FGeomet
 	}
 }
 
-void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, FName Icon, const FLinearColor& Tint)
+void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, FName Icon, const FLinearColor& Tint, float Full)
 {
-	DrawDiamond(Out, Layer, Geometry, Center, Radius, Ink(0.75f * Tint.A));
-	DrawDiamondLine(Out, Layer + 1, Geometry, Center, Radius, Tint, 1.5f);
+	const FLinearColor Bronze = FLinearColor(FColor(0x6B, 0x52, 0x2A)).CopyWithNewOpacity(Tint.A);
+	DrawDiamond(Out, Layer, Geometry, Center, Radius, FMath::Lerp(Ink(0.75f * Tint.A), Bronze, Full));
+	DrawDiamondLine(Out, Layer + 1, Geometry, Center, Radius, Tint, 1.5f + 1.5f * Full);
 	const float R = Radius * 0.42f;
 	const float Thick = FMath::Max(1.5f, Radius * 0.06f);
 	auto Stroke = [&](const TArray<FVector2f>& Points)

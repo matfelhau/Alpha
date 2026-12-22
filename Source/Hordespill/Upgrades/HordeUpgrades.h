@@ -41,6 +41,8 @@ public:
 
 	/** Navn, tekst og nivaa slik kortet skal vises. Level er nivaaet spilleren har fra foer, og Gain hvor mange kortet gir. */
 	static FMenyKort MakeCard(EHordeUpgrade Card, EHordeElement Element, int32 Level, int32 Gain = 1);
+	/** Det kortet gir til sammen paa dette nivaaet, f.eks. «+60%». Kort uten nivaaer gir en tom tekst. */
+	static FString GetLevelText(EHordeUpgrade Card, int32 Level);
 	static FMenyKort MakeFusionCard(const FFusionRecipe& InRecipe);
 	/** Fusion-en spilleren har tatt i denne runden, eller null. */
 	const FFusionRecipe* GetFusion() const { return Sim.IsFused() ? Recipe : nullptr; }
@@ -51,8 +53,8 @@ private:
 	void Fuse();
 	void OnChoice(EKortvalg Choice, int32 Index);
 	void OnPicked(int32 Index);
-	/** Tar kortet og lar det virke. */
-	void Take(int32 Index);
+	/** Tar kortet og lar det virke. true naar det naadde toppen. */
+	bool Take(int32 Index);
 	void ShowOffer();
 	/** Lar nivaaene virke. MendLevels er nivaaer paa Mend. */
 	void Apply(int32 MendLevels);

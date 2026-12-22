@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "KortOeyeblikk.h"
 #include "MenyFlyt.h"
 #include "MenyInnstillinger.h"
 #include "TalentVisning.h"
@@ -13,6 +14,7 @@ class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
 class UStaticMeshComponent;
+enum class EHordeElement : uint8;
 struct FRundeResultat;
 
 /** Et kort i oppgraderingsvalget. All tekst paa engelsk. */
@@ -31,6 +33,12 @@ struct FMenyKort
 	int32 Stars = 0;
 	/** Et vanlig kort med nivaaer, som kan fjernes og spares. */
 	bool bLeveled = false;
+	/** Satt paa kort som hoerer til et element. De faar tegnet og fargen til det. */
+	TOptional<EHordeElement> Element;
+	/** Evnen kortet passer best til, av dem spilleren har. */
+	FString GoodWith;
+	/** Det kortet gir til sammen paa hvert nivaa, fra nivaa 1. Staar paa baksiden. */
+	TArray<FString> LevelTexts;
 };
 
 /** Valgene under kortene. */
@@ -128,6 +136,17 @@ public:
 	/** Valget, og plassen til det markerte kortet. Svaret kommer med SetOffer. */
 	FOnMenyKortvalg OnCardChoice;
 	const TArray<FMenyKort>& GetOffer() const { return Offer; }
+	/** Kortet naadde toppen. Runden staar stille til oeyeblikket er over, og saa meldes OnMaxedDone. */
+	void ShowMaxed(const FMenyKort& Card);
+	FSimpleMulticastDelegate OnMaxedDone;
+	const FKortOeyeblikk& GetMaxed() const { return Maxed; }
+	const FMenyKort& GetMaxedCard() const { return MaxedCard; }
+	/** Et nytt kort med 5 stjerner snus mens de andre venter. */
+	const FKortOeyeblikk& GetReveal() const { return Reveal; }
+	bool IsRevealed(int32 Index) const { return Reveal.IsOn() && Index == RevealCard; }
+	/** Baksiden av det markerte kortet vises saa lenge tasten holdes. */
+	void SetFlipping(bool bFlip) { bFlipping = bFlip; }
+	bool IsFlipping(int32 Index) const { return bFlipping && Flow.GetSide() == EMenyside::Upgrade && Index == Flow.GetMarked(); }
 	/** Viser det en kiste ga, og stopper runden til spilleren gaar videre. Powerupene skal alt vaere delt ut. */
 	void ShowChest(const TArray<FMenyKort>& Cards, const FString& Boss);
 	/** Fra venstre, med det beste i midten. */
@@ -164,6 +183,9 @@ private:
 	int32 GetCoverNow() const;
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
+	void TickCards(float DeltaSeconds);
+	/** true naar trykket gikk med til aa hoppe over et oeyeblikk. */
+	bool SkipCardMoment();
 	/** Lar henne falle, og bytter saa til figuren i stort format bak et oeyeblikk med svart. */
 	void TickResult();
 	void OpenSettings();
@@ -206,6 +228,11 @@ private:
 	TArray<FMenyKort> Offer;
 	FMenyKortvalg CardChoices;
 	int32 OfferNumber = 0;
+	FKortOeyeblikk Maxed;
+	FMenyKort MaxedCard;
+	FKortOeyeblikk Reveal;
+	int32 RevealCard = 0;
+	bool bFlipping = false;
 	TArray<FMenyKort> Chest;
 	FString ChestBoss;
 	int32 ChestNumber = 0;

@@ -28,6 +28,8 @@ public:
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual const FSlateBrush* GetFocusBrush() const override { return nullptr; }
 	virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
+	virtual FReply OnKeyUp(const FGeometry& Geometry, const FKeyEvent& Event) override;
+	virtual void OnFocusLost(const FFocusEvent& Event) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 
 private:

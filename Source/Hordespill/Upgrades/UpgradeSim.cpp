@@ -219,16 +219,58 @@ int32 FUpgradeSim::RollStars(EHordeUpgrade Card, float Five)
 	return FMath::Min(GetMaxStars(Card), Roll < Five ? 5 : Roll < Five + UpgradeRules::FourStars ? 4 : 3);
 }
 
+float UpgradeRules::GetPerLevel(EHordeUpgrade Card)
+{
+	switch (Card)
+	{
+	case EHordeUpgrade::Power: return Power;
+	case EHordeUpgrade::Tempo: return Tempo;
+	case EHordeUpgrade::Reach: return Reach;
+	case EHordeUpgrade::Swift: return Swift;
+	case EHordeUpgrade::Magnet: return Magnet;
+	case EHordeUpgrade::Vitality: return Vitality;
+	case EHordeUpgrade::Potency: return Potency;
+	default: return Mend;
+	}
+}
+
+int32 UpgradeRules::GetPercent(EHordeUpgrade Card, int32 Levels)
+{
+	return FMath::RoundToInt32(GetPerLevel(Card) * Levels * 100.f);
+}
+
+FName UpgradeRules::GetGoodWith(EHordeUpgrade Card, const TArray<FName>& Abilities)
+{
+	struct FMatch { EHordeUpgrade Card; const TCHAR* Ability; };
+	// Den foerste figuren har, vises. Nesten alt hjelper litt, saa her staar bare det som merkes best.
+	static const FMatch Matches[] = {
+		{ EHordeUpgrade::Power, TEXT("Burst") },
+		{ EHordeUpgrade::Power, TEXT("Harvest") },
+		{ EHordeUpgrade::Tempo, TEXT("PowerChord") },
+		{ EHordeUpgrade::Reach, TEXT("RadiantArc") },
+		{ EHordeUpgrade::Reach, TEXT("Reap") },
+		{ EHordeUpgrade::Potency, TEXT("Trail") },
+		{ EHordeUpgrade::Potency, TEXT("PowerChord") },
+		{ EHordeUpgrade::Potency, TEXT("Overgrowth") },
+	};
+	for (const FMatch& Match : Matches)
+	{
+		if (Match.Card != Card) { continue; }
+		for (const FName& Ability : Abilities) { if (Ability == Match.Ability) { return Ability; } }
+	}
+	return FName();
+}
+
 FUpgradeFactors FUpgradeSim::GetFactors() const
 {
-	auto Factor = [this](EHordeUpgrade Card, float PerLevel) { return 1.f + PerLevel * GetTaken(Card); };
+	auto Factor = [this](EHordeUpgrade Card) { return 1.f + UpgradeRules::GetPerLevel(Card) * GetTaken(Card); };
 	FUpgradeFactors Result;
-	Result.Damage = Factor(EHordeUpgrade::Power, UpgradeRules::Power);
-	Result.AttackSpeed = Factor(EHordeUpgrade::Tempo, UpgradeRules::Tempo);
-	Result.Area = Factor(EHordeUpgrade::Reach, UpgradeRules::Reach);
-	Result.MoveSpeed = Factor(EHordeUpgrade::Swift, UpgradeRules::Swift);
-	Result.PickupRadius = Factor(EHordeUpgrade::Magnet, UpgradeRules::Magnet);
-	Result.MaxHealth = Factor(EHordeUpgrade::Vitality, UpgradeRules::Vitality);
-	Result.EffectStrength = Factor(EHordeUpgrade::Potency, UpgradeRules::Potency);
+	Result.Damage = Factor(EHordeUpgrade::Power);
+	Result.AttackSpeed = Factor(EHordeUpgrade::Tempo);
+	Result.Area = Factor(EHordeUpgrade::Reach);
+	Result.MoveSpeed = Factor(EHordeUpgrade::Swift);
+	Result.PickupRadius = Factor(EHordeUpgrade::Magnet);
+	Result.MaxHealth = Factor(EHordeUpgrade::Vitality);
+	Result.EffectStrength = Factor(EHordeUpgrade::Potency);
 	return Result;
 }

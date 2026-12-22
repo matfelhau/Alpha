@@ -27,6 +27,8 @@ struct FRundePowerup
 	int32 Level = 0;
 	/** Foelger elementet, og faar fargen til det. */
 	bool bElement = false;
+	/** Paa topp. Ikonet blir gull resten av runden. */
+	bool bMaxed = false;
 };
 
 struct FRundeBoss

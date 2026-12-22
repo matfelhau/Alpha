@@ -72,7 +72,9 @@ TArray<FRundePowerup> RundeResultat::GetPowerups(const UHordeUpgrades* Upgrades,
 		Powerup.Icon = Shown.Icon;
 		Powerup.Name = Shown.Name;
 		Powerup.Level = Level;
-		Powerup.bElement = Card == EHordeUpgrade::Potency;
+		Powerup.bMaxed = Level >= FUpgradeSim::GetMaxLevel(Card);
+		// Gull gaar foran fargen til elementet.
+		Powerup.bElement = Card == EHordeUpgrade::Potency && !Powerup.bMaxed;
 	}
 	if (const FFusionRecipe* Fusion = Upgrades ? Upgrades->GetFusion() : nullptr)
 	{

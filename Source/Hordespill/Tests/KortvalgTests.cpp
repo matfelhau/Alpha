@@ -1,3 +1,8 @@
+#include "../HordeRoster.h"
+#include "../Meny/KortOeyeblikk.h"
+#include "../Meny/MenyActor.h"
+#include "../Meny/MenyFigurer.h"
+#include "../Upgrades/HordeUpgrades.h"
 #include "../Upgrades/UpgradeSim.h"
 #include "Misc/AutomationTest.h"
 
@@ -122,6 +127,78 @@ bool FKortSpecialTest::RunTest(const FString&)
 	Sim.Choose(1, Taken);
 	Sim.AddLevels(1);
 	TestFalse(TEXT("Aldri over toppen"), KortvalgTest::Has(Sim.GetOffer(), Kept));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FKortPasserTest, "Hordespill.Kortvalg.GoodWithBareForEvnerFigurenHar", KortvalgTest::Flags)
+bool FKortPasserTest::RunTest(const FString&)
+{
+	const TArray<FName> Aurora = { TEXT("RadiantArc"), TEXT("Trail"), TEXT("Burst") };
+	const TArray<FName> Lyric = { TEXT("PowerChord") };
+	TestTrue(TEXT("Reach og sveipet"), UpgradeRules::GetGoodWith(EHordeUpgrade::Reach, Aurora) == TEXT("RadiantArc"));
+	TestTrue(TEXT("Power og Burst"), UpgradeRules::GetGoodWith(EHordeUpgrade::Power, Aurora) == TEXT("Burst"));
+	TestTrue(TEXT("Tempo og ringene"), UpgradeRules::GetGoodWith(EHordeUpgrade::Tempo, Lyric) == TEXT("PowerChord"));
+	TestTrue(TEXT("Ikke en evne hun mangler"), UpgradeRules::GetGoodWith(EHordeUpgrade::Power, Lyric) == FName());
+	for (const EHordeUpgrade Card : { EHordeUpgrade::Swift, EHordeUpgrade::Magnet, EHordeUpgrade::Vitality, EHordeUpgrade::Mend })
+	{
+		TestTrue(TEXT("Hjelper ingen evne spesielt"), UpgradeRules::GetGoodWith(Card, Aurora) == FName());
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FKortProsentTest, "Hordespill.Kortvalg.TallenePaaBaksidenStemmer", KortvalgTest::Flags)
+bool FKortProsentTest::RunTest(const FString&)
+{
+	TestEqual(TEXT("Power paa topp"), UpgradeRules::GetPercent(EHordeUpgrade::Power, UpgradeRules::MaxLevel), 100);
+	TestEqual(TEXT("Tempo nivaa 3"), UpgradeRules::GetPercent(EHordeUpgrade::Tempo, 3), 36);
+	for (int32 Level = 1; Level <= UpgradeRules::MaxLevel; ++Level)
+	{
+		FUpgradeSim Sim;
+		Sim.Reset(1);
+		Sim.Give(EHordeUpgrade::Reach, Level);
+		TestEqual(TEXT("Det samme som virker i runden"), FMath::RoundToInt32((Sim.GetFactors().Area - 1.f) * 100.f), UpgradeRules::GetPercent(EHordeUpgrade::Reach, Level));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FKortOeyeblikkTest, "Hordespill.Kortvalg.OeyeblikketGaarOgKanHoppesOver", KortvalgTest::Flags)
+bool FKortOeyeblikkTest::RunTest(const FString&)
+{
+	FKortOeyeblikk Moment;
+	TestFalse(TEXT("Av fra starten"), Moment.IsOn() || Moment.Tick(1.f));
+	TestEqual(TEXT("Alt er framme naar det er av"), Moment.GetPart(0.f, 1.f), 1.f);
+	Moment.Start(2.f);
+	TestFalse(TEXT("Ikke ferdig"), Moment.Tick(0.1f));
+	Moment.Skip();
+	TestFalse(TEXT("Trykket som valgte kortet, hopper ikke over"), Moment.Tick(0.01f));
+	TestEqual(TEXT("Halvveis"), Moment.GetPart(0.01f, 0.21f), 0.5f, 0.001f);
+	Moment.Tick(0.3f);
+	Moment.Skip();
+	TestTrue(TEXT("Ferdig med en gang"), Moment.Tick(0.01f));
+	TestFalse(TEXT("Melder bare en gang"), Moment.Tick(1.f) || Moment.IsOn());
+	Moment.Start(1.f);
+	int32 Done = 0;
+	for (int32 Step = 0; Step < 30; ++Step) { Done += Moment.Tick(0.05f) ? 1 : 0; }
+	TestEqual(TEXT("Gaar ogsaa av seg selv"), Done, 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FKortElementTest, "Hordespill.Kortvalg.BareKortTilElementetFaarFarge", KortvalgTest::Flags)
+bool FKortElementTest::RunTest(const FString&)
+{
+	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index)
+	{
+		const EHordeUpgrade Upgrade = static_cast<EHordeUpgrade>(Index);
+		const FMenyKort Card = UHordeUpgrades::MakeCard(Upgrade, EHordeElement::Sound, 1);
+		TestEqual(TEXT("Farge"), Card.Element.IsSet(), Upgrade == EHordeUpgrade::Potency);
+		TestTrue(TEXT("Riktig element"), !Card.Element.IsSet() || *Card.Element == EHordeElement::Sound);
+		TestEqual(TEXT("En linje per nivaa paa baksiden"), Card.LevelTexts.Num(), FUpgradeSim::GetMaxLevel(Upgrade));
+	}
+	TestEqual(TEXT("Nivaa 3"), UHordeUpgrades::GetLevelText(EHordeUpgrade::Power, 3), FString(TEXT("+60%")));
+	for (const FMenyFigur& Figure : MenyFigurer::All())
+	{
+		for (const FMenyEvne& Ability : Figure.Abilities) { TestFalse(TEXT("Alle evner kan finnes paa navnet i listen"), Ability.Id.IsNone()); }
+	}
 	return true;
 }
 

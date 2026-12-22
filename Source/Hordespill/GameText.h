@@ -150,6 +150,11 @@ namespace GameText
 	inline const TCHAR* const HoldNote = TEXT("Back at next level");
 	inline FString HeldNote(const FString& Name) { return FString::Printf(TEXT("%s is saved"), *Name); }
 	inline const TCHAR* const CannotHold = TEXT("Not this card");
+	inline FString GoodWith(const FString& Ability) { return FString::Printf(TEXT("Good with %s"), *Ability); }
+	inline FString Gives(int32 Percent) { return FString::Printf(TEXT("+%d%%"), Percent); }
+	inline FString Maxed(const FString& Name) { return FString::Printf(TEXT("%s Maxed"), *Name); }
+	inline const TCHAR* const KeyFlip = TEXT("F");
+	inline const TCHAR* const HoldToFlip = TEXT("Hold to see all levels");
 	// Kisten fra en boss
 	inline const TCHAR* const BossChest = TEXT("Boss Chest");
 	inline FString BossDefeated(const FString& Name) { return FString::Printf(TEXT("%s Defeated"), *Name); }
