@@ -19,10 +19,13 @@ public:
 
 	/** Count viser ingenting. Bygger bare paa nytt naar fienden er en annen. */
 	void SetKind(EHordeKind Kind);
+	/** Skjult naar denne svarer false. Siden lever videre etter at den er lukket, saa den kan ikke rydde selv. */
+	void SetShownWhile(TFunction<bool()> InIsShown) { IsShown = MoveTemp(InIsShown); }
 
 private:
 	void Show(EHordeKind Kind);
 
+	TFunction<bool()> IsShown;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Parts;
 	EHordeKind Shown;
 	/** Midt under foettene, foer skalering. */

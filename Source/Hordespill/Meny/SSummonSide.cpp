@@ -280,7 +280,7 @@ TArray<SSummonSide::FButton> SSummonSide::GetButtons(const FVector2f& Size) cons
 	for (int32 Index = 0; Index < 2; ++Index) { Buttons.Add({ EButton::Pull, Index, FVector2f(Left, Size.Y - 254.f + 82.f * Index), FVector2f(Column, 70.f) }); }
 	Buttons.Add({ EButton::Details, 0, FVector2f(Size.X - 330.f, Size.Y - 77.f), FVector2f(106.f, 46.f) });
 	Buttons.Add({ EButton::History, 0, FVector2f(Size.X - 208.f, Size.Y - 77.f), FVector2f(108.f, 46.f) });
-	Buttons.Add({ EButton::Back, 0, FVector2f(Left + 800.f, Size.Y - 77.f), FVector2f(110.f, 46.f) });
+	Buttons.Add({ EButton::Back, 0, FVector2f(Left + 840.f, Size.Y - 77.f), FVector2f(110.f, 46.f) });
 	return Buttons;
 }
 

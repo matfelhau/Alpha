@@ -26,6 +26,7 @@ void AFiendeModell::SetKind(EHordeKind Kind)
 void AFiendeModell::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	SetActorHiddenInGame(IsShown && !IsShown());
 	Clock += DeltaSeconds;
 	// Paa skraa mot kameraet, som staar i -X, med en langsom sving.
 	const FQuat Turn(FVector::UpVector, FMath::DegreesToRadians(180.0 + 28.0 + 14.0 * FMath::Sin(Clock * 0.5)));
