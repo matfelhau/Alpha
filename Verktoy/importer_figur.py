@@ -25,12 +25,14 @@ FIGURER = {
     "tamsin": ("Tamsin", "tamsin_v3/Tamsin_v3.fbx", "tamsin_v3/Tamsin_v3_farger.png", 0.0, "tamsin_v3/Tamsin_v3_maske.png"),
     "isolde": ("Isolde", "isolde_v3/Isolde_v3.fbx", "isolde_v3/Isolde_v3_farger.png", 0.0, "isolde_v3/Isolde_v3_maske.png"),
     "sable": ("Sable", "sable_v3/Sable_v3.fbx", "sable_v3/Sable_v3_farger.png", 0.0, "sable_v3/Sable_v3_maske.png"),
+    "odette": ("Odette", "odette_v4/Odette_v4.fbx", "odette_v4/Odette_v4_farger.png", 0.0, "odette_v4/Odette_v4_maske.png"),
     "clementine": ("Clementine", "clementine_v3/Clementine_v3.fbx", "clementine_v3/Clementine_v3_farger.png", 0.0, "clementine_v3/Clementine_v3_maske.png"),
 }
 # Avvik fra vanlig lys per figur. Kant er styrken på den lyse kanten mot sola; Juniper er grønn og trenger mer
 # for å synes mot gresset. Flat tar kanten bort fra flater som vender opp, som hattebremmen. Glans er glansen i håret.
 LYS = {"lyric": {"Glans": 0.0}, "juniper": {"Kant": 2.6, "Flat": 1.0},
-       "tamsin": {"Glans": 0.0}, "isolde": {"Glans": 0.0}, "sable": {"Glans": 0.0}, "clementine": {"Glans": 0.0}}
+       "tamsin": {"Glans": 0.0}, "isolde": {"Glans": 0.0}, "sable": {"Glans": 0.0}, "clementine": {"Glans": 0.0}, "odette": {"Glans": 0.0}}
+# Våpen: FBX, farger, og eventuelt en maske som er hvit der våpenet gløder.
 VAAPEN = {
     "Heartbreaker": ("vaapen/heartbreaker.fbx", "vaapen/heartbreaker_base_color.png"),
     "LastHarvest": ("vaapen/last-harvest.fbx", "vaapen/last-harvest_base_color.png"),
@@ -38,6 +40,11 @@ VAAPEN = {
     "Dawnless": ("vaapen/dawnless.fbx", "vaapen/dawnless_base_color.png"),
     "GarageDays": ("vaapen/garage-days.fbx", "vaapen/garage-days_base_color.png"),
     "Wayside": ("vaapen/wayside.fbx", "vaapen/wayside_base_color.png"),
+    "WintersVow": ("vaapen/winters-vow.fbx", "vaapen/winters-vow_base_color.png"),
+    "EmberWaltz": ("vaapen/ember-waltz.fbx", "vaapen/ember-waltz_base_color.png", "vaapen/ember-waltz_emission_mask.png"),
+    "Nightshade": ("vaapen/nightshade.fbx", "vaapen/nightshade_base_color.png"),
+    "SundayBest": ("vaapen/sunday-best.fbx", "vaapen/sunday-best_base_color.png"),
+    "LastWord": ("vaapen/last-word.fbx", "vaapen/last-word_base_color.png"),
 }
 HVA = os.environ.get("HORDE_IMPORT", "aurora")
 MAPPE = "/Game/Figur/" + ("Vaapen" if HVA == "vaapen" else FIGURER[HVA][0])
@@ -94,8 +101,8 @@ def fbx_valg(animasjon, skjelett=None):
     return valg
 
 
-def lag_materiale(tekstur, navn="M_Figur"):
-    """Som M_Toon, men med fargene fra teksturen. PP_Toon gjør resten."""
+def lag_materiale(tekstur, navn="M_Figur", glod=None):
+    """Som M_Toon, men med fargene fra teksturen. PP_Toon gjør resten. glod er en maske, hvit der flaten gløder."""
     sti = MAPPE + "/" + navn
     if EAL.does_asset_exist(sti):
         return EAL.load_asset(sti)
@@ -129,9 +136,22 @@ def lag_materiale(tekstur, navn="M_Figur"):
     maske = node(unreal.MaterialExpressionMax, -300, 200)
     MEL.connect_material_expressions(blink, "", maske, "A")
     MEL.connect_material_expressions(lys, "", maske, "B")
-    MEL.connect_material_property(maske, "", MP.MP_METALLIC)
     # Roughness under 1 demper konturene i PP_Toon, ellers blir detaljene rot på avstand.
-    MEL.connect_material_property(node(unreal.MaterialExpressionConstant, -300, 300, r=1.0 - 0.38 / GLOW_MAKS), "", MP.MP_ROUGHNESS)
+    glatt = node(unreal.MaterialExpressionConstant, -300, 300, r=1.0 - 0.38 / GLOW_MAKS)
+    if glod:
+        # Der masken er hvit, lyser fargen helt selv, med styrke 4 av GLOW_MAKS.
+        glans = node(unreal.MaterialExpressionTextureSample, -700, 750, texture=glod, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+        selv = node(unreal.MaterialExpressionMax, -150, 200)
+        MEL.connect_material_expressions(maske, "", selv, "A")
+        MEL.connect_material_expressions(glans, "R", selv, "B")
+        maske = selv
+        styrke = node(unreal.MaterialExpressionLinearInterpolate, -150, 300)
+        MEL.connect_material_expressions(glatt, "", styrke, "A")
+        MEL.connect_material_expressions(node(unreal.MaterialExpressionConstant, -300, 350, r=1.0 - 4.0 / GLOW_MAKS), "", styrke, "B")
+        MEL.connect_material_expressions(glans, "R", styrke, "Alpha")
+        glatt = styrke
+    MEL.connect_material_property(maske, "", MP.MP_METALLIC)
+    MEL.connect_material_property(glatt, "", MP.MP_ROUGHNESS)
     MEL.connect_material_property(node(unreal.MaterialExpressionConstant, -300, 400, r=0.0), "", MP.MP_SPECULAR)
     MEL.recompile_material(mat)
     return mat
@@ -195,8 +215,8 @@ def lag_lysmateriale(tekstur, maske):
     return mat
 
 
-def importer_maske(monster):
-    maske = importer(finn(monster), "T_Maske")[0]
+def importer_maske(monster, navn="T_Maske"):
+    maske = importer(finn(monster), navn)[0]
     maske.set_editor_property("srgb", False)
     maske.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
     return maske
@@ -243,7 +263,7 @@ def importer_klipp(monster):
 
 
 def importer_vaapen():
-    for navn, (fil, farger) in VAAPEN.items():
+    for navn, (fil, farger, *glod) in VAAPEN.items():
         if EAL.does_asset_exist(MAPPE + "/" + navn):
             continue
         valg = unreal.FbxImportUI()
@@ -253,7 +273,8 @@ def importer_vaapen():
         data = valg.get_editor_property("static_mesh_import_data")
         data.set_editor_property("combine_meshes", True)
         data.set_editor_property("auto_generate_collision", False)
-        materiale = lag_materiale(importer(finn(farger), "T_" + navn)[0], "M_" + navn)
+        maske = importer_maske(glod[0], "T_%s_Glod" % navn) if glod else None
+        materiale = lag_materiale(importer(finn(farger), "T_" + navn)[0], "M_" + navn, maske)
         mesh = next(a for a in importer(finn(fil), navn, valg) if isinstance(a, unreal.StaticMesh))
         for plass in range(len(mesh.static_materials)):
             mesh.set_material(plass, materiale)
