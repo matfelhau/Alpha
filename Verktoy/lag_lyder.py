@@ -255,6 +255,13 @@ def exp(v):
     return rom(legg((0, klokke(D6, 0.3, 0.055), 0.5), (0.028, klokke(A6, 0.32, 0.05), 0.42)), 0.09, 0.14, 9000, stereo=False)
 
 
+@lyd(1, -21)
+def near_miss(v):
+    """Et kort sus forbi øret med en lys tone. Tonen heves i spillet for hver på rad."""
+    sus = stoy(0.2, glid(0.2, 1500, 5200), 0.7) * sving(0.2, 0.35, 1.6, 2.4)
+    return rom(legg((0, sus, 0.6), (0.05, klokke(D6, 0.3, 0.05), 0.26)), 0.08, 0.12, 9000, stereo=False)
+
+
 @lyd(1, -15)
 def level_up(v):
     lop = [(0.065 * i, klokke(f, 1.5, 0.26), 0.34) for i, f in enumerate((D5, FS5, A5, D6, FS6))]

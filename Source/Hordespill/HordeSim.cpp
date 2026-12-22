@@ -453,6 +453,15 @@ int32 FHordeSim::FindNearest(const FVector2f& From, float Range, EHordeEffect Ne
 	return Best;
 }
 
+void FHordeSim::VisitNear(const FVector2f& PlayerPosition, float Margin, TFunctionRef<void(int32, float)> Visit) const
+{
+	const float Touch = Hordespill::PlayerRadius + SimTouchMargin;
+	ForEachInCircle(PlayerPosition, Touch + Margin, [&](int32 Index)
+	{
+		if (GetTouchDamage(Index) > 0.f) { Visit(Index, FVector2f::Distance(Positions[Index], PlayerPosition) - Touch - Radii[Index]); }
+	});
+}
+
 int32 FHordeSim::FindTouching(const FVector2f& PlayerPosition) const
 {
 	if (AliveCount == 0) { return INDEX_NONE; }

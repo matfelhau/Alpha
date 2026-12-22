@@ -78,6 +78,8 @@ enum class ELyd : uint8
 	SummonPull,
 	SummonFour,
 	SummonFive,
+	/** Events er hvor mange paa rad, og hever tonen. */
+	NearMiss,
 	Count
 };
 
