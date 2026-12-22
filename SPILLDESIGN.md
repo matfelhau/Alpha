@@ -36,6 +36,9 @@
 - Resultatet viser hva som drepte spilleren, med de siste treffene. Under 25 % liv varsler runden med røde kanter, og en bue viser hvor treff kom fra
 - Skadetall over fiendene (alle, bare store eller av), piler mot boss og kiste utenfor skjermen, og beskjed når rekorden slås midt i runden
 - Skjermen under runden viser rekken av drap uten pause, det spilleren plukker opp, et lite kart over horden, og korte setninger fra figuren. Etter pause og kortvalg telles det ned fra tre før runden går videre. Alle fem kan slås av
+- Play går innom Prepare før runden. Der velger spilleren figur, element og to hjelpere, og ser bossene som kommer og beste tid
+- Fra Characters åpnes egne sider for hver figur: snu henne og velge positur (Pose), se evnene i bruk (Watch), historien (Story), båndet (Bond) og elementet (Element), og samlingen av alle våpen og figurer (Weapons, Collection)
+- Bond øker når figuren spilles, og åpner bare historier og positurer. Det gjør aldri angrepene sterkere
 
 ## Forkastet
 - Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk
@@ -47,7 +50,8 @@
 - Cinderella (id isolde) er Water: Drizzle, Stillwater (Q) og First Frost (E). Sable er Time: Nightfall, Borrowed Time (Q) og Midnight (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
 - Signaturvåpnene Winter's Vow (Cinderella), Ember Waltz (Tamsin), Nightshade (Sable), Sunday Best (Maya) og Last Word (Odette): utseendet er godkjent, men navnene og virkningene er forslag, og de gir ingen virkning ennå
 - Odette (arbeidsnavn) vises på Characters til evnene er bygget (#116)
-- Luna og Vesper (arbeidsnavn) kan prøves med Fireball fra Aurora. Element, våpen og evner er ikke bestemt
+- Luna og Vesper kan prøves med Fireball fra Aurora. Navnet Luna er valgt av Mathias, Vesper er et arbeidsnavn. Element, våpen og evner er ikke bestemt
+- Tallene for Bond (BondRules i Meny/Figursider/BondSim.h), når hver positur åpnes, og historiene i Meny/Figursider/FigurHistorie.cpp. Historiene er skrevet av Claude og ikke lest av Mathias ennå
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver
