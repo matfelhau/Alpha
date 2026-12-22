@@ -26,6 +26,7 @@ bool FPekerBilderTest::RunTest(const FString&)
 			TestEqual(File + TEXT(" har riktig hoeyde"), Bytes[22] * 256 + Bytes[23], Scale.Size);
 		}
 	}
+	TestFalse(TEXT("Den ene er ikke starten paa den andre"), FString(MenyPeker::Bright).StartsWith(MenyPeker::Dark) || FString(MenyPeker::Dark).StartsWith(MenyPeker::Bright));
 	TestTrue(TEXT("Klikket treffer inne i bildet"), MenyPeker::HotSpot.X > 0.0 && MenyPeker::HotSpot.X < 0.5 && MenyPeker::HotSpot.Y > 0.0 && MenyPeker::HotSpot.Y < 0.5);
 	return true;
 }
