@@ -1,4 +1,5 @@
 #include "MenyFigurer.h"
+#include "../GameText.h"
 #include "../Weapons/WeaponSim.h"
 
 namespace

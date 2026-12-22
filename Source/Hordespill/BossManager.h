@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ElementEffects.h"
 #include "Fiender/BossSim.h"
 #include "GameFramework/Actor.h"
 #include "BossManager.generated.h"
