@@ -25,6 +25,7 @@
 - Talents: hver av de tre evnene til en figur går fra nivå 1 til 5 og betales med Embers. Nivå 2 og 4 gir 15 % mer skade hver, nivå 3 og 5 endrer evnen
 - Resultatet viser hva som drepte spilleren, med de siste treffene. Under 25 % liv varsler runden med røde kanter, og en bue viser hvor treff kom fra
 - Skadetall over fiendene (alle, bare store eller av), piler mot boss og kiste utenfor skjermen, og beskjed når rekorden slås midt i runden
+- Skjermen under runden viser rekken av drap uten pause, det spilleren plukker opp, et lite kart over horden, og korte setninger fra figuren. Etter pause og kortvalg telles det ned fra tre før runden går videre. Alle fem kan slås av
 
 ## Forkastet
 - Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk

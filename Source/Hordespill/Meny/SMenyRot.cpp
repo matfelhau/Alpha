@@ -175,7 +175,8 @@ namespace
 		const FNumber Numbers[] = {
 			{ RundeTekst::Clock(Result.Time), GameText::Time },
 			{ FString::FromInt(Result.Level), GameText::Level },
-			{ RundeTekst::Grouped(Result.Kills), GameText::Kills } };
+			{ RundeTekst::Grouped(Result.Kills), GameText::Kills },
+			{ RundeTekst::Grouped(Result.BestStreak), GameText::BestStreak } };
 		float X = Left;
 		for (const FNumber& Number : Numbers)
 		{
