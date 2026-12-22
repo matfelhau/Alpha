@@ -134,11 +134,7 @@ float AIldriPawn::GetMaxHealth() const
 void AIldriPawn::Heal(float Amount)
 {
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
-<<<<<<< HEAD
-	if (GameMode && !GameMode->GetChallenges().CanHeal()) { return; }
-=======
-	if (GameMode && GameMode->GetRush()) { return; }
->>>>>>> origin/claude/boss-rush
+	if (GameMode && (GameMode->GetRush() || !GameMode->GetChallenges().CanHeal())) { return; }
 	if (IsAlive() && Amount > 0.f) { Health = FMath::Min(GetMaxHealth(), Health + Amount); }
 }
 
