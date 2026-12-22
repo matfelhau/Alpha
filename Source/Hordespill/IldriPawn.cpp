@@ -34,6 +34,9 @@ namespace IldriPawnPriv
 	constexpr float AccelerationTime = 0.05f;
 	constexpr float TurnSharpness = 20.f;
 	constexpr float CastFacingHold = 0.22f;
+	constexpr float SweepFacingHold = 0.4f;
+	/** Mer enn dette kan ikke overkroppen vris i forhold til beina. */
+	constexpr float MaxTwist = 80.f;
 	constexpr float HitProtectionTime = 0.5f;
 	constexpr float RestartDelay = 0.4f;
 
@@ -186,6 +189,7 @@ void AIldriPawn::ResetForRun()
 	TimeSinceDeath = 0.f;
 	CastPose = 0.f;
 	TimeSinceCast = TimeToCast = FIldriFigureState::NoCast;
+	Sweep = -1;
 	LanternHeat = 0.f;
 	Drag = DragRate = Swing = SwingRate = 0.f;
 	ShakeLevel = 0.f;
@@ -312,7 +316,10 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 	// Vik unna naermeste fiende, helst til siden vi allerede er paa vei.
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
-	constexpr float AvoidRange = 650.f;
+	// I naerkamp maa hun helt inntil, men ikke saa naer at de skader henne.
+	const bool bMelee = UHordeSelection::HasAbility(this, TEXT("RadiantArc")) || UHordeSelection::HasAbility(this, TEXT("Reap"));
+	const bool bRings = UHordeSelection::HasAbility(this, TEXT("PowerChord"));
+	const float AvoidRange = bMelee ? 280.f : bRings ? 380.f : 650.f;
 	FVector EnemyLocation = FVector::ZeroVector;
 	FVector EnemyVelocity = FVector::ZeroVector;
 	if (Horde && Horde->FindNearest(Location, AvoidRange, EnemyLocation, EnemyVelocity))
@@ -322,6 +329,10 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 		if (FVector::DotProduct(Side, Tangent) < 0.0) { Side = -Side; }
 		const double Threat = 1.0 - FMath::Clamp(FVector::Dist2D(Location, EnemyLocation) / AvoidRange, 0.0, 1.0);
 		Wish += (Away * 2.2 + Side * 1.2) * Threat;
+	}
+	else if ((bMelee || bRings) && Horde && Horde->FindNearest(Location, 1500.f, EnemyLocation, EnemyVelocity))
+	{
+		Wish += (EnemyLocation - Location).GetSafeNormal2D() * 2.0;
 	}
 	AutoDirection = FMath::Lerp(AutoDirection, Wish.GetSafeNormal2D(), static_cast<double>(IldriPawnPriv::Approach(7.f, DeltaSeconds)));
 	return AutoDirection.GetSafeNormal2D();
@@ -367,6 +378,23 @@ void AIldriPawn::NotifyCast(const FVector& Direction)
 	CastPose = 1.f;
 	TimeSinceCast = 0.f;
 	LanternHeat = FMath::Min(1.f, LanternHeat + 0.3f);
+}
+
+void AIldriPawn::NotifySweep(const FVector& Direction, int32 Step, float Rate)
+{
+	if (!IsAlive()) { return; }
+	NotifyCast(Direction);
+	Sweep = Step;
+	++SweepCount;
+	SweepTime = 0.f;
+	SweepRate = Rate;
+	// Hun staar vendt mot maalet til sveipet er ferdig.
+	CastFacingTime = IldriPawnPriv::SweepFacingHold / Rate;
+}
+
+double AIldriPawn::GetSweepHeight() const
+{
+	return Figure ? Figure->GetHandHeight() : GetActorLocation().Z;
 }
 
 void AIldriPawn::AddCameraKick(float Strength)
@@ -441,6 +469,11 @@ void AIldriPawn::TickFigure(float DeltaSeconds)
 		TimeSinceCast = FMath::Min(TimeSinceCast + DeltaSeconds, FIldriFigureState::NoCast);
 		State.TimeSinceCast = TimeSinceCast;
 		State.TimeToCast = TimeToCast;
+		SweepTime = FMath::Min(SweepTime + DeltaSeconds * SweepRate, FIldriFigureState::NoCast);
+		State.Sweep = Sweep;
+		State.SweepCount = SweepCount;
+		State.SweepTime = SweepTime;
+		State.SweepTwist = CastFacingTime > 0.f ? FMath::Clamp(FMath::FindDeltaAngleDegrees(FacingYaw, CastYaw), -IldriPawnPriv::MaxTwist, IldriPawnPriv::MaxTwist) : 0.f;
 		State.Flash = GetHitFlash();
 		State.TimeSinceDeath = TimeSinceDeath;
 		FlameLit = FMath::FInterpConstantTo(FlameLit, bFlameWanted ? 1.f : 0.f, DeltaSeconds, 1.6f);

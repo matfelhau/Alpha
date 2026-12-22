@@ -33,10 +33,15 @@ void UHordeUpgrades::UpdateFactors()
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	if (!Selection) { return; }
 	// Vaapenet kan bare byttes mellom rundene, saa det holder aa lese det her.
-	const FHordeWeaponStats Weapon = Selection->GetWeaponStats(Selection->GetSelected().Id);
-	Factors.Damage *= Weapon.Damage;
-	Factors.AttackSpeed *= Weapon.AttackSpeed;
-	Factors.Area *= Weapon.Area;
+	Factors = WithWeapon(Factors, Selection->GetWeaponStats(Selection->GetSelected().Id));
+}
+
+FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWeaponStats& Weapon)
+{
+	Cards.Damage *= Weapon.Damage;
+	Cards.AttackSpeed *= Weapon.AttackSpeed;
+	Cards.Area *= Weapon.Area;
+	return Cards;
 }
 
 int32 UHordeUpgrades::GetTotalTaken() const
