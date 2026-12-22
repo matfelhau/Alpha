@@ -12,6 +12,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "PickupManager.h"
 
 namespace
 {
@@ -140,6 +141,11 @@ FHordeHit AHordeManager::HitAlongSegment(const FVector& Start, const FVector& En
 	Hit.bKilled = SimHit.bKilled;
 	// Kulas eget sted i treffoeyeblikket.
 	if (SimHit.bHit) { Hit.Location = FMath::Lerp(Start, End, static_cast<double>(SimHit.Time)); }
+	if (SimHit.bKilled)
+	{
+		const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+		if (APickupManager* Pickups = GameMode ? GameMode->GetPickups() : nullptr) { Pickups->Drop(EPickupType::Exp, HordeTo3D(SimHit.EnemyPosition, 0.f)); }
+	}
 	return Hit;
 }
 

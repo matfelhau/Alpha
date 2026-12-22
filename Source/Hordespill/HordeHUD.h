@@ -23,6 +23,8 @@ private:
 	void DrawHealthBar(const AIldriPawn& Ildri, float DeltaSeconds);
 	void DrawCounters(const AHordeGameMode& GameMode);
 	void DrawFps();
+	/** EXP-maaler langs toppen, og nivaa. */
+	void DrawExp(const AHordeGameMode& GameMode, float DeltaSeconds);
 	void DrawHint(float RunTime);
 	void DrawEdges(const FLinearColor& Tint, float Strength);
 	void DrawDeathScreen(const AHordeGameMode& GameMode);
@@ -38,6 +40,7 @@ private:
 	float TrailHealth = 0.f;
 	float HurtFlash = 0.f;
 	float DeathTime = 0.f;
+	float ShownExp = 0.f;
 
 	float FpsSeconds = 0.f;
 	int32 FpsFrames = 0;

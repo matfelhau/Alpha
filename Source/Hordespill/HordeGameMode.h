@@ -8,6 +8,7 @@ class AIldriPawn;
 class AHordeManager;
 class AFireballManager;
 class AArenaActor;
+class APickupManager;
 
 /** Setter sammen arena, spiller, horde og ildkuler, og styrer en runde. */
 UCLASS()
@@ -26,6 +27,7 @@ public:
 	AIldriPawn* GetIldri() const;
 	AHordeManager* GetHorde() const { return Horde; }
 	AFireballManager* GetFireballs() const { return Fireballs; }
+	APickupManager* GetPickups() const { return Pickups; }
 
 	/** Sekunder i denne runden, stopper ved doed. */
 	float GetRunTime() const { return RunTime; }
@@ -44,6 +46,7 @@ private:
 	UPROPERTY() TObjectPtr<AArenaActor> Arena;
 	UPROPERTY() TObjectPtr<AHordeManager> Horde;
 	UPROPERTY() TObjectPtr<AFireballManager> Fireballs;
+	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 
 	float RunTime = 0.f;
 	bool bRunOver = false;
