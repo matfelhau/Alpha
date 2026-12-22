@@ -20,9 +20,11 @@ GLOW_MAKS = 16.0
 # Figur: målmappe, FBX, farger, hvor mye animasjonene må vris for å stå rett vei, og maske for figur_lys.hlsl.
 FIGURER = {
     "aurora": ("V8", "aurora_v8/Aurora_v8.fbx", "aurora_v8/Aurora_v8_farger.png", 90.0, "aurora_v8/Aurora_v8_maske.png"),
-    "lyric": ("Lyric", "lyric_v1/Lyric_v1.fbx", "lyric_v1/Lyric_v1_basefarge.png", 0.0),
-    "juniper": ("Juniper", "juniper_v1/Juniper_v1.fbx", "juniper_v1/Juniper_v1_basefarge.png", 0.0),
+    "lyric": ("LyricV2", "lyric_v2/Lyric_v2.fbx", "lyric_v2/Lyric_v2_farger.png", 0.0, "lyric_v2/Lyric_v2_maske.png"),
+    "juniper": ("JuniperV2", "juniper_v2/Juniper_v2.fbx", "juniper_v2/Juniper_v2_farger.png", 0.0, "juniper_v2/Juniper_v2_maske.png"),
 }
+# Styrken på den lyse kanten mot sola. Juniper er grønn og trenger mer for å synes mot gresset.
+KANT = {"juniper": 2.6}
 VAAPEN = {
     "Heartbreaker": ("vaapen/heartbreaker.fbx", "vaapen/heartbreaker_base_color.png"),
     "LastHarvest": ("vaapen/last-harvest.fbx", "vaapen/last-harvest_base_color.png"),
@@ -152,7 +154,7 @@ def lag_lysmateriale(tekstur, maske):
         "V": (node(unreal.MaterialExpressionCameraVectorWS, 600), ""),
         "Sol": (node(unreal.MaterialExpressionVectorParameter, 700, parameter_name="Sol", default_value=sol), ""),
         "Blink": (skalar("Blink", 0.0, 900), ""),
-        "Kant": (skalar("Kant", 1.0, 1000), ""),
+        "Kant": (skalar("Kant", KANT.get(HVA, 1.0), 1000), ""),
         "Metning": (skalar("Metning", 1.0, 1100), ""),
     }
     lys = node(unreal.MaterialExpressionCustom, 0, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT4)
