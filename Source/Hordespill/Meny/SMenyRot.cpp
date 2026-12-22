@@ -555,6 +555,30 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 	const TSharedRef<SVerticalBox> Column = SNew(SVerticalBox);
 	for (const FMenyVaapen& Weapon : Weapons)
 	{
+		const TSharedRef<SHorizontalBox> Facts = SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 16.f, 0.f)
+			[
+				SNew(SMenyTegning).Size(FVector2D(18.0 * Weapon.Rarity, 18.0)).Draw([Count = Weapon.Rarity](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+				{
+					for (int32 Number = 0; Number < Count; ++Number) { DrawDiamond(Out, Layer, Geometry, FVector2f(9.f + 18.f * Number, 9.f), 6.5f, Gold(Fade)); }
+				})
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 16.f, 0.f) [ Text(Weapon.Kind, Body(17.f), Cream(0.78f)) ];
+		if (Weapon.bSignature) { Facts->AddSlot().AutoWidth().VAlign(VAlign_Center) [ Text(GameText::Signature, Body(15.f, EWeight::SemiBold), Gold()) ]; }
+
+		const TSharedRef<SHorizontalBox> Stats = SNew(SHorizontalBox);
+		auto AddStat = [&Stats](const TCHAR* Label, float Factor)
+		{
+			Stats->AddSlot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f)
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight() [ Text(Label, Body(15.f), Cream(0.65f)) ]
+				+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::Percent(Factor), Body(20.f, EWeight::SemiBold), Cream()) ]
+			];
+		};
+		AddStat(GameText::Damage, Weapon.Stats.Damage);
+		AddStat(GameText::AttackSpeed, Weapon.Stats.AttackSpeed);
+		AddStat(GameText::Area, Weapon.Stats.Area);
 		Column->AddSlot().AutoHeight().Padding(-12.f, 0.f, 0.f, 14.f)
 		[
 			SNew(SVerticalBox)
@@ -569,7 +593,8 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 					.OnPress_Lambda([this, Index, Id = Weapon.Id] { if (Owner.IsValid()) { MenyFigurer::EquipWeapon(UHordeSelection::Get(Owner.Get()), Index, Id); } })
 				]
 			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 4.f, 0.f, 0.f) [ Text(Weapon.Kind, Body(17.f), Cream(0.7f)) ]
+			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 8.f, 0.f, 0.f) [ Facts ]
+			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 10.f, 0.f, 0.f) [ Stats ]
 		];
 	}
 	return Column;

@@ -134,6 +134,9 @@ bool FMenyUtstyrTest::RunTest(const FString&)
 		for (const FMenyVaapen& Weapon : MenyFigurer::GetWeapons(Selection, Index))
 		{
 			TestFalse(TEXT("Vaapenet har navn"), Weapon.Name.IsEmpty());
+			TestTrue(TEXT("Tre til fem stjerner"), Weapon.Rarity >= 3 && Weapon.Rarity <= 5);
+			TestTrue(TEXT("Signaturmerket stemmer med reglene"), Weapon.bSignature == Selection->IsSignature(Figures[Index].Id, Weapon.Id));
+			TestEqual(TEXT("Viser skaden vaapenet gir figuren"), Weapon.Stats.Damage, Selection->GetWeaponStats(Figures[Index].Id, Weapon.Id).Damage);
 			TestTrue(TEXT("Hvert vaapen som vises, kan tas i bruk"), MenyFigurer::EquipWeapon(Selection, Index, Weapon.Id));
 			TestTrue(TEXT("Bare det nye er i haanden"), Equipped(Index) == TArray<FName>{ Weapon.Id });
 		}
@@ -141,6 +144,8 @@ bool FMenyUtstyrTest::RunTest(const FString&)
 		TestFalse(TEXT("Et ukjent vaapen kan ikke tas i bruk"), MenyFigurer::EquipWeapon(Selection, Index, TEXT("finnes-ikke")));
 		TestTrue(TEXT("Vaapenet i haanden blir der"), Equipped(Index) == Before);
 	}
+	const int32 Lyric = Figures.IndexOfByPredicate([](const FMenyFigur& Figure) { return Figure.Id == TEXT("lyric"); });
+	TestTrue(TEXT("Lyric har signaturvaapenet sitt"), MenyFigurer::GetWeapons(Selection, Lyric).ContainsByPredicate([](const FMenyVaapen& Weapon) { return Weapon.bSignature; }));
 	const int32 Aurora = Figures.IndexOfByPredicate([](const FMenyFigur& Figure) { return Figure.Id == TEXT("aurora"); });
 	TestEqual(TEXT("Aurora viser tre elementer"), MenyFigurer::GetElements(Selection, Aurora).Num(), 3);
 	TestFalse(TEXT("En ukjent figur faar ikke element"), MenyFigurer::SetElement(Selection, Figures.Num(), EHordeElement::Fire));

@@ -21,7 +21,7 @@ namespace
 	{
 		// Sett bReady naar evnen virker i spillet.
 		static const TArray<FFigureText> Texts = {
-			{ TEXT("aurora"), TEXT("Set the whole field ablaze."), {
+			{ TEXT("aurora"), TEXT("Three elements, one will."), {
 				{ TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true },
 				{ TEXT("FireTrail"), TEXT("Fire Trail"), TEXT("Leaves burning ground behind her."), false },
 				{ TEXT("Explosion"), TEXT("Explosion"), TEXT("Blasts everything around her."), false } } },
@@ -139,7 +139,17 @@ TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Fi
 	TArray<const FHordeWeapon*> Usable;
 	if (Selection) { Usable = Selection->GetWeaponsFor(Character->Id); }
 	else if (InHand) { Usable.Add(InHand); }
-	for (const FHordeWeapon* Weapon : Usable) { List.Add({ Weapon->Id, Weapon->Name, GetWeaponKind(Weapon->Id), Weapon == InHand }); }
+	for (const FHordeWeapon* Weapon : Usable)
+	{
+		FMenyVaapen& Entry = List.AddDefaulted_GetRef();
+		Entry.Id = Weapon->Id;
+		Entry.Name = Weapon->Name;
+		Entry.Kind = GetWeaponKind(Weapon->Id);
+		Entry.bEquipped = Weapon == InHand;
+		Entry.Rarity = Weapon->Rarity;
+		Entry.bSignature = Weapon->SignatureOf == Character->Id;
+		Entry.Stats = Selection ? Selection->GetWeaponStats(Character->Id, Weapon->Id) : Weapon->Stats;
+	}
 	return List;
 }
 

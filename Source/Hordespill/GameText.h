@@ -58,6 +58,11 @@ namespace GameText
 	inline const TCHAR* const Talents = TEXT("Talents");
 	inline const TCHAR* const Awakening = TEXT("Awakening");
 	inline const TCHAR* const Equipped = TEXT("Equipped");
+	inline const TCHAR* const Signature = TEXT("Signature");
+	inline const TCHAR* const Damage = TEXT("Damage");
+	inline const TCHAR* const AttackSpeed = TEXT("Attack speed");
+	inline const TCHAR* const Area = TEXT("Area");
+	inline FString Percent(float Factor) { return FString::Printf(TEXT("%d%%"), FMath::RoundToInt32(Factor * 100.f)); }
 	inline const TCHAR* const NoWeapon = TEXT("No weapon yet");
 	inline const TCHAR* const TalentsSoon = TEXT("Upgrading talents is coming soon.");
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");

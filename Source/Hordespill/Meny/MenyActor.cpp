@@ -43,7 +43,7 @@ namespace MenyActorPriv
 		switch (Side)
 		{
 		case EMenyside::Title: return FVector(980.0, 0.0, 142.0);
-		case EMenyside::Characters: return FVector(700.0, -0.06, 108.0);
+		case EMenyside::Characters: return FVector(840.0, 0.04, 112.0); // vaapenet skal faa plass mellom listen og fanene
 		default: return FVector(660.0, 0.36, 106.0);
 		}
 	}

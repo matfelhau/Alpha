@@ -20,6 +20,12 @@ struct FMenyVaapen
 	/** Hva slags vaapen det er, f.eks. guitar axe. */
 	FString Kind;
 	bool bEquipped = false;
+	/** Stjerner, 3 til 5. */
+	int32 Rarity = 3;
+	/** Laget for denne figuren. */
+	bool bSignature = false;
+	/** Slik det virker for denne figuren. 1 = uendret. */
+	FHordeWeaponStats Stats;
 };
 
 /** En figur slik menyene viser den: figurlisten (HordeRoster.h) med tekst og farge. */
