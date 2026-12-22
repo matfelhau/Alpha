@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "StoryMap.h"
 #include "StoryView.h"
 
 class AHordeGameMode;
@@ -10,6 +11,11 @@ namespace StorySource
 {
 	/** Kapitlet spilleren er kommet til. */
 	FStoryChapterView GetChapter(const UObject* World);
+	/** Kapitlet som er valgt paa kartet, ellers det spilleren er kommet til. */
+	FStoryChapterView GetChosenChapter(const UObject* World);
+	/** Number er FStoryChapterView::Number. 0 gaar tilbake til kapitlet spilleren er kommet til. */
+	void ShowChapter(int32 Number);
+	FStoryMapView GetMap(const UObject* World);
 	FEndlessView GetEndless(const UObject* World);
 	bool IsEndlessOpen(const UObject* World);
 

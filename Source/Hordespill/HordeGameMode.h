@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "BeatClock.h"
+#include "Challenges/ChallengeSim.h"
 #include "Fiender/TrainingSim.h"
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
@@ -113,6 +114,10 @@ public:
 	void SetTraining(const FTrainingSetup& Setup) { Training = Setup; bTraining = true; EndStory(); }
 	void EndTraining() { bTraining = false; }
 
+	/** Reglene som gjelder i denne runden. Settes naar runden starter. */
+	const FChallenges& GetChallenges() const { return Challenges; }
+	/** Bare Endless bruker reglene, saa historien slaar dem av. Gjelder fra neste RestartRun. */
+	void SetChallengesAllowed(bool bAllowed) { bChallengesAllowed = bAllowed; }
 	/** Neste runde blir denne i historien. Gjelder fra neste RestartRun, og til EndStory. false naar den ikke finnes. */
 	bool SetStory(int32 Chapter, int32 Run);
 	/** Neste runde blir vanlig. */
@@ -196,6 +201,8 @@ private:
 	bool bTraining = false;
 	/** Hva denne runden startet som. Menyen avslutter treningen foer runden nullstilles. */
 	bool bRunIsTraining = false;
+	FChallenges Challenges;
+	bool bChallengesAllowed = true;
 	/** Valget for neste runde. */
 	int32 StoryChapter = INDEX_NONE;
 	int32 StoryRun = INDEX_NONE;

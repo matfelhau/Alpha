@@ -62,6 +62,10 @@ public:
 	const FTalentBook& GetTalents() const { return Progress.Talents; }
 	/** Betaler med Embers. Merkes fra neste runde. */
 	bool UpgradeTalent(FName Figure, int32 Talent);
+	/** Reglene spilleren har valgt til Endless. Runden bruker AHordeGameMode::GetChallenges. */
+	const FChallenges& GetChallenges() const { return Progress.Challenges; }
+	/** false uten aa endre noe hvis valget ikke kan lagres. */
+	bool SetChallenge(EChallenge Rule, bool bOn);
 	/** Siste forsoek paa aa lagre gikk ikke. Spilleren skal faa vite det. */
 	bool HasSaveFailed() const { return bSaveFailed || bHistoryFailed; }
 
@@ -70,7 +74,7 @@ public:
 
 	/** Kortene runden skal starte med. */
 	const TArray<EHordeUpgrade>& BeginRun();
-	/** Factor er det Danger Level ganger premien med. Foerer runden inn i statistikken, gir Starlight for den og bruker opp det den startet med. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
+	/** Factor er det Danger Level og reglene ganger premien med. Foerer runden inn i statistikken, gir Starlight for den og bruker opp det den startet med. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
 	void EndRun(const FRunRecord& Run, float Factor = 1.f);
 	/** Starlight for tiden i den siste runden. */
 	int32 GetLastReward() const { return LastReward; }

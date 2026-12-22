@@ -6,6 +6,8 @@
 namespace StoryPages
 {
 	inline const FName Play(TEXT("play-modes"));
+	/** Kartet over kapitlene. Meldt inn i StoryMapPage.cpp. */
+	inline const FName Map(TEXT("story-map"));
 	inline const FName Chapter(TEXT("story-chapter"));
 	inline const FName Endless(TEXT("story-endless"));
 	/** Meldt inn i Meny/TrainingSide.cpp. */

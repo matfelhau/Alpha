@@ -174,6 +174,8 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 			SetTraining(Setup);
 			RestartRun();
 		}
+		// Reglene leses naar runden starter, og en automatisk runde har alt startet.
+		if (!Menu && FString(FCommandLine::Get()).Contains(TEXT("HordeRegler="))) { RestartRun(); }
 		// -HordeHistorie=kapittel,runde fra 1, til proever og bilder.
 		if (FParse::Value(FCommandLine::Get(), TEXT("HordeHistorie="), Wanted, false) && Wanted.ParseIntoArray(Words, TEXT(",")) == 2 && SetStory(FCString::Atoi(*Words[0]) - 1, FCString::Atoi(*Words[1]) - 1)) { RestartRun(); }
 		// -HordeBossRush starter Boss Rush med alle bossene, til proever og bilder.
@@ -443,7 +445,8 @@ void AHordeGameMode::RewardRun()
 		for (int32 Index = 0; Index < EnemyKinds::Num; ++Index) { Bosses += EnemyKinds::IsBoss(static_cast<EHordeKind>(Index)) && Run.KillsByKind[Index] > 0 ? 1 : 0; }
 		Run.Tally.Reach(ERunPeak::Bosses, Bosses);
 	}
-	Progress->EndRun(Run, Horde ? Horde->GetDanger().GetAverageReward() : 1.f);
+	// Tillegget for reglene ganges med det Danger Level gir.
+	Progress->EndRun(Run, (Horde ? Horde->GetDanger().GetAverageReward() : 1.f) * Challenges.GetReward());
 }
 
 void AHordeGameMode::EndPlay(const EEndPlayReason::Type Reason)
@@ -467,6 +470,11 @@ void AHordeGameMode::RestartRun()
 	bRunOver = false;
 	bEndedEarly = false;
 	bRewarded = false;
+	// Foer horden nullstilles, for reglene bestemmer hvordan den starter.
+	const UHordeProgress* Saved = Menu && !bTraining && !GetChosenStory() && !bRushChosen && bChallengesAllowed ? UHordeProgress::Get(this) : nullptr;
+	Challenges = Saved ? Saved->GetChallenges() : FChallenges();
+	// -HordeRegler=1,2,4,8 lagt sammen, til bilder og proeving uten meny.
+	if (!Menu && FParse::Value(FCommandLine::Get(), TEXT("HordeRegler="), Challenges.Chosen)) { Challenges.Limit(); }
 	RunLog.Reset();
 	Counter.Reset();
 	CardWorth.Reset();
