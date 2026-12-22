@@ -114,7 +114,10 @@ namespace MenyActorPriv
 			{ TEXT("05_tab_talents_bought"), 0.5f, [](AMenyActor& Menu) { Menu.Confirm(); return true; } },
 			{ TEXT("05_tab_talents_max"), 0.5f, [](AMenyActor& Menu) { Menu.ShowSampleTalents({ 3, 5, 1 }, 0); return true; } },
 			{ TEXT("05_tab_awakening"), 1.5f, [](AMenyActor& Menu) { Menu.ShowTab(EMenyfane::Awakening); return true; } },
-			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Play); return true; } },
+			// Hovedmenyen skal vise den som er valgt, ikke startfiguren.
+			{ TEXT("05_main_lyric"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); Menu.SelectShownFigure(); Menu.Back(); return true; } },
+			{ TEXT("05_main_juniper"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); Menu.SelectShownFigure(); return true; } },
+			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.SelectShownFigure(); Menu.Choose(EMenyvalg::Play); return true; } },
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
 			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 0, false); } },
 			{ TEXT("08_upgrade_later"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 9, true); } },
@@ -226,7 +229,7 @@ float AMenyActor::GetCurtain() const
 	using namespace MenyActorPriv;
 	const float Opening = 1.f - FMath::SmoothStep(0.3f, OpenSeconds, OpenTime);
 	const float Swap = CurtainTime > 0.f ? FMath::Clamp(2.2f * (1.f - FMath::Abs(2.f * CurtainTime / CurtainSeconds - 1.f)), 0.f, 1.f) : 0.f;
-	const bool bSwapping = Flow.GetSide() == EMenyside::Entering && MenyFigurer::GetCover() != INDEX_NONE && !IsSelected(MenyFigurer::GetCover());
+	const bool bSwapping = Flow.GetSide() == EMenyside::Entering && !HasChosenFigure() && MenyFigurer::GetCover() != INDEX_NONE && !IsSelected(MenyFigurer::GetCover());
 	const float Entering = bSwapping ? FMath::Clamp(1.3f * (1.f - FMath::Abs(SideTime / CoverSwap - 1.f)), 0.f, 1.f) : 0.f;
 	return FMath::Max3(Opening, Swap, Entering);
 }
@@ -661,10 +664,17 @@ void AMenyActor::BuildPodium(const FString& WeaponModel)
 	}
 }
 
+bool AMenyActor::HasChosenFigure() const
+{
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	return Selection && Selection->HasChosen();
+}
+
 int32 AMenyActor::GetCoverNow() const
 {
 	if (bLeavePending) { return INDEX_NONE; }
-	const bool bWanted = Flow.IsShowingCover() || (Flow.GetSide() == EMenyside::Entering && SideTime < MenyActorPriv::CoverSwap);
+	const bool bChosen = HasChosenFigure();
+	const bool bWanted = Flow.IsShowingCover(bChosen) || (!bChosen && Flow.GetSide() == EMenyside::Entering && SideTime < MenyActorPriv::CoverSwap);
 	return bWanted ? MenyFigurer::GetCover() : INDEX_NONE;
 }
 
@@ -683,7 +693,7 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
 		Pawn->SetActorHiddenInGame(bShowOther);
-		Pawn->SetLively((bCharacters || Cover != INDEX_NONE) && !bShowOther);
+		Pawn->SetLively((bCharacters || Cover != INDEX_NONE || (Flow.HasFigureBehind() && !bLeavePending)) && !bShowOther);
 		Pawn->SetFlameWanted(Flow.GetSide() == EMenyside::Entering || !Flow.IsBeforeRun());
 	}
 	if (!bShowOther)

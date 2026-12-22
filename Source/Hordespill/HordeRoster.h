@@ -212,6 +212,8 @@ public:
 
 	/** Den valgte, ellers den foerste som kan spilles. Listen er aldri tom. */
 	const FHordeCharacter& GetSelected() const;
+	/** Spilleren har valgt selv, ogsaa om det ble den foerste. */
+	bool HasChosen() const { return !SelectedId.IsNone(); }
 	/** Angrepene spoer om dette. Uten valgt figur, f.eks. i tester, er svaret nei. */
 	static bool HasAbility(const UObject* WorldContext, FName Ability);
 	/** Tas i bruk ved neste runde. false hvis figuren er ukjent eller ikke kan spilles. */
