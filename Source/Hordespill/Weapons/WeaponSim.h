@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "../HordeSim.h"
+#include "../Upgrades/FusionRules.h"
 
 /** Den passive effekten til et vaapen. Vaapenet selv vises ikke i runden. */
 enum class EWeaponEffect : uint8
@@ -50,6 +51,10 @@ struct FWeaponAttack
 	bool bFullCircle = false;
 	/** Sveipet sender en boelge ut gjennom horden. */
 	bool bWave = false;
+	/** Boelgen gaar hele veien rundt. */
+	bool bWaveAround = false;
+	/** Ekko etter lydringen. */
+	int32 Echoes = 0;
 	bool IsSpecial() const { return bFullCircle || Area > 1.f; }
 };
 
@@ -59,6 +64,8 @@ class HORDESPILL_API FWeaponSim
 public:
 	/** bInSignature: figuren har sitt eget signaturvaapen. */
 	void Reset(EWeaponEffect InEffect, bool bInSignature = false);
+	/** Virker fra neste grunnangrep, og ut runden. */
+	void SetFusion(EHordeFusion InFusion) { Fusion = InFusion; }
 	EWeaponEffect GetEffect() const { return Effect; }
 	/** Kalles en gang naar et grunnangrep starter. */
 	FWeaponAttack NextAttack();
@@ -71,6 +78,7 @@ public:
 
 private:
 	EWeaponEffect Effect = EWeaponEffect::None;
+	EHordeFusion Fusion = EHordeFusion::None;
 	int32 Attacks = 0;
 	bool bSignature = false;
 };

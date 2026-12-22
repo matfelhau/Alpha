@@ -1,4 +1,5 @@
 #include "MenyFigurer.h"
+#include "../GameText.h"
 #include "../Weapons/WeaponSim.h"
 
 namespace
@@ -23,7 +24,7 @@ namespace
 		// Sett bReady naar evnen virker i spillet.
 		const FAbilityText Borrowed = { TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true };
 		static const TArray<FFigureText> Texts = {
-			{ TEXT("aurora"), TEXT("Three elements, one will."), {
+			{ TEXT("aurora"), TEXT("Many elements, one will."), {
 				{ TEXT("RadiantArc"), TEXT("Radiant Arc"), TEXT("Sweeps an arc of her element through nearby enemies. Every third sweep is wider and stronger."), true },
 				{ TEXT("Trail"), TEXT("{Element} Trail"), TEXT("Leaves a trail of her element behind her."), true },
 				{ TEXT("Burst"), TEXT("{Element} Burst"), TEXT("Her element bursts out in every direction. Hits harder on enemies it already marks."), true } } },
@@ -112,7 +113,25 @@ FString MenyFigurer::GetElementName(EHordeElement Element)
 	{
 	case EHordeElement::Sound: return TEXT("Sound");
 	case EHordeElement::Bloom: return TEXT("Bloom");
+	case EHordeElement::Water: return TEXT("Water");
+	case EHordeElement::Time: return TEXT("Time");
+	case EHordeElement::Gravity: return TEXT("Gravity");
+	case EHordeElement::Magnetism: return TEXT("Magnetism");
 	default: return TEXT("Fire");
+	}
+}
+
+const TCHAR* MenyFigurer::GetEffectName(EHordeElement Element)
+{
+	switch (Element)
+	{
+	case EHordeElement::Sound: return GameText::Resonance;
+	case EHordeElement::Bloom: return GameText::Rooted;
+	case EHordeElement::Water: return GameText::Soaked;
+	case EHordeElement::Time: return GameText::Echo;
+	case EHordeElement::Gravity: return GameText::Crushed;
+	case EHordeElement::Magnetism: return GameText::Magnetized;
+	default: return GameText::Burning;
 	}
 }
 
@@ -122,6 +141,10 @@ FLinearColor MenyFigurer::GetTint(EHordeElement Element)
 	{
 	case EHordeElement::Sound: return FLinearColor(FColor(0xFF, 0x7E, 0xBE));
 	case EHordeElement::Bloom: return FLinearColor(FColor(0x9B, 0xE3, 0x86));
+	case EHordeElement::Water: return FLinearColor(FColor(0x6F, 0xC8, 0xFF));
+	case EHordeElement::Time: return FLinearColor(FColor(0xBB, 0x9A, 0xFF));
+	case EHordeElement::Gravity: return FLinearColor(FColor(0x8C, 0x7B, 0xD9));
+	case EHordeElement::Magnetism: return FLinearColor(FColor(0x62, 0xE3, 0xCF));
 	default: return FLinearColor(FColor(0xFF, 0x96, 0x55));
 	}
 }

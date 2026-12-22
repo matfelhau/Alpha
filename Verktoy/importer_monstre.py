@@ -23,7 +23,7 @@ MASKE = "saturate((A - 0.2) * 1.25)"
 # Lyser bare når spillet ber om det, i tillegg til LYSER. Hos The Bellwether er det bjella og alt annet gull, mens den sikter.
 VARSEL = {"Bellwether": "saturate((T.r - 0.06) * 14.0) * saturate((T.g - T.b * 1.6) * 25.0)"}
 # Fargen det lyser i da. Bjella er mørk bronse og blir aldri lys av seg selv.
-VARSELFARGE = {"Bellwether": "float3(1.0, 0.62, 0.12)"}
+VARSELFARGE = {"Bellwether": "float3(1.0, 0.45, 0.05)"}
 # Lengden i spillet, i cm. De ser mot +Y når de er importert.
 LENGDE = {"Gloamling": 86.0, "Skitter": 88.0, "Thornback": 215.0, "Lancer": 290.0, "Lampwisp": 95.0, "Bellwether": 440.0}
 # Mother Lantern er flat med utslåtte vinger, så hun måles på tvers.
@@ -83,7 +83,7 @@ def lag_materiale(mappe, navn, tekstur):
         data.set_editor_property("const_default_value", 1.0 if i < 3 else 0.0)
         alt[felt] = (data, "")
     maske, styrke = MASKE, LYSER[navn]
-    varsel = "max(M, saturate(Glow * 2.5) * %s)" % VARSEL[navn] if navn in VARSEL else "M"
+    varsel = "max(M, 0.35 * saturate(Glow * 2.5) * %s)" % VARSEL[navn] if navn in VARSEL else "M"
     # Elementfargen legges på kroppen. Elfenben og det som lyser, beholder sin egen farge, og det som lyser, blinker ikke.
     gull = "C = lerp(C, %s, saturate(Glow * 2.5) * %s);\n" % (VARSELFARGE[navn], VARSEL[navn]) if navn in VARSEL else ""
     farge = custom("float M = %s;\n"
@@ -152,6 +152,13 @@ def importer_monster(navn):
         feil("%s står feil: fra (%.0f %.0f %.0f) til (%.0f %.0f %.0f)" % (navn, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z))
     for plass in range(len(mesh.static_materials)):
         mesh.set_material(plass, materiale)
+    # Bildet til skjermene når bossen kommer og en fiende er ny. Spillet klarer seg uten.
+    bilde = os.path.join(KILDE, navn + "-bilde.png")
+    if os.path.exists(bilde):
+        flate = importer(bilde, mappe, "T_%s_Bilde" % navn)[0]
+        flate.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        flate.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+        flate.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
     EAL.save_directory(mappe, False, True)
     logg("%s: %d trekanter, fra (%.0f %.0f %.0f) til (%.0f %.0f %.0f)" % (navn, mesh.get_num_triangles(0), b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z))
 

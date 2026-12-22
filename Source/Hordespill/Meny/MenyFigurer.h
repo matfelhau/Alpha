@@ -55,6 +55,8 @@ namespace MenyFigurer
 	/** Navnet paa en evne uten elementet, f.eks. Trail. Tomt naar den ikke finnes. */
 	HORDESPILL_API FString GetAbilityName(FName Id);
 	HORDESPILL_API FString GetElementName(EHordeElement Element);
+	/** Navnet paa effekten elementet legger paa fienden. */
+	HORDESPILL_API const TCHAR* GetEffectName(EHordeElement Element);
 	HORDESPILL_API FLinearColor GetTint(EHordeElement Element);
 
 	// Elementet og vaapenet til hver figur. Uten Selection vises det figurlisten sier, og ingenting kan byttes. Siden viser et valg naar det er mer enn ett aa velge i.
