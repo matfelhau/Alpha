@@ -38,5 +38,12 @@ FName MenyMelding::GetName(EMenyvalg Choice)
 	}
 }
 
+float MenyMelding::GetRowHeight(int32 Choices)
+{
+	// Plassen mellom tittelen og bunnlinjen i hovedmenyen.
+	constexpr float Room = 736.f;
+	return FMath::Clamp(FMath::FloorToFloat(Room / FMath::Max(Choices, 1)) - RowGap, 40.f, 64.f);
+}
+
 TOptional<EMenyside> MenyMelding::GetSide(FName Id) { return GetValue<FMenySide, EMenyside>(Id); }
 TOptional<EMenyfane> MenyMelding::GetTab(FName Id) { return GetValue<FMenyFane, EMenyfane>(Id); }
