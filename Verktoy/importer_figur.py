@@ -1,9 +1,9 @@
-"""Importerer figuren fra Import/aurora_v3 til /Game/Figur/V3. Begge mappene ligger utenfor git.
+"""Importerer en figur eller våpnene fra Import/ til /Game/Figur. Begge mappene ligger utenfor git.
 
+Sett HORDE_IMPORT til aurora, lyric, juniper eller vaapen, og kjør:
 UnrealEditor-Cmd.exe <Hordespill.uproject> -run=pythonscript -script="<mappe>/Verktoy/importer_figur.py"
     -unattended -nosplash -AllowCommandletRendering
-Import/aurora_v3 skal ha Aurora_v3.fbx (figur og alle animasjonene). Fargene hentes fra Import/aurora/*_animation.png.
-Slett Content/Figur/V3 før ny kjøring.
+FBX-filen skal ha figuren og alle animasjonene. Slett målmappen i Content/Figur før ny kjøring.
 """
 import glob
 import os
@@ -16,10 +16,19 @@ MP = unreal.MaterialProperty
 TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
 ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KILDE = os.path.join(ROT, "Import")
-MAPPE = "/Game/Figur/V3"
 GLOW_MAKS = 16.0
-ANIM_VRI = 90.0
-FIGUR = os.path.join(KILDE, "aurora_v3", "Aurora_v3.fbx")
+# Figur: målmappe, FBX, farger og hvor mye animasjonene må vris for å stå rett vei.
+FIGURER = {
+    "aurora": ("V3", "aurora_v3/Aurora_v3.fbx", "aurora/*_animation.png", 90.0),
+    "lyric": ("Lyric", "lyric_v1/Lyric_v1.fbx", "lyric_v1/Lyric_v1_basefarge.png", 0.0),
+    "juniper": ("Juniper", "juniper_v1/Juniper_v1.fbx", "juniper_v1/Juniper_v1_basefarge.png", 0.0),
+}
+VAAPEN = {
+    "Heartbreaker": ("vaapen/heartbreaker.fbx", "vaapen/heartbreaker_base_color.png"),
+    "LastHarvest": ("vaapen/last-harvest.fbx", "vaapen/last-harvest_base_color.png"),
+}
+HVA = os.environ.get("HORDE_IMPORT", "aurora")
+MAPPE = "/Game/Figur/" + ("Vaapen" if HVA == "vaapen" else FIGURER[HVA][0])
 
 
 def logg(tekst):
@@ -60,22 +69,22 @@ def fbx_valg(animasjon, skjelett=None):
     valg.set_editor_property("import_textures", False)
     valg.set_editor_property("create_physics_asset", False)
     data = "anim_sequence_import_data" if animasjon else "skeletal_mesh_import_data"
-    # Aurora_v3 er lagret i centimeter.
+    # Filene er lagret i centimeter.
     valg.get_editor_property(data).set_editor_property("import_uniform_scale", 1.0)
     if animasjon:
-        # Armaturen i filen er vridd 90 grader. Figuren får det med seg, animasjonene ikke.
-        valg.get_editor_property(data).set_editor_property("import_rotation", unreal.Rotator(roll=ANIM_VRI, pitch=0, yaw=0))
+        # En vridd armatur følger med figuren, men ikke med animasjonene.
+        valg.get_editor_property(data).set_editor_property("import_rotation", unreal.Rotator(roll=FIGURER[HVA][3], pitch=0, yaw=0))
     if skjelett:
         valg.set_editor_property("skeleton", skjelett)
     return valg
 
 
-def lag_materiale(tekstur):
+def lag_materiale(tekstur, navn="M_Figur"):
     """Som M_Toon, men med fargene fra teksturen. PP_Toon gjør resten."""
-    sti = MAPPE + "/M_Figur"
+    sti = MAPPE + "/" + navn
     if EAL.does_asset_exist(sti):
         return EAL.load_asset(sti)
-    mat = TOOLS.create_asset("M_Figur", MAPPE, unreal.Material, unreal.MaterialFactoryNew())
+    mat = TOOLS.create_asset(navn, MAPPE, unreal.Material, unreal.MaterialFactoryNew())
     mat.set_editor_property("used_with_skeletal_mesh", True)
     mat.set_editor_property("two_sided", True)
 
@@ -113,27 +122,49 @@ def lag_materiale(tekstur):
     return mat
 
 
-unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
-tekstur = importer(finn("aurora/*_animation.png"), "T_Figur")[0]
-mesh = next(a for a in importer(FIGUR, "Modell", fbx_valg(False)) if isinstance(a, unreal.SkeletalMesh))
-materiale = lag_materiale(tekstur)
-# Lista gir kopier, så hver plass må bygges på nytt.
-plasser = [unreal.SkeletalMaterial(material_interface=materiale, material_slot_name=p.get_editor_property("material_slot_name"))
-           for p in mesh.get_editor_property("materials")]
-mesh.set_editor_property("materials", plasser)
-importer(FIGUR, "Anim", fbx_valg(True, mesh.get_editor_property("skeleton")))
-logg("bein: %s" % [str(mesh.get_editor_property("skeleton").get_reference_pose().get_bone_names())])
-logg("materialer: %s" % [str(p.get_editor_property("material_interface").get_path_name()) for p in mesh.get_editor_property("materials")])
-grenser = mesh.get_bounds()
-logg("høyde %.1f, midt %s" % (grenser.box_extent.z * 2, grenser.origin))
-for sti in EAL.list_assets(MAPPE):
-    a = EAL.load_asset(sti)
-    if isinstance(a, unreal.AnimSequence):
+def importer_figur():
+    _, fil, farger, _ = FIGURER[HVA]
+    fil = finn(fil)
+    tekstur = importer(finn(farger), "T_Figur")[0]
+    mesh = next(a for a in importer(fil, "Modell", fbx_valg(False)) if isinstance(a, unreal.SkeletalMesh))
+    materiale = lag_materiale(tekstur)
+    # Lista gir kopier, så hver plass må bygges på nytt.
+    plasser = [unreal.SkeletalMaterial(material_interface=materiale, material_slot_name=p.get_editor_property("material_slot_name"))
+               for p in mesh.get_editor_property("materials")]
+    mesh.set_editor_property("materials", plasser)
+    importer(fil, "Anim", fbx_valg(True, mesh.get_editor_property("skeleton")))
+    logg("bein: %s" % [str(mesh.get_editor_property("skeleton").get_reference_pose().get_bone_names())])
+    logg("høyde %.1f, punkter %d" % (mesh.get_bounds().box_extent.z * 2, unreal.EditorSkeletalMeshLibrary.get_num_verts(mesh, 0)))
+    for sti in EAL.list_assets(MAPPE):
+        a = EAL.load_asset(sti)
+        if not isinstance(a, unreal.AnimSequence):
+            continue
         logg("animasjon %s %.3f s" % (a.get_name(), a.get_play_length()))
         for tid in (0.0, a.get_play_length()):
             pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(a, tid, unreal.AnimPoseEvaluationOptions())
-            hode, fot, haand = [unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD).translation for b in ("Head", "LeftFoot", "RightHand")]
-            logg("  %.2f s: hode (%.0f %.0f %.0f) fot (%.0f %.0f %.0f) hånd (%.0f %.0f %.0f)" % (tid, hode.x, hode.y, hode.z, fot.x, fot.y, fot.z, haand.x, haand.y, haand.z))
+            punkter = [unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD).translation for b in ("Head", "LeftFoot", "RightHand")]
+            logg("  %.2f s: hode, fot, hånd %s" % (tid, ["%.0f %.0f %.0f" % (p.x, p.y, p.z) for p in punkter]))
+
+
+def importer_vaapen():
+    for navn, (fil, farger) in VAAPEN.items():
+        valg = unreal.FbxImportUI()
+        for felt, verdi in (("automated_import_should_detect_type", False), ("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH),
+                            ("import_materials", False), ("import_textures", False), ("import_as_skeletal", False)):
+            valg.set_editor_property(felt, verdi)
+        data = valg.get_editor_property("static_mesh_import_data")
+        data.set_editor_property("combine_meshes", True)
+        data.set_editor_property("auto_generate_collision", False)
+        materiale = lag_materiale(importer(finn(farger), "T_" + navn)[0], "M_" + navn)
+        mesh = next(a for a in importer(finn(fil), navn, valg) if isinstance(a, unreal.StaticMesh))
+        for plass in range(len(mesh.static_materials)):
+            mesh.set_material(plass, materiale)
+        b = mesh.get_bounding_box()
+        logg("%s trekanter %d, fra (%.1f %.1f %.1f) til (%.1f %.1f %.1f)" % (navn, mesh.get_num_triangles(0), b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z))
+
+
+unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
+importer_vaapen() if HVA == "vaapen" else importer_figur()
 EAL.save_directory(MAPPE, False, True)
 logg("innhold: %s" % list(EAL.list_assets(MAPPE)))
 logg("FERDIG")

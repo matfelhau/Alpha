@@ -30,6 +30,8 @@ struct FHordeWeapon
 	UPROPERTY(Config) FName HandBone = TEXT("RightHand");
 	/** Punktet paa vaapenet som ligger i haanden, som andel av stoerrelsen fra midten: -0.5 til 0.5 paa hver akse. */
 	UPROPERTY(Config) FVector Grip = FVector::ZeroVector;
+	/** Fra haandleddet ut i haandflaten, i modellens cm. */
+	UPROPERTY(Config) float Palm = 0.f;
 };
 
 /** En figur i spillet. Alle settes i [/Script/Hordespill.HordeRoster] i Config/DefaultGame.ini. */

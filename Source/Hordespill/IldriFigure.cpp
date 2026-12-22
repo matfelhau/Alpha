@@ -11,7 +11,9 @@
 #include "IldriAnim.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
+#include "Misc/Parse.h"
 #include "ProceduralMeshComponent.h"
 #include "ReferenceSkeleton.h"
 
@@ -365,6 +367,8 @@ void UIldriFigure::BuildSleeves()
 
 void UIldriFigure::AddWeapon(const FHordeWeapon& Choice)
 {
+	// -HordeUtenVaapen viser bare figuren.
+	if (FParse::Param(FCommandLine::Get(), TEXT("HordeUtenVaapen"))) { return; }
 	UStaticMesh* Mesh = LoadAsset<UStaticMesh>(Choice.Model);
 	const FName Bone = bMannequin ? FName(TEXT("hand_r")) : Choice.HandBone;
 	if (!Mesh || Body->GetBoneIndex(Bone) == INDEX_NONE) { return; }
@@ -379,9 +383,12 @@ void UIldriFigure::AddWeapon(const FHordeWeapon& Choice)
 	// Lengden gjelder i spillet, uansett hvor mye kroppen er skalert.
 	const double Scale = (Choice.Length > 0.f ? Choice.Length / Longest : 1.0) / Body->GetRelativeScale3D().X;
 	const FVector Grip = MeshBounds.Origin + Choice.Grip * MeshBounds.BoxExtent * 2.0;
+	// Haanden fortsetter i underarmens retning.
+	const FTransform HandPose = Body->GetSkeletalMeshAsset()->GetRefSkeleton().GetRefBonePose()[Body->GetBoneIndex(Bone)];
+	const FVector AlongHand = HandPose.GetRotation().UnrotateVector(HandPose.GetTranslation().GetSafeNormal());
 	Weapon->SetRelativeScale3D(FVector(Scale));
 	Weapon->SetRelativeRotation(Choice.Rotation);
-	Weapon->SetRelativeLocation(-Choice.Rotation.RotateVector(Grip * Scale));
+	Weapon->SetRelativeLocation(AlongHand * Choice.Palm - Choice.Rotation.RotateVector(Grip * Scale));
 	Weapon->RegisterComponent();
 }
 
