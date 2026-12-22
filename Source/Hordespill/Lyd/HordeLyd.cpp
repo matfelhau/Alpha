@@ -5,6 +5,7 @@
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
 #include "../IldriPawn.h"
+#include "../Meadow/MeadowManager.h"
 #include "../Meny/InnstillingLagring.h"
 #include "../Meny/MenyActor.h"
 #include "../PickupManager.h"
@@ -137,6 +138,7 @@ bool UHordeLyd::Read(FLydBilde& Out)
 	Out.Echoes = Events.Echoes;
 	Out.ScrapHits = Events.ScrapHits;
 	Out.Burning = Horde->GetBurningFlowers();
+	if (const AMeadowManager* Meadow = GameMode->GetMeadow()) { Out.Burning += Meadow->GetSim().GetBurningCount(); }
 	Out.Health = Ildri->GetHealth();
 	Out.Level = Pickups->GetProgress().GetLevel();
 	Out.Exp = Pickups->GetProgress().GetExp();
