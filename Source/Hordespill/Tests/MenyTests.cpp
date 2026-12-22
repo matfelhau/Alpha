@@ -113,6 +113,47 @@ bool FMenyFaneTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyKortTest, "Hordespill.Meny.Oppgraderingskort", MenyTest::Flags)
+bool FMenyKortTest::RunTest(const FString&)
+{
+	FMenyFlyt Flow;
+	Flow.OfferUpgrade(3);
+	TestTrue(TEXT("Ingen kort foer runden"), Flow.GetSide() == EMenyside::Title);
+	Flow.Confirm();
+	Flow.Choose(EMenyvalg::Play);
+	Flow.FinishEntering();
+	TestFalse(TEXT("Runden gaar"), Flow.IsHoldingRun());
+	Flow.OfferUpgrade(0);
+	TestTrue(TEXT("Et tomt tilbud viser ingenting"), Flow.GetSide() == EMenyside::Playing);
+
+	Flow.OfferUpgrade(3);
+	TestTrue(TEXT("Kortene vises, og runden staar"), Flow.GetSide() == EMenyside::Upgrade && Flow.IsHoldingRun() && !Flow.IsBeforeRun());
+	Flow.Move(-1);
+	TestEqual(TEXT("Rundt til det siste kortet"), Flow.GetMarked(), 2);
+	Flow.Mark(3);
+	TestEqual(TEXT("Ingen fjerde kort"), Flow.GetMarked(), 2);
+	Flow.OfferUpgrade(3);
+	TestTrue(TEXT("Neste nivaa starter paa det foerste kortet"), Flow.GetSide() == EMenyside::Upgrade && Flow.GetMarked() == 0);
+
+	TestTrue(TEXT("Esc pauser"), Flow.Back() == EMenyhandling::Pause && Flow.GetSide() == EMenyside::Paused);
+	TestTrue(TEXT("Fortsett viser kortene, og runden staar fortsatt"), Flow.Choose(EMenyvalg::Resume) == EMenyhandling::Pause && Flow.GetSide() == EMenyside::Upgrade);
+	Flow.EndUpgrade();
+	TestTrue(TEXT("Etter valget gaar runden"), Flow.GetSide() == EMenyside::Playing && !Flow.IsHoldingRun());
+
+	Flow.OfferUpgrade(3);
+	Flow.PlayerDied();
+	TestTrue(TEXT("Doeden vinner over kortene"), Flow.GetSide() == EMenyside::Result);
+	Flow.OfferUpgrade(3);
+	TestTrue(TEXT("Ingen kort paa resultatet"), Flow.GetSide() == EMenyside::Result);
+	Flow.Choose(EMenyvalg::Restart);
+	Flow.OfferUpgrade(3);
+	Flow.Back();
+	Flow.Choose(EMenyvalg::Restart);
+	Flow.Back();
+	TestTrue(TEXT("En ny runde har glemt kortene"), Flow.Back() == EMenyhandling::Resume && Flow.GetSide() == EMenyside::Playing);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyUtstyrTest, "Hordespill.Meny.ElementOgVaapen", MenyTest::Flags)
 bool FMenyUtstyrTest::RunTest(const FString&)
 {

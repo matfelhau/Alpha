@@ -35,6 +35,8 @@ namespace MenyActorPriv
 	constexpr float EnterSeconds = 1.7f;
 	/** Doeden skal synes foer resultatet kommer. */
 	constexpr float ResultLock = 1.4f;
+	/** Et trykk som var paa vei da kortene kom, skal ikke velge et av dem. */
+	constexpr float CardLock = 0.35f;
 	constexpr float CurtainSeconds = 0.7f;
 	constexpr float OpenSeconds = 1.4f;
 
@@ -74,7 +76,15 @@ namespace MenyActorPriv
 			{ TEXT("05_tab_awakening"), 1.5f, [](AMenyActor& Menu) { Menu.ShowTab(EMenyfane::Awakening); return true; } },
 			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Play); return true; } },
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
-			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu) { Menu.Back(); return true; } },
+			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu)
+				{
+					Menu.SetOffer({
+						{ TEXT("Reach"), TEXT("Reach"), TEXT("Your attacks reach farther."), 1, 5 },
+						{ TEXT("Tempo"), TEXT("Tempo"), TEXT("You attack more often."), 0, 5 },
+						{ TEXT("Vitality"), TEXT("Vitality"), TEXT("You have more health."), 4, 5 } });
+					return true;
+				} },
+			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu) { Menu.SetOffer({}); Menu.Back(); return true; } },
 			{ TEXT("09_result"), 4.f, [](AMenyActor& Menu)
 				{
 					if (Menu.IsPaused()) { Menu.Back(); }
@@ -156,7 +166,7 @@ AHordeGameMode* AMenyActor::GetGameMode() const
 
 bool AMenyActor::IsBeforeRun() const
 {
-	return Flow.GetSide() < EMenyside::Playing || bLeavePending;
+	return Flow.IsBeforeRun() || bLeavePending;
 }
 
 float AMenyActor::GetCurtain() const
@@ -194,7 +204,8 @@ int32 AMenyActor::GetLevel() const
 
 bool AMenyActor::IsLocked() const
 {
-	return CurtainTime > 0.f || (Flow.GetSide() == EMenyside::Result && SideTime < MenyActorPriv::ResultLock);
+	return CurtainTime > 0.f || (Flow.GetSide() == EMenyside::Result && SideTime < MenyActorPriv::ResultLock)
+		|| (Flow.GetSide() == EMenyside::Upgrade && SideTime < MenyActorPriv::CardLock);
 }
 
 void AMenyActor::Move(int32 Step)
@@ -212,6 +223,7 @@ void AMenyActor::Confirm()
 {
 	if (IsLocked()) { return; }
 	if (Flow.GetSide() == EMenyside::Characters) { SelectShownFigure(); return; }
+	if (Flow.GetSide() == EMenyside::Upgrade) { PickCard(Flow.GetMarked()); return; }
 	Handle(Flow.Confirm());
 	SyncSide();
 }
@@ -273,8 +285,32 @@ void AMenyActor::MoveOption(int32 Step)
 
 void AMenyActor::NotifyPlayerDied()
 {
+	const bool bHeld = Flow.IsHoldingRun();
 	Flow.PlayerDied();
 	SyncSide();
+	// Doeden vinner over kortene, og hun skal rekke aa falle.
+	if (bHeld) { UGameplayStatics::SetGamePaused(this, false); }
+}
+
+void AMenyActor::SetOffer(const TArray<FMenyKort>& Cards)
+{
+	Offer = Cards;
+	++OfferNumber;
+	if (Offer.Num() > 0) { Flow.OfferUpgrade(Offer.Num()); }
+	else { Flow.EndUpgrade(); }
+	SyncSide();
+	if (Flow.GetSide() == EMenyside::Upgrade) { SideTime = 0.f; }
+	if (Flow.GetSide() == EMenyside::Playing || Flow.GetSide() == EMenyside::Upgrade) { UGameplayStatics::SetGamePaused(this, Flow.IsHoldingRun()); }
+}
+
+void AMenyActor::PickCard(int32 Index)
+{
+	if (IsLocked() || Flow.GetSide() != EMenyside::Upgrade || !Offer.IsValidIndex(Index)) { return; }
+	Flow.Mark(Index);
+	// Ett trykk gir ett valg, ogsaa om svaret paa det lar vente paa seg.
+	SideTime = 0.f;
+	UE_LOG(LogMeny, Display, TEXT("MENY kort=%s"), *Offer[Index].Name);
+	OnCardPicked.Broadcast(Index);
 }
 
 void AMenyActor::SyncSide()
@@ -473,7 +509,7 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
 		Pawn->SetActorHiddenInGame(bShowOther);
-		Pawn->SetFlameWanted(Flow.GetSide() >= EMenyside::Entering);
+		Pawn->SetFlameWanted(Flow.GetSide() == EMenyside::Entering || !Flow.IsBeforeRun());
 	}
 	if (!bShowOther)
 	{

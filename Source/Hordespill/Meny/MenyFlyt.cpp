@@ -24,8 +24,13 @@ void FMenyFlyt::Show(EMenyside NewSide)
 void FMenyFlyt::Move(int32 Step)
 {
 	const TConstArrayView<EMenyvalg> Choices = GetChoices(Side);
-	if (Choices.Num() == 0 || Step == 0) { return; }
 	const int32 Direction = Step > 0 ? 1 : -1;
+	if (Side == EMenyside::Upgrade && Step != 0)
+	{
+		Marked = (Marked + Direction + NumCards) % NumCards;
+		return;
+	}
+	if (Choices.Num() == 0 || Step == 0) { return; }
 	for (int32 Tries = 0; Tries < Choices.Num(); ++Tries)
 	{
 		Marked = (Marked + Direction + Choices.Num()) % Choices.Num();
@@ -35,6 +40,7 @@ void FMenyFlyt::Move(int32 Step)
 
 void FMenyFlyt::Mark(int32 Index)
 {
+	if (Side == EMenyside::Upgrade && Index >= 0 && Index < NumCards) { Marked = Index; }
 	const TConstArrayView<EMenyvalg> Choices = GetChoices(Side);
 	if (Choices.IsValidIndex(Index) && IsEnabled(Choices[Index])) { Marked = Index; }
 }
@@ -54,9 +60,14 @@ EMenyhandling FMenyFlyt::Choose(EMenyvalg Choice)
 	{
 	case EMenyvalg::Play: Show(EMenyside::Entering); return EMenyhandling::EnterRun;
 	case EMenyvalg::Characters: Show(EMenyside::Characters); return EMenyhandling::None;
-	case EMenyvalg::Resume: Show(EMenyside::Playing); return EMenyhandling::Resume;
-	case EMenyvalg::Restart: Show(EMenyside::Playing); return EMenyhandling::RestartRun;
-	case EMenyvalg::MainMenu: Show(EMenyside::Main); return EMenyhandling::LeaveRun;
+	case EMenyvalg::Resume: return Back();
+	case EMenyvalg::Restart:
+		NumCards = 0;
+		Show(EMenyside::Playing);
+		return EMenyhandling::RestartRun;
+	case EMenyvalg::MainMenu:
+		NumCards = 0;
+		Show(EMenyside::Main); return EMenyhandling::LeaveRun;
 	case EMenyvalg::Quit: return EMenyhandling::Quit;
 	default: return EMenyhandling::None;
 	}
@@ -72,7 +83,11 @@ EMenyhandling FMenyFlyt::Back()
 		Marked = 1;
 		return EMenyhandling::None;
 	case EMenyside::Playing: Show(EMenyside::Paused); return EMenyhandling::Pause;
-	case EMenyside::Paused: Show(EMenyside::Playing); return EMenyhandling::Resume;
+	case EMenyside::Upgrade: Show(EMenyside::Paused); return EMenyhandling::Pause;
+	case EMenyside::Paused:
+		// Kortene kommer tilbake, og da skal runden fortsatt staa stille.
+		Show(NumCards > 0 ? EMenyside::Upgrade : EMenyside::Playing);
+		return NumCards > 0 ? EMenyhandling::Pause : EMenyhandling::Resume;
 	default: return EMenyhandling::None;
 	}
 }
@@ -96,5 +111,20 @@ void FMenyFlyt::FinishEntering()
 
 void FMenyFlyt::PlayerDied()
 {
-	if (Side == EMenyside::Playing || Side == EMenyside::Paused) { Show(EMenyside::Result); }
+	if (Side != EMenyside::Playing && !IsHoldingRun()) { return; }
+	NumCards = 0;
+	Show(EMenyside::Result);
+}
+
+void FMenyFlyt::OfferUpgrade(int32 Count)
+{
+	if (Count <= 0 || (Side != EMenyside::Playing && !IsHoldingRun())) { return; }
+	NumCards = Count;
+	if (Side != EMenyside::Paused) { Show(EMenyside::Upgrade); }
+}
+
+void FMenyFlyt::EndUpgrade()
+{
+	NumCards = 0;
+	if (Side == EMenyside::Upgrade) { Show(EMenyside::Playing); }
 }

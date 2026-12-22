@@ -73,5 +73,9 @@ namespace GameText
 	inline const TCHAR* const KeysOption = TEXT("Q / E");
 	inline const TCHAR* const HintChange = TEXT("Change");
 	inline const TCHAR* const InDevelopment = TEXT("In development");
+	inline const TCHAR* const LevelUpTitle = TEXT("Level Up");
+	inline const TCHAR* const ChooseUpgrade = TEXT("Choose an upgrade");
+	inline const TCHAR* const KeysCards = TEXT("1 / 2 / 3");
+	inline const TCHAR* const NewUpgrade = TEXT("New");
 	inline const TCHAR* const Survive = TEXT("Survive the horde");
 }
