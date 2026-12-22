@@ -15,6 +15,8 @@ namespace GameText
 	inline const TCHAR* const Level = TEXT("Level");
 	inline const TCHAR* const Time = TEXT("Time");
 	inline FString LevelNumber(int32 Number) { return FString::Printf(TEXT("Level %d"), Number); }
+	/** Kjeden til Drop. */
+	inline FString Chain(int32 Number) { return FString::Printf(TEXT("x%d"), Number); }
 	inline FString LevelUp(int32 Number) { return FString::Printf(TEXT("Level %d!"), Number); }
 	inline FString Fps(int32 Number) { return FString::Printf(TEXT("%d FPS"), Number); }
 
