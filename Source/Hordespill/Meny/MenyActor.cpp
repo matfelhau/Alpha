@@ -701,6 +701,7 @@ void AMenyActor::Tick(float DeltaSeconds)
 			bLeavePending = false;
 			bResultStaged = false;
 			UGameplayStatics::SetGamePaused(this, false);
+			GameMode->EndTraining();
 			GameMode->RestartRun();
 			SetRunActive(false);
 			Shot = GetWantedShot();

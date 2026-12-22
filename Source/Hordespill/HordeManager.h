@@ -6,6 +6,7 @@
 #include "Fiender/MonsterLook.h"
 #include "Fiender/MonsterSim.h"
 #include "Fiender/PatternSim.h"
+#include "Fiender/TrainingSim.h"
 #include "HordeSim.h"
 #include "ScrapSim.h"
 #include "WildfireSim.h"
@@ -74,6 +75,8 @@ public:
 	AEffectManager* GetEffects() const { return Effects; }
 	/** Tallene over fiendene, etter valget i Settings. */
 	const TArray<FSkadetall>& GetNumbers() const { return Numbers.GetNumbers(); }
+	/** Skaden per sekund paa Training Ground. */
+	float GetDamagePerSecond() const { return Training.GetDamagePerSecond(); }
 	ABossManager* GetBosses() const { return Bosses; }
 	AChestManager* GetChests() const { return Chests; }
 	/** Om det er noen av typen ute naa. Alltid nei i maalinger med fast bestand. */
@@ -181,6 +184,7 @@ private:
 	FSkadetallListe Numbers;
 	FMonsterSim Brain;
 	FPatternSim Patterns;
+	FTrainingSim Training;
 	FEnemyShotSim Shots;
 	FScrapSim Scrap;
 	FWildfireSim Wildfire;

@@ -235,6 +235,7 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		RestartAction = NewObject<UInputAction>(this, TEXT("IldriRestart"));
 		ConfirmAction = NewObject<UInputAction>(this, TEXT("IldriConfirm"));
 		QuitAction = NewObject<UInputAction>(this, TEXT("IldriQuit"));
+		TrainingAction = NewObject<UInputAction>(this, TEXT("IldriTraining"));
 
 		// X = hoeyre, Y = opp paa skjermen. Motsatte taster nuller hverandre ut.
 		MoveAction->ValueType = EInputActionValueType::Axis2D;
@@ -264,6 +265,8 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		InputMapping->MapKey(ConfirmAction, EKeys::Gamepad_FaceButton_Bottom);
 		InputMapping->MapKey(ConfirmAction, EKeys::Gamepad_Special_Right);
 		InputMapping->MapKey(QuitAction, EKeys::Escape);
+		InputMapping->MapKey(TrainingAction, EKeys::T);
+		InputMapping->MapKey(TrainingAction, EKeys::Gamepad_Special_Left);
 
 		const FKey AbilityKeys[AAbilityManager::NumSlots][2] = { { EKeys::Q, EKeys::Gamepad_LeftShoulder }, { EKeys::E, EKeys::Gamepad_RightShoulder } };
 		for (int32 Slot = 0; Slot < AAbilityManager::NumSlots; ++Slot)
@@ -293,6 +296,7 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	Enhanced->BindAction(RestartAction, ETriggerEvent::Started, this, &AIldriPawn::OnRestartPressed);
 	Enhanced->BindAction(ConfirmAction, ETriggerEvent::Started, this, &AIldriPawn::OnConfirmPressed);
 	Enhanced->BindAction(QuitAction, ETriggerEvent::Started, this, &AIldriPawn::OnQuitPressed);
+	Enhanced->BindAction(TrainingAction, ETriggerEvent::Started, this, &AIldriPawn::OnTrainingPressed);
 	for (int32 Slot = 0; Slot < AbilityActions.Num(); ++Slot) { Enhanced->BindAction(AbilityActions[Slot].Get(), ETriggerEvent::Started, this, &AIldriPawn::OnAbilityPressed, Slot); }
 	for (int32 Helper = 0; Helper < HelperActions.Num(); ++Helper) { Enhanced->BindAction(HelperActions[Helper].Get(), ETriggerEvent::Started, this, &AIldriPawn::OnHelperPressed, Helper); }
 }
@@ -323,6 +327,12 @@ void AIldriPawn::TryRestartAfterDeath()
 void AIldriPawn::OnQuitPressed()
 {
 	if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->OpenPauseMenu(); }
+}
+
+void AIldriPawn::OnTrainingPressed()
+{
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (GameMode && GameMode->GetTraining() && GameMode->GetMenu()) { GameMode->GetMenu()->OpenPage(TEXT("training")); }
 }
 
 void AIldriPawn::OnAbilityPressed(int32 Slot)
@@ -403,6 +413,8 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, boo
 	AddCameraKick(0.8f);
 	if (GameMode) { GameMode->GetRunLog().AddHit(); }
 
+	// Paa Training Ground reiser hun seg med en gang.
+	if (!IsAlive() && GameMode && GameMode->GetTraining()) { Health = GetMaxHealth(); }
 	if (!IsAlive())
 	{
 		TimeSinceDeath = 0.f;

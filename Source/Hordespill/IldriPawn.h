@@ -77,6 +77,7 @@ private:
 	void OnRestartPressed();
 	void OnConfirmPressed();
 	void OnQuitPressed();
+	void OnTrainingPressed();
 	/** Q og E. Se AAbilityManager. */
 	void OnAbilityPressed(int32 Slot);
 	/** F og C. Se ATeamManager. */
@@ -110,6 +111,8 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> RestartAction;
 	UPROPERTY() TObjectPtr<UInputAction> ConfirmAction;
 	UPROPERTY() TObjectPtr<UInputAction> QuitAction;
+	/** Endrer oppsettet paa Training Ground. */
+	UPROPERTY() TObjectPtr<UInputAction> TrainingAction;
 	UPROPERTY() TArray<TObjectPtr<UInputAction>> AbilityActions;
 	UPROPERTY() TArray<TObjectPtr<UInputAction>> HelperActions;
 

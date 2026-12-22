@@ -21,6 +21,8 @@ public:
 	/** Som Drop, men store verdier blir flere biter. */
 	void DropSplit(EPickupType Type, const FVector& Location, int32 Value, float Spread);
 
+	/** Nivaaet runden starter paa, til Training Ground. Gir ingen kort. */
+	void SetLevel(int32 Level) { Progress.Reset(Level); }
 	const FExpProgress& GetProgress() const { return Progress; }
 	int32 GetCount() const { return Sim.Num(); }
 	/** Sekunder siden forrige nivaa, stort tall hvis ingen. */

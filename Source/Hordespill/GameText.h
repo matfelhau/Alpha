@@ -22,6 +22,20 @@ namespace GameText
 	inline FString LevelUp(int32 Number) { return FString::Printf(TEXT("Level %d!"), Number); }
 	inline FString Fps(int32 Number) { return FString::Printf(TEXT("%d FPS"), Number); }
 
+	// Training Ground
+	inline const TCHAR* const TrainingGround = TEXT("Training Ground");
+	inline const TCHAR* const TrainingEnemy = TEXT("Enemy");
+	inline const TCHAR* const TrainingCount = TEXT("How many");
+	inline const TCHAR* const TrainingBoss = TEXT("Boss");
+	inline const TCHAR* const TrainingLevel = TEXT("Level");
+	inline const TCHAR* const TrainingOff = TEXT("Off");
+	inline const TCHAR* const TrainingStart = TEXT("Start");
+	inline const TCHAR* const TrainingReset = TEXT("Reset");
+	inline const TCHAR* const TrainingKeysChange = TEXT("A / D");
+	inline const TCHAR* const TrainingKey = TEXT("T");
+	inline const TCHAR* const TrainingHint = TEXT("Change training");
+	inline const TCHAR* const DamagePerSecond = TEXT("Damage per second");
+
 	// Bossene
 	inline const TCHAR* const Bellwether = TEXT("The Bellwether");
 	inline const TCHAR* const MotherLantern = TEXT("Mother Lantern");

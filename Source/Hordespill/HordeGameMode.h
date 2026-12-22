@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "BeatClock.h"
+#include "Fiender/TrainingSim.h"
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
 #include "Upgrades/UpgradeSim.h"
@@ -69,6 +70,14 @@ public:
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
 	void RestartRun();
 
+	/** Oppsettet paa Training Ground, eller null i en vanlig runde. Der doer man ikke, og ingenting skal lagres eller telle som rekord. */
+	const FTrainingSetup* GetTraining() const { return bTraining ? &Training : nullptr; }
+	/** Det som sist ble valgt, ogsaa naar runden er vanlig. */
+	const FTrainingSetup& GetLastTraining() const { return Training; }
+	/** Gjelder fra neste RestartRun. */
+	void SetTraining(const FTrainingSetup& Setup) { Training = Setup; bTraining = true; }
+	void EndTraining() { bTraining = false; }
+
 private:
 	void TickBenchmark(float DeltaSeconds);
 	void TickScreenshots();
@@ -91,6 +100,8 @@ private:
 	float RunTime = 0.f;
 	FRundeLogg RunLog;
 	bool bRunOver = false;
+	FTrainingSetup Training;
+	bool bTraining = false;
 
 	TArray<int32> BenchCounts;
 	int32 BenchIndex = -1;
