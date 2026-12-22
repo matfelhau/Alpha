@@ -18,7 +18,7 @@ namespace
 	TUniquePtr<FSlateBrush> Load(FName Figure)
 	{
 		static const bool bHidden = FParse::Param(FCommandLine::Get(), TEXT("HordeReserve"));
-		const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("Figur/Portrett") / Figure.ToString().ToLower() + TEXT(".png"));
+		const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("Meny/Portrett") / Figure.ToString() + TEXT(".png"));
 		FImage Whole;
 		if (bHidden || !FPaths::FileExists(File) || !FImageUtils::LoadImage(*File, Whole)) { return nullptr; }
 		FImage Small;

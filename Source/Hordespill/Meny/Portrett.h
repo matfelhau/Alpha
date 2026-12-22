@@ -5,7 +5,7 @@
 class FSlateWindowElementList;
 struct FGeometry;
 
-/** Naerbildene av figurene, i ruter. De ligger i Content/Figur/Portrett/<id>.png, utenfor git som modellene. */
+/** Naerbildene av figurene, i ruter. De ligger i Content/Meny/Portrett/<id>.png, utenfor git som modellene. */
 namespace Portrett
 {
 	/** Tegner bildet. Bright er 1 for vanlig lys, og Fade hvor synlig det er. false naar bildet mangler, eller med -HordeReserve, og da tegnes ingenting. */

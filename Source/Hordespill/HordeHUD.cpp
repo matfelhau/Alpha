@@ -59,11 +59,6 @@ void AHordeHUD::SetAbilities(const TArray<FRundeEvne>& Abilities)
 	if (View) { View->Abilities = Abilities; }
 }
 
-void AHordeHUD::SetHelpers(const TArray<FRundeHjelper>& Helpers)
-{
-	if (View) { View->Helpers = Helpers; }
-}
-
 void AHordeHUD::DrawHUD()
 {
 	Super::DrawHUD();

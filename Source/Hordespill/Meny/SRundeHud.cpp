@@ -1,7 +1,6 @@
 #include "SRundeHud.h"
 
 #include "../GameText.h"
-#include "HjelperBilder.h"
 #include "MenyFigurer.h"
 #include "MenyStil.h"
 #include "Rendering/DrawElements.h"
@@ -333,7 +332,6 @@ int32 SRundeHud::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 	DrawVeils(Pen);
 	DrawCluster(Pen, *View);
 	DrawPowerups(Pen, *View);
-	HjelperBilder::Draw(Pen, View->Helpers);
 	DrawArrows(Pen, *View);
 	const FString Clock = RundeTekst::Clock(View->RunTime);
 	const bool bBoss = View->Boss.Shown > 0.f;

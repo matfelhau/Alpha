@@ -157,7 +157,6 @@ struct FRundeVisning
 	float LevelFlash = 0.f;
 	EHordeElement Element = EHordeElement::Fire;
 	TArray<FRundeEvne> Abilities;
-	TArray<FRundeHjelper> Helpers;
 	TArray<FRundePowerup> Powerups;
 
 	int32 Kills = 0;

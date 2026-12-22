@@ -4,7 +4,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Evner/GardenManager.h"
-#include "Evner/TeamManager.h"
+#include "Evner/TeamSim.h"
 #include "GameFramework/PlayerController.h"
 #include "GameText.h"
 #include "HordeGameMode.h"
@@ -249,7 +249,6 @@ void AAbilityManager::ShowSlots(float Speed) const
 		else if (Slot.Ability == AbilityLook::HarvestName) { Ability.Badge = FString::FromInt(GameMode->GetGarden()->GetFlowerCount()); }
 	}
 	Hud->SetAbilities(Shown);
-	if (const ATeamManager* Team = GameMode->GetTeam()) { Hud->SetHelpers(Team->GetShown(Pace)); }
 }
 
 void AAbilityManager::PushGrowth(const FVector& Ground, double Tall, double Seed, EHordeEffect Effect)

@@ -1,5 +1,6 @@
-#include "HjelperBilder.h"
-
+#include "../Evner/TeamManager.h"
+#include "../HordeGameMode.h"
+#include "HudLag.h"
 #include "MenyFigurer.h"
 #include "MenyStil.h"
 #include "Portrett.h"
@@ -8,12 +9,30 @@
 namespace
 {
 	constexpr float Radius = 78.f;
-	constexpr float Top = 330.f;
-	constexpr float Step = 268.f;
-	constexpr float FromRight = 128.f;
+	/** Nederst til hoeyre, under kartet og det som plukkes opp, og ved siden av evnene. */
+	constexpr float FromBottom = 172.f;
+	constexpr float FromRight = 138.f;
+	constexpr float Step = 232.f;
+
+	/** Hjelperne paa laget. Kanten fylles til evnen er klar, og bildet lyser mens hun hjelper til. */
+	class FHjelperBilder : public IRundeLag
+	{
+	public:
+		virtual void Read(const FRundeLagKilde& Source) override
+		{
+			const ATeamManager* Team = Source.GameMode.GetTeam();
+			Helpers = Team ? Team->GetShown(FMath::Max(0.01f, Source.GameMode.GetFactors().AttackSpeed)) : TArray<FRundeHjelper>();
+		}
+		virtual void Draw(const RundeTegning::FPen& Pen, const FRundeVisning& View) const override;
+
+	private:
+		TArray<FRundeHjelper> Helpers;
+	};
+
+	const TMeldt<FRundeLag> Meldt(FRundeLag{ .Id = TEXT("hjelpere"), .Order = 30, .Make = []() -> TSharedRef<IRundeLag> { return MakeShared<FHjelperBilder>(); } });
 }
 
-void HjelperBilder::Draw(const RundeTegning::FPen& Pen, TConstArrayView<FRundeHjelper> Helpers)
+void FHjelperBilder::Draw(const RundeTegning::FPen& Pen, const FRundeVisning& View) const
 {
 	using namespace MenyStil;
 	using namespace RundeTegning;
@@ -22,7 +41,7 @@ void HjelperBilder::Draw(const RundeTegning::FPen& Pen, TConstArrayView<FRundeHj
 		const FRundeHjelper& Helper = Helpers[Index];
 		const bool bReady = Helper.Ability.IsReady();
 		const FLinearColor Tint = MenyFigurer::GetTint(Helper.Element);
-		const FVector2f Center(Pen.W - FromRight, Top + Step * Index);
+		const FVector2f Center(Pen.W - FromRight - Step * (Helpers.Num() - 1 - Index), Pen.H - FromBottom);
 		const float Size = Radius * (1.f + 0.08f * Helper.Helping);
 
 		// Skinnet bak bildet mens hun hjelper til.
