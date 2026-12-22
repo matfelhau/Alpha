@@ -2,7 +2,7 @@
 
 UnrealEditor-Cmd.exe <Hordespill.uproject> -run=pythonscript -script="<mappe>/Verktoy/importer_monstre.py"
     -unattended -nosplash -AllowCommandletRendering
-Hver modell er <Navn>.fbx og <Navn>.png. Den ser mot +X, står på Z = 0 og er i full størrelse. Sett HORDE_MONSTRE til navn med
+Hver modell er <Navn>.fbx og <Navn>.png rett fra Meshy. Skriptet snur den mot +X, setter den på Z = 0 og gir den riktig lengde. Sett HORDE_MONSTRE til navn med
 komma imellom for å ta bare noen. Finnes en modell, bruker spillet den i stedet for grunnformene.
 """
 import os
@@ -25,6 +25,9 @@ LYSER = {
     "Bellwether": ("saturate((T.r - 0.5) * 5.0) * saturate((T.r - T.b * 4.0) * 3.0)", 3.0),
     "MotherLantern": ("saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0)", 2.5),
 }
+
+# Lengden i spillet, i cm. Meshy lager modellene like store og med origo i midten, og de ser mot +Y når de er importert.
+LENGDE = {"Skitter": 88.0, "Thornback": 215.0, "Lancer": 190.0, "Lampwisp": 90.0, "Bellwether": 440.0, "MotherLantern": 300.0}
 
 
 def logg(tekst):
@@ -107,13 +110,26 @@ def importer_monster(navn):
     data.set_editor_property("auto_generate_collision", False)
     tekstur = importer(os.path.join(KILDE, navn + ".png"), mappe, "T_" + navn)[0]
     materiale = lag_materiale(mappe, navn, tekstur)
-    mesh = next((a for a in importer(os.path.join(KILDE, navn + ".fbx"), mappe, "SM_" + navn, valg) if isinstance(a, unreal.StaticMesh)), None)
-    if not mesh:
-        feil("fikk ingen modell av " + navn)
+
+    def hent(vinkel, skala, flytt):
+        data.set_editor_property("import_rotation", unreal.Rotator(roll=0, pitch=0, yaw=vinkel))
+        data.set_editor_property("import_uniform_scale", skala)
+        data.set_editor_property("import_translation", flytt)
+        mesh = next((a for a in importer(os.path.join(KILDE, navn + ".fbx"), mappe, "SM_" + navn, valg) if isinstance(a, unreal.StaticMesh)), None)
+        if not mesh:
+            feil("fikk ingen modell av " + navn)
+        return mesh, mesh.get_bounding_box()
+
+    # Første gang bare for å måle, så målene ikke må føres inn for hånd.
+    _, b = hent(-90.0, 1.0, unreal.Vector(0, 0, 0))
+    skala = LENGDE[navn] / (b.max.x - b.min.x)
+    flytt = unreal.Vector(-(b.min.x + b.max.x) / 2 * skala, -(b.min.y + b.max.y) / 2 * skala, -b.min.z * skala)
+    mesh, b = hent(-90.0, skala, flytt)
+    if abs(b.min.z) > 1.0 or abs(b.max.x - b.min.x - LENGDE[navn]) > 1.0:
+        feil("%s står feil: fra (%.0f %.0f %.0f) til (%.0f %.0f %.0f)" % (navn, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z))
     for plass in range(len(mesh.static_materials)):
         mesh.set_material(plass, materiale)
     EAL.save_directory(mappe, False, True)
-    b = mesh.get_bounding_box()
     logg("%s: %d trekanter, fra (%.0f %.0f %.0f) til (%.0f %.0f %.0f)" % (navn, mesh.get_num_triangles(0), b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z))
 
 
