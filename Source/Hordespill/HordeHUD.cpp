@@ -333,8 +333,8 @@ void AHordeHUD::DrawLevelUp(const AHordeGameMode& GameMode)
 	const AHordeManager* Horde = GameMode.GetHorde();
 	const ABossManager* Bosses = Horde ? Horde->GetBosses() : nullptr;
 	// Ankomsten til en boss fyller hele skjermen.
-	const float Quiet = Bosses ? 1.f - Bosses->GetMoments().GetArrival() : 1.f;
-	const float Shout = FMath::Clamp((1.6f - Since) / 0.4f, 0.f, 1.f) * Quiet;
+	const float Calm = Bosses ? 1.f - Bosses->GetMoments().GetArrival() : 1.f;
+	const float Shout = FMath::Clamp((1.6f - Since) / 0.4f, 0.f, 1.f) * Calm;
 	if (Shout <= 0.f) { return; }
 	const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
 	// Lavere og mindre under en bosskamp, saa den ikke dekker bossen og navnet paa angrepet, og mens varselet om bossen staar der.
