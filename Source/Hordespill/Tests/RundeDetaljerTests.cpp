@@ -198,6 +198,21 @@ bool FRunEndTest::RunTest(const FString&)
 	for (int32 Step = 0; Step < 100; ++Step) { Times += Hold.Tick(0.05f) ? 1 : 0; }
 	TestEqual(TEXT("Skjer en gang"), Times, 1);
 
+	FSluttValg Choice;
+	Choice.Press();
+	TestFalse(TEXT("Keep playing er markert foerst, og kan holdes uten at noe skjer"), Choice.Tick(FHoldSim::Seconds * 2.f));
+	Choice.Mark(true);
+	Choice.Press();
+	Choice.Tick(FHoldSim::Seconds * 0.6f);
+	Choice.Mark(false);
+	TestFalse(TEXT("Enter er holdt nede, men musa gikk til Keep playing"), Choice.Tick(FHoldSim::Seconds) || Choice.Tick(FHoldSim::Seconds));
+	Choice.Mark(true);
+	TestFalse(TEXT("Tilbake paa knappen maa den trykkes paa nytt"), Choice.Tick(FHoldSim::Seconds * 2.f));
+	Choice.Press();
+	Choice.Tick(FHoldSim::Seconds * 0.6f);
+	Choice.Mark(true);
+	TestTrue(TEXT("Musa som ligger stille paa knappen, avbryter ikke"), Choice.Tick(FHoldSim::Seconds * 0.6f));
+
 	const TOptional<EMenyside> Page = MenyMelding::GetSide(TEXT("end-run"));
 	if (!TestTrue(TEXT("Siden er meldt inn"), Page.IsSet())) { return false; }
 	FMenyFlyt Flow;

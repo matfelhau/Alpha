@@ -68,8 +68,8 @@ public:
 	{
 		SCompoundWidget::Tick(Geometry, Time, DeltaSeconds);
 		// Tasten kan slippes mens et annet vindu har tastaturet.
-		if (!FSlateApplication::Get().IsActive()) { Hold.Release(); }
-		if (!Hold.Tick(FMath::Min(DeltaSeconds, 0.1f)) || !Owner.IsValid()) { return; }
+		if (!FSlateApplication::Get().IsActive()) { Choice.Release(); }
+		if (!Choice.Tick(FMath::Min(DeltaSeconds, 0.1f)) || !Owner.IsValid()) { return; }
 		if (AHordeGameMode* GameMode = AHordeGameMode::Get(Owner.Get())) { GameMode->EndRunEarly(); }
 	}
 
@@ -80,14 +80,13 @@ public:
 		const bool bAfter = Key == EKeys::Right || Key == EKeys::D || Key == EKeys::Down || Key == EKeys::S || Key == EKeys::Gamepad_DPad_Right || Key == EKeys::Gamepad_LeftStick_Right;
 		if (bBefore || bAfter)
 		{
-			bEnd = bAfter;
-			Hold.Release();
+			Choice.Mark(bAfter);
 			return FReply::Handled();
 		}
 		if (!IsConfirm(Key)) { return FReply::Unhandled(); }
 		// Enter som ble holdt inne da siden aapnet seg, teller ikke.
 		if (Event.IsRepeat()) { return FReply::Handled(); }
-		if (bEnd) { Hold.Press(); }
+		if (Choice.IsEnd()) { Choice.Press(); }
 		else if (Owner.IsValid()) { Owner->Back(); }
 		return FReply::Handled();
 	}
@@ -95,15 +94,15 @@ public:
 	virtual FReply OnKeyUp(const FGeometry& Geometry, const FKeyEvent& Event) override
 	{
 		if (!IsConfirm(Event.GetKey())) { return FReply::Unhandled(); }
-		Hold.Release();
+		Choice.Release();
 		return FReply::Handled();
 	}
 
 	virtual FReply OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override
 	{
 		const int32 Button = FindButton(Geometry, Event);
-		if (Button != INDEX_NONE) { bEnd = Button == 1; }
-		if (Button != 1 && HasMouseCapture()) { Hold.Release(); }
+		if (Button != INDEX_NONE) { Choice.Mark(Button == 1); }
+		if (Button != 1 && HasMouseCapture()) { Choice.Release(); }
 		return FReply::Handled();
 	}
 
@@ -116,18 +115,19 @@ public:
 			if (Owner.IsValid()) { Owner->Back(); }
 			return FReply::Handled();
 		}
-		Hold.Press();
+		Choice.Mark(true);
+		Choice.Press();
 		return FReply::Handled().CaptureMouse(SharedThis(this));
 	}
 
 	virtual FReply OnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event) override
 	{
 		if (Event.GetEffectingButton() != EKeys::LeftMouseButton || !HasMouseCapture()) { return FReply::Unhandled(); }
-		Hold.Release();
+		Choice.Release();
 		return FReply::Handled().ReleaseMouseCapture();
 	}
 
-	virtual void OnMouseCaptureLost(const FCaptureLostEvent& Event) override { Hold.Release(); }
+	virtual void OnMouseCaptureLost(const FCaptureLostEvent& Event) override { Choice.Release(); }
 
 private:
 	static constexpr float Width = 1100.f;
@@ -176,21 +176,19 @@ private:
 		const FVector2f Button(ButtonWidth, ButtonHeight);
 		for (int32 Index = 0; Index < 2; ++Index)
 		{
-			const bool bLit = bEnd == (Index == 1);
+			const bool bLit = Choice.IsEnd() == (Index == 1);
 			const FVector2f Corner = GetCorner(Size, Index);
 			if (bLit) { DrawGradient(Pen.Out, Front.Layer + 1, Pen.Geometry, Corner, Button, Gold(0.45f * Pen.Fade), Gold(0.12f * Pen.Fade), true); }
 			RundeTegning::FPen Top = Front;
 			Top.Layer = Front.Layer + 2;
 			DrawFrame(Top, Corner, Button, Gold((bLit ? 1.f : 0.35f) * Pen.Fade), bLit ? 2.f : 1.f);
-			if (Index == 1 && Hold.GetShare() > 0.f) { DrawBox(Pen.Out, Top.Layer, Pen.Geometry, Corner + FVector2f(0.f, ButtonHeight - 10.f), FVector2f(ButtonWidth * Hold.GetShare(), 10.f), Gold(Pen.Fade)); }
+			if (Index == 1 && Choice.GetShare() > 0.f) { DrawBox(Pen.Out, Top.Layer, Pen.Geometry, Corner + FVector2f(0.f, ButtonHeight - 10.f), FVector2f(ButtonWidth * Choice.GetShare(), 10.f), Gold(Pen.Fade)); }
 			RundeTegning::Put(Top, Names[Index], Heading(25.f, 30), Corner.X + ButtonWidth * 0.5f, Corner.Y + ButtonHeight * 0.5f, RundeTegning::EAlign::Center, Cream(Pen.Fade));
 		}
 	}
 
 	TWeakObjectPtr<AMenyActor> Owner;
-	FHoldSim Hold;
-	/** Knappen som avslutter, er markert. */
-	bool bEnd = false;
+	FSluttValg Choice;
 };
 
 namespace

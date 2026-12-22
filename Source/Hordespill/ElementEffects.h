@@ -71,6 +71,8 @@ struct FHordeEffects
 	float InkGiven = 0.f;
 	/** Lyser naar den nettopp tok delt skade. */
 	float InkFlash = 0.f;
+	/** Til den kan ta skade av en som sprekker igjen. Se AwakeningRules.h. */
+	float BurstGuard = 0.f;
 	/** Til den kan reagere igjen. Se ReactionRules.h. */
 	float ReactGuard = 0.f;
 	/** Til sporet kan skade igjen. Litt under null er resten som trekkes fra neste gang, saa takten holder ved alle bildefrekvenser. */
@@ -104,6 +106,13 @@ struct FHordeWave
 	FVector2f Position = FVector2f(0.f, 0.f);
 	float Strength = 1.f;
 	float GetRadius() const { return ElementEffects::WaveRadius * (0.5f + 0.5f * Strength); }
+};
+
+/** En brennende fiende som doede, og den den tente. Bare til tegning. */
+struct FHordeLeap
+{
+	FVector2f From = FVector2f(0.f, 0.f);
+	FVector2f To = FVector2f(0.f, 0.f);
 };
 
 /** Et ekko fra Time som nettopp slo. Bare til tegning. */

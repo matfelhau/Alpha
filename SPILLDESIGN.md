@@ -35,6 +35,7 @@
 - Spilleren kan merke opptil tre favoritter og la spillet velge kort etter en liste (Auto Pick). Det endrer ikke sjansene
 - Våpen vises ikke på figurene. Hvert våpen gir én passiv effekt: Heartbreaker, hvert fjerde angrep treffer dobbelt så bredt. Dawnless, hvert femte går hele veien rundt. Wayside, litt liv når ett sveip dreper mange. First Light, første treff på hver fiende gjør dobbel skade. Last Harvest, dreper fiender under 15 % liv, men ikke bosser. Garage Days, lydringene dytter fiender bort. 5★-våpen gir også litt ekstra til sin egen figur. Hva det er, er valgt av Claude og ikke bekreftet: med Aurora sender First Light ut en bølge hvert tredje sveip. Med Lyric når annenhver ring dobbelt så langt når kjeden til Drop er full. Med Juniper når hver blomst i Harvest 25 % lenger
 - Talents: hver av de tre evnene til en figur går fra nivå 1 til 5 og betales med Embers. Nivå 2 og 4 gir 15 % mer skade hver, nivå 3 og 5 endrer evnen
+- Awakening: fullførte runder med et element vekker en ekstra virkning for figuren, høyst tre per figur. Aurora først. Fire, Kindred Flame: flammen hopper videre når en brennende fiende dør. Sound, Fourth Beat: sjokkbølgen kommer på det fjerde treffet. Bloom, Burst Bloom: en rotfestet fiende sprekker når den dør. Virkningene, ti runder per element og resten av tallene er valgt av Claude
 - Summon: et trekk koster 100 Starlight, og 5 stjerner gir alltid den spilleren går for. Karakterer 3 %, senest på trekk 40. Våpen 4 %, senest på trekk 30. 4 stjerner eller bedre senest på trekk 10. Ti gratis trekk etter første runde
 - Resultatet viser hva som drepte spilleren, med de siste treffene. Under 25 % liv varsler runden med røde kanter, og en bue viser hvor treff kom fra
 - Resultatet viser også karakter, ny rekord, Starlight som telles opp og det som er låst opp. Ett trykk hopper over alt. Resten ligger på Run details: høydepunkter, kortet i runden, laget, sammenligning og kart. Runden kan avsluttes fra pausen uten å miste noe
@@ -49,6 +50,9 @@
 - Play går innom Prepare før runden. Der velger spilleren figur, element og to hjelpere, og ser bossene som kommer og beste tid
 - Fra Characters åpnes egne sider for hver figur: snu henne og velge positur (Pose), se evnene i bruk (Watch), historien (Story), båndet (Bond) og elementet (Element), og samlingen av alle våpen og figurer (Weapons, Collection)
 - Bond øker når figuren spilles, og åpner bare historier og positurer. Det gjør aldri angrepene sterkere
+- Bakgrunnen på Characters følger elementet (Element Room): glør, noter, blomsterblader eller regn i luften. Den bytter mens spilleren ser på
+- Hver figur har en stor forside med navnet over hele skjermen (Showcase), og tre bilder som viser hvordan hun spilles (Play Style). Bildene er fra spillet
+- Våpen kan ses nært, snus og zoomes, med punkter som forteller om detaljene (Inspect). Våpen vises bare på våpensidene og i Summon
 
 ## Forkastet
 - Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk
@@ -63,6 +67,7 @@
 - Frida (id odette) er Ink: Long Stroke, Second Draft (Q) og Final Page (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
 - Luna og Selma (id vesper) kan prøves med Fireball fra Aurora. Navnene er bestemt. Element, våpen og evner er ikke bestemt
 - Tallene for Bond (BondRules i Meny/Figursider/BondSim.h), når hver positur åpnes, og historiene i Meny/Figursider/FigurHistorie.cpp. Historiene er skrevet av Claude og ikke lest av Mathias ennå
+- Fargene på forsidene (Meny/Figursider/Forside.cpp), tekstene i Play Style (Spillestil.cpp) og tekstene om våpnene i Inspect (Vaapendetaljer.cpp). De er skrevet av Claude og ikke lest av Mathias ennå
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver

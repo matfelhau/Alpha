@@ -154,6 +154,14 @@ namespace GameText
 	inline const TCHAR* const BestTime = TEXT("Best time");
 	inline const TCHAR* const Bosses = TEXT("Bosses");
 	inline const TCHAR* const MostPlayed = TEXT("Most played");
+	// Runden mot den beste, i resultatet og midt i runden.
+	inline const TCHAR* const NewBestTime = TEXT("New best time");
+	inline const TCHAR* const FromBestTime = TEXT("from your best time");
+	inline const TCHAR* const SameAsBest = TEXT("Same as your best time");
+	inline FString LongerBy(const FString& Length) { return Length + TEXT(" longer than before"); }
+	inline FString OldBest(const FString& Length) { return TEXT("Old best ") + Length; }
+	inline FString Best(const FString& Length) { return TEXT("Best ") + Length; }
+	inline FString NameAt(const FString& Name, const FString& Clock) { return Name + TEXT(" ") + Clock; }
 	inline const TCHAR* const NoRuns = TEXT("Your records show up here after your first run.");
 	inline const TCHAR* const ViewCharacter = TEXT("View character");
 	inline FString Beaten(const FString& Name) { return Name + TEXT(" defeated"); }
@@ -446,6 +454,15 @@ namespace GameText
 	inline const TCHAR* const NotEnoughEmbers = TEXT("Not enough Embers. Get more in the Shop.");
 	inline FString EmbersCount(int32 Count) { return FString::FormatAsNumber(Count) + TEXT(" Embers"); }
 	inline FString MoreDamage(int32 Percent) { return FString::Printf(TEXT("+%d%% damage"), Percent); }
+	inline const TCHAR* const AwakenAurora = TEXT("Complete runs with each element to awaken Aurora.");
+	inline const TCHAR* const Awakened = TEXT("Awakened");
+	inline FString RunsOf(int32 Done, int32 Needed) { return FString::Printf(TEXT("%d / %d runs"), Done, Needed); }
+	inline const TCHAR* const KindredFlame = TEXT("Kindred Flame");
+	inline const TCHAR* const KindredFlameText = TEXT("Enemies that die while Burning ignite the nearest one.");
+	inline const TCHAR* const FourthBeat = TEXT("Fourth Beat");
+	inline const TCHAR* const FourthBeatText = TEXT("Resonance triggers on every fourth hit.");
+	inline const TCHAR* const BurstBloom = TEXT("Burst Bloom");
+	inline const TCHAR* const BurstBloomText = TEXT("Rooted enemies burst when they die.");
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");
 	inline const TCHAR* const KeysTabs = TEXT("A / D");
 	inline const TCHAR* const HintTabs = TEXT("Tabs");
@@ -746,5 +763,6 @@ namespace GameText
 	inline const TCHAR* const HintFavourite = TEXT("Favourite / switch");
 	inline const TCHAR* const HintReorder = TEXT("Move card up / down");
 
+	inline const TCHAR* const SkipEntrance = TEXT("Press any key to skip");
 	inline const TCHAR* const Survive = TEXT("Survive the horde");
 }

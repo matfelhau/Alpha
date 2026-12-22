@@ -12,6 +12,7 @@
 #include "../Records/RecordBook.h"
 #include "../Records/RunRank.h"
 #include "../Records/StatBook.h"
+#include "../Shop/HordeProgress.h"
 #include "../Upgrades/HordeUpgrades.h"
 #include "Lag/RundeLagSystem.h"
 #include "MenyActor.h"
@@ -108,6 +109,8 @@ FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
 	FRundeResultat Result;
 	Result.Time = GameMode.GetRunTime();
 	Result.bEndedEarly = GameMode.HasEndedEarly();
+	const UHordeProgress* Progress = UHordeProgress::Get(&GameMode);
+	if (Progress && !GameMode.GetTraining()) { Result.BestTime = Progress->GetBestBeforeRun(); }
 	if (const URundeLagSystem* Lag = URundeLagSystem::Get(&GameMode)) { Result.BestStreak = Lag->GetBestStreak(); }
 	if (const AIldriPawn* Player = GameMode.GetIldri()) 
 	{

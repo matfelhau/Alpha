@@ -27,3 +27,24 @@ private:
 	bool bHeld = false;
 	bool bDone = false;
 };
+
+/** End the run: to knapper, og bare den som avslutter, maa holdes inne. Likt for tastatur, mus og kontroller. */
+struct FSluttValg
+{
+	/** Flyttes markeringen, maa den holdes inne fra starten igjen. */
+	void Mark(bool bInEnd)
+	{
+		if (bEnd != bInEnd) { Hold.Release(); }
+		bEnd = bInEnd;
+	}
+	void Press() { if (bEnd) { Hold.Press(); } }
+	void Release() { Hold.Release(); }
+	/** true en gang, naar runden skal avsluttes. */
+	bool Tick(float DeltaSeconds) { return Hold.Tick(DeltaSeconds) && bEnd; }
+	bool IsEnd() const { return bEnd; }
+	float GetShare() const { return Hold.GetShare(); }
+
+private:
+	FHoldSim Hold;
+	bool bEnd = false;
+};

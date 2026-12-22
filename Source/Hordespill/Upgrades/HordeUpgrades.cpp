@@ -1,5 +1,6 @@
 #include "HordeUpgrades.h"
 
+#include "../Awakening/AwakeningProgress.h"
 #include "../GameText.h"
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
@@ -50,6 +51,7 @@ void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 	}
 	const AHordeGameMode* GameMode = GetGameMode();
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetHitBonus(Weapon.GetHitBonus()); }
+	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetAwakening(Selection ? AwakeningProgress::Get(this, Selection->GetSelected().Id) : FHordeAwakening()); }
 	SecondChoices = GetSecondChoices(Selection ? Selection->GetElement(Selection->GetSelected().Id) : EHordeElement::Fire);
 	Sim.SetElements(SecondChoices.Num());
 	SetSecond(INDEX_NONE);
