@@ -1,0 +1,55 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+/** Den passive effekten til et vaapen. Vaapenet selv vises ikke i runden. */
+enum class EWeaponEffect : uint8
+{
+	None,
+	/** Heartbreaker: hvert fjerde angrep naar dobbelt saa langt ut. */
+	WideFourth,
+	/** Dawnless: hvert femte angrep gaar hele veien rundt. */
+	FullCircleFifth,
+	/** Wayside: litt liv naar ett sveip dreper mange. */
+	SweepHeal,
+};
+
+namespace WeaponRules
+{
+	constexpr int32 WideEvery = 4;
+	constexpr float WideFactor = 2.f;
+	constexpr int32 FullCircleEvery = 5;
+	/** Saa mange maa ett sveip drepe, og saa stor del av fullt liv gir det. Flere drap gir ikke mer. */
+	constexpr int32 SweepHealKills = 5;
+	constexpr float SweepHealShare = 0.02f;
+
+	/** None for vaapen som ikke har en effekt i spillet ennaa. */
+	HORDESPILL_API EWeaponEffect GetEffect(FName Weapon);
+	/** Teksten paa Weapon-siden. Tom for None. */
+	HORDESPILL_API FString GetText(EWeaponEffect Effect);
+}
+
+/** Hva vaapenet gjoer med ett grunnangrep. */
+struct FWeaponAttack
+{
+	/** Faktor paa rekkevidden. */
+	float Area = 1.f;
+	bool bFullCircle = false;
+	bool IsSpecial() const { return bFullCircle || Area > 1.f; }
+};
+
+/** Teller grunnangrepene i en runde. Kjenner verken figuren eller horden, saa den kan testes alene. */
+class HORDESPILL_API FWeaponSim
+{
+public:
+	void Reset(EWeaponEffect InEffect);
+	EWeaponEffect GetEffect() const { return Effect; }
+	/** Kalles en gang naar et grunnangrep starter. */
+	FWeaponAttack NextAttack();
+	/** Andelen av fullt liv spilleren faar etter et sveip som drepte Kills. */
+	float GetSweepHeal(int32 Kills) const;
+
+private:
+	EWeaponEffect Effect = EWeaponEffect::None;
+	int32 Attacks = 0;
+};

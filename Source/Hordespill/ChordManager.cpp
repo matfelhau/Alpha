@@ -9,6 +9,7 @@
 #include "IldriPawn.h"
 #include "LandskapActor.h"
 #include "Materials/MaterialInterface.h"
+#include "Upgrades/HordeUpgrades.h"
 
 namespace ChordLook
 {
@@ -97,7 +98,8 @@ void AChordManager::Tick(float DeltaSeconds)
 		Ildri->SetTimeToCast(Beat.GetTimeToNext());
 		Rhythm.Advance(Beat, Factors.AttackSpeed, [&](int32 BeatsBack, float Age)
 		{
-			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area);
+			const float WeaponArea = GameMode->GetUpgrades()->GetWeapon().NextAttack().Area;
+			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area * WeaponArea);
 			Ildri->NotifyCast(FVector::ZeroVector);
 		});
 	}

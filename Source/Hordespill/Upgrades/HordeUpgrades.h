@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
 #include "UpgradeSim.h"
+#include "../Weapons/WeaponSim.h"
 #include "HordeUpgrades.generated.h"
 
 class AHordeGameMode;
@@ -26,6 +27,8 @@ public:
 
 	/** Kortene og vaapenet samlet. */
 	const FUpgradeFactors& GetFactors() const { return Factors; }
+	/** Den passive effekten til vaapenet. Grunnangrepene teller her. */
+	FWeaponSim& GetWeapon() { return Weapon; }
 	int32 GetTaken(EHordeUpgrade Card) const { return Sim.GetTaken(Card); }
 	int32 GetTotalTaken() const;
 
@@ -49,4 +52,5 @@ private:
 	TWeakObjectPtr<AMenyActor> Menu;
 	FUpgradeSim Sim;
 	FUpgradeFactors Factors;
+	FWeaponSim Weapon;
 };

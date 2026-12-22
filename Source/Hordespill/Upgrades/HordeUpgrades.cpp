@@ -23,6 +23,9 @@ AHordeGameMode* UHordeUpgrades::GetGameMode() const
 void UHordeUpgrades::ResetForRun()
 {
 	Sim.Reset(FMath::Rand());
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	const FHordeWeapon* Equipped = Selection ? Selection->GetWeapon(Selection->GetSelected().Id) : nullptr;
+	Weapon.Reset(WeaponRules::GetEffect(Equipped ? Equipped->Id : FName()));
 	UpdateFactors();
 }
 
@@ -32,10 +35,10 @@ void UHordeUpgrades::UpdateFactors()
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	if (!Selection) { return; }
 	// Vaapenet kan bare byttes mellom rundene, saa det holder aa lese det her.
-	const FHordeWeaponStats Weapon = Selection->GetWeaponStats(Selection->GetSelected().Id);
-	Factors.Damage *= Weapon.Damage;
-	Factors.AttackSpeed *= Weapon.AttackSpeed;
-	Factors.Area *= Weapon.Area;
+	const FHordeWeaponStats Stats = Selection->GetWeaponStats(Selection->GetSelected().Id);
+	Factors.Damage *= Stats.Damage;
+	Factors.AttackSpeed *= Stats.AttackSpeed;
+	Factors.Area *= Stats.Area;
 }
 
 int32 UHordeUpgrades::GetTotalTaken() const

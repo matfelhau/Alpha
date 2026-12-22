@@ -1,4 +1,5 @@
 #include "MenyFigurer.h"
+#include "../Weapons/WeaponSim.h"
 
 namespace
 {
@@ -46,19 +47,6 @@ namespace
 		default: return TEXT("Sword");
 		}
 	}
-
-	struct FPassiveText
-	{
-		const TCHAR* Id;
-		const TCHAR* Text;
-		bool bReady;
-	};
-
-	/** Forslag. Vises foerst naar bReady er satt, og det gjoeres naar effekten virker i spillet. */
-	const FPassiveText Passives[] = {
-		{ TEXT("heartbreaker"), TEXT("With Lyric: once every 10 seconds, a missed beat doesn't break her Drop chain."), false },
-		{ TEXT("last-harvest"), TEXT("With Juniper: some flowers grow back after Harvest."), false },
-	};
 
 	const FHordeCharacter* FindCharacter(int32 Figure)
 	{
@@ -177,10 +165,7 @@ TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Fi
 		Entry.Name = Weapon->Name;
 		Entry.Kind = GetWeaponKind(Weapon->Hold);
 		Entry.bEquipped = Weapon == InHand;
-		for (const FPassiveText& Passive : Passives)
-		{
-			if (Passive.bReady && Weapon->Id == Passive.Id) { Entry.Passive = Passive.Text; }
-		}
+		Entry.Passive = WeaponRules::GetText(WeaponRules::GetEffect(Weapon->Id));
 		Entry.Rarity = Weapon->Rarity;
 		Entry.bSignature = Weapon->SignatureOf == Character->Id;
 		Entry.Stats = Selection ? Selection->GetWeaponStats(Character->Id, Weapon->Id) : Weapon->Stats;

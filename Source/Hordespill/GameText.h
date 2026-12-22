@@ -86,6 +86,10 @@ namespace GameText
 	inline const TCHAR* const PassiveEffect = TEXT("Passive effect");
 	/** 1.2 blir +20%. */
 	inline FString Bonus(float Factor) { return FString::Printf(TEXT("%+d%%"), FMath::RoundToInt32((Factor - 1.f) * 100.f)); }
+	// Vaapeneffektene. Se Weapons/WeaponSim.h.
+	inline const TCHAR* const WeaponWideFourth = TEXT("Every fourth basic attack hits twice as wide.");
+	inline const TCHAR* const WeaponFullCircleFifth = TEXT("Every fifth basic attack hits all the way around you.");
+	inline FString WeaponSweepHeal(int32 Kills) { return FString::Printf(TEXT("Heal a little when one sweep defeats %d or more enemies."), Kills); }
 	inline const TCHAR* const NoWeapon = TEXT("No weapon yet");
 	inline const TCHAR* const TalentsSoon = TEXT("Upgrading talents is coming soon.");
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");
