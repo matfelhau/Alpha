@@ -84,9 +84,17 @@ def lag_materiale(mappe, navn, tekstur):
         alt[felt] = (data, "")
     maske, styrke = LYSER[navn]
     # Teksturen er malt mørk for et vanlig PBR-lys. Løftes, så formen synes ovenfra.
-    farge = custom("float L = dot(T, float3(0.2126, 0.7152, 0.0722));\n"
-                   "float3 C = saturate(lerp(L.xxx, T, 1.25) * 1.6) * float3(R, G, B);\n"
-                   "return lerp(saturate(C), 1.0.xxx, saturate(Blink));", F3, {k: alt[k] for k in ("T", "R", "G", "B", "Blink")}, 0)
+    # Elementfargen legges på kroppen. Elfenben og det som lyser, beholder sin egen farge, og det som lyser, blinker ikke.
+    farge = custom("float M = %s;\n"
+                   "float L = dot(T, float3(0.2126, 0.7152, 0.0722));\n"
+                   "float3 C = saturate(lerp(L.xxx, T, 1.25) * 1.6);\n"
+                   "float3 E = float3(R, G, B);\n"
+                   "float Lav = min(R, min(G, B));\n"
+                   "float Hoy = max(R, max(G, B));\n"
+                   "float Farget = saturate((1.0 - Lav) * 1.5) * (1.0 - saturate((L - 0.3) * 5.0)) * (1.0 - M);\n"
+                   "float3 Element = saturate((E - Lav * (Hoy - Lav) / max(Hoy, 0.01)) * (0.4 + 6.0 * L));\n"
+                   "return lerp(lerp(C, Element, Farget * 0.7), 1.0.xxx, saturate(Blink) * (1.0 - M));" % maske, F3,
+                   {k: alt[k] for k in ("T", "R", "G", "B", "Blink")}, 0)
     lys = custom("float M = %s;\nreturn saturate(max(0.35, max(max(M, Glow * 0.5), saturate(Blink))));" % maske, F1,
                  {k: alt[k] for k in ("T", "Glow", "Blink")}, 250)
     ru = custom("float M = %s;\nreturn 1.0 - saturate(max(0.38, max(M * %.1f, Glow)) / 16.0);" % (maske, styrke), F1,
