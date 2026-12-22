@@ -68,6 +68,7 @@ public:
 	/** Starlight fra runden som nettopp ble ferdig. */
 	int32 GetReward() const;
 	const struct FWallet& GetWallet() const;
+	bool HasSaveFailed() const;
 
 	// Fra tastatur, mus og kontroller.
 	void Move(int32 Step);

@@ -2,7 +2,6 @@
 
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
-#include "ProgressSaveGame.h"
 
 namespace
 {
@@ -18,30 +17,52 @@ UHordeProgress* UHordeProgress::Get(const UObject* WorldContext)
 void UHordeProgress::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	Wallet = UProgressSaveGame::Read(SlotName);
+	Open(FProgressStore(SlotName));
 }
 
-void UHordeProgress::Save() const
+void UHordeProgress::Deinitialize()
 {
-	if (bSaving) { UProgressSaveGame::Write(SlotName, Wallet); }
+	// Siste sjanse for en rundepremie som ikke ble lagret.
+	if (bSaveFailed) { Save(Wallet); }
+	Super::Deinitialize();
+}
+
+void UHordeProgress::Open(const FProgressStore& InStore)
+{
+	Store = InStore;
+	Wallet = Store->Read();
+	bSaveFailed = false;
+}
+
+bool UHordeProgress::Save(const FWallet& Next)
+{
+	bSaveFailed = Store.IsSet() && !Store->Write(Next);
+	return !bSaveFailed;
+}
+
+bool UHordeProgress::Commit(const FWallet& Next)
+{
+	if (!Save(Next)) { return false; }
+	Wallet = Next;
+	return true;
 }
 
 bool UHordeProgress::Buy(EShopItem Item)
 {
-	if (!Wallet.Buy(Item)) { return false; }
-	Save();
-	return true;
+	FWallet Next = Wallet;
+	return Next.Buy(Item) && Commit(Next);
 }
 
 bool UHordeProgress::Exchange(int32 Amount)
 {
-	if (!Wallet.Exchange(Amount)) { return false; }
-	Save();
-	return true;
+	FWallet Next = Wallet;
+	return Next.Exchange(Amount) && Commit(Next);
 }
 
 const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 {
+	// En premie fra forrige runde kan vente paa aa bli lagret.
+	if (bSaveFailed) { Save(Wallet); }
 	RunBoons = Wallet.GetBoons();
 	return RunBoons;
 }
@@ -53,12 +74,13 @@ void UHordeProgress::EndRun(float Seconds)
 	const bool bSpend = Seconds >= ShopRules::BoonSeconds && RunBoons.Num() > 0;
 	if (bSpend) { Wallet.SpendBoons(RunBoons); }
 	RunBoons.Reset();
-	if (LastReward > 0 || bSpend) { Save(); }
+	if (LastReward > 0 || bSpend) { Save(Wallet); }
 }
 
 void UHordeProgress::ShowSample()
 {
-	bSaving = false;
+	Store.Reset();
+	bSaveFailed = false;
 	Wallet = FWallet();
 	Wallet.Starlight = 1240;
 	Wallet.Moonglass = 300;

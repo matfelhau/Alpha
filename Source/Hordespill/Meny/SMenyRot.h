@@ -78,6 +78,8 @@ private:
 	TSharedRef<SWidget> BuildIcon(const TCHAR* File, float Size);
 	/** Et tall som foelger lommeboken. */
 	TSharedRef<SWidget> BuildAmount(const FSlateFontInfo& Font, TFunction<FString(const AMenyActor&)> Value);
+	/** Vises bare naar framgangen ikke kunne lagres. */
+	TSharedRef<SWidget> BuildSaveWarning();
 	bool IsShopTab(EMenybutikk Tab) const;
 	TSharedRef<SWidget> BuildCards();
 	TSharedRef<SWidget> BuildList(EMenyside Side, float Width);

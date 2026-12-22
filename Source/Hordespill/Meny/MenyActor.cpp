@@ -261,6 +261,12 @@ const FWallet& AMenyActor::GetWallet() const
 	return Progress ? Progress->GetWallet() : Empty;
 }
 
+bool AMenyActor::HasSaveFailed() const
+{
+	const UHordeProgress* Progress = UHordeProgress::Get(this);
+	return Progress && Progress->HasSaveFailed();
+}
+
 // --- Shoppen ---
 
 void AMenyActor::BuyItem(int32 Index)

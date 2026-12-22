@@ -895,6 +895,7 @@ TSharedRef<SWidget> SMenyRot::BuildResult()
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ BuildIcon(TEXT("starlight_80"), 72.f) ]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(20.f, 0.f, 16.f, 0.f) [ BuildAmount(Heading(35.f, 20), [](const AMenyActor& Menu) { return GameText::Reward(Menu.GetReward()); }) ]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Text(GameText::Starlight, Body(18.f), Gold()) ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(40.f, 0.f, 0.f, 0.f) [ BuildSaveWarning() ]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(88.f, 0.f, 0.f, 134.f) [ Choices ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(100.f, 0.f, 0.f, 48.f)
@@ -1023,7 +1024,16 @@ TSharedRef<SWidget> SMenyRot::BuildBalance(bool bNames)
 	};
 	Add(TEXT("starlight_80"), GameText::Starlight, 0.f, [](const AMenyActor& Menu) { return FString::FormatAsNumber(Menu.GetWallet().Starlight); });
 	Add(TEXT("moonglass_80"), GameText::Moonglass, 40.f, [](const AMenyActor& Menu) { return FString::FormatAsNumber(Menu.GetWallet().Moonglass); });
-	return Row;
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right) [ Row ]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0.f, 10.f, 0.f, 0.f) [ BuildSaveWarning() ];
+}
+
+TSharedRef<SWidget> SMenyRot::BuildSaveWarning()
+{
+	const TSharedRef<STextBlock> Warning = Text(GameText::SaveFailed, Body(18.f, EWeight::SemiBold), Gold());
+	Warning->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return Owner.IsValid() && Owner->HasSaveFailed() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }));
+	return Warning;
 }
 
 TSharedRef<SWidget> SMenyRot::BuildShopTabs()

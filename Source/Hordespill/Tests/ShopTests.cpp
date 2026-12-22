@@ -1,7 +1,10 @@
 #include "../Meny/MenyFlyt.h"
+#include "../Shop/HordeProgress.h"
 #include "../Shop/ProgressSaveGame.h"
 #include "../Shop/WalletSim.h"
 #include "../Upgrades/HordeUpgrades.h"
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
 
@@ -17,6 +20,28 @@ namespace ShopTest
 	{
 		for (const FString& Name : { FString(Slot), UProgressSaveGame::GetBackup(Slot), UProgressSaveGame::GetUnreadable(Slot), UProgressSaveGame::GetNewer(Slot, 7) }) { UGameplayStatics::DeleteGameInSlot(Name, 0); }
 	}
+
+	/** Filer i minnet. Refused er filen som ikke lar seg skrive. */
+	class FBadDisk : public FProgressDisk
+	{
+	public:
+		virtual bool Exists(const FString& Name) const override { return Files.Contains(Name); }
+		virtual bool Load(TArray<uint8>& Bytes, const FString& Name) const override
+		{
+			const TArray<uint8>* Found = Files.Find(Name);
+			if (Found) { Bytes = *Found; }
+			return Found != nullptr;
+		}
+		virtual bool Save(const TArray<uint8>& Bytes, const FString& Name) override
+		{
+			if (Name == Refused) { return false; }
+			Files.Add(Name, Bytes);
+			return true;
+		}
+
+		TMap<FString, TArray<uint8>> Files;
+		FString Refused;
+	};
 
 	void Break(const FString& Name)
 	{
@@ -103,7 +128,8 @@ bool FShopSaveTest::RunTest(const FString&)
 {
 	using namespace ShopTest;
 	Clean();
-	TestEqual(TEXT("Uten fil er lommeboken tom"), UProgressSaveGame::Read(Slot).Starlight, 0);
+	FProgressStore Store{ FString(Slot) };
+	TestEqual(TEXT("Uten fil er lommeboken tom"), Store.Read().Starlight, 0);
 
 	FWallet Wallet;
 	Wallet.Starlight = 1240;
@@ -112,26 +138,26 @@ bool FShopSaveTest::RunTest(const FString&)
 	Wallet.Shards = 6;
 	Wallet.PowerBoons = 7;
 	Wallet.VitalityBoons = 8;
-	TestTrue(TEXT("Lagres"), UProgressSaveGame::Write(Slot, Wallet));
-	FWallet Read = UProgressSaveGame::Read(Slot);
+	TestTrue(TEXT("Lagres"), Store.Write(Wallet));
+	FWallet Read = Store.Read();
 	TestTrue(TEXT("Alt er likt etter en ny start"), Read.Starlight == 1240 && Read.Moonglass == 300 && Read.Embers == 5 && Read.Shards == 6 && Read.PowerBoons == 7 && Read.VitalityBoons == 8);
 
 	AddExpectedMessage(TEXT("kan ikke leses"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
 	Break(Slot);
-	TestEqual(TEXT("En halv fil gir kopien"), UProgressSaveGame::Read(Slot).Starlight, 1240);
+	TestEqual(TEXT("En halv fil gir kopien"), Store.Read().Starlight, 1240);
 	TestTrue(TEXT("og den halve er tatt vare paa"), UGameplayStatics::DoesSaveGameExist(UProgressSaveGame::GetUnreadable(Slot), 0));
 	Break(UProgressSaveGame::GetBackup(Slot));
-	TestEqual(TEXT("Er begge oedelagt, er lommeboken tom"), UProgressSaveGame::Read(Slot).Starlight, 0);
+	TestEqual(TEXT("Er begge oedelagt, er lommeboken tom"), Store.Read().Starlight, 0);
 
 	Wallet.Starlight = -50;
 	Wallet.Moonglass = MAX_int32;
-	UProgressSaveGame::Write(Slot, Wallet);
-	Read = UProgressSaveGame::Read(Slot);
+	Store.Write(Wallet);
+	Read = Store.Read();
 	TestTrue(TEXT("Umulige tall holdes paa plass"), Read.Starlight == 0 && Read.Moonglass == ShopRules::MaxAmount);
 
 	// Gaa tilbake.bat kan legge inn et eldre spill enn det som lagret sist.
-	UProgressSaveGame::Write(Slot, Wallet, 7);
-	UProgressSaveGame::Read(Slot);
+	Store.Write(Wallet, 7);
+	Store.Read();
 	TestTrue(TEXT("Framgang fra en nyere utgave tas vare paa"), UGameplayStatics::DoesSaveGameExist(UProgressSaveGame::GetNewer(Slot, 7), 0));
 
 	// Er filen oedelagt, er det kopien som er fra den nyere utgaven, og den som skal tas vare paa.
@@ -139,11 +165,69 @@ bool FShopSaveTest::RunTest(const FString&)
 	UGameplayStatics::LoadDataFromSlot(Backup, UProgressSaveGame::GetBackup(Slot), 0);
 	UGameplayStatics::DeleteGameInSlot(UProgressSaveGame::GetNewer(Slot, 7), 0);
 	Break(Slot);
-	UProgressSaveGame::Read(Slot);
+	Store.Read();
 	TArray<uint8> Kept;
 	UGameplayStatics::LoadDataFromSlot(Kept, UProgressSaveGame::GetNewer(Slot, 7), 0);
 	TestTrue(TEXT("Den hele kopien tas vare paa, ikke den oedelagte filen"), Backup.Num() > 0 && Kept == Backup);
 	Clean();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShopFailedCopyTest, "Hordespill.Shop.NyereFilSkrivesAldriOver", ShopTest::Flags)
+bool FShopFailedCopyTest::RunTest(const FString&)
+{
+	using namespace ShopTest;
+	const TSharedRef<FBadDisk> Disk = MakeShared<FBadDisk>();
+	const FString Main(Slot);
+	const FString Newer = UProgressSaveGame::GetNewer(Main, 7);
+	FWallet Wallet;
+	Wallet.Starlight = 500;
+	FProgressStore(Main, Disk).Write(Wallet, 7);
+	const TArray<uint8> Original = Disk->Files[Main];
+
+	AddExpectedMessage(TEXT("ikke tatt vare paa"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	Disk->Refused = Newer;
+	FProgressStore Store(Main, Disk);
+	TestEqual(TEXT("Den nyere filen kan leses"), Store.Read().Starlight, 500);
+	Wallet.Starlight = 600;
+	TestFalse(TEXT("Uten kopi skrives ingenting"), Store.Write(Wallet));
+	TestTrue(TEXT("Originalen og reserven er uroert"), Disk->Files[Main] == Original && Disk->Files[UProgressSaveGame::GetBackup(Main)] == Original);
+	Disk->Refused.Reset();
+	TestTrue(TEXT("Naar kopien gaar, lagres det igjen"), Store.Write(Wallet));
+	TestTrue(TEXT("og originalen er tatt vare paa"), Disk->Files[Newer] == Original);
+	TestEqual(TEXT("Den nye saldoen gjelder"), FProgressStore(Main, Disk).Read().Starlight, 600);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShopFailedSaveTest, "Hordespill.Shop.LagringSomFeiler", ShopTest::Flags)
+bool FShopFailedSaveTest::RunTest(const FString&)
+{
+	using namespace ShopTest;
+	const TSharedRef<FBadDisk> Disk = MakeShared<FBadDisk>();
+	const FString Main(Slot);
+	FWallet Start;
+	Start.Starlight = 100;
+	Start.Moonglass = 50;
+	FProgressStore(Main, Disk).Write(Start);
+	UHordeProgress* Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
+	Progress->Open(FProgressStore(Main, Disk));
+	auto OnDisk = [&Disk, &Main] { return FProgressStore(Main, Disk).Read(); };
+
+	AddExpectedMessage(TEXT("kunne ikke lagres"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
+	Disk->Refused = Main;
+	TestFalse(TEXT("Et kjoep som ikke lagres, gjelder ikke"), Progress->Buy(EShopItem::BoonPower));
+	TestFalse(TEXT("heller ikke en veksling"), Progress->Exchange(50));
+	TestTrue(TEXT("Ingenting er trukket"), Progress->GetWallet().Starlight == 100 && Progress->GetWallet().Moonglass == 50 && Progress->GetWallet().PowerBoons == 0);
+	TestTrue(TEXT("Spilleren faar vite det"), Progress->HasSaveFailed());
+	Progress->EndRun(600.f);
+	TestTrue(TEXT("Premien beholdes til den kan lagres"), Progress->GetWallet().Starlight == 300 && Progress->HasSaveFailed() && OnDisk().Starlight == 100);
+
+	Disk->Refused.Reset();
+	TestTrue(TEXT("Neste forsoek gaar"), Progress->Buy(EShopItem::BoonPower));
+	TestFalse(TEXT("og beskjeden er borte"), Progress->HasSaveFailed());
+	const FWallet Saved = OnDisk();
+	TestTrue(TEXT("Premien er med, og kjoepet er trukket en gang"), Saved.Starlight == 300 - ShopRules::BoonPrice && Saved.PowerBoons == 1 && Saved.Moonglass == 50);
+	TestEqual(TEXT("Det samme vises"), Progress->GetWallet().Starlight, Saved.Starlight);
 	return true;
 }
 

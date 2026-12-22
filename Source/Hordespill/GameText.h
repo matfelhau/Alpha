@@ -167,6 +167,7 @@ namespace GameText
 	inline const TCHAR* const ShardText = TEXT("20 shards buy a 4-star weapon you choose.");
 	inline FString Times(int32 Count) { return FString::Printf(TEXT("\u00d7 %d"), Count); }
 	inline FString Owned(int32 Count) { return TEXT("Owned ") + FString::FormatAsNumber(Count); }
+	inline const TCHAR* const SaveFailed = TEXT("Could not save your progress");
 	inline const TCHAR* const NotEnough = TEXT("Not enough Starlight");
 	inline const TCHAR* const Buy = TEXT("Buy");
 	inline const TCHAR* const Exchange = TEXT("Exchange");

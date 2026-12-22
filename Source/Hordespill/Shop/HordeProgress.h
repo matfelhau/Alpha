@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ProgressSaveGame.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "WalletSim.h"
 #include "HordeProgress.generated.h"
@@ -14,14 +15,20 @@ class HORDESPILL_API UHordeProgress : public UGameInstanceSubsystem
 public:
 	static UHordeProgress* Get(const UObject* WorldContext);
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
+	/** Leser framgangen herfra, og lagrer den her etterpaa. */
+	void Open(const FProgressStore& InStore);
 
 	const FWallet& GetWallet() const { return Wallet; }
+	/** Gjelder foerst naar det er lagret. false uten aa endre noe hvis det ikke gaar. */
 	bool Buy(EShopItem Item);
 	bool Exchange(int32 Amount);
+	/** Siste forsoek paa aa lagre gikk ikke. Spilleren skal faa vite det. */
+	bool HasSaveFailed() const { return bSaveFailed; }
 
 	/** Kortene runden skal starte med. */
 	const TArray<EHordeUpgrade>& BeginRun();
-	/** Gir Starlight for runden og bruker opp det den startet med. */
+	/** Gir Starlight for runden og bruker opp det den startet med. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
 	void EndRun(float Seconds);
 	/** Starlight fra den siste runden. */
 	int32 GetLastReward() const { return LastReward; }
@@ -30,10 +37,13 @@ public:
 	void ShowSample();
 
 private:
-	void Save() const;
+	/** Lagrer Next, og lar den gjelde bare hvis det gikk. */
+	bool Commit(const FWallet& Next);
+	bool Save(const FWallet& Next);
 
+	TOptional<FProgressStore> Store;
 	FWallet Wallet;
 	TArray<EHordeUpgrade> RunBoons;
 	int32 LastReward = 0;
-	bool bSaving = true;
+	bool bSaveFailed = false;
 };
