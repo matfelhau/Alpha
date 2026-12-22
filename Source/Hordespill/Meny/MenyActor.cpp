@@ -100,6 +100,7 @@ namespace MenyActorPriv
 				} },
 			{ TEXT("10_back_in_main"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::MainMenu); return true; } },
 			{ TEXT("11_settings"), 2.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Settings); return Menu.GetFlow().GetSide() == EMenyside::Settings; } },
+			{ TEXT("12_updates"), 2.f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Updates); return true; } },
 		};
 		return Photos;
 	}

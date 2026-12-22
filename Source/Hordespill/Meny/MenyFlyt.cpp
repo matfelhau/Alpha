@@ -4,7 +4,7 @@
 
 TConstArrayView<EMenyvalg> FMenyFlyt::GetChoices(EMenyside Side)
 {
-	static const EMenyvalg Main[] = { EMenyvalg::Play, EMenyvalg::Characters, EMenyvalg::Settings, EMenyvalg::Quit };
+	static const EMenyvalg Main[] = { EMenyvalg::Play, EMenyvalg::Characters, EMenyvalg::Settings, EMenyvalg::Updates, EMenyvalg::Quit };
 	static const EMenyvalg Paused[] = { EMenyvalg::Resume, EMenyvalg::Restart, EMenyvalg::Settings, EMenyvalg::MainMenu };
 	static const EMenyvalg Result[] = { EMenyvalg::Restart, EMenyvalg::MainMenu };
 	switch (Side)
@@ -64,6 +64,7 @@ EMenyhandling FMenyFlyt::Choose(EMenyvalg Choice)
 		SettingsFrom = Side;
 		Show(EMenyside::Settings);
 		return EMenyhandling::None;
+	case EMenyvalg::Updates: Show(EMenyside::Updates); return EMenyhandling::None;
 	case EMenyvalg::Resume: return Back();
 	case EMenyvalg::Restart:
 		NumCards = 0;
@@ -89,6 +90,10 @@ EMenyhandling FMenyFlyt::Back()
 	case EMenyside::Settings:
 		Show(SettingsFrom);
 		Marked = GetChoices(Side).Find(EMenyvalg::Settings);
+		return EMenyhandling::None;
+	case EMenyside::Updates:
+		Show(EMenyside::Main);
+		Marked = GetChoices(Side).Find(EMenyvalg::Updates);
 		return EMenyhandling::None;
 	case EMenyside::Playing: Show(EMenyside::Paused); return EMenyhandling::Pause;
 	case EMenyside::Upgrade: Show(EMenyside::Paused); return EMenyhandling::Pause;
