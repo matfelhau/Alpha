@@ -18,6 +18,8 @@ namespace GameText
 	/** Kjeden til Drop. */
 	inline const TCHAR* const HelperReady = TEXT("Ready");
 	inline FString HelperWait(int32 Seconds) { return FString::Printf(TEXT("%d s"), Seconds); }
+	/** Kort nok til merket paa en evne. */
+	inline FString Short(int32 Number) { return Number < 1000 ? FString::FromInt(Number) : Number < 10000 ? FString::Printf(TEXT("%.1fK"), Number / 1000.f) : FString::Printf(TEXT("%dK"), Number / 1000); }
 	inline FString Chain(int32 Number) { return FString::Printf(TEXT("x%d"), Number); }
 	inline FString LevelUp(int32 Number) { return FString::Printf(TEXT("Level %d!"), Number); }
 	inline FString Fps(int32 Number) { return FString::Printf(TEXT("%d FPS"), Number); }

@@ -90,7 +90,7 @@ bool FBondGaverTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHistorieTest, "Hordespill.Figursider.HistorieneErHele", FigursideTest::Flags)
 bool FHistorieTest::RunTest(const FString&)
 {
-	for (const TCHAR* Id : { TEXT("aurora"), TEXT("lyric"), TEXT("juniper"), TEXT("tamsin"), TEXT("clementine") }) { TestNotNull(TEXT("De med egne evner har en historie"), FigurHistorie::Find(FName(Id))); }
+	for (const TCHAR* Id : { TEXT("aurora"), TEXT("lyric"), TEXT("juniper"), TEXT("tamsin"), TEXT("clementine"), TEXT("isolde"), TEXT("sable") }) { TestNotNull(TEXT("De med egne evner har en historie"), FigurHistorie::Find(FName(Id))); }
 	TestNull(TEXT("En ny figur har ingen ennaa"), FigurHistorie::Find(FName(TEXT("ukjent"))));
 	for (const FFigurHistorie& Story : FigurHistorie::All())
 	{
@@ -303,7 +303,7 @@ bool FVaapenstativTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvnefilmTest, "Hordespill.Figursider.FilmenViserEvnen", FigursideTest::Flags)
 bool FEvnefilmTest::RunTest(const FString&)
 {
-	for (const TCHAR* Ability : { TEXT("RadiantArc"), TEXT("Trail"), TEXT("Burst"), TEXT("PowerChord"), TEXT("Drop"), TEXT("Encore"), TEXT("Reap"), TEXT("Overgrowth"), TEXT("Harvest"), TEXT("FlareKick"), TEXT("WildfireDash"), TEXT("Flashpoint"), TEXT("PetalRing"), TEXT("SafeGarden"), TEXT("GoldenHour"), TEXT("Fireball") })
+	for (const TCHAR* Ability : { TEXT("RadiantArc"), TEXT("Trail"), TEXT("Burst"), TEXT("PowerChord"), TEXT("Drop"), TEXT("Encore"), TEXT("Reap"), TEXT("Overgrowth"), TEXT("Harvest"), TEXT("FlareKick"), TEXT("WildfireDash"), TEXT("Flashpoint"), TEXT("PetalRing"), TEXT("SafeGarden"), TEXT("GoldenHour"), TEXT("Drizzle"), TEXT("Stillwater"), TEXT("FirstFrost"), TEXT("Nightfall"), TEXT("BorrowedTime"), TEXT("Midnight"), TEXT("Fireball") })
 	{
 		int32 Hits = 0;
 		bool bInTime = true;

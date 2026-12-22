@@ -5,7 +5,9 @@
 #include "../../Evner/BlazeSim.h"
 #include "../../Evner/DropSim.h"
 #include "../../Evner/GardenSim.h"
+#include "../../Evner/NightSim.h"
 #include "../../Evner/PetalSim.h"
+#include "../../Evner/RainSim.h"
 #include "../../Evner/TeamSim.h"
 #include "../../AbilitySim.h"
 #include "../../Fiender/BossSim.h"
@@ -140,6 +142,29 @@ namespace
 			const FGoldenHourSettings Storm;
 			return { { Damage, FString::Printf(TEXT("%s-%s"), *Number(Storm.Damage), *Number(Storm.MaxDamage)) }, { Lasts, Seconds(Storm.Time) }, { Cooldown, Seconds(Storm.Cooldown) } };
 		}
+		if (Ability == TEXT("Drizzle"))
+		{
+			const FDrizzleSettings Rain;
+			return { { Damage, Number(Rain.Damage) }, { Every, Seconds(Rain.Interval) }, { Range, Meters(Rain.Range) } };
+		}
+		if (Ability == TEXT("Stillwater"))
+		{
+			const FStillwaterSettings Lake;
+			return { { Damage, Number(Lake.Damage) }, { Every, Seconds(Lake.Interval) }, { Lasts, Seconds(Lake.Time) }, { Cooldown, Seconds(Lake.Cooldown) } };
+		}
+		if (Ability == TEXT("FirstFrost"))
+		{
+			const FFirstFrostSettings Frost;
+			return { { Damage, Number(Frost.Damage) }, { Cooldown, Seconds(Frost.Cooldown) } };
+		}
+		if (Ability == TEXT("Nightfall"))
+		{
+			const FNightfallSettings Night;
+			return { { Damage, Number(Night.Damage) }, { Every, Seconds(Night.Interval) }, { Range, Meters(Night.Radius) } };
+		}
+		const FBorrowSettings Borrow;
+		if (Ability == TEXT("BorrowedTime")) { return { { SavedDamage, Times(Borrow.Factor) }, { Lasts, Seconds(Borrow.Time) }, { Cooldown, Seconds(Borrow.Cooldown) } }; }
+		if (Ability == TEXT("Midnight")) { return { { Cooldown, Seconds(Borrow.MidnightCooldown) } }; }
 		return {};
 	}
 

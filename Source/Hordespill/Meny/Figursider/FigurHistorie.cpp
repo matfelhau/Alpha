@@ -28,6 +28,16 @@ TConstArrayView<FFigurHistorie> FigurHistorie::All()
 			TEXT("The horde came to her door once. She had just baked, so she offered them some. They did not say thank you, and she has been a little cross about it ever since."),
 			TEXT("Her gardens grow in a circle because that is how friends sit. Anyone tired may step inside. Anything unkind has to wait at the edge."),
 			TEXT("She keeps the last hour of a perfect summer day in a small glass jar. She is saving it for someone. Lately she looks at you when she says it.") } },
+		{ TEXT("isolde"), TEXT("Listen. The rain is counting for us."), TEXT("Snowfall, long letters, cold tea"), TEXT("Slammed doors"), {
+			TEXT("Cinderella left the ball before midnight and never told anyone why. The lake outside had started to sing, and she was the only one who heard it."),
+			TEXT("She walked around the water once to listen. When she came back to where she began, the whole lake stood still and waited for her to speak."),
+			TEXT("The horde does not frighten her. It is loud, and loud things are easy to find. What she minds is the mud on the hem of her dress."),
+			TEXT("She writes a letter every winter and lets the river take it. This year she wrote your name on the front.") } },
+		{ TEXT("sable"), TEXT("You are late. So am I."), TEXT("Night trains, dark tea, card games"), TEXT("Mirrors, small talk"), {
+			TEXT("Sable owes the night five seconds. She borrowed them once to pull a stranger out of the road, and she has been paying them back ever since."),
+			TEXT("She counts under her breath when she fights. Nobody has asked what happens when she reaches five. Everyone has seen it."),
+			TEXT("Her watch stopped years ago, and she still wears it. It is right twice a day, she says, which is more than most people."),
+			TEXT("She always leaves before you wake. This morning there were two cups on the table, and hers was still warm.") } },
 	};
 	return Stories;
 }

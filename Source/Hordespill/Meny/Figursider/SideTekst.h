@@ -66,6 +66,7 @@ namespace SideTekst
 	inline const TCHAR* const Cooldown = TEXT("Cooldown");
 	inline const TCHAR* const Rings = TEXT("Rings");
 	inline const TCHAR* const Healing = TEXT("Healing");
+	inline const TCHAR* const SavedDamage = TEXT("Saved damage");
 	inline const TCHAR* const Lasts = TEXT("Lasts");
 	inline const TCHAR* const FullChain = TEXT("Full chain");
 	inline FString Times(float Value) { return FString::Printf(TEXT("%.3g times damage"), Value); }
