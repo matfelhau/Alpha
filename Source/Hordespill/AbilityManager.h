@@ -66,7 +66,7 @@ private:
 		EHordeEffect Effect = EHordeEffect::None;
 		EHordeDamage Source;
 		float Left = 0.f;
-		/** Kritisk skade fra det foerste. */
+		/** Foelger det foerste smellet. */
 		float Crit = 1.f;
 	};
 

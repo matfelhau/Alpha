@@ -66,8 +66,8 @@
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver
 - Merkene i Field Guide og hvor lang en runde må være for å telle som fullført (Records/RecordBook.h), og tekstene om fiendene
-- Prisene på talents (Talents/TalentSim.h) og hva nivå 3 og 5 gjør med hver evne (tall i Talents/TalentEffects.h, tekst i Meny/TalentVisning.cpp)
 - Liv, fart, kritsjanse og kritskade per figur (Stats i Config/DefaultGame.ini), og at kritiske treff bare gjelder grunnangrepet og Burst, og da alle angrepet treffer
+- Prisene på talents (Talents/TalentSim.h) og hva nivå 3 og 5 gjør med hver evne (tall i Talents/TalentEffects.h, tekst i Meny/TalentVisning.cpp)
 - Senere kort skal endre hvordan angrep virker, ikke bare øke tall
 - To riktige oppgraderinger kan smelte sammen til en sterkere
 - Runder på 10-15 minutter med bølger, minibosser og sluttboss
