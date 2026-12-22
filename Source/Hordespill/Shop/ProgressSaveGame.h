@@ -38,6 +38,8 @@ class HORDESPILL_API UProgressSaveGame : public USaveGame
 
 public:
 	static constexpr int32 CurrentVersion = 3;
+	/** Den foerste med historien. */
+	static constexpr int32 FirstStory = 3;
 
 	/** Okes naar innholdet endres slik at en eldre utgave av spillet ikke forstaar det. */
 	UPROPERTY() int32 Version = 0;
@@ -72,6 +74,11 @@ public:
 	 */
 	bool Write(const FProgress& Progress, int32 Version = UProgressSaveGame::CurrentVersion);
 
+	/** Historien ligger i en kopi som ikke kan leses ennaa. Da skrives ingenting. */
+	bool IsWaiting() const { return bWaiting; }
+	/** En eldre utgave av spillet skriver filen uten historien. Da hentes den fra kopien den tok foerst. false naar kopien fortsatt er laast. */
+	bool Recover(FProgress& Progress);
+
 private:
 	struct FCopy
 	{
@@ -79,13 +86,13 @@ private:
 		FString To;
 	};
 
-	UProgressSaveGame* Load(const FString& From) const;
-	/** En eldre utgave av spillet har skrevet over framgangen, men tatt vare paa en kopi. Historien og figurene fra den hentes tilbake derfra. */
-	void Recover(FProgress& Progress, int32 Version) const;
+	/** bLocked settes naar filen finnes, men ikke kan leses akkurat naa. */
+	UProgressSaveGame* Load(const FString& From, bool* bLocked = nullptr) const;
 	/** Proever kopiene som mangler. true naar alle er lagret. */
 	bool KeepCopies();
 
 	FString Slot;
 	TSharedRef<FProgressDisk> Disk;
 	TArray<FCopy> Missing;
+	bool bWaiting = false;
 };

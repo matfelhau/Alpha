@@ -94,6 +94,8 @@ private:
 	/** Lagrer Next, og lar den gjelde bare hvis det gikk. */
 	bool Commit(const FProgress& Next);
 	bool Save(const FProgress& Next);
+	/** Lagrer det som alt gjelder. Mangler historien fra en laast kopi, hentes den foerst. */
+	void SaveProgress();
 	/** Skriver hele historikken, saa et nytt forsoek aldri teller en runde to ganger. */
 	void SaveHistory();
 	/** Proever det som ikke lot seg lagre sist, en gang til. */

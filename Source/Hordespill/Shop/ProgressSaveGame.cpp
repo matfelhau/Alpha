@@ -9,11 +9,17 @@ bool FProgressDisk::Exists(const FString& Slot) const { return UGameplayStatics:
 bool FProgressDisk::Load(TArray<uint8>& Bytes, const FString& Slot) const { return UGameplayStatics::LoadDataFromSlot(Bytes, Slot, 0); }
 bool FProgressDisk::Save(const TArray<uint8>& Bytes, const FString& Slot) { return UGameplayStatics::SaveDataToSlot(Bytes, Slot, 0); }
 
-UProgressSaveGame* FProgressStore::Load(const FString& From) const
+UProgressSaveGame* FProgressStore::Load(const FString& From, bool* bLocked) const
 {
 	TArray<uint8> Bytes;
 	constexpr int32 SumSize = sizeof(uint32);
-	if (!Disk->Exists(From) || !Disk->Load(Bytes, From) || Bytes.Num() <= SumSize) { return nullptr; }
+	if (!Disk->Exists(From)) { return nullptr; }
+	if (!Disk->Load(Bytes, From))
+	{
+		if (bLocked) { *bLocked = true; }
+		return nullptr;
+	}
+	if (Bytes.Num() <= SumSize) { return nullptr; }
 	uint32 Sum = 0;
 	const int32 Length = Bytes.Num() - SumSize;
 	FMemory::Memcpy(&Sum, Bytes.GetData() + Length, SumSize);
@@ -37,6 +43,7 @@ bool FProgressStore::KeepCopies()
 FProgress FProgressStore::Read()
 {
 	Missing.Reset();
+	bWaiting = false;
 	// Filen framgangen faktisk ble lest fra.
 	FString Source = Slot;
 	const UProgressSaveGame* Save = Load(Source);
@@ -60,7 +67,8 @@ FProgress FProgressStore::Read()
 	KeepCopies();
 	if (!Save) { return FProgress(); }
 	FProgress Progress{ Save->Wallet, Save->Summons, Save->Talents, Save->Story, Save->Challenges };
-	Recover(Progress, Save->Version);
+	bWaiting = Save->Version < UProgressSaveGame::FirstStory;
+	Recover(Progress);
 	Progress.PaidGoals = Save->PaidGoals;
 	Progress.Wallet.Limit();
 	Progress.Summons.Limit();
@@ -70,21 +78,33 @@ FProgress FProgressStore::Read()
 	return Progress;
 }
 
-void FProgressStore::Recover(FProgress& Progress, int32 Version) const
+bool FProgressStore::Recover(FProgress& Progress)
 {
-	constexpr int32 FirstStory = 3;
 	const UProgressSaveGame* Kept = nullptr;
-	for (int32 Newer = UProgressSaveGame::CurrentVersion; !Kept && Newer >= FirstStory && Version < FirstStory; --Newer) { Kept = Load(UProgressSaveGame::GetNewer(Slot, Newer)); }
-	if (!Kept) { return; }
+	for (int32 Newer = UProgressSaveGame::CurrentVersion; bWaiting && !Kept && Newer >= UProgressSaveGame::FirstStory; --Newer)
+	{
+		bool bLocked = false;
+		Kept = Load(UProgressSaveGame::GetNewer(Slot, Newer), &bLocked);
+		// Skrives filen i det nye formatet naa, blir historien aldri hentet.
+		if (bLocked)
+		{
+			UE_LOG(LogProgress, Warning, TEXT("Historien i %s kan ikke hentes ennaa."), *Slot);
+			return false;
+		}
+	}
+	bWaiting = false;
+	if (!Kept) { return true; }
 	UE_LOG(LogProgress, Display, TEXT("Historien i %s er hentet fra kopien."), *Slot);
-	Progress.Story = Kept->Story;
+	// Et kapittel som er betalt baade foer og mens kopien var laast, skal bare gi Starlight en gang.
+	Progress.Wallet.Starlight = FMath::Max(0, Progress.Wallet.Starlight - Progress.Story.Merge(Kept->Story));
 	// Ellers ville figurene fra historien blitt gitt en gang til.
 	for (const FName Gift : Kept->Summons.Gifts) { Progress.Summons.Gifts.AddUnique(Gift); }
+	return true;
 }
 
 bool FProgressStore::Write(const FProgress& Progress, int32 Version)
 {
-	if (!KeepCopies())
+	if (bWaiting || !KeepCopies())
 	{
 		UE_LOG(LogProgress, Warning, TEXT("Framgangen i %s er ikke tatt vare paa ennaa, saa ingenting skrives over den."), *Slot);
 		return false;

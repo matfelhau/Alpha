@@ -75,6 +75,24 @@ FStoryFinish FStoryBook::Finish(int32 Chapter, int32 Run, int32 Stars, float Sec
 	return Result;
 }
 
+int32 FStoryBook::Merge(const FStoryBook& Other)
+{
+	for (const TPair<FName, FStoryRecord>& Entry : Other.Runs)
+	{
+		FStoryRecord& Record = Runs.FindOrAdd(Entry.Key);
+		Record.Stars |= Entry.Value.Stars;
+		if (Entry.Value.Best > 0.f && (Record.Best <= 0.f || Entry.Value.Best < Record.Best)) { Record.Best = Entry.Value.Best; }
+	}
+	int32 Twice = 0;
+	for (const FStoryChapter& Chapter : StoryData::GetChapters())
+	{
+		const FName Id(Chapter.Id);
+		if (Rewarded.Contains(Id) && Other.Rewarded.Contains(Id)) { Twice += Chapter.Starlight; }
+	}
+	for (const FName Id : Other.Rewarded) { Rewarded.AddUnique(Id); }
+	return Twice;
+}
+
 void FStoryBook::Limit()
 {
 	for (TPair<FName, FStoryRecord>& Entry : Runs)

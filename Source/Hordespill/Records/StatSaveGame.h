@@ -52,6 +52,11 @@ public:
 	 */
 	bool Write(const FRunHistory& History, int32 Version = UStatSaveGame::CurrentVersion);
 
+	/** Rekordene ligger i en kopi som ikke kan leses ennaa. Da skrives ingenting. */
+	bool IsWaiting() const { return bWaiting; }
+	/** En eldre utgave av spillet skriver filen uten Boss Rush. Da hentes rekordene fra kopien den tok foerst. false naar kopien fortsatt er laast. */
+	bool Recover(FRunHistory& History);
+
 private:
 	struct FCopy
 	{
@@ -59,13 +64,13 @@ private:
 		FString To;
 	};
 
-	UStatSaveGame* Load(const FString& From) const;
-	/** En eldre utgave av spillet skriver filen uten Boss Rush. Da hentes rekordene fra kopien den tok foerst. */
-	void Recover(FRunHistory& History, int32 Version) const;
+	/** bLocked settes naar filen finnes, men ikke kan leses akkurat naa. */
+	UStatSaveGame* Load(const FString& From, bool* bLocked = nullptr) const;
 	/** Proever kopiene som mangler. true naar alle er lagret. */
 	bool KeepCopies();
 
 	FString Slot;
 	TSharedRef<FProgressDisk> Disk;
 	TArray<FCopy> Missing;
+	bool bWaiting = false;
 };

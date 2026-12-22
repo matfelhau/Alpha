@@ -5,11 +5,17 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogStatSave, Log, All);
 
-UStatSaveGame* FStatStore::Load(const FString& From) const
+UStatSaveGame* FStatStore::Load(const FString& From, bool* bLocked) const
 {
 	TArray<uint8> Bytes;
 	constexpr int32 SumSize = sizeof(uint32);
-	if (!Disk->Exists(From) || !Disk->Load(Bytes, From) || Bytes.Num() <= SumSize) { return nullptr; }
+	if (!Disk->Exists(From)) { return nullptr; }
+	if (!Disk->Load(Bytes, From))
+	{
+		if (bLocked) { *bLocked = true; }
+		return nullptr;
+	}
+	if (Bytes.Num() <= SumSize) { return nullptr; }
 	uint32 Sum = 0;
 	const int32 Length = Bytes.Num() - SumSize;
 	FMemory::Memcpy(&Sum, Bytes.GetData() + Length, SumSize);
@@ -33,6 +39,7 @@ bool FStatStore::KeepCopies()
 FRunHistory FStatStore::Read()
 {
 	Missing.Reset();
+	bWaiting = false;
 	const FString Backup = UStatSaveGame::GetBackup(Slot);
 	// Filen statistikken faktisk ble lest fra.
 	FString Source = Slot;
@@ -53,27 +60,37 @@ FRunHistory FStatStore::Read()
 	KeepCopies();
 	if (!Save) { return FRunHistory(); }
 	FRunHistory History{ Save->Records, Save->Stats };
-	Recover(History, Save->Version);
+	bWaiting = Save->Version < UStatSaveGame::FirstRush;
+	Recover(History);
 	History.Records.Limit();
 	History.Stats.Limit();
 	return History;
 }
 
-void FStatStore::Recover(FRunHistory& History, int32 Version) const
+bool FStatStore::Recover(FRunHistory& History)
 {
-	for (int32 Newer = UStatSaveGame::CurrentVersion; Newer >= UStatSaveGame::FirstRush && Version < UStatSaveGame::FirstRush; --Newer)
+	const UStatSaveGame* Kept = nullptr;
+	for (int32 Newer = UStatSaveGame::CurrentVersion; bWaiting && !Kept && Newer >= UStatSaveGame::FirstRush; --Newer)
 	{
-		const UStatSaveGame* Kept = Load(UStatSaveGame::GetNewer(Slot, Newer));
-		if (!Kept) { continue; }
-		UE_LOG(LogStatSave, Display, TEXT("Boss Rush i %s er hentet fra kopien."), *Slot);
-		History.Records.Rush.Merge(Kept->Records.Rush);
-		return;
+		bool bLocked = false;
+		Kept = Load(UStatSaveGame::GetNewer(Slot, Newer), &bLocked);
+		// Skrives filen i det nye formatet naa, blir rekordene aldri hentet.
+		if (bLocked)
+		{
+			UE_LOG(LogStatSave, Warning, TEXT("Boss Rush i %s kan ikke hentes ennaa."), *Slot);
+			return false;
+		}
 	}
+	bWaiting = false;
+	if (!Kept) { return true; }
+	UE_LOG(LogStatSave, Display, TEXT("Boss Rush i %s er hentet fra kopien."), *Slot);
+	History.Records.Rush.Merge(Kept->Records.Rush);
+	return true;
 }
 
 bool FStatStore::Write(const FRunHistory& History, int32 Version)
 {
-	if (!KeepCopies())
+	if (bWaiting || !KeepCopies())
 	{
 		UE_LOG(LogStatSave, Warning, TEXT("Statistikken i %s er ikke tatt vare paa ennaa, saa ingenting skrives over den."), *Slot);
 		return false;

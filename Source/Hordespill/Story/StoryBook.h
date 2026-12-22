@@ -55,6 +55,8 @@ struct HORDESPILL_API FStoryBook
 
 	/** Foerer inn en runde. Uten StoryStars::Cleared endres ingenting. */
 	FStoryFinish Finish(int32 Chapter, int32 Run, int32 Stars, float Seconds);
+	/** Tar med alt fra en annen bok. Svarer hvor mye Starlight som er gitt i begge to. */
+	int32 Merge(const FStoryBook& Other);
 	/** Oedelagte tall fra disk skal ikke gi noe som ikke finnes. */
 	void Limit();
 };
