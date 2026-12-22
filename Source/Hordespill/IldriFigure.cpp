@@ -101,6 +101,8 @@ bool UIldriFigure::BuildModel()
 	Anim->Idle = LoadAnimation(Choice->Staa);
 	Anim->Run = LoadAnimation(Choice->Loep);
 	Anim->Fall = LoadAnimation(Choice->Doed);
+	if (!Choice->Kast.IsEmpty()) { Anim->Cast = LoadAnimation(Choice->Kast); }
+	SetUpThrow(*Choice);
 	Anim->UpperArmBone = Choice->Overarm;
 	Anim->LowerArmBone = Choice->Underarm;
 	Anim->HandBone = Choice->Haand;
@@ -412,6 +414,7 @@ void UIldriFigure::UpdateFigure(const FIldriFigureState& State, float DeltaSecon
 	const float Blend = 1.f - FMath::Exp(-14.f * DeltaSeconds);
 	Anim->RunWeight = FMath::Lerp(Anim->RunWeight, State.Speed01, Blend);
 	Anim->CastPose = State.CastPose;
+	UpdateThrow(State, DeltaSeconds);
 	Anim->DeathTime = State.bAlive ? -1.f : State.TimeSinceDeath * FallRate;
 	if (Anim->Idle) { Anim->IdleTime = FMath::Fmod(Anim->IdleTime + DeltaSeconds, static_cast<double>(Anim->Idle->GetPlayLength())); }
 	if (Anim->Run) { Anim->RunTime = FMath::Fmod(Anim->RunTime + DeltaSeconds * RunRate, static_cast<double>(Anim->Run->GetPlayLength())); }
@@ -436,6 +439,36 @@ void UIldriFigure::UpdateFigure(const FIldriFigureState& State, float DeltaSecon
 		StepCloth(DeltaSeconds, State.Velocity, State.bAlive);
 		DrawCloth();
 	}
+}
+
+void UIldriFigure::SetUpThrow(const UFigurValg& Choice)
+{
+	ThrowRelease = Choice.KastSlipp;
+	const FReferenceSkeleton& Skeleton = Body->GetSkeletalMeshAsset()->GetRefSkeleton();
+	const int32 First = Skeleton.FindBoneIndex(Choice.KastFra);
+	if (First == INDEX_NONE) { return; }
+	for (int32 Bone = First; Bone < Skeleton.GetNum(); ++Bone)
+	{
+		const FName Name = Skeleton.GetBoneName(Bone);
+		const bool bLoose = Choice.KastIkke.ContainsByPredicate([&Name](const FString& Word) { return Name.ToString().StartsWith(Word); });
+		if (!bLoose && (Bone == First || Skeleton.BoneIsChildOf(Bone, First))) { Anim->CastBones.Add(Name); }
+	}
+}
+
+void UIldriFigure::UpdateThrow(const FIldriFigureState& State, float DeltaSeconds)
+{
+	if (!Anim->Cast) { return; }
+	// Skuddet bestemmer. Animasjonen er paa slippet naar kula gaar, og kortes ned naar hun skyter tettere enn den varer.
+	const float Length = Anim->Cast->GetPlayLength();
+	const bool bNext = State.TimeToCast < ThrowRelease;
+	const float Gap = State.TimeSinceCast + State.TimeToCast;
+	const float Rate = FMath::Clamp(Length / FMath::Max(Gap, 0.05f), 1.f, 2.f);
+	Anim->CastAfter = FMath::Min(ThrowRelease + State.TimeSinceCast * Rate, Length);
+	Anim->CastBefore = bNext ? FMath::Max(0.f, ThrowRelease - State.TimeToCast * Rate) : 0.f;
+	const bool bThrowing = Anim->CastAfter < Length;
+	Anim->CastMix = !bThrowing ? 1.f : bNext ? FMath::SmoothStep(0.3f, 0.7f, State.TimeSinceCast / FMath::Max(Gap, 0.05f)) : 0.f;
+	const float Goal = State.bAlive && (bNext || bThrowing) ? 1.f : 0.f;
+	Anim->CastWeight = FMath::Lerp(Goal, Anim->CastWeight, FMath::Exp((Goal > 0.f ? -30.f : -10.f) * DeltaSeconds));
 }
 
 FVector UIldriFigure::RibbonAnchor(int32 Side) const

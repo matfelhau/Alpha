@@ -182,7 +182,7 @@ const float2 VUV = GetViewportUV(Parameters);
 const float4 VS = ResolvedView.ViewSizeAndInvSize;
 
 // Naturlig verden: bare det som er tegnet i custom depth (figurer, fiender, ild, EXP) faar tegneseriestil og kontur.
-float ToonHere = Natural < 0.5 || Custom.r < Depth.r * 1.002 + 3.0 ? 1.0 : 0.0;
+float ToonHere = Natural < 0.5 || (Depth.r < 500000.0 && Custom.r < Depth.r * 1.002 + 3.0) ? 1.0 : 0.0;
 float ToonNear = ToonHere;
 float Mask = saturate(Metallic.r);
 float Strength = (1.0 - saturate(Roughness.r)) * GLOWMAKS;

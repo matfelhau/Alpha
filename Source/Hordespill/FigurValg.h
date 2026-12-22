@@ -20,6 +20,12 @@ public:
 	UPROPERTY(Config) FString Staa;
 	UPROPERTY(Config) FString Loep;
 	UPROPERTY(Config) FString Doed;
+	/** Valgfri kasteanimasjon for overkroppen, og sekundet i den der ilden slippes. */
+	UPROPERTY(Config) FString Kast;
+	UPROPERTY(Config) float KastSlipp = 0.33f;
+	/** Kastet styrer dette benet og alt over, men ikke bein som begynner paa ett av ordene i KastIkke. */
+	UPROPERTY(Config) FName KastFra = TEXT("Spine1");
+	UPROPERTY(Config) TArray<FString> KastIkke;
 	/** 0 = regnes ut, saa figuren blir Hoeyde cm hoey. */
 	UPROPERTY(Config) float Skala = 0.f;
 	UPROPERTY(Config) float Hoeyde = 180.f;

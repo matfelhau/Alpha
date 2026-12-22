@@ -140,6 +140,7 @@ void AIldriPawn::ResetForRun()
 	HitProtection = 0.f;
 	TimeSinceDeath = 0.f;
 	CastPose = 0.f;
+	TimeSinceCast = TimeToCast = FIldriFigureState::NoCast;
 	LanternHeat = 0.f;
 	Drag = DragRate = Swing = SwingRate = 0.f;
 	ShakeLevel = 0.f;
@@ -319,6 +320,7 @@ void AIldriPawn::NotifyCast(const FVector& Direction)
 		CastFacingTime = IldriPawnPriv::CastFacingHold;
 	}
 	CastPose = 1.f;
+	TimeSinceCast = 0.f;
 	LanternHeat = FMath::Min(1.f, LanternHeat + 0.3f);
 }
 
@@ -389,6 +391,9 @@ void AIldriPawn::TickFigure(float DeltaSeconds)
 		State.FacingYaw = FacingYaw;
 		State.Speed01 = FMath::Min(1.f, static_cast<float>(MoveVelocity.Size2D()) / Hordespill::PlayerSpeed);
 		State.CastPose = CastPose;
+		TimeSinceCast = FMath::Min(TimeSinceCast + DeltaSeconds, FIldriFigureState::NoCast);
+		State.TimeSinceCast = TimeSinceCast;
+		State.TimeToCast = TimeToCast;
 		State.Flash = GetHitFlash();
 		State.TimeSinceDeath = TimeSinceDeath;
 		State.bAlive = IsAlive();

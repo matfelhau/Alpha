@@ -16,6 +16,10 @@ struct FIldriFigureState
 	float FacingYaw = 0.f;
 	float Speed01 = 0.f;
 	float CastPose = 0.f;
+	/** Sekunder siden forrige kast og til neste. NoCast naar det ikke er noe. */
+	static constexpr float NoCast = 100.f;
+	float TimeSinceCast = NoCast;
+	float TimeToCast = NoCast;
 	float Flash = 0.f;
 	float TimeSinceDeath = 0.f;
 	bool bAlive = true;
@@ -63,6 +67,8 @@ private:
 	void BuildHair();
 	void BuildSleeves();
 	void BuildFlame();
+	void SetUpThrow(const class UFigurValg& Choice);
+	void UpdateThrow(const FIldriFigureState& State, float DeltaSeconds);
 	static void AddStrand(FSurface& Surface, TConstArrayView<FVector> Centers, TConstArrayView<FVector2D> HalfSizes, const FVector& Side, const FLinearColor& Root, const FLinearColor& Tip, float Glow);
 	static void OrientTriangles(FSurface& Surface, int32 FirstIndex);
 
@@ -85,6 +91,7 @@ private:
 	float FlameLift = 5.f;
 	float RunRate = 1.f;
 	float FallRate = 1.f;
+	float ThrowRelease = 0.f;
 	/** Mannequinen har malt drakt og myke flater, en ferdig modell har alt selv. */
 	bool bMannequin = false;
 	bool bCanBlink = false;

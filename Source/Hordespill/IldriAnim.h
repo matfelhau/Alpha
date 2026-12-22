@@ -16,6 +16,14 @@ public:
 	UPROPERTY() TObjectPtr<UAnimSequence> Idle;
 	UPROPERTY() TObjectPtr<UAnimSequence> Run;
 	UPROPERTY() TObjectPtr<UAnimSequence> Fall;
+	/** Valgfri. Spilles bare paa CastBones, saa beina kan loepe videre. */
+	UPROPERTY() TObjectPtr<UAnimSequence> Cast;
+	TArray<FName> CastBones;
+	/** Tid i Cast etter forrige skudd og foer neste, hvor mye av den siste, og styrken paa det hele. */
+	float CastAfter = 0.f;
+	float CastBefore = 0.f;
+	float CastMix = 0.f;
+	float CastWeight = 0.f;
 
 	/** 0 = staar, 1 = full fart. */
 	float RunWeight = 0.f;

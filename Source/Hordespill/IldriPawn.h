@@ -33,6 +33,8 @@ public:
 	FVector GetMuzzleLocation() const;
 	/** Kalles naar en ildkule skytes, retning i XY. */
 	void NotifyCast(const FVector& Direction);
+	/** Hvor lenge til neste kast, saa armen kan lades opp i tide. */
+	void SetTimeToCast(float Seconds) { TimeToCast = Seconds; }
 	/** Kort kameraristing, Strength 0..1. */
 	void AddCameraKick(float Strength);
 	/** For autotest: styrer bevegelse uten tastatur. */
@@ -107,6 +109,8 @@ private:
 	float AnimTime = 0.f;
 	float StridePhase = 0.f;
 	float CastPose = 0.f;
+	float TimeSinceCast = 100.f;
+	float TimeToCast = 100.f;
 	float NearCamera = 0.f;
 	float NearPitch = 0.f;
 	float NearYaw = 0.f;
