@@ -4,7 +4,9 @@
 #include "../../ChordSim.h"
 #include "../../Evner/BlazeSim.h"
 #include "../../Evner/DropSim.h"
+#include "../../Evner/FrozenSim.h"
 #include "../../Evner/GardenSim.h"
+#include "../../Evner/InkSim.h"
 #include "../../Evner/NightSim.h"
 #include "../../Evner/PetalSim.h"
 #include "../../Evner/RainSim.h"
@@ -154,13 +156,28 @@ namespace
 		}
 		if (Ability == TEXT("FirstFrost"))
 		{
-			const FFirstFrostSettings Frost;
+			const FFrozenSettings Frost;
 			return { { Damage, Number(Frost.Damage) }, { Cooldown, Seconds(Frost.Cooldown) } };
 		}
 		if (Ability == TEXT("Nightfall"))
 		{
 			const FNightfallSettings Night;
 			return { { Damage, Number(Night.Damage) }, { Every, Seconds(Night.Interval) }, { Range, Meters(Night.Radius) } };
+		}
+		if (Ability == TEXT("LongStroke"))
+		{
+			const FLongStrokeSettings Stroke;
+			return { { Damage, Number(Stroke.Damage) }, { Every, Seconds(Stroke.Interval) }, { Range, Meters(Stroke.Length) } };
+		}
+		if (Ability == TEXT("SecondDraft"))
+		{
+			const FSecondDraftSettings Draft;
+			return { { Damage, Number(Draft.Damage) }, { Lasts, Seconds(Draft.Time) }, { Cooldown, Seconds(Draft.Cooldown) } };
+		}
+		if (Ability == TEXT("FinalPage"))
+		{
+			const FFrozenSettings Page = InkNumbers::GetFinalPage();
+			return { { Damage, Number(Page.Damage) }, { Cooldown, Seconds(Page.Cooldown) } };
 		}
 		const FBorrowSettings Borrow;
 		if (Ability == TEXT("BorrowedTime")) { return { { SavedDamage, Times(Borrow.Factor) }, { Lasts, Seconds(Borrow.Time) }, { Cooldown, Seconds(Borrow.Cooldown) } }; }

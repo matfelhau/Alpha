@@ -38,6 +38,11 @@ TConstArrayView<FFigurHistorie> FigurHistorie::All()
 			TEXT("She counts under her breath when she fights. Nobody has asked what happens when she reaches five. Everyone has seen it."),
 			TEXT("Her watch stopped years ago, and she still wears it. It is right twice a day, she says, which is more than most people."),
 			TEXT("She always leaves before you wake. This morning there were two cups on the table, and hers was still warm.") } },
+		{ TEXT("odette"), TEXT("Hold still. I am almost done with you."), TEXT("Fresh paper, old maps, rain on the roof"), TEXT("Erasers, unfinished endings"), {
+			TEXT("She drew the meadow long before she ever saw it. Every flower was in the right place. Only the horde was missing from the page."),
+			TEXT("Her first drawing that moved was a cat. It stayed for a week, ate nothing, and left small black paw prints on every book she owns."),
+			TEXT("She keeps a red pen for things that should not be. She does not like to use it. Lately she has had to buy a second one."),
+			TEXT("The last page of her book is empty, and she is in no hurry to fill it. She only asked you which side of the bench you prefer.") } },
 	};
 	return Stories;
 }
