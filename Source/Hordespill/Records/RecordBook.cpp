@@ -184,5 +184,6 @@ void FRecordBook::Limit()
 	Hold(Longest.Seconds);
 	Hold(Longest.Level);
 	Hold(Longest.Kills);
+	Rush.Limit();
 	Seconds = FMath::IsFinite(Seconds) ? FMath::Clamp(Seconds, 0.0, 1.0e12) : 0.0;
 }

@@ -191,7 +191,11 @@ void SRekordSide::SyncModel()
 		const FRekordFiende& Enemy = Records.Enemies[Choice.GetMarked()];
 		if (Enemy.bMet) { Wanted = Enemy.Kind; }
 	}
-	if (!Model.IsValid() && Wanted != EHordeKind::Count && Owner.IsValid() && Owner->GetWorld()) { Model = Owner->GetWorld()->SpawnActor<AFiendeModell>(); }
+	if (!Model.IsValid() && Wanted != EHordeKind::Count && Owner.IsValid() && Owner->GetWorld())
+	{
+		Model = Owner->GetWorld()->SpawnActor<AFiendeModell>();
+		if (Model.IsValid()) { Model->SetShownWhile([Menu = Owner] { return Menu.IsValid() && Menu->GetFlow().GetSide() == MenyMelding::GetSide(TEXT("records")).Get(EMenyside::Title); }); }
+	}
 	if (Model.IsValid()) { Model->SetKind(Wanted); }
 }
 

@@ -22,9 +22,9 @@ FIGURER = {
     "aurora": ("V9", "aurora_v9/Aurora_v9.fbx", "aurora_v9/Aurora_v9_farger.png", 90.0, "aurora_v9/Aurora_v9_maske.png"),
     "lyric": ("LyricV3", "lyric_v3/Lyric_v3.fbx", "lyric_v3/Lyric_v3_farger.png", 0.0, "lyric_v3/Lyric_v3_maske.png"),
     "juniper": ("JuniperV2", "juniper_v2/Juniper_v2.fbx", "juniper_v2/Juniper_v2_farger.png", 0.0, "juniper_v2/Juniper_v2_maske.png"),
-    "tamsin": ("TamsinV4", "tamsin_v4/Tamsin_v4.fbx", "tamsin_v4/Tamsin_v4_farger.png", 0.0, "tamsin_v4/Tamsin_v4_maske.png"),
+    "tamsin": ("TamsinV5", "tamsin_v5/Tamsin_v5.fbx", "tamsin_v5/Tamsin_v5_farger.png", 0.0, "tamsin_v5/Tamsin_v5_maske.png"),
     "isolde": ("IsoldeV4", "isolde_v4/Isolde_v4.fbx", "isolde_v4/Isolde_v4_farger.png", 0.0, "isolde_v4/Isolde_v4_maske.png"),
-    "sable": ("SableV4", "sable_v4/Sable_v4.fbx", "sable_v4/Sable_v4_farger.png", 0.0, "sable_v4/Sable_v4_maske.png"),
+    "sable": ("SableV5", "sable_v5/Sable_v5.fbx", "sable_v5/Sable_v5_farger.png", 0.0, "sable_v5/Sable_v5_maske.png"),
     "odette": ("Odette", "odette_v4/Odette_v4.fbx", "odette_v4/Odette_v4_farger.png", 0.0, "odette_v4/Odette_v4_maske.png"),
     "luna": ("Luna", "luna_v2/Luna_v2.fbx", "luna_v2/Luna_v2_farger.png", 0.0, "luna_v2/Luna_v2_maske.png"),
     "vesper": ("Vesper", "vesper_v2/Vesper_v2.fbx", "vesper_v2/Vesper_v2_farger.png", 0.0, "vesper_v2/Vesper_v2_maske.png"),
@@ -265,6 +265,21 @@ def importer_klipp(monster):
         logg("klipp %s %.3f s" % (a.get_name(), a.get_play_length()))
 
 
+def importer_nymaske(bestilling):
+    """Samme figur med ny maske, i en ny mappe. Sett HORDE_NYMASKE til Mappe=fil i Import/. Skjelett, farger og klipp brukes fra den gamle mappen, som ikke røres."""
+    global MAPPE
+    gammel = MAPPE
+    navn, monster = bestilling.split("=", 1)
+    MAPPE = "/Game/Figur/" + navn
+    if MAPPE == gammel or not EAL.does_asset_exist(gammel + "/Modell"):
+        feil("trenger en ny mappe og en ferdig figur i %s" % gammel)
+    materiale = lag_lysmateriale(EAL.load_asset(gammel + "/T_Figur"), importer_maske(monster))
+    mesh = EAL.load_asset(MAPPE + "/Modell") or EAL.duplicate_asset(gammel + "/Modell", MAPPE + "/Modell")
+    mesh.set_editor_property("materials", [unreal.SkeletalMaterial(material_interface=materiale, material_slot_name=p.get_editor_property("material_slot_name"))
+                                           for p in mesh.get_editor_property("materials")])
+    logg("%s har skjelettet %s" % (MAPPE, mesh.get_editor_property("skeleton").get_path_name()))
+
+
 def importer_vaapen():
     for navn, (fil, farger, *glod) in VAAPEN.items():
         if EAL.does_asset_exist(MAPPE + "/" + navn):
@@ -290,6 +305,8 @@ if HVA == "vaapen":
     importer_vaapen()
 elif os.environ.get("HORDE_KLIPP"):
     importer_klipp(os.environ["HORDE_KLIPP"])
+elif os.environ.get("HORDE_NYMASKE"):
+    importer_nymaske(os.environ["HORDE_NYMASKE"])
 else:
     importer_figur()
 EAL.save_directory(MAPPE, False, True)
