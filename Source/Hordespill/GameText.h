@@ -106,7 +106,9 @@ namespace GameText
 	inline const TCHAR* const Rings = TEXT("Ability rings");
 	inline const TCHAR* const QuietHud = TEXT("Quiet HUD");
 	inline const TCHAR* const Reactions = TEXT("Reaction names");
+	inline const TCHAR* const Lodestone = TEXT("Lodestone");
 	inline const TCHAR* const BigPull = TEXT("Big EXP number");
+	inline const TCHAR* const NearMiss = TEXT("Near miss");
 	inline const TCHAR* const Wildfire = TEXT("Wildfire");
 	inline const TCHAR* const Steam = TEXT("Steam");
 
