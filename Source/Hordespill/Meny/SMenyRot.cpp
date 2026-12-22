@@ -583,11 +583,9 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 8.f, 0.f, 0.f) [ Facts ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 18.f, 0.f, 6.f)
 			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Text(GameText::PassiveEffect, Heading(22.f, 30), Gold()) ]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12.f, 2.f, 0.f, 0.f) [ Text(Weapon.bPassiveReady || Weapon.Passive.IsEmpty() ? FString() : FString(GameText::InDevelopment), Body(14.f, EWeight::Medium), Gold(0.85f)) ]
+				Text(GameText::PassiveEffect, Heading(22.f, 30), Gold())
 			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 0.f, 0.f, 16.f)
+			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 0.f, 0.f, Weapon.Passive.IsEmpty() ? 0.f : 16.f)
 			[
 				SNew(STextBlock).Text(T(Weapon.Passive)).Font(Body(18.f)).ColorAndOpacity(Cream(0.9f)).WrapTextAt(510.f)
 				.Visibility(Weapon.Passive.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible)

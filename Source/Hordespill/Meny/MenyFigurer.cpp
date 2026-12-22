@@ -54,7 +54,7 @@ namespace
 		bool bReady;
 	};
 
-	/** Sett bReady naar effekten virker i spillet. */
+	/** Forslag. Vises foerst naar bReady er satt, og det gjoeres naar effekten virker i spillet. */
 	const FPassiveText Passives[] = {
 		{ TEXT("heartbreaker"), TEXT("With Lyric: once every 10 seconds, a missed beat doesn't break her Drop chain."), false },
 		{ TEXT("last-harvest"), TEXT("With Juniper: some flowers grow back after Harvest."), false },
@@ -171,9 +171,7 @@ TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Fi
 		Entry.bEquipped = Weapon == InHand;
 		for (const FPassiveText& Passive : Passives)
 		{
-			if (Weapon->Id != Passive.Id) { continue; }
-			Entry.Passive = Passive.Text;
-			Entry.bPassiveReady = Passive.bReady;
+			if (Passive.bReady && Weapon->Id == Passive.Id) { Entry.Passive = Passive.Text; }
 		}
 		Entry.Rarity = Weapon->Rarity;
 		Entry.bSignature = Weapon->SignatureOf == Character->Id;

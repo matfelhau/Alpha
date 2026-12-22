@@ -22,10 +22,8 @@ struct FMenyVaapen
 	bool bEquipped = false;
 	/** Stjerner, 3 til 5. */
 	int32 Rarity = 3;
-	/** Det vaapenet gjoer, som tekst. Tom for vaapen uten egen effekt. */
+	/** Det vaapenet gjoer, som tekst. Tom til effekten virker i spillet. */
 	FString Passive;
-	/** false = effekten er ikke i spillet ennaa. */
-	bool bPassiveReady = false;
 	/** Laget for denne figuren. */
 	bool bSignature = false;
 	/** Slik det virker for denne figuren. 1 = uendret. */
