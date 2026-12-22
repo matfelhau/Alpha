@@ -40,7 +40,7 @@ bool FRosterListTest::RunTest(const FString&)
 		TestFalse(TEXT("har id"), Character.Id.IsNone());
 		TestFalse(Character.Id.ToString() + TEXT(" finnes bare en gang"), Ids.Contains(Character.Id));
 		TestFalse(Character.Id.ToString() + TEXT(" har navn"), Character.Name.IsEmpty());
-		TestTrue(Character.Id.ToString() + TEXT(" har evner"), Character.Abilities.Num() > 0);
+		TestTrue(Character.Id.ToString() + TEXT(" har evner, om de er bestemt"), Character.bUndecided || Character.Abilities.Num() > 0);
 		TestTrue(Character.Id.ToString() + TEXT(" har hoeyde"), Character.Height > 100.f && Character.Height < 400.f);
 		Ids.Add(Character.Id);
 	}
@@ -55,6 +55,10 @@ bool FRosterListTest::RunTest(const FString&)
 	TestEqual(TEXT("Junipers vaapen"), Juniper->DefaultWeapon, FName(TEXT("last-harvest")));
 	TestEqual(TEXT("Auroras vaapen"), Aurora->DefaultWeapon, FName(TEXT("first-light")));
 	TestTrue(TEXT("Aurora kan alltid spilles"), UHordeRoster::IsPlayable(*Aurora));
+	TestTrue(TEXT("Figuren paa forsiden er tom eller i listen"), Roster.GetCover().IsNone() || Roster.Find(Roster.GetCover()) != nullptr);
+	FHordeCharacter Undecided = *Aurora;
+	Undecided.bUndecided = true;
+	TestFalse(TEXT("En figur uten bestemte evner kan ikke spilles"), UHordeRoster::IsPlayable(Undecided));
 	TestNull(TEXT("ukjent id"), Roster.Find(TEXT("finnes-ikke")));
 	return true;
 }

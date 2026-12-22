@@ -112,6 +112,8 @@ struct FHordeCharacter
 	UPROPERTY(Config) FHordeHandMount Hand;
 	/** Evnene er ferdige. Se UHordeRoster::IsPlayable. */
 	UPROPERTY(Config) bool bReady = false;
+	/** Element, vaapen og evner er ikke bestemt. Figuren vises uten dem og kan ikke spilles. */
+	UPROPERTY(Config) bool bUndecided = false;
 	/** Kan spilles med den midlertidige figuren paa Unreals mannequin naar modellen mangler. */
 	UPROPERTY(Config) bool bStandIn = false;
 	/** Navnene paa evnene, i rekkefoelge. Den foerste er grunnangrepet. */
@@ -174,6 +176,8 @@ public:
 	const FHordeWeapon* FindWeapon(FName Id) const;
 	/** Stiene til klippene. Tom hvis figuren ikke har noen. */
 	TArray<FString> GetIdleActs(const FHordeCharacter& Character) const;
+	/** Figuren paa tittelskjermen og i hovedmenyen. None = den som er valgt. */
+	FName GetCover() const { return Cover; }
 
 	/** Modellen finnes paa disk. Alltid false med -HordeReserve, til bilder som kan deles. */
 	static bool HasModel(const FHordeCharacter& Character);
@@ -191,6 +195,7 @@ private:
 	UPROPERTY(Config) TArray<FHordeCharacter> Characters;
 	UPROPERTY(Config) TArray<FHordeWeapon> Weapons;
 	UPROPERTY(Config) TArray<FHordeIdleActs> IdleActs;
+	UPROPERTY(Config) FName Cover;
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnHordeSelectionChanged, const FHordeCharacter&);

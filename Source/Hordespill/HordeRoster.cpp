@@ -52,7 +52,7 @@ bool UHordeRoster::HasWeaponModel(const FHordeWeapon& Weapon)
 
 bool UHordeRoster::IsPlayable(const FHordeCharacter& Character)
 {
-	return Character.bReady && (Character.bStandIn || HasModel(Character));
+	return Character.bReady && !Character.bUndecided && (Character.bStandIn || HasModel(Character));
 }
 
 UHordeSelection* UHordeSelection::Get(const UObject* WorldContext)

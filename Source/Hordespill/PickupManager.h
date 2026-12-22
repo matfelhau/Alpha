@@ -18,6 +18,8 @@ public:
 
 	void ResetForRun();
 	void Drop(EPickupType Type, const FVector& Location, int32 Value = 1);
+	/** Som Drop, men store verdier blir flere biter. */
+	void DropSplit(EPickupType Type, const FVector& Location, int32 Value, float Spread);
 
 	const FExpProgress& GetProgress() const { return Progress; }
 	int32 GetCount() const { return Sim.Num(); }

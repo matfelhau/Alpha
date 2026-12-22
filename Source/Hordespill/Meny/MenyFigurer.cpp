@@ -75,6 +75,7 @@ namespace
 			Figure.Id = Character.Id;
 			Figure.Name = Character.Name;
 			Figure.bPlayable = UHordeRoster::IsPlayable(Character);
+			Figure.bUndecided = Character.bUndecided;
 			const FFigureText* Words = GetTexts().FindByPredicate([&Character](const FFigureText& Entry) { return Character.Id == Entry.Id; });
 			if (!Words)
 			{
@@ -102,6 +103,13 @@ int32 MenyFigurer::GetSelected(const UObject* WorldContext)
 	const FName Id = Selection ? Selection->GetSelected().Id : NAME_None;
 	const int32 Index = All().IndexOfByPredicate([Id](const FMenyFigur& Figure) { return Figure.Id == Id; });
 	return FMath::Max(Index, 0);
+}
+
+int32 MenyFigurer::GetCover()
+{
+	const FHordeCharacter* Character = UHordeRoster::Get().Find(UHordeRoster::Get().GetCover());
+	if (!Character || !UHordeRoster::HasModel(*Character)) { return INDEX_NONE; }
+	return All().IndexOfByPredicate([Character](const FMenyFigur& Figure) { return Figure.Id == Character->Id; });
 }
 
 FString MenyFigurer::GetElementName(EHordeElement Element)

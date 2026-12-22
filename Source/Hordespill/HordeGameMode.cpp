@@ -40,6 +40,17 @@ AHordeGameMode::AHordeGameMode()
 	HUDClass = AHordeHUD::StaticClass();
 }
 
+TArray<AActor*> AHordeGameMode::GetRunActors() const
+{
+	TArray<AActor*> Actors;
+	Actors.Add(Horde.Get());
+	Actors.Add(Fireballs.Get());
+	Actors.Add(Chords.Get());
+	Actors.Add(Slashes.Get());
+	Actors.Add(Pickups.Get());
+	return Actors;
+}
+
 void AHordeGameMode::StartPlay()
 {
 	UWorld* World = GetWorld();
