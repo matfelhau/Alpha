@@ -86,7 +86,7 @@ TArray<FSidefelt> FSamlingside::GetFields() const
 	return Fields;
 }
 
-void FSamlingside::Open(int32 Index)
+void FSamlingside::OpenFigure(int32 Index)
 {
 	if (!Figures.IsValidIndex(Index)) { return; }
 	Grid.Marked = Index;
@@ -94,11 +94,11 @@ void FSamlingside::Open(int32 Index)
 	else { ShakeTime = Clock; }
 }
 
-void FSamlingside::Press(const FSidefelt& Field) { Open(Field.Index); }
+void FSamlingside::Press(const FSidefelt& Field) { OpenFigure(Field.Index); }
 
 bool FSamlingside::Key(ESidetast Pressed)
 {
-	if (Pressed == ESidetast::Confirm) { Open(Grid.Marked); return true; }
+	if (Pressed == ESidetast::Confirm) { OpenFigure(Grid.Marked); return true; }
 	if (!Grid.Move(Pressed)) { return false; }
 	const int32 Row = Grid.Marked / Columns;
 	if (Row < FirstRow) { ShowRow(Row); }

@@ -43,14 +43,17 @@ int32 FScrapSim::Step(float DeltaSeconds, FHordeSim& Horde, bool bActive)
 	for (int32 Index = Items.Num() - 1; Index >= 0; --Index)
 	{
 		FScrap& Item = Items[Index];
+		// Et steg som krysser landingen, deles: foerst resten av hoppet, saa bare det som er igjen til flyturen.
+		const float Hop = FMath::Clamp(HopTime - Item.Age, 0.f, DeltaSeconds);
+		const float Rest = DeltaSeconds - Hop;
 		Item.Age += DeltaSeconds;
-		if (Item.Age < HopTime)
+		if (Hop > 0.f)
 		{
-			Item.Position += Item.Velocity * DeltaSeconds;
+			Item.Position += Item.Velocity * Hop;
 			Item.Position.X = FMath::Clamp(Item.Position.X, -Limit, Limit);
 			Item.Position.Y = FMath::Clamp(Item.Position.Y, -Limit, Limit);
-			continue;
 		}
+		if (Rest <= 0.f) { continue; }
 		const int32 Target = bActive ? Horde.FindNearest(Item.Position, MagnetRules::ScrapRange, EHordeEffect::Magnetized) : INDEX_NONE;
 		if (Target == INDEX_NONE)
 		{
@@ -58,10 +61,12 @@ int32 FScrapSim::Step(float DeltaSeconds, FHordeSim& Horde, bool bActive)
 			if (Item.Age >= MagnetRules::ScrapLife) { Items.RemoveAtSwap(Index, EAllowShrinking::No); }
 			continue;
 		}
-		Item.Speed = FMath::Min(Item.Speed + Acceleration * DeltaSeconds, MaxSpeed);
+		// Regnet ut for hele resten, saa ett langt steg gaar like langt som mange korte.
+		const float Rising = FMath::Min(Rest, (MaxSpeed - Item.Speed) / Acceleration);
+		const float Move = Item.Speed * Rising + 0.5f * Acceleration * Rising * Rising + MaxSpeed * (Rest - Rising);
+		Item.Speed = FMath::Min(Item.Speed + Acceleration * Rest, MaxSpeed);
 		const FVector2f ToTarget = Horde.GetPosition(Target) - Item.Position;
 		const float Distance = FMath::Sqrt(ToTarget.SizeSquared());
-		const float Move = Item.Speed * DeltaSeconds;
 		// Move telles med, saa den ikke flyr forbi ved lav bildefrekvens.
 		if (Distance > Horde.GetRadius(Target) + Size + Move)
 		{
