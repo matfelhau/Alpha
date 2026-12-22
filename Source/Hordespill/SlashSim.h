@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 enum class EHordeElement : uint8;
+struct FUpgradeFactors;
 
 /** Et sveip med armen. Radiant Arc til Aurora og Reap til Juniper er samme bevegelse med ulike tall. */
 struct FSlashSettings
@@ -40,6 +41,8 @@ namespace SlashNumbers
 	/** Radiant Arc. Resonance trenger fem treff, saa Sound slaar svakere, oftere og videre. */
 	FSlashSettings GetArc(EHordeElement Element);
 	FSlashSettings GetReap();
+	/** Tallene med kortene og vaapenet. Factors har alt begge, saa vaapenet skal ikke regnes inn andre steder. */
+	FSlashSettings WithFactors(FSlashSettings Settings, const FUpgradeFactors& Factors);
 }
 
 /** Ren simulering av sveipene. De foelger den som slaar. */

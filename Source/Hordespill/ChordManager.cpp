@@ -57,6 +57,7 @@ void AChordManager::BeginPlay()
 void AChordManager::ResetForRun()
 {
 	Sim.Reset();
+	Rhythm.Reset();
 	Draw();
 }
 
@@ -77,11 +78,12 @@ void AChordManager::Tick(float DeltaSeconds)
 	}
 
 	const FChordSettings& Settings = Sim.GetSettings();
+	const FUpgradeFactors& Factors = GameMode->GetFactors();
 	bool bHit = false;
 	bool bKilled = false;
 	auto Strike = [&](FChordRing& Ring, float Radius)
 	{
-		Horde->HitInCircle(FVector(FVector2D(Ring.Center), 0.0), Radius, Settings.Damage, Settings.Knockback, EHordeEffect::Resonance, Ring.Struck, [&](const FHordeHit& Hit)
+		Horde->HitInCircle(FVector(FVector2D(Ring.Center), 0.0), Radius, Sim.GetDamage(Factors), Settings.Knockback, EHordeEffect::Resonance, Ring.Struck, [&](const FHordeHit& Hit)
 		{
 			bHit = true;
 			bKilled |= Hit.bKilled;
@@ -93,11 +95,11 @@ void AChordManager::Tick(float DeltaSeconds)
 	if (UHordeSelection::HasAbility(this, ChordLook::Ability) && Ildri->IsAlive() && !GameMode->IsRunOver())
 	{
 		Ildri->SetTimeToCast(Beat.GetTimeToNext());
-		for (int32 Back = Beat.GetPassed() - 1; Back >= 0; --Back)
+		Rhythm.Advance(Beat, Factors.AttackSpeed, [&](int32 BeatsBack, float Age)
 		{
-			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - Back, Beat.GetAge(Back));
+			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area);
 			Ildri->NotifyCast(FVector::ZeroVector);
-		}
+		});
 	}
 	if (bHit) { Ildri->AddCameraKick(bKilled ? ChordLook::KillKick : ChordLook::HitKick); }
 	Draw();

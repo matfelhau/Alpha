@@ -90,13 +90,7 @@ bool ASlashManager::GetSettings(const AIldriPawn& Ildri, FSlashSettings& Out) co
 	if (UHordeSelection::HasAbility(this, TEXT("RadiantArc"))) { Out = SlashNumbers::GetArc(Ildri.GetElement()); }
 	else if (UHordeSelection::HasAbility(this, SlashLook::Reap)) { Out = SlashNumbers::GetReap(); }
 	else { return false; }
-	if (const UHordeSelection* Selection = UHordeSelection::Get(this))
-	{
-		const FHordeWeaponStats Stats = Selection->GetWeaponStats(Selection->GetSelected().Id);
-		Out.Damage *= Stats.Damage;
-		Out.Interval /= FMath::Max(Stats.AttackSpeed, 0.01f);
-		Out.Radius *= Stats.Area;
-	}
+	if (const AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { Out = SlashNumbers::WithFactors(Out, GameMode->GetFactors()); }
 	return true;
 }
 

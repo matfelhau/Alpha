@@ -177,7 +177,9 @@ void AHordeHUD::DrawExp(const AHordeGameMode& GameMode, float DeltaSeconds)
 	DrawRect(Tinted(Hordespill::Gold, 1.f), 0.f, Height, ScreenW, FMath::Max(1.f, 2.f * Unit));
 
 	PutText(GameText::LevelNumber(Progress.GetLevel()), ScreenW * 0.5f, 96.f * Unit, 20.f, Tinted(Hordespill::Cream, 1.f), true, true);
-	const float Shout = FMath::Clamp((1.6f - Since) / 0.4f, 0.f, 1.f);
+	// Kortene har sin egen overskrift. Ropet kommer naar runden gaar videre.
+	const AMenyActor* Menu = GameMode.GetMenu();
+	const float Shout = Menu && Menu->IsPaused() ? 0.f : FMath::Clamp((1.6f - Since) / 0.4f, 0.f, 1.f);
 	if (Shout > 0.f)
 	{
 		const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);

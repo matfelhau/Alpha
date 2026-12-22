@@ -30,6 +30,8 @@ public:
 	bool IsAlive() const { return Health > 0.f; }
 	float GetHealth() const { return Health; }
 	float GetMaxHealth() const;
+	/** Fyller paa liv, aldri over fullt og aldri etter doeden. */
+	void Heal(float Amount);
 	/** Elementet i denne runden. Et bytte i menyen gjelder fra neste. */
 	EHordeElement GetElement() const { return Element; }
 	/** Haandflaten, der ildkulene starter. */

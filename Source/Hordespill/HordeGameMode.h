@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "BeatClock.h"
 #include "GameFramework/GameModeBase.h"
+#include "Upgrades/UpgradeSim.h"
 #include "HordeGameMode.generated.h"
 
 class AIldriPawn;
@@ -12,6 +13,7 @@ class AFireballManager;
 class APickupManager;
 class ASlashManager;
 class AMenyActor;
+class UHordeUpgrades;
 
 /** Setter sammen arena, spiller, horde og ildkuler, og styrer en runde. */
 UCLASS()
@@ -32,6 +34,12 @@ public:
 	AHordeManager* GetHorde() const { return Horde; }
 	AFireballManager* GetFireballs() const { return Fireballs; }
 	APickupManager* GetPickups() const { return Pickups; }
+	/** Powerup-kortene i denne runden. Null foer StartPlay. */
+	UHordeUpgrades* GetUpgrades() const { return Upgrades; }
+	/** Det spillerens oppgraderinger gir. Fart, liv, plukking og alle angrep leser herfra. */
+	const FUpgradeFactors& GetFactors() const;
+	/** Spilleren gikk opp saa mange nivaaer, og faar like mange valg. */
+	void NotifyLevelsGained(int32 Levels);
 	/** Takten i spillet, felles for angrep og musikk. */
 	const FBeatClock& GetBeat() const { return Beat; }
 
@@ -60,6 +68,7 @@ private:
 	UPROPERTY() TObjectPtr<ASlashManager> Slashes;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;
+	UPROPERTY() TObjectPtr<UHordeUpgrades> Upgrades;
 
 	FBeatClock Beat;
 	float RunTime = 0.f;

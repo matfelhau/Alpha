@@ -25,6 +25,10 @@ namespace MenyStil
 	void DrawDiamondLine(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness);
 	/** Tegnet for et element (Fire, Sound, Bloom), i en ruter. */
 	void DrawElement(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FString& Element, const FLinearColor& Tint);
+	/** Fylt stjerne. Radius er fra midten til spissen. */
+	void DrawStar(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Tint);
+	/** Fargen til 3, 4 og 5 stjerner: blaa, lilla og gull. */
+	FLinearColor Rarity(int32 Stars, float Alpha = 1.f);
 	/** Tegnet for en oppgradering, i en ruter. Ukjente navn faar en liten ruter. */
 	void DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, FName Icon, const FLinearColor& Tint);
 }

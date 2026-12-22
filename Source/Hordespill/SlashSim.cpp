@@ -2,6 +2,7 @@
 
 #include "HordeRoster.h"
 #include "HordeSim.h"
+#include "Upgrades/UpgradeSim.h"
 
 FSlashSettings SlashNumbers::GetArc(EHordeElement Element)
 {
@@ -19,16 +20,24 @@ FSlashSettings SlashNumbers::GetArc(EHordeElement Element)
 FSlashSettings SlashNumbers::GetReap()
 {
 	FSlashSettings Reap;
-	Reap.Damage = 20.f;
+	Reap.Damage = 12.f;
 	Reap.Knockback = 260.f;
 	Reap.Radius = 330.f;
 	Reap.Arc = 200.f;
-	Reap.Interval = 0.8f;
+	Reap.Interval = 0.65f;
 	Reap.Steps = { { 10.f / 30.f, -1.f } };
 	Reap.FullTime = 0.6f;
 	Reap.Lead = 0.1f;
 	Reap.HeavyEvery = 0;
 	return Reap;
+}
+
+FSlashSettings SlashNumbers::WithFactors(FSlashSettings Settings, const FUpgradeFactors& Factors)
+{
+	Settings.Damage *= Factors.Damage;
+	Settings.Interval /= FMath::Max(Factors.AttackSpeed, 0.01f);
+	Settings.Radius *= Factors.Area;
+	return Settings;
 }
 
 void FSlashSim::Reset()

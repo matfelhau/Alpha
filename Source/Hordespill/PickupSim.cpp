@@ -46,7 +46,7 @@ void FPickupSim::Drop(EPickupType Type, const FVector2f& Position, int32 Value)
 	Item.Velocity = FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Speed;
 }
 
-void FPickupSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool bCollect, TArray<FPickup>& Collected)
+void FPickupSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool bCollect, TArray<FPickup>& Collected, float AttractFactor)
 {
 	using namespace PickupSimPriv;
 	constexpr float Limit = Hordespill::ArenaHalfSize - 30.f;
@@ -68,7 +68,7 @@ void FPickupSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool 
 		const float DistanceSquared = ToPlayer.SizeSquared();
 		if (Item.PullTime < 0.f)
 		{
-			if (DistanceSquared > FMath::Square(Rules.AttractRadius)) { continue; }
+			if (DistanceSquared > FMath::Square(Rules.AttractRadius * AttractFactor)) { continue; }
 			Item.PullTime = 0.f;
 		}
 		Item.PullTime += DeltaSeconds;

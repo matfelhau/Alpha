@@ -1,0 +1,110 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Math/RandomStream.h"
+
+/** Kortene man velger mellom ved nytt nivaa. Nye kort: legg til her, i UpgradeSim.cpp og i GameText.h. */
+enum class EHordeUpgrade : uint8
+{
+	Power,
+	Tempo,
+	Reach,
+	Swift,
+	Magnet,
+	Vitality,
+	/** Styrker effekten til elementet spilleren har. Navn og tekst foelger elementet. */
+	Potency,
+	/** Fyller paa liv. Kommer bare naar det er for faa andre kort igjen, og kan alltid tas. */
+	Mend,
+	Count
+};
+
+/** Et kort i tilbudet. Flere stjerner gir flere nivaaer paa en gang. */
+struct FUpgradeOffer
+{
+	EHordeUpgrade Card = EHordeUpgrade::Power;
+	/** 3 til 5. */
+	int32 Stars = 3;
+	/** 3 stjerner gir ett nivaa, 4 gir to og 5 gir tre. */
+	int32 GetLevels() const { return Stars - 2; }
+	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars; }
+};
+
+/** Det alle nivaaene gir til sammen. Faktorer er 1 uten kort. */
+struct FUpgradeFactors
+{
+	float Damage = 1.f;
+	float AttackSpeed = 1.f;
+	float Area = 1.f;
+	float MoveSpeed = 1.f;
+	float PickupRadius = 1.f;
+	float MaxHealth = 1.f;
+	float EffectStrength = 1.f;
+};
+
+/** Alle tallene for kortene. Oekningen legges til for hvert nivaa: tre Power gir 1 + 3 * 0,2. */
+namespace UpgradeRules
+{
+	inline constexpr int32 CardsPerOffer = 3;
+	inline constexpr int32 MaxLevel = 5;
+	inline constexpr float Power = 0.20f;
+	inline constexpr float Tempo = 0.12f;
+	inline constexpr float Reach = 0.15f;
+	inline constexpr float Swift = 0.08f;
+	inline constexpr float Magnet = 0.30f;
+	inline constexpr float Vitality = 0.20f;
+	inline constexpr float Potency = 0.25f;
+	/** Andel av fullt liv, per nivaa kortet gir. */
+	inline constexpr float Mend = 0.30f;
+
+	/** Sjansene gjelder hvert kort. Resten er 3 stjerner. */
+	inline constexpr float FourStars = 0.20f;
+	inline constexpr float FiveStars = 0.05f;
+	/** Legges til FiveStars for hvert tilbud paa rad uten 5 stjerner. */
+	inline constexpr float FiveStarsGrowth = 0.01f;
+	/** Senest dette tilbudet har et kort med 5 stjerner. */
+	inline constexpr int32 FiveStarsBy = 10;
+}
+
+/** Nivaaene paa kortene og koeen av valg i en runde. Ren C++, saa den kan testes alene. */
+class HORDESPILL_API FUpgradeSim
+{
+public:
+	/** Eget froe per runde. Toemmer nivaaer, koe og tilbud. */
+	void Reset(int32 Seed);
+	/** Hele tallet fra FExpProgress::Add. Hvert nivaa gir ett valg. */
+	void AddLevels(int32 Levels);
+	/** Forkaster valgene som venter, men beholder nivaaene, f.eks. naar spilleren doer. */
+	void DropChoices();
+
+	/** Runden skal staa stille saa lenge dette er sant. */
+	bool IsChoosing() const { return Offer.Num() > 0; }
+	/** Ulike kort, hoeyst CardsPerOffer. */
+	const TArray<FUpgradeOffer>& GetOffer() const { return Offer; }
+	/** Valg som gjenstaar, medregnet det som vises. */
+	int32 GetWaiting() const { return Waiting; }
+	/** Tar kortet og legger fram neste tilbud. false hvis plassen er tom. */
+	bool Choose(int32 Index, FUpgradeOffer& OutTaken);
+	/** Ett nivaa paa hvert av Count tilfeldige kort, utenom valgene. Samme kort kan komme flere ganger. Er alt paa topp, blir det Mend. */
+	TArray<EHordeUpgrade> GrantRandom(int32 Count);
+
+	int32 GetTaken(EHordeUpgrade Card) const { return Taken[static_cast<int32>(Card)]; }
+	/** 0 = uten tak. */
+	static int32 GetMaxLevel(EHordeUpgrade Card) { return Card == EHordeUpgrade::Mend ? 0 : UpgradeRules::MaxLevel; }
+	FUpgradeFactors GetFactors() const;
+
+private:
+	void DrawOffer();
+	void DrawStars();
+	/** Kortene som ikke er paa topp. Uten Mend. */
+	TArray<EHordeUpgrade> GetDeck() const;
+	/** Et kort faar aldri flere stjerner enn det er nivaaer igjen til. */
+	int32 GetMaxStars(EHordeUpgrade Card) const;
+
+	int32 Taken[static_cast<int32>(EHordeUpgrade::Count)] = {};
+	TArray<FUpgradeOffer> Offer;
+	FRandomStream Random;
+	int32 Waiting = 0;
+	/** Tilbud paa rad uten 5 stjerner. */
+	int32 WithoutFive = 0;
+};
