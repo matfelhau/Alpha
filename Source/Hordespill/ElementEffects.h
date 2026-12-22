@@ -16,6 +16,8 @@ enum class EHordeEffect : uint8
 	Soaked,
 	/** Reglene staar i EchoRules.h. */
 	Echo,
+	/** Reglene staar i CrushedRules.h. */
+	Crushed,
 };
 
 /** Alle tallene for effektene. En vanlig fiende har 20 HP. */
@@ -56,6 +58,9 @@ struct FHordeEffects
 	/** Til ekkoet slaar, og skaden det har samlet. */
 	float Echo = 0.f;
 	float EchoDamage = 0.f;
+	float Crush = 0.f;
+	/** Hvor mange knuste som staar inntil. Telles i hvert steg. */
+	int32 Crowd = 0;
 	/** Til sporet kan skade igjen. Litt under null er resten som trekkes fra neste gang, saa takten holder ved alle bildefrekvenser. */
 	float TrailGuard = 0.f;
 	int32 Charges = 0;
@@ -65,16 +70,17 @@ struct FHordeEffects
 struct FShownEffects
 {
 	FShownEffects() = default;
-	explicit FShownEffects(const FHordeEffects& On) : bBurning(On.Burn > 0.f), bRooted(On.Root > 0.f), bSoaked(On.Soak > 0.f), bEcho(On.Echo > 0.f), Charges(On.Charges) {}
+	explicit FShownEffects(const FHordeEffects& On) : bBurning(On.Burn > 0.f), bRooted(On.Root > 0.f), bSoaked(On.Soak > 0.f), bEcho(On.Echo > 0.f), bCrushed(On.Crush > 0.f), Charges(On.Charges) {}
 
 	bool bBurning = false;
 	bool bRooted = false;
 	bool bSoaked = false;
 	bool bEcho = false;
+	bool bCrushed = false;
 	int32 Charges = 0;
-	bool IsAny() const { return bBurning || bRooted || bSoaked || bEcho || Charges > 0; }
+	bool IsAny() const { return bBurning || bRooted || bSoaked || bEcho || bCrushed || Charges > 0; }
 	/** Eget tall for hver blanding, i de aatte nederste bitene. */
-	uint8 GetKey() const { return static_cast<uint8>((bBurning ? 1 : 0) | (bRooted ? 2 : 0) | Charges << 2 | (bSoaked ? 32 : 0) | (bEcho ? 64 : 0)); }
+	uint8 GetKey() const { return static_cast<uint8>((bBurning ? 1 : 0) | (bRooted ? 2 : 0) | Charges << 2 | (bSoaked ? 32 : 0) | (bEcho ? 64 : 0) | (bCrushed ? 128 : 0)); }
 };
 
 /** En sjokkboelge fra Resonance. Strength er 1 ved full ladning. */

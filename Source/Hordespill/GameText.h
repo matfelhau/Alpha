@@ -76,6 +76,7 @@ namespace GameText
 	inline const TCHAR* const Rooted = TEXT("Rooted");
 	inline const TCHAR* const Soaked = TEXT("Soaked");
 	inline const TCHAR* const Echo = TEXT("Echo");
+	inline const TCHAR* const Crushed = TEXT("Crushed");
 	inline FString Percent(int32 Number) { return FString::Printf(TEXT("%d%%"), Number); }
 	inline FString Times(const FString& Name, int32 Count) { return FString::Printf(TEXT("%s \u00D7%d"), *Name, Count); }
 
@@ -235,6 +236,8 @@ namespace GameText
 	inline FString PotencyWaterText(int32 Percent) { return FString::Printf(TEXT("Soaked slows and pushes enemies %d%% more."), Percent); }
 	inline const TCHAR* const PotencyTime = TEXT("Second Chance");
 	inline FString PotencyTimeText(int32 Percent) { return FString::Printf(TEXT("Echoes deal %d%% more damage."), Percent); }
+	inline const TCHAR* const PotencyGravity = TEXT("Critical Mass");
+	inline FString PotencyGravityText(int32 Percent) { return FString::Printf(TEXT("Crushed enemies in a crowd take %d%% more bonus damage."), Percent); }
 	inline const TCHAR* const Mend = TEXT("Mend");
 	inline FString MendText(int32 Percent) { return FString::Printf(TEXT("Restore %d%% of your health."), Percent); }
 

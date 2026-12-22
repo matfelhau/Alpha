@@ -11,6 +11,7 @@ EHordeEffect EffectFor(EHordeElement Element)
 	case EHordeElement::Bloom: return EHordeEffect::Rooted;
 	case EHordeElement::Water: return EHordeEffect::Soaked;
 	case EHordeElement::Time: return EHordeEffect::Echo;
+	case EHordeElement::Gravity: return EHordeEffect::Crushed;
 	}
 	return EHordeEffect::None;
 }

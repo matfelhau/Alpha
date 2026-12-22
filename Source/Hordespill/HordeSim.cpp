@@ -363,6 +363,38 @@ void FHordeSim::EnsureGrid() const
 	}
 }
 
+int32 FHordeSim::CountCrushedBeyond(int32 Index) const
+{
+	const FVector2f& Position = OldPositions[Index];
+	const float Radius = Radii[Index];
+	int32 Count = 0;
+	auto Check = [&](int32 Other, const FVector2f& Place, float OtherRadius)
+	{
+		const float Reach = (Radius + OtherRadius) * CrushedRules::NeighbourReach;
+		if (Other != Index && FVector2f::DistSquared(Position, Place) < Reach * Reach && Effects[Other].Crush > 0.f) { ++Count; }
+	};
+	for (const int32 Other : LargeItems) { Check(Other, OldPositions[Other], Radii[Other]); }
+
+	const float Furthest = (Radius + MaxRadius) * CrushedRules::NeighbourReach;
+	const int32 MidX = CellCoord(Position.X);
+	const int32 MidY = CellCoord(Position.Y);
+	const int32 MinX = CellCoord(Position.X - Furthest);
+	const int32 MaxX = CellCoord(Position.X + Furthest);
+	const int32 MinY = CellCoord(Position.Y - Furthest);
+	const int32 MaxY = CellCoord(Position.Y + Furthest);
+	if (MinX >= MidX - 1 && MaxX <= MidX + 1 && MinY >= MidY - 1 && MaxY <= MidY + 1) { return Count; }
+	for (int32 Y = MinY; Y <= MaxY; ++Y)
+	{
+		for (int32 X = MinX; X <= MaxX; ++X)
+		{
+			if (FMath::Abs(X - MidX) <= 1 && FMath::Abs(Y - MidY) <= 1) { continue; }
+			const int32 Cell = Y * GridWidth + X;
+			for (int32 Place = CellStart[Cell]; Place < CellStart[Cell + 1]; ++Place) { Check(CellItems[Place], CellPositions[Place], CellRadii[Place]); }
+		}
+	}
+	return Count;
+}
+
 int32 FHordeSim::FindNearest(const FVector2f& From, float Range) const
 {
 	if (AliveCount == 0 || Range <= 0.f) { return INDEX_NONE; }
@@ -567,6 +599,7 @@ bool FHordeSim::HasEffect(int32 Index, EHordeEffect Effect) const
 	case EHordeEffect::Rooted: return On.Root > 0.f;
 	case EHordeEffect::Soaked: return On.Soak > 0.f;
 	case EHordeEffect::Echo: return On.Echo > 0.f;
+	case EHordeEffect::Crushed: return On.Crush > 0.f;
 	}
 	return false;
 }
@@ -650,6 +683,7 @@ void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 			On.EchoDamage = 0.f;
 		}
 		break;
+	case EHordeEffect::Crushed: On.Crush = CrushedRules::Time; break;
 	}
 }
 
@@ -675,7 +709,9 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	const bool bBasic = Source == EHordeDamage::Basic;
 	const float FirstHit = bBasic && !State.bHitBefore ? HitBonus.FirstHit : 1.f;
 	State.bHitBefore |= bBasic;
-	const float Taken = Damage * State.HurtScale * FirstHit;
+	// Bosser som tramper, faar ikke hjelp av klyngen.
+	const float Crowded = On.Crush > 0.f && Source != EHordeDamage::Other ? CrushedRules::GetDamageFactor(On.Crowd, EffectStrength) : 1.f;
+	const float Taken = Damage * State.HurtScale * FirstHit * Crowded;
 	LoseHealth(State, Taken, Source);
 	AddMark(Index, Taken, Source, false);
 	if (Effect == EHordeEffect::Echo) { Effects[Index].EchoDamage += EchoRules::GetDamage(Taken, EffectStrength); }
@@ -758,6 +794,11 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 		On.WaveGuard = FMath::Max(0.f, On.WaveGuard - H);
 		On.RootGuard = FMath::Max(0.f, On.RootGuard - H);
 		On.Soak = FMath::Max(0.f, On.Soak - H);
+		if (On.Crush > 0.f)
+		{
+			On.Crush = FMath::Max(0.f, On.Crush - H);
+			if (On.Crush <= 0.f) { On.Crowd = 0; }
+		}
 		if (On.Root > 0.f)
 		{
 			On.Root = FMath::Max(0.f, On.Root - H);
@@ -845,6 +886,15 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 	StepEffects(H, bChase);
 	EnsureGrid();
 	OldPositions = Positions;
+	bAnyCrushed = false;
+	for (int32 Index = 0; Index < Positions.Num(); ++Index)
+	{
+		// Bosser og andre tunge er ikke med, ellers ble horden dratt etter dem.
+		if (Effects[Index].Crush <= 0.f || EnemyKinds::IsLarge(States[Index].Kind)) { continue; }
+		if (!bAnyCrushed) { Gravity.Reset(); }
+		bAnyCrushed = true;
+		Gravity.Add(Positions[Index]);
+	}
 	const float Steer = FMath::Min(1.f, SimSteerRate * H);
 	const float Turn = FMath::Min(1.f, 10.f * H);
 	const float PushKeep = FMath::Exp(-SimPushDecay * H);
@@ -880,6 +930,8 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 		FVector2f Separation(0.f, 0.f);
 		float Blocked = 0.f;
 		float BlockedSide = 0.f;
+		const bool bCrushed = Effects[Index].Crush > 0.f;
+		int32 Crowd = 0;
 		const int32 X = CellCoord(Position.X);
 		const int32 Y = CellCoord(Position.Y);
 		const int32 MinX = FMath::Max(0, X - 1);
@@ -894,6 +946,7 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 				const FVector2f Offset = Position - CellPositions[Place];
 				const float Contact = Radius + CellRadii[Place];
 				const float Squared = Offset.SizeSquared();
+				if (bCrushed && Squared < FMath::Square(Contact * CrushedRules::NeighbourReach) && Effects[Other].Crush > 0.f) { ++Crowd; }
 				const float Near = Contact * 1.08f;
 				if (Squared >= Near * Near) { continue; }
 
@@ -911,6 +964,7 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 				}
 			}
 		}
+		if (bCrushed) { Effects[Index].Crowd = Crowd < CrushedRules::MaxNeighbours ? Crowd + CountCrushedBeyond(Index) : Crowd; }
 		// De store viker bare for hverandre. Resten av horden maa flytte seg for dem.
 		const bool bLarge = EnemyKinds::IsLarge(State.Kind);
 		if (bLarge)
@@ -960,7 +1014,8 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 			Separation = Desired;
 		}
 		Velocity += (Desired - Velocity) * Steer;
-		const FVector2f PushMove = Push * H;
+		FVector2f PushMove = Push * H;
+		if (bCrushed && bAnyCrushed && bChase && !bRooted && !bLarge && !State.bThroughPlayer) { PushMove += Gravity.GetPull(Position, PlayerPosition) * H; }
 		Positions[Index] = Position + Velocity * H + PushMove + Separation;
 		KeepOutOfPlayerAndInArena(Index, PlayerPosition, ReferenceSteps);
 

@@ -52,6 +52,10 @@ namespace AbilityLook
 			Outer = FLinearColor(ElementLook::Violet);
 			Inner = FLinearColor(ElementLook::PaleGold);
 			break;
+		case EHordeEffect::Crushed:
+			Outer = FLinearColor(ElementLook::Void);
+			Inner = FLinearColor(ElementLook::Rim);
+			break;
 		default:
 			Outer = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
 			Inner = FLinearColor(Hordespill::Yellow);
@@ -281,6 +285,14 @@ void AAbilityManager::PushGrowth(const FVector& Ground, double Tall, double Seed
 		Cones.Push(Middle - Half, Size, Lean, Outer, 1.3f);
 		Cones.Push(Middle + Half, Size, Lean * LeanOut(0.0, UE_DOUBLE_PI), Outer, 1.3f);
 		Balls.Push(Middle, FVector(Tall * 0.2), FQuat::Identity, Inner, 2.0f);
+		break;
+	}
+	case EHordeEffect::Crushed:
+	{
+		// Svart kule med en lys skive rundt, som svever og synker.
+		const double High = Tall * (0.55 + 0.12 * FMath::Sin(Clock * 4.0 + Seed));
+		Balls.Push(Ground + FVector(0.0, 0.0, High), FVector(Tall * 0.55), FQuat::Identity, Outer, 0.f);
+		Balls.Push(Ground + FVector(0.0, 0.0, High), FVector(Tall * 0.95, Tall * 0.95, 4.0), LeanOut(Clock * 1.5 + Seed, 0.35), Inner, 1.5f);
 		break;
 	}
 	default:

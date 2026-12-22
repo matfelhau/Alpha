@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CrushedRules.h"
 #include "ElementEffects.h"
 #include "Fiender/EnemyKinds.h"
 #include "HordespillTypes.h"
@@ -232,6 +233,8 @@ private:
 	void ReleaseSlot(int32 Slot, EHordeKind Kind);
 	void EnsureGrid() const;
 	static int32 CellCoord(float Value);
+	/** Knuste naboer utenfor de ni naermeste rutene, og de store. Bare rutene rekkevidden naar inn i, saa rutegrensene aldri avgjoer hvem som teller. */
+	int32 CountCrushedBeyond(int32 Index) const;
 
 	TArray<FVector2f> Positions;
 	TArray<FVector2f> Velocities;
@@ -243,6 +246,9 @@ private:
 	TArray<FHordeDeath> Deaths;
 	TArray<FHordeWave> StruckWaves;
 	TArray<FHordeEcho> StruckEchoes;
+	/** Bare gyldig i steg der bAnyCrushed er satt. */
+	FGravityField Gravity;
+	bool bAnyCrushed = false;
 	TArray<FHordeHitMark> Marks;
 	bool bMarking = false;
 	/** Slaar i neste steg, saa et angrep er ferdig med aa telle treff foerst. */
