@@ -49,31 +49,43 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNedtellingTest, "Hordespill.Lag.NedtellingEtte
 bool FNedtellingTest::RunTest(const FString&)
 {
 	FNedtelling Count;
-	Count.Update(0.1f, true, false, true, 5.f);
+	Count.Update(0.1f, true, false, false, true, 5.f);
 	TestFalse(TEXT("Ingen nedtelling uten pause"), Count.IsRunning());
-	Count.Update(0.1f, true, true, true, 5.f);
+	Count.Update(0.1f, true, true, true, true, 5.f);
 	TestFalse(TEXT("Ikke mens menyen er oppe"), Count.IsRunning());
-	Count.Update(0.1f, true, false, true, 5.f);
+	Count.Update(0.1f, true, false, false, true, 5.f);
 	TestEqual(TEXT("Begynner paa tre"), Count.GetNumber(), 3);
-	Count.Update(FNedtelling::StepSeconds * 1.5f, true, false, true, 5.f);
+	Count.Update(FNedtelling::StepSeconds * 1.5f, true, false, false, true, 5.f);
 	TestEqual(TEXT("To"), Count.GetNumber(), 2);
 	TestTrue(TEXT("Halve tallet igjen"), FMath::IsNearlyEqual(Count.GetFraction(), 0.5f, 0.01f));
-	Count.Update(0.1f, true, true, true, 5.f);
+	Count.Update(0.1f, true, true, true, true, 5.f);
 	TestFalse(TEXT("En ny pause stopper den"), Count.IsRunning());
-	Count.Update(0.1f, true, false, true, 5.f);
+	Count.Update(0.1f, true, false, false, true, 5.f);
 	TestEqual(TEXT("Og den begynner forfra"), Count.GetNumber(), 3);
-	for (int32 Step = 0; Step < 20; ++Step) { Count.Update(0.1f, true, false, true, 5.f); }
+	for (int32 Step = 0; Step < 20; ++Step) { Count.Update(0.1f, true, false, false, true, 5.f); }
 	TestFalse(TEXT("Ferdig"), Count.IsRunning());
 
-	Count.Update(0.1f, true, true, true, 60.f);
-	Count.Update(0.1f, true, false, true, 0.f);
+	Count.Update(0.1f, true, true, true, true, 60.f);
+	Count.Update(0.1f, true, false, false, true, 0.f);
 	TestFalse(TEXT("Restart fra pausen telles ikke ned"), Count.IsRunning());
-	Count.Update(0.1f, true, true, true, 3.f);
-	Count.Update(0.1f, true, false, false, 3.f);
+	Count.Update(0.1f, true, true, true, true, 3.f);
+	Count.Update(0.1f, true, false, false, false, 3.f);
 	TestFalse(TEXT("Tilbake til hovedmenyen"), Count.IsRunning());
-	Count.Update(0.1f, false, true, true, 3.f);
-	Count.Update(0.1f, false, false, true, 3.f);
+	Count.Update(0.1f, false, true, true, true, 3.f);
+	Count.Update(0.1f, false, false, false, true, 3.f);
 	TestFalse(TEXT("Slaatt av"), Count.IsRunning());
+
+	Count.Update(0.1f, true, true, false, true, 8.f);
+	Count.Update(0.1f, true, false, false, true, 8.f);
+	TestFalse(TEXT("Rett videre etter kortene og kisten"), Count.IsRunning());
+	Count.Update(0.1f, true, true, false, true, 9.f);
+	Count.Update(0.1f, true, true, true, true, 9.f);
+	Count.Update(0.1f, true, true, false, true, 9.f);
+	Count.Update(0.1f, true, false, false, true, 9.f);
+	TestFalse(TEXT("Ogsaa om pausen var oppe midt i valget"), Count.IsRunning());
+	Count.Update(0.1f, true, true, true, true, 9.f);
+	Count.Update(0.1f, true, false, false, true, 9.f);
+	TestTrue(TEXT("Men pausen telles ned"), Count.IsRunning());
 	return true;
 }
 

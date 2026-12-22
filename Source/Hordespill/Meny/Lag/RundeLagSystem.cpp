@@ -118,7 +118,7 @@ void URundeLagSystem::TickCountdown(const AHordeGameMode& GameMode, float DeltaS
 	const bool bBefore = Countdown.IsRunning();
 	// Uten fokus staar runden stille uansett. Da venter tallene ogsaa.
 	const float Step = UInnstillingLagring::IsAway() ? 0.f : DeltaSeconds;
-	Countdown.Update(Step, bWanted, Menu && Menu->IsPaused(), Menu && !Menu->IsBeforeRun() && !GameMode.IsRunOver(), GameMode.GetRunTime());
+	Countdown.Update(Step, bWanted, Menu && Menu->IsPaused(), Menu && Menu->GetFlow().GetRoot() == EMenyside::Paused, Menu && !Menu->IsBeforeRun() && !GameMode.IsRunOver(), GameMode.GetRunTime());
 	View->Countdown = Countdown.GetNumber();
 	View->CountdownLeft = Countdown.GetFraction();
 	if (Countdown.IsRunning() != bBefore && !(Menu && Menu->IsPaused())) { UGameplayStatics::SetGamePaused(this, Countdown.IsRunning()); }

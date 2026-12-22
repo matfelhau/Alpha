@@ -225,8 +225,8 @@ private:
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
 	void TickCards(float DeltaSeconds);
-	/** true naar trykket gikk med til aa hoppe over et oeyeblikk. */
-	bool SkipCardMoment();
+	/** Et trykk skal alltid virke med en gang, ogsaa midt i et oeyeblikk. */
+	void StopCardMoment();
 	/** Lar henne falle, og bytter saa til figuren i stort format bak et oeyeblikk med svart. */
 	void TickResult();
 	void OpenSettings();

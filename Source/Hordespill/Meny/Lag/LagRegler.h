@@ -35,15 +35,15 @@ private:
 	int32 Best = 0;
 };
 
-/** Nedtellingen naar pausen eller kortene lukkes. Runden staar stille til den er ferdig. */
+/** Nedtellingen naar pausen lukkes. Runden staar stille til den er ferdig. Etter kortene og kisten gaar runden videre med en gang. */
 class HORDESPILL_API FNedtelling
 {
 public:
 	static constexpr int32 Steps = 3;
 	static constexpr float StepSeconds = 0.5f;
 
-	/** bHeld: menyen holder runden. bInRun: runden er i gang. DeltaSeconds er ekte tid. En runde som er startet paa nytt, telles ikke ned. */
-	void Update(float DeltaSeconds, bool bWanted, bool bHeld, bool bInRun, float RunTime);
+	/** bHeld: menyen holder runden. bPaused: det er pausen som gjoer det, og ikke kortene. bInRun: runden er i gang. DeltaSeconds er ekte tid. En runde som er startet paa nytt, telles ikke ned. */
+	void Update(float DeltaSeconds, bool bWanted, bool bHeld, bool bPaused, bool bInRun, float RunTime);
 	bool IsRunning() const { return Left > 0.f; }
 	/** 3, 2, 1. 0 naar den ikke gaar. */
 	int32 GetNumber() const { return IsRunning() ? FMath::Clamp(FMath::CeilToInt(Left / StepSeconds), 1, Steps) : 0; }
@@ -53,6 +53,8 @@ public:
 private:
 	float Left = 0.f;
 	float HeldAt = 0.f;
+	bool bHolding = false;
+	/** Pausen var det siste som holdt runden. */
 	bool bWasHeld = false;
 };
 

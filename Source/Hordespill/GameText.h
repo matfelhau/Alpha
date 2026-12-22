@@ -461,7 +461,7 @@ namespace GameText
 	inline const TCHAR* const AboutCamera = TEXT("Close shows your character. Far shows more of the horde.");
 	inline const TCHAR* const AboutAutoPause = TEXT("Pauses the run when the window loses focus.");
 	inline const TCHAR* const AboutKillStreak = TEXT("Counts kills without a break.");
-	inline const TCHAR* const AboutCountdown = TEXT("Counts down from three when you leave a menu.");
+	inline const TCHAR* const AboutCountdown = TEXT("Counts down from three when you close the pause menu.");
 	inline const TCHAR* const AboutPickupFeed = TEXT("Lists what you just picked up.");
 	inline const TCHAR* const AboutMinimap = TEXT("Shows where the horde, the boss and the chests are.");
 	inline const TCHAR* const AboutCallouts = TEXT("Your character comments on what happens.");
