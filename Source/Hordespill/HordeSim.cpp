@@ -84,6 +84,7 @@ void FHordeSim::Reset(int32 Seed)
 	}
 	AliveCount = 0;
 	KillCount = 0;
+	for (double& Done : DamageDone) { Done = 0.0; }
 	SpawnCurveRead = 0;
 	SpawnDue = 0.f;
 	SpawnScale = 1.f;
@@ -420,7 +421,7 @@ int32 FHordeSim::FindTouching(const FVector2f& PlayerPosition) const
 	return Best;
 }
 
-FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback, EHordeEffect Effect)
+FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback, EHordeEffect Effect, EHordeDamage Source)
 {
 	FHordeSimHit Hit;
 	if (AliveCount == 0) { return Hit; }
@@ -481,7 +482,7 @@ FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f&
 	SimSplitLength(Positions[Best] - (Start + Delta * BestTime), Forward, Away);
 	FVector2f PushDirection;
 	SimSplitLength(Forward * 0.75f + Away * 0.25f, States[Best].Facing * -1.f, PushDirection);
-	Hit.bKilled = Hurt(Best, PushDirection, Damage, Knockback, Effect);
+	Hit.bKilled = Hurt(Best, PushDirection, Damage, Knockback, Effect, Source);
 	return Hit;
 }
 
@@ -507,7 +508,7 @@ void FHordeSim::ForEachInCircle(const FVector2f& Center, float Radius, VisitType
 	for (const int32 Index : LargeItems) { Check(Index); }
 }
 
-void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit)
+void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit, EHordeDamage Source)
 {
 	ForEachInCircle(Center, Radius, [&](int32 Index)
 	{
@@ -519,7 +520,7 @@ void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage,
 		FHordeSimHit Hit;
 		Hit.bHit = true;
 		Hit.EnemyPosition = Positions[Index];
-		Hit.bKilled = Hurt(Index, Direction, Damage, Knockback, Effect);
+		Hit.bKilled = Hurt(Index, Direction, Damage, Knockback, Effect, Source);
 		OnHit(Hit);
 	});
 }
@@ -532,7 +533,7 @@ int32 FHordeSim::Trample(const FVector2f& Center, float Radius, float Damage, fl
 		if (States[Index].Slot == IgnoreSlot) { return; }
 		FVector2f Direction;
 		SimSplitLength(Positions[Index] - Center, States[Index].Facing * -1.f, Direction);
-		Hurt(Index, Direction, Damage, Knockback, EHordeEffect::None);
+		Hurt(Index, Direction, Damage, Knockback, EHordeEffect::None, EHordeDamage::Other);
 	});
 	return KillCount - Before;
 }
@@ -564,7 +565,13 @@ void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 	}
 }
 
-bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect)
+void FHordeSim::LoseHealth(FHordeEnemyState& State, float Damage, EHordeDamage Source)
+{
+	DamageDone[static_cast<int32>(Source)] += FMath::Clamp(Damage, 0.f, FMath::Max(0.f, State.Health));
+	State.Health -= Damage;
+}
+
+bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect, EHordeDamage Source)
 {
 	ApplyEffect(Index, Effect);
 	FHordeEnemyState& State = States[Index];
@@ -576,7 +583,7 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	const float PushLength = SimSplitLength(Push, FVector2f(0.f, 0.f), ClampedDirection);
 	Push = ClampedDirection * FMath::Min(PushLength, SimMaxPush);
 
-	State.Health -= Damage * State.HurtScale;
+	LoseHealth(State, Damage * State.HurtScale, Source);
 	State.Flash = 1.f;
 	// Store fiender stopper ikke opp for hvert treff.
 	if (!EnemyKinds::IsLarge(State.Kind)) { State.Stun = SimStunTime; }
@@ -634,7 +641,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 				On.WaveGuard = WaveGuard;
 				FVector2f Direction;
 				SimSplitLength(Positions[Index] - Wave.Position, States[Index].Facing * -1.f, Direction);
-				Hurt(Index, Direction, WaveDamage * EffectStrength * Wave.Strength, WaveKnockback * Wave.Strength, EHordeEffect::None);
+				Hurt(Index, Direction, WaveDamage * EffectStrength * Wave.Strength, WaveKnockback * Wave.Strength, EHordeEffect::None, EHordeDamage::Effect);
 			});
 			StruckWaves.Add(Wave);
 		}
@@ -664,7 +671,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 			const float Burned = FMath::Min(H, On.Burn);
 			On.Burn -= Burned;
 			if (!bDamage) { continue; }
-			States[Index].Health -= BurnPerSecond * EffectStrength * Burned;
+			LoseHealth(States[Index], BurnPerSecond * EffectStrength * Burned, EHordeDamage::Effect);
 			if (States[Index].Health <= 0.f) { Die(Index, On.Root > 0.f); }
 		}
 	}

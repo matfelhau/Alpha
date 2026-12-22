@@ -71,6 +71,20 @@ struct FHordeSimHit
 	FVector2f EnemyPosition = FVector2f(0.f, 0.f);
 };
 
+/** Hva som gjorde skaden, til resultatskjermen. */
+enum class EHordeDamage : uint8
+{
+	/** Grunnangrepet. */
+	Basic,
+	Trail,
+	Burst,
+	/** Brann og sjokkboelger. */
+	Effect,
+	/** Resten, f.eks. horden som blir trampet ned av en boss. */
+	Other,
+	Count
+};
+
 /** Hele hordelogikken i ren C++, uten UObject og UWorld. XY i cm. */
 class FHordeSim
 {
@@ -110,9 +124,9 @@ public:
 	/** Indeks til naermeste levende innen Range, ellers INDEX_NONE. */
 	int32 FindNearest(const FVector2f& From, float Range) const;
 	/** Foerste levende fiende langs Start->End. Knockback er startfart paa dyttet i cm/s. */
-	FHordeSimHit HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback, EHordeEffect Effect = EHordeEffect::None);
+	FHordeSimHit HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback, EHordeEffect Effect = EHordeEffect::None, EHordeDamage Source = EHordeDamage::Basic);
 	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Merker dem, saa samme angrep treffer hver fiende en gang. */
-	void HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit);
+	void HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
 	/** Den som gjoer mest skade av de levende som beroerer spilleren, og naermest ved likt. Ellers INDEX_NONE. */
 	int32 FindTouching(const FVector2f& PlayerPosition) const;
 
@@ -130,6 +144,8 @@ public:
 
 	int32 GetAliveCount() const { return AliveCount; }
 	int32 GetKillCount() const { return KillCount; }
+	/** Livet fiendene har mistet til dette i runden. */
+	double GetDamageDone(EHordeDamage Source) const { return DamageDone[static_cast<int32>(Source)]; }
 
 	// Indekser 0..Num()-1. Kan inneholde nylig drepte fram til neste Step, sjekk IsAlive.
 	int32 Num() const { return Positions.Num(); }
@@ -156,7 +172,9 @@ private:
 	void SubStep(float H, const FVector2f& PlayerPosition, bool bChase);
 	void KeepOutOfPlayerAndInArena(int32 Index, const FVector2f& PlayerPosition, float StepScale);
 	/** Legger effekten paa en levende fiende, dytter og skader den. true hvis den doede. Flytter ingen indekser. */
-	bool Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect);
+	bool Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect, EHordeDamage Source);
+	/** Trekker fra livet og teller det fienden faktisk mistet. */
+	void LoseHealth(FHordeEnemyState& State, float Damage, EHordeDamage Source);
 	void Die(int32 Index, bool bFlower);
 	/** Brann, sjokkboelger og nedtelling. bDamage = false naar runden er over: effektene toner ut uten aa drepe. */
 	void StepEffects(float H, bool bDamage);
@@ -198,6 +216,7 @@ private:
 	float EffectStrength = 1.f;
 	int32 AliveCount = 0;
 	int32 KillCount = 0;
+	double DamageDone[static_cast<int32>(EHordeDamage::Count)] = {};
 	/** Hvor langt spawnkurven er lest, og hvor mange som skal inn naa. Negativ etter en gruppe, saa den vanlige stroemmen venter til kurven er innhentet. */
 	int32 SpawnCurveRead = 0;
 	float SpawnDue = 0.f;

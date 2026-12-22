@@ -152,4 +152,39 @@ bool FEnemyShotTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDamageDoneTest, "Hordespill.Fiender.SkadenTellesPerKilde", FiendeTest::Flags)
+bool FDamageDoneTest::RunTest(const FString& Parameters)
+{
+	using namespace FiendeTest;
+	FHordeSim Sim(6);
+	auto Done = [&Sim](EHordeDamage Source) { return static_cast<float>(Sim.GetDamageDone(Source)); };
+	const FVector2f Point(0.f, 0.f);
+	Sim.AddEnemy(Point);
+	// Bare livet som er igjen, teller.
+	Sim.HitAlongSegment(Point, Point, 1.f, 5.f, 0.f);
+	TBitArray<> Struck(false, FHordeSim::MaxSlots);
+	Sim.HitInCircle(Point, 10.f, 1000.f, 0.f, EHordeEffect::None, Struck, [](const FHordeSimHit&) {}, EHordeDamage::Burst);
+	TestEqual(TEXT("Grunnangrepet"), Done(EHordeDamage::Basic), 5.f);
+	TestEqual(TEXT("Burst"), Done(EHordeDamage::Burst), Hordespill::EnemyHealth - 5.f);
+
+	Sim.Step(Frame, Far, true);
+	Sim.AddEnemy(Point, EHordeKind::Bellwether);
+	Sim.HitAlongSegment(Point, Point, 1.f, 10.f, 0.f, EHordeEffect::Burning, EHordeDamage::Trail);
+	for (int32 Index = 0; Index < 300; ++Index) { Sim.Step(Frame, Far, true); }
+	TestEqual(TEXT("Trail paa en boss"), Done(EHordeDamage::Trail), 10.f);
+	TestEqual(TEXT("Brannen for seg"), Done(EHordeDamage::Effect), ElementEffects::BurnPerSecond * ElementEffects::BurnTime, 0.02f);
+
+	const FVector2f Boss = Sim.GetPosition(0);
+	Sim.AddEnemy(Boss);
+	Sim.Trample(Boss, 300.f, 1000.f, 0.f, Sim.GetState(0).Slot);
+	TestEqual(TEXT("Trampet ned av bossen"), Done(EHordeDamage::Other), Hordespill::EnemyHealth);
+	float Sum = 0.f;
+	for (int32 Source = 0; Source < static_cast<int32>(EHordeDamage::Count); ++Source) { Sum += Done(static_cast<EHordeDamage>(Source)); }
+	TestEqual(TEXT("Summen er alt livet som er borte"), Sum, 2.f * Hordespill::EnemyHealth + Sim.GetState(0).MaxHealth - Sim.GetState(0).Health, 0.05f);
+
+	Sim.Reset(6);
+	TestEqual(TEXT("Ny runde starter paa null"), Done(EHordeDamage::Basic) + Done(EHordeDamage::Burst) + Done(EHordeDamage::Effect), 0.f);
+	return true;
+}
+
 #endif
