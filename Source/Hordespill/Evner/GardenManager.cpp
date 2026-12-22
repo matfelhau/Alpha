@@ -5,6 +5,7 @@
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
 #include "../IldriPawn.h"
+#include "../Upgrades/HordeUpgrades.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 
@@ -100,7 +101,7 @@ void AGardenManager::Tick(float DeltaSeconds)
 	Chain.Step(DeltaSeconds, *Garden, [&](const FVector2f& Flower, TBitArray<>& Struck)
 	{
 		const FHarvestSettings& Settings = Chain.GetSettings();
-		const float Radius = Settings.Radius * Factors.Area;
+		const float Radius = Settings.Radius * Factors.Area * GameMode->GetUpgrades()->GetWeapon().GetHarvestArea();
 		// Uten Bloom, ellers ble alle den dreper til nye blomster. De som staar fast i rankene, blir det fortsatt.
 		Horde->HitInCircle(FVector(Flower.X, Flower.Y, 0.0), Radius, Settings.Damage * Factors.Damage, Settings.Knockback, EHordeEffect::None, Struck, [](const FHordeHit&) {}, EHordeDamage::Burst);
 		if (Blooms.Num() < FFlowerSim::MaxStanding) { Blooms.Add({ Flower, Radius, 0.f }); }
