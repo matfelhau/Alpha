@@ -641,7 +641,8 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 	for (int32 Index = 0; Index < Figures.Num(); ++Index)
 	{
 		const FMenyFigur& Figure = Figures[Index];
-		List->AddSlot().AutoHeight().Padding(0.f, 6.f)
+		// Ti rader skal faa plass over bunnlinjen.
+		List->AddSlot().AutoHeight().Padding(0.f, Figures.Num() > 8 ? 0.f : 6.f)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)

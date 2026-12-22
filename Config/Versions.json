@@ -1,17 +1,31 @@
 [
 	{
+		"version": "v11",
+		"date": "2026-12-22",
+		"title": "Make it yours",
+		"changes": [
+			"Change any key or controller button, and set text size, camera distance and screen shake in Settings",
+			"Rings at your feet show when your abilities are ready, and the screen goes quiet when no enemies are near",
+			"Drag every part of the screen where you want it, and compare graphics quality side by side"
+		]
+	},
+	{
 		"version": "v10",
 		"date": "2026-12-22",
 		"title": "Team of Three",
 		"changes": [
+			"Living Meadow: Fire sets the grass ablaze, burns enemies and leaves scorched ground until it grows back",
 			"Two helpers join the fight, each with their own ability",
-			"Tamsin and Maya have their own attacks and abilities",
+			"A Team tab on Characters that shows how your helpers work together",
+			"Prepare: choose your character, element and helpers before every run",
+			"New pages for every character: poses, abilities in action, story, bond, element wheel, weapon rack and collection",
+			"Tamsin, Maya, Cinderella, Sable and Odette have their own attacks and abilities",
+			"Four fighters have new idle moves",
+			"Two more fighters to try: Luna and Vesper",
+			"Heartbreaker and Last Harvest do a little more for Lyric and Juniper",
 			"Reroll, banish or hold cards, mark favourites, or let Auto Pick choose for you",
 			"A Fusion screen that shows what you still need",
-			"Training Ground: pick enemies, a boss and your level, and see your damage per second",
-			"Change any key or controller button, and set text size, camera distance and screen shake in Settings",
-			"Rings at your feet show when your abilities are ready, and the screen goes quiet when no enemies are near",
-			"Drag every part of the screen where you want it, and compare graphics quality side by side"
+			"Training Ground: pick enemies, a boss and your level, and see your damage per second"
 		]
 	},
 	{

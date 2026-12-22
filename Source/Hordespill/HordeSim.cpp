@@ -369,6 +369,38 @@ void FHordeSim::EnsureGrid() const
 	}
 }
 
+int32 FHordeSim::CountCrushedBeyond(int32 Index) const
+{
+	const FVector2f& Position = OldPositions[Index];
+	const float Radius = Radii[Index];
+	int32 Count = 0;
+	auto Check = [&](int32 Other, const FVector2f& Place, float OtherRadius)
+	{
+		const float Reach = (Radius + OtherRadius) * CrushedRules::NeighbourReach;
+		if (Other != Index && FVector2f::DistSquared(Position, Place) < Reach * Reach && Effects[Other].Crush > 0.f) { ++Count; }
+	};
+	for (const int32 Other : LargeItems) { Check(Other, OldPositions[Other], Radii[Other]); }
+
+	const float Furthest = (Radius + MaxRadius) * CrushedRules::NeighbourReach;
+	const int32 MidX = CellCoord(Position.X);
+	const int32 MidY = CellCoord(Position.Y);
+	const int32 MinX = CellCoord(Position.X - Furthest);
+	const int32 MaxX = CellCoord(Position.X + Furthest);
+	const int32 MinY = CellCoord(Position.Y - Furthest);
+	const int32 MaxY = CellCoord(Position.Y + Furthest);
+	if (MinX >= MidX - 1 && MaxX <= MidX + 1 && MinY >= MidY - 1 && MaxY <= MidY + 1) { return Count; }
+	for (int32 Y = MinY; Y <= MaxY; ++Y)
+	{
+		for (int32 X = MinX; X <= MaxX; ++X)
+		{
+			if (FMath::Abs(X - MidX) <= 1 && FMath::Abs(Y - MidY) <= 1) { continue; }
+			const int32 Cell = Y * GridWidth + X;
+			for (int32 Place = CellStart[Cell]; Place < CellStart[Cell + 1]; ++Place) { Check(CellItems[Place], CellPositions[Place], CellRadii[Place]); }
+		}
+	}
+	return Count;
+}
+
 int32 FHordeSim::FindNearest(const FVector2f& From, float Range, EHordeEffect Needs) const
 {
 	if (AliveCount == 0 || Range <= 0.f) { return INDEX_NONE; }
@@ -1006,7 +1038,7 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 				}
 			}
 		}
-		if (bCrushed) { Effects[Index].Crowd = Crowd; }
+		if (bCrushed) { Effects[Index].Crowd = Crowd < CrushedRules::MaxNeighbours ? Crowd + CountCrushedBeyond(Index) : Crowd; }
 		// De store viker bare for hverandre. Resten av horden maa flytte seg for dem.
 		const bool bLarge = EnemyKinds::IsLarge(State.Kind);
 		if (bLarge)

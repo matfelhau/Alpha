@@ -44,9 +44,21 @@ namespace
 				{ TEXT("PetalRing"), TEXT("Petal Ring"), TEXT("Petals circle outward. Enemies they defeat turn into flowers."), true },
 				{ TEXT("SafeGarden"), TEXT("Safe Garden"), TEXT("Grows a garden that heals her and roots enemies at its edge."), true },
 				{ TEXT("GoldenHour"), TEXT("Golden Hour"), TEXT("Every flower joins a golden storm that sweeps through the horde."), true } } },
-			// Evnene til disse to er ikke bygget ennaa, og angrepet er laant.
-			{ TEXT("isolde"), TEXT("Calm as the first snow."), { Borrowed } },
-			{ TEXT("sable"), TEXT("Never seen, always near."), { Borrowed } },
+			{ TEXT("isolde"), TEXT("Calm as the first snow."), {
+				{ TEXT("Drizzle"), TEXT("Drizzle"), TEXT("Rain falls on nearby enemies and leaves puddles where she walks."), true },
+				{ TEXT("Stillwater"), TEXT("Stillwater"), TEXT("Close a ring of puddles to turn it into a lake that slows everyone inside."), true },
+				{ TEXT("FirstFrost"), TEXT("First Frost"), TEXT("Every Soaked enemy freezes and shatters."), true } } },
+			{ TEXT("sable"), TEXT("Never seen, always near."), {
+				{ TEXT("Nightfall"), TEXT("Nightfall"), TEXT("Dark petals spread in front of her. Part of the damage echoes two seconds later."), true },
+				{ TEXT("BorrowedTime"), TEXT("Borrowed Time"), TEXT("For five seconds, her damage is saved instead of dealt, and doubles."), true },
+				{ TEXT("Midnight"), TEXT("Midnight"), TEXT("All saved damage lands at once."), true } } },
+			{ TEXT("odette"), TEXT("Every line leaves a mark."), {
+				{ TEXT("LongStroke"), TEXT("Long Stroke"), TEXT("Paints a wide stroke of ink in front of her. Enemies it touches become Inked."), true },
+				{ TEXT("SecondDraft"), TEXT("Second Draft"), TEXT("An ink double lures the horde, then bursts and marks everyone nearby."), true },
+				{ TEXT("FinalPage"), TEXT("Final Page"), TEXT("Every Inked enemy freezes into a drawing. One red line strikes them all out."), true } } },
+			// Tekstene er forslag. Evnene er ikke bestemt, og angrepet er laant.
+			{ TEXT("luna"), TEXT("Never stands still."), { Borrowed } },
+			{ TEXT("vesper"), TEXT("Everything falls, given time."), { Borrowed } },
 		};
 		return Texts;
 	}

@@ -154,6 +154,8 @@ namespace MenyActorPriv
 			{ TEXT("05_characters_6"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(5); return true; } },
 			{ TEXT("05_characters_7"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(6); return true; } },
 			{ TEXT("05_characters_8"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(7); return true; } },
+			{ TEXT("05_characters_9"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(8); return true; } },
+			{ TEXT("05_characters_10"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(9); return true; } },
 			{ TEXT("05_tab_weapon_0"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowTab(EMenyfane::Weapon); return true; } },
 			{ TEXT("05_tab_weapon"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); return true; } },
 			{ TEXT("05_tab_weapon_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
