@@ -22,6 +22,9 @@ namespace ChestRules
 	/** Ekstra venting foer det beste kortet. */
 	inline constexpr float BestPause = 0.35f;
 	inline constexpr float CardTime = 0.35f;
+
+	/** Tegneplassen vokser fire kister om gangen, og krymper aldri. */
+	inline constexpr int32 GetDrawRoom(int32 Room, int32 Chests) { return Chests <= Room ? Room : (Chests + 3) / 4 * 4; }
 }
 
 struct FHordeChest
