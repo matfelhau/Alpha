@@ -24,6 +24,7 @@ namespace RunRank
 	/** Treff i minuttet, der lavest er best. */
 	inline constexpr float HitsPerMinute[] = { 2.f, 1.f, 0.5f };
 
+	HORDESPILL_API float GetHitsPerMinute(const FPastRun& Run);
 	HORDESPILL_API FRunRanks Get(const FPastRun& Run);
 	HORDESPILL_API const TCHAR* GetLetter(ERunRank Rank);
 

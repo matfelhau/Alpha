@@ -288,6 +288,49 @@ namespace GameText
 		inline FString Since(const FString& Day) { return TEXT("Counted since ") + Day; }
 	}
 
+	// Run Details og Run History
+	namespace Run
+	{
+		inline const TCHAR* const Details = TEXT("Run details");
+		inline const TCHAR* const History = TEXT("Run History");
+		inline const TCHAR* const Rank = TEXT("Rank");
+		inline const TCHAR* const Highlights = TEXT("Highlights");
+		inline const TCHAR* const Compare = TEXT("Compare");
+		inline const TCHAR* const YourPath = TEXT("Your Path");
+		inline const TCHAR* const KeyDetails = TEXT("F");
+		inline const TCHAR* const BiggestHit = TEXT("Biggest hit");
+		inline const TCHAR* const LongestStreak = TEXT("Longest streak");
+		inline const TCHAR* const ClosestCall = TEXT("Closest call");
+		inline const TCHAR* const NoHighlights = TEXT("Nothing stood out in this run.");
+		inline const TCHAR* const NoPath = TEXT("This run has no map.");
+		inline const TCHAR* const NoOther = TEXT("Play one more run to compare.");
+		inline const TCHAR* const NoHistory = TEXT("Your runs show up here when they are over.");
+		inline const TCHAR* const ThisRun = TEXT("This run");
+		inline const TCHAR* const Best = TEXT("Your best");
+		inline const TCHAR* const Previous = TEXT("The run before");
+		inline const TCHAR* const HintSwitch = TEXT("Switch run");
+		inline const TCHAR* const Start = TEXT("Start");
+		inline const TCHAR* const TheEnd = TEXT("The end");
+		inline const TCHAR* const MostKills = TEXT("Most kills");
+		inline const TCHAR* const Today = TEXT("Today");
+		inline const TCHAR* const Yesterday = TEXT("Yesterday");
+		inline FString ChestAt(const FString& When) { return TEXT("Chest ") + When; }
+		inline FString EndAt(const FString& When) { return FString::Printf(TEXT("%s %s"), TheEnd, *When); }
+		inline FString KillsIn(const FString& Count) { return Count + TEXT(" kills"); }
+		inline FString PerMinute(float Count) { return FString::Printf(TEXT("%.1f per minute"), Count); }
+		/** «7:00 for A». */
+		inline FString Needed(const FString& Value, const TCHAR* Letter) { return FString::Printf(TEXT("%s for %s"), *Value, Letter); }
+
+		inline const TCHAR* const FreshStart = TEXT("Fresh Start");
+		inline const TCHAR* const FreshStartText = TEXT("Too few cards to have a style.");
+		/** Foerste ord i navnet paa builden, i rekkefoelgen til EHordeElement. */
+		inline const TCHAR* const First[] = { TEXT("Ember"), TEXT("Loud"), TEXT("Blooming"), TEXT("Tidal"), TEXT("Endless"), TEXT("Heavy"), TEXT("Magnetic"), TEXT("Inked") };
+		/** Andre ord, og hva kortet gjoer, i rekkefoelgen til EHordeUpgrade uten Mend. */
+		inline const TCHAR* const Last[] = { TEXT("Blade"), TEXT("Storm"), TEXT("Horizon"), TEXT("Runner"), TEXT("Collector"), TEXT("Wall"), TEXT("Heart") };
+		inline const TCHAR* const Traits[] = { TEXT("heavy hits"), TEXT("fast attacks"), TEXT("wide attacks"), TEXT("quick feet"), TEXT("a long pickup range"), TEXT("plenty of health"), TEXT("a strong element") };
+		inline FString With(const FString& One, const FString& Other) { return FString::Printf(TEXT("%s, with %s."), *One, *Other); }
+	}
+
 	// Hint i starten
 	inline const TCHAR* const MoveHint = TEXT("WASD or arrow keys to move   \u2022   Attacks fire on their own");
 	inline const TCHAR* const KeyHint = TEXT("R: new run   \u2022   Esc: pause");

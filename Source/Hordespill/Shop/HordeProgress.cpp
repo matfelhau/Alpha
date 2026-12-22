@@ -76,6 +76,7 @@ const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 	if (bSaveFailed) { Save(Wallet); }
 	RunBoons = Wallet.GetBoons();
 	BestBeforeRun = History.Records.Longest.Seconds;
+	bLastCounted = false;
 	return RunBoons;
 }
 
@@ -84,6 +85,7 @@ void UHordeProgress::EndRun(const FRunRecord& Run)
 	const FDateTime Now = FDateTime::Now();
 	const bool bRecorded = History.Records.Add(Run, Now);
 	const bool bCounted = History.Stats.Add(Run, Now);
+	bLastCounted = bCounted;
 	// Gaar det ikke naa, er runden med neste gang.
 	if ((bRecorded || bCounted) && !HistorySlot.IsEmpty()) { UStatSaveGame::Write(HistorySlot, History); }
 

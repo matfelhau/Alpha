@@ -18,6 +18,8 @@ namespace MenyDeler
 	TSharedRef<SWidget> Veil(float Left, float Right, float Bottom, float Everywhere, float Top = 0.f);
 	/** Tasthjelp: tasten i gull og hva den gjoer. */
 	TSharedRef<SWidget> Hint(const TCHAR* Key, const TCHAR* Meaning);
+	/** Et fanenavn som kan klikkes, med strek under naar fanen vises. */
+	TSharedRef<SWidget> Tab(const TCHAR* Name, TFunction<bool()> IsShown, TFunction<void()> OnPress);
 	/** Innhold som kan klikkes. */
 	TSharedRef<SWidget> Clickable(const TSharedRef<SWidget>& Content, TFunction<void()> OnPress);
 

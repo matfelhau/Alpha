@@ -24,6 +24,8 @@ public:
 	const FRecordBook& GetRecords() const { return History.Records; }
 	/** Den detaljerte statistikken: kortene, summene, rekordene per runde og de siste rundene. */
 	const FStatBook& GetStats() const { return History.Stats; }
+	/** Plassen til runden som nettopp var over, i GetStats().Past. INDEX_NONE naar den ikke talte, eller en ny er i gang. */
+	int32 GetLastRun() const { return bLastCounted ? History.Stats.Past.Num() - 1 : INDEX_NONE; }
 	/** Lengste runde i sekunder da denne runden startet. 0 = ingen rekord. EndRun endrer den ikke. */
 	float GetBestBeforeRun() const { return BestBeforeRun; }
 	/** Gjelder foerst naar det er lagret. false uten aa endre noe hvis det ikke gaar. */
@@ -56,5 +58,6 @@ private:
 	float BestBeforeRun = 0.f;
 	TArray<EHordeUpgrade> RunBoons;
 	int32 LastReward = 0;
+	bool bLastCounted = false;
 	bool bSaveFailed = false;
 };

@@ -191,6 +191,10 @@ void RundeTegning::DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center
 			Path({ P(0.f, -0.5f), P(Side * 0.3f, -0.95f) });
 		}
 	}
+	else if (Icon == TEXT("Flag"))
+	{
+		Path({ P(-0.55f, 1.f), P(-0.55f, -0.95f), P(0.75f, -0.5f), P(-0.55f, -0.05f) });
+	}
 	else if (Icon == TEXT("Check"))
 	{
 		Path({ P(-0.9f, 0.f), P(-0.25f, 0.7f), P(0.9f, -0.7f) });

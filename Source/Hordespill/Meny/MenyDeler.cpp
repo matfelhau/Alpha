@@ -62,6 +62,27 @@ namespace MenyDeler
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(9.f, 0.f, 34.f, 0.f) [ Text(Meaning, Body(15.f), Cream(0.85f)) ];
 	}
 
+	TSharedRef<SWidget> Tab(const TCHAR* Name, TFunction<bool()> IsShown, TFunction<void()> OnPress)
+	{
+		const TSharedRef<STextBlock> Label = Text(Name, Body(19.f, EWeight::Medium), Cream());
+		Label->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([IsShown] { return FSlateColor(IsShown() ? Gold() : Cream(0.7f)); }));
+		return Clickable(
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f) [ Label ]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SMenyTegning).Size(FVector2D(1.0, 14.0)).Draw([IsShown](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+				{
+					if (!IsShown()) { return; }
+					const FVector2f Middle = FVector2f(Geometry.GetLocalSize()) * 0.5f;
+					DrawGradient(Out, Layer, Geometry, FVector2f(0.f, Middle.Y - 0.75f), FVector2f(Middle.X, 1.5f), Gold(0.f), Gold(0.9f * Fade), true);
+					DrawGradient(Out, Layer, Geometry, FVector2f(Middle.X, Middle.Y - 0.75f), FVector2f(Middle.X, 1.5f), Gold(0.9f * Fade), Gold(0.f), true);
+					DrawDiamond(Out, Layer + 1, Geometry, Middle, 5.f, Gold(Fade));
+				})
+			],
+			MoveTemp(OnPress));
+	}
+
 	TSharedRef<SWidget> Clickable(const TSharedRef<SWidget>& Content, TFunction<void()> OnPress)
 	{
 		return SNew(SBorder)

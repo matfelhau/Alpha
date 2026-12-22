@@ -32,6 +32,8 @@ struct FRundeResultat
 	TArray<FRundeAndel> Damage;
 	FRundeDoed Death;
 	TArray<FRundeByggrad> Build;
+	/** Som Ember Storm, etter kortene. */
+	FString BuildName;
 	FRundeLogg Log;
 };
 

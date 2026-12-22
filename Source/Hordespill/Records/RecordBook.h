@@ -31,6 +31,8 @@ namespace RecordRules
 	HORDESPILL_API FName GetKey(EHordeKind Kind);
 	/** Navnet elementet er lagret under. Kan ikke byttes. */
 	HORDESPILL_API FName GetKey(EHordeElement Element);
+	/** Fire naar navnet er ukjent. */
+	HORDESPILL_API EHordeElement GetElement(FName Key);
 }
 
 struct FBossFight
