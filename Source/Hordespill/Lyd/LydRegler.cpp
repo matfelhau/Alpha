@@ -167,9 +167,15 @@ namespace
 		&& static_cast<int32>(ELyd::TrailMagnetism) - static_cast<int32>(ELyd::TrailFire) == LastElement
 		&& static_cast<int32>(ELyd::BurstMagnetism) - static_cast<int32>(ELyd::BurstFire) == LastElement, "En lyd per element, i samme rekkefoelge");
 
+	/** Elementer som ikke har egne lyder ennaa, laaner dem til Water. Blekk er ogsaa vaatt. */
+	EHordeElement WithSound(EHordeElement Element)
+	{
+		return static_cast<int32>(Element) > LastElement ? EHordeElement::Water : Element;
+	}
+
 	ELyd ForElement(ELyd Fire, EHordeElement Element)
 	{
-		return static_cast<ELyd>(static_cast<int32>(Fire) + static_cast<int32>(Element));
+		return static_cast<ELyd>(static_cast<int32>(Fire) + static_cast<int32>(WithSound(Element)));
 	}
 
 	/** Evnens egen lyd, ellers den til elementet. */
@@ -181,7 +187,7 @@ namespace
 
 	ELyd HitFor(EHordeElement Element)
 	{
-		const int32 New = static_cast<int32>(Element) - static_cast<int32>(EHordeElement::Water);
+		const int32 New = static_cast<int32>(WithSound(Element)) - static_cast<int32>(EHordeElement::Water);
 		return New < 0 ? ELyd::Hit : static_cast<ELyd>(static_cast<int32>(ELyd::HitWater) + New);
 	}
 

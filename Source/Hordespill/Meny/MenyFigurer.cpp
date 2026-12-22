@@ -63,21 +63,6 @@ namespace
 		return Texts;
 	}
 
-	FString GetWeaponKind(EHordeHold Hold)
-	{
-		switch (Hold)
-		{
-		case EHordeHold::Guitar: return TEXT("Axe Guitar");
-		case EHordeHold::Pole: return TEXT("Scythe");
-		case EHordeHold::Staff: return TEXT("Staff");
-		case EHordeHold::TwinBlades: return TEXT("Twin Sabres");
-		case EHordeHold::Fan: return TEXT("War Fan");
-		case EHordeHold::Parasol: return TEXT("Parasol");
-		case EHordeHold::Quill: return TEXT("Quill");
-		default: return TEXT("Sword");
-		}
-	}
-
 	const FHordeCharacter* FindCharacter(int32 Figure)
 	{
 		const TArray<FMenyFigur>& Figures = MenyFigurer::All();
@@ -145,6 +130,21 @@ FString MenyFigurer::GetElementName(EHordeElement Element)
 	}
 }
 
+FString MenyFigurer::GetWeaponKind(EHordeHold Hold)
+{
+	switch (Hold)
+	{
+	case EHordeHold::Guitar: return TEXT("Axe Guitar");
+	case EHordeHold::Pole: return TEXT("Scythe");
+	case EHordeHold::Staff: return TEXT("Staff");
+	case EHordeHold::TwinBlades: return TEXT("Twin Sabres");
+	case EHordeHold::Fan: return TEXT("War Fan");
+	case EHordeHold::Parasol: return TEXT("Parasol");
+	case EHordeHold::Quill: return TEXT("Quill");
+	default: return TEXT("Sword");
+	}
+}
+
 const TCHAR* MenyFigurer::GetEffectName(EHordeElement Element)
 {
 	switch (Element)
@@ -193,6 +193,19 @@ bool MenyFigurer::SetElement(UHordeSelection* Selection, int32 Figure, EHordeEle
 {
 	const FHordeCharacter* Character = FindCharacter(Figure);
 	return Character && Selection && Selection->SetElement(Character->Id, Element);
+}
+
+FString MenyFigurer::GetAbilityName(FName Id)
+{
+	const FString Wanted = Id.ToString();
+	for (const FFigureText& Figure : GetTexts())
+	{
+		for (const FAbilityText& Ability : Figure.Abilities)
+		{
+			if (Wanted == Ability.Id) { return FString(Ability.Name).Replace(TEXT("{Element} "), TEXT("")); }
+		}
+	}
+	return FString();
 }
 
 TArray<FMenyEvne> MenyFigurer::GetAbilities(UHordeSelection* Selection, int32 Figure)

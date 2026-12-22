@@ -21,6 +21,8 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args);
+	/** Hvor teksten slutter, fra venstre kant. Bare for valg i en liste. */
+	float GetTextEnd() const;
 
 	virtual void Tick(const FGeometry& Geometry, const double Time, const float DeltaSeconds) override;
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Culling, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override;
@@ -38,6 +40,7 @@ private:
 	FSimpleDelegate OnMark;
 	FSimpleDelegate OnPress;
 	bool bCentered = false;
+	TSharedPtr<class STextBlock> Name;
 	bool bDown = false;
 	/** 0..1, glir mot 1 naar valget er markert. */
 	float Glow = 0.f;

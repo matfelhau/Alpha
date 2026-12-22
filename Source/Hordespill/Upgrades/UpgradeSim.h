@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CardSets.h"
 #include "Math/RandomStream.h"
 
 /** Kortene man velger mellom ved nytt nivaa. Nye kort: legg til her, i UpgradeSim.cpp og i GameText.h. */
@@ -45,6 +46,9 @@ struct FUpgradeFactors
 	float PickupRadius = 1.f;
 	float MaxHealth = 1.f;
 	float EffectStrength = 1.f;
+	/** Kommer fra figuren. 0 = aldri kritisk. */
+	float CritChance = 0.f;
+	float CritDamage = 1.5f;
 };
 
 /** Alle tallene for kortene. Oekningen legges til for hvert nivaa: tre Power gir 1 + 3 * 0,2. */
@@ -129,10 +133,15 @@ public:
 	/** Count tilfeldige kort utenom valgene, med de samme sjansene for stjerner. Ulike kort saa langt det gaar. Er alt paa topp, blir det Mend. */
 	TArray<FUpgradeOffer> GrantRandom(int32 Count, float FourStars = UpgradeRules::FourStars, float FiveStars = UpgradeRules::FiveStars);
 
+	/** Et nivaa utenom valgene, f.eks. fra shoppen. false paa hoeyeste nivaa. */
+	bool Grant(EHordeUpgrade Card);
+
 	int32 GetTaken(EHordeUpgrade Card) const { return Taken[static_cast<int32>(Card)]; }
 	/** 0 = uten tak. */
 	static int32 GetMaxLevel(EHordeUpgrade Card) { return Card == EHordeUpgrade::Mend ? 0 : UpgradeRules::MaxLevel; }
+	/** Kortene og settene samlet. */
 	FUpgradeFactors GetFactors() const;
+	const FCardSets& GetSets() const { return Sets; }
 
 private:
 	/** Replaced er tilbudet som byttes ut med Reroll: de kortene skal helst ikke komme igjen, men Fusion og elementet blir liggende. */
@@ -150,6 +159,7 @@ private:
 	int32 GetMaxStars(EHordeUpgrade Card) const;
 
 	int32 Taken[static_cast<int32>(EHordeUpgrade::Count)] = {};
+	FCardSets Sets;
 	TArray<FUpgradeOffer> Offer;
 	FRandomStream Random;
 	int32 Waiting = 0;

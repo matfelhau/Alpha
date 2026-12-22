@@ -1,5 +1,6 @@
 #include "FigurPositur.h"
 
+#include "../../Shop/HordeProgress.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 
@@ -20,6 +21,20 @@ bool UFigurPositur::Choose(FName Figure, int32 Pose)
 	return Choice.Choose(Figure, Pose, FigurTall::GetRuns(this, Figure));
 }
 
-// Rekordene (#62) er ikke flettet inn ennaa. Da leses begge fra UHordeProgress::GetRecords().
-int32 FigurTall::GetRuns(const UObject*, FName) { return 0; }
-float FigurTall::GetBestTime(const UObject*) { return 0.f; }
+int32 FigurTall::GetRuns(const FRecordBook& Records, FName Figure)
+{
+	const FCharacterRecord* Record = Records.Characters.Find(Figure);
+	return Record ? Record->Runs : 0;
+}
+
+int32 FigurTall::GetRuns(const UObject* WorldContext, FName Figure)
+{
+	const UHordeProgress* Progress = UHordeProgress::Get(WorldContext);
+	return Progress ? GetRuns(Progress->GetRecords(), Figure) : 0;
+}
+
+float FigurTall::GetBestTime(const UObject* WorldContext)
+{
+	const UHordeProgress* Progress = UHordeProgress::Get(WorldContext);
+	return Progress ? Progress->GetRecords().Longest.Seconds : 0.f;
+}

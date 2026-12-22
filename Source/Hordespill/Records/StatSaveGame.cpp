@@ -1,0 +1,83 @@
+#include "StatSaveGame.h"
+
+#include "Kismet/GameplayStatics.h"
+#include "Misc/Crc.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogStatSave, Log, All);
+
+UStatSaveGame* FStatStore::Load(const FString& From) const
+{
+	TArray<uint8> Bytes;
+	constexpr int32 SumSize = sizeof(uint32);
+	if (!Disk->Exists(From) || !Disk->Load(Bytes, From) || Bytes.Num() <= SumSize) { return nullptr; }
+	uint32 Sum = 0;
+	const int32 Length = Bytes.Num() - SumSize;
+	FMemory::Memcpy(&Sum, Bytes.GetData() + Length, SumSize);
+	Bytes.SetNum(Length);
+	// Unreal leser hodet uten aa sjekke det, saa en halv eller oedelagt fil maa stoppes her.
+	if (FCrc::MemCrc32(Bytes.GetData(), Length) != Sum) { return nullptr; }
+	UStatSaveGame* Save = Cast<UStatSaveGame>(UGameplayStatics::LoadGameFromMemory(Bytes));
+	return Save && Save->Version > 0 ? Save : nullptr;
+}
+
+bool FStatStore::KeepCopies()
+{
+	for (int32 Index = Missing.Num() - 1; Index >= 0; --Index)
+	{
+		TArray<uint8> Bytes;
+		if (Disk->Load(Bytes, Missing[Index].From) && Disk->Save(Bytes, Missing[Index].To)) { Missing.RemoveAt(Index); }
+	}
+	return Missing.Num() == 0;
+}
+
+FRunHistory FStatStore::Read()
+{
+	Missing.Reset();
+	const FString Backup = UStatSaveGame::GetBackup(Slot);
+	// Filen statistikken faktisk ble lest fra.
+	FString Source = Slot;
+	const UStatSaveGame* Save = Load(Source);
+	if (!Save)
+	{
+		if (Disk->Exists(Slot))
+		{
+			UE_LOG(LogStatSave, Warning, TEXT("Statistikken i %s kan ikke leses. Proever kopien."), *Slot);
+			Missing.Add({ Slot, UStatSaveGame::GetUnreadable(Slot) });
+		}
+		Source = Backup;
+		Save = Load(Source);
+		// Kopien kan vaere den eneste hele, selv om den ikke lot seg lese akkurat naa.
+		if (!Save && Disk->Exists(Backup)) { Missing.Add({ Backup, UStatSaveGame::GetUnreadable(Backup) }); }
+	}
+	if (Save && Save->Version > UStatSaveGame::CurrentVersion) { Missing.Add({ Source, UStatSaveGame::GetNewer(Slot, Save->Version) }); }
+	KeepCopies();
+	if (!Save) { return FRunHistory(); }
+	FRunHistory History{ Save->Records, Save->Stats };
+	History.Records.Limit();
+	History.Stats.Limit();
+	return History;
+}
+
+bool FStatStore::Write(const FRunHistory& History, int32 Version)
+{
+	if (!KeepCopies())
+	{
+		UE_LOG(LogStatSave, Warning, TEXT("Statistikken i %s er ikke tatt vare paa ennaa, saa ingenting skrives over den."), *Slot);
+		return false;
+	}
+	UStatSaveGame* Save = NewObject<UStatSaveGame>();
+	Save->Version = Version;
+	Save->Records = History.Records;
+	Save->Stats = History.Stats;
+	TArray<uint8> Bytes;
+	const bool bPacked = UGameplayStatics::SaveGameToMemory(Save, Bytes);
+	const uint32 Sum = FCrc::MemCrc32(Bytes.GetData(), Bytes.Num());
+	Bytes.Append(reinterpret_cast<const uint8*>(&Sum), sizeof(Sum));
+	if (!bPacked || !Disk->Save(Bytes, Slot))
+	{
+		UE_LOG(LogStatSave, Warning, TEXT("Statistikken kunne ikke lagres i %s."), *Slot);
+		return false;
+	}
+	Disk->Save(Bytes, UStatSaveGame::GetBackup(Slot));
+	return true;
+}

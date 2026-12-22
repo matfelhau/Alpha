@@ -47,6 +47,8 @@ public:
 	/** Det hun gjoer naar hun staar stille, og det som tones ut. Idle, eller et av klippene i Acts. */
 	UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Acts;
 	UPROPERTY() TObjectPtr<UAnimSequence> Standing;
+	/** Posituren naar figuren trekkes. Kan mangle. */
+	UPROPERTY() TObjectPtr<UAnimSequence> Reveal;
 	UPROPERTY() TObjectPtr<UAnimSequence> Leaving;
 	double LeavingTime = 0.0;
 	float LeavingWeight = 0.f;

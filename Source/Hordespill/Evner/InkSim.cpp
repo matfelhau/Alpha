@@ -16,12 +16,13 @@ bool FLongStrokeSim::TickTrigger(float DeltaSeconds, bool bHasTarget, float Atta
 	return true;
 }
 
-void FLongStrokeSim::Paint(const FVector2f& Start, const FVector2f& Direction, float Area)
+void FLongStrokeSim::Paint(const FVector2f& Start, const FVector2f& Direction, float Area, float Strength)
 {
 	FStroke& Stroke = Strokes.AddDefaulted_GetRef();
 	Stroke.Start = Start;
 	Stroke.Along = Direction * (Settings.Length * Area);
 	Stroke.Radius = Settings.Radius * Area;
+	Stroke.Strength = Strength;
 	Stroke.Struck.Init(false, FHordeSim::MaxSlots);
 }
 

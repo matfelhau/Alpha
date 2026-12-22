@@ -103,4 +103,23 @@ bool FFrozenStrikeTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFrozenDeadTest, "Hordespill.Blekk.EnSomDoerMensDeStaarStille", InkTest::Flags)
+bool FFrozenDeadTest::RunTest(const FString&)
+{
+	using namespace InkTest;
+	FHordeSim Horde(1);
+	Horde.AddEnemy(FVector2f(300.f, 0.f), EHordeKind::Thornback);
+	Horde.AddEnemy(FVector2f(500.f, 0.f), EHordeKind::Thornback);
+	for (int32 Index = 0; Index < 2; ++Index) { Horde.ApplyEffect(Index, EHordeEffect::Inked); }
+	FFrozenSim Page(InkNumbers::GetFinalPage());
+	TestTrue(TEXT("Begge stivner"), Page.Begin(Horde, EHordeEffect::Inked, Origin));
+	// Et annet angrep dreper den ene. Den ligger i horden uten plass til neste steg.
+	Horde.HitOne(0, FVector2f(0.f, 0.f), 1.0e6f, 0.f, EHordeEffect::None, EHordeDamage::Basic);
+	TestFalse(TEXT("Den ene er doed"), Horde.IsAlive(0));
+	int32 Struck = 0;
+	for (int32 Frame = 0; Frame < 90; ++Frame) { Page.Step(1.f / 60.f, Horde, 1.f, EHordeDamage::Burst, [&Struck](const FVector2f&) { ++Struck; }); }
+	TestEqual(TEXT("Bare den levende treffes"), Struck, 1);
+	return true;
+}
+
 #endif
