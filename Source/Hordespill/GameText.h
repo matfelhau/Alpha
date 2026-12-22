@@ -62,6 +62,30 @@ namespace GameText
 	inline FString Percent(int32 Number) { return FString::Printf(TEXT("%d%%"), Number); }
 	inline FString Times(const FString& Name, int32 Count) { return FString::Printf(TEXT("%s \u00D7%d"), *Name, Count); }
 
+	// Your build og Your run
+	inline const TCHAR* const YourBuild = TEXT("Your build");
+	inline const TCHAR* const DamageThisRun = TEXT("Damage this run");
+	inline const TCHAR* const PerSecond = TEXT("per second");
+	/** «1,284 kills». */
+	inline const TCHAR* const KillsAfter = TEXT("kills");
+	inline const TCHAR* const MoveSpeed = TEXT("Move speed");
+	inline const TCHAR* const Health = TEXT("Health");
+	inline const TCHAR* const PickupRange = TEXT("Pickup range");
+	inline const TCHAR* const UnitSeconds = TEXT(" s");
+	inline const TCHAR* const UnitPerSecond = TEXT(" / s");
+	inline const TCHAR* const UnitSpeed = TEXT(" m/s");
+	inline const TCHAR* const UnitMeters = TEXT(" m");
+	inline const TCHAR* const Summary = TEXT("Summary");
+	inline const TCHAR* const YourRun = TEXT("Your run");
+	inline const TCHAR* const KillsPerMinute = TEXT("Kills per minute");
+	inline const TCHAR* const PowerupsPicked = TEXT("Powerups you picked");
+	inline const TCHAR* const HitsTaken = TEXT("Hits taken");
+	inline const TCHAR* const Distance = TEXT("Distance");
+	/** Under navnet paa en boss som ikke ble slaatt. */
+	inline const TCHAR* const StillStanding = TEXT("Not defeated");
+	inline FString DefeatedIn(const FString& Length) { return FString::Printf(TEXT("Defeated in %s"), *Length); }
+	inline FString ThanLastRun(const FString& Length, bool bLonger) { return FString::Printf(TEXT("%s %s than your last run"), *Length, bLonger ? TEXT("longer") : TEXT("shorter")); }
+
 	// Hint i starten
 	inline const TCHAR* const MoveHint = TEXT("WASD or arrow keys to move   \u2022   Attacks fire on their own");
 	inline const TCHAR* const KeyHint = TEXT("R: new run   \u2022   Esc: pause");

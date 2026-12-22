@@ -386,6 +386,7 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, boo
 	Hits.Add(Hit);
 	HitProtection = IldriPawnPriv::HitProtectionTime;
 	AddCameraKick(0.8f);
+	if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->GetRunLog().AddHit(); }
 
 	if (!IsAlive())
 	{

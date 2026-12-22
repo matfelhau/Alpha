@@ -65,9 +65,12 @@ public:
 	bool IsSelected(int32 Index) const;
 	/** Resultatet er lest, og skjermen kan vises. */
 	bool IsResultReady() const { return bResultReady; }
+	/** Leses ogsaa naar runden pauses. */
 	const FRundeResultat& GetResult() const { return *Result; }
 	/** Et eksempel paa de siste treffene. Bare til bilder. */
 	void ShowExampleDeath();
+	/** Et eksempel i stedet for den ekte runden. Bare til bilder. */
+	void SetExampleResult();
 
 	// Fra tastatur, mus og kontroller.
 	void Move(int32 Step);
@@ -79,6 +82,7 @@ public:
 	void SelectShownFigure();
 	void MoveTab(int32 Step) { Flow.MoveTab(Step); }
 	void ShowTab(EMenyfane Tab) { Flow.ShowTab(Tab); }
+	void ShowRun(bool bShow) { Flow.ShowRun(bShow); }
 	const FMenyInnstillinger& GetSettings() const { return Settings; }
 	/** Skjerm og grafikk som er endret, men ikke tatt i bruk. */
 	bool HasPendingVideo() const { return !Settings.HasSameVideo(InUse); }

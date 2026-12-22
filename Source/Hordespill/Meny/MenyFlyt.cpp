@@ -21,6 +21,7 @@ void FMenyFlyt::Show(EMenyside NewSide)
 	Side = NewSide;
 	Marked = 0;
 	Tab = EMenyfane::Overview;
+	bShowingRun = false;
 }
 
 int32 FMenyFlyt::GetNumRows() const

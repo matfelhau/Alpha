@@ -113,11 +113,6 @@ void RundeTegning::DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center
 	{
 		Path({ P(-0.9f, 0.f), P(-0.25f, 0.7f), P(0.9f, -0.7f) });
 	}
-	else if (Icon == TEXT("Bell"))
-	{
-		Path({ P(-0.95f, 0.6f), P(-0.68f, 0.25f), P(-0.6f, -0.3f), P(-0.38f, -0.72f), P(0.f, -0.88f), P(0.38f, -0.72f), P(0.6f, -0.3f), P(0.68f, 0.25f), P(0.95f, 0.6f), P(-0.95f, 0.6f) });
-		Arc(P(0.f, 0.72f), 0.2f, 0.25f, 0.75f);
-	}
 	else if (Icon == TEXT("Lantern"))
 	{
 		Path({ P(-0.5f, -0.55f), P(0.5f, -0.55f), P(0.75f, 0.2f), P(0.5f, 0.8f), P(-0.5f, 0.8f), P(-0.75f, 0.2f), P(-0.5f, -0.55f) });
