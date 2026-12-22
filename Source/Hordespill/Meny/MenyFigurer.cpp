@@ -1,0 +1,151 @@
+#include "MenyFigurer.h"
+
+namespace
+{
+	struct FAbilityText
+	{
+		const TCHAR* Id;
+		const TCHAR* Name;
+		const TCHAR* Text;
+		bool bReady;
+	};
+
+	struct FFigureText
+	{
+		const TCHAR* Id;
+		const TCHAR* Tagline;
+		TArray<FAbilityText> Abilities;
+	};
+
+	const TArray<FFigureText>& GetTexts()
+	{
+		// Sett bReady naar evnen virker i spillet.
+		static const TArray<FFigureText> Texts = {
+			{ TEXT("aurora"), TEXT("Set the whole field ablaze."), {
+				{ TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true },
+				{ TEXT("FireTrail"), TEXT("Fire Trail"), TEXT("Leaves burning ground behind her."), false },
+				{ TEXT("Explosion"), TEXT("Explosion"), TEXT("Blasts everything around her."), false } } },
+			{ TEXT("lyric"), TEXT("Play on the beat."), {
+				{ TEXT("PowerChord"), TEXT("Power Chord"), TEXT("A ring of sound bursts out on every beat."), false },
+				{ TEXT("Drop"), TEXT("Drop"), TEXT("Hit the beat to build a chain of stronger rings."), false },
+				{ TEXT("Encore"), TEXT("Encore"), TEXT("Replays the latest rings all at once."), false } } },
+			{ TEXT("juniper"), TEXT("Grow a garden, then reap it."), {
+				{ TEXT("Reap"), TEXT("Reap"), TEXT("Wide sweeps turn the slain into flowers."), false },
+				{ TEXT("Overgrowth"), TEXT("Overgrowth"), TEXT("The garden spreads and holds enemies in place."), false },
+				{ TEXT("Harvest"), TEXT("Harvest"), TEXT("Every flower explodes in a chain reaction."), false } } },
+		};
+		return Texts;
+	}
+
+	FString GetWeaponKind(FName Id)
+	{
+		if (Id == TEXT("heartbreaker")) { return TEXT("Guitar axe"); }
+		if (Id == TEXT("last-harvest")) { return TEXT("Scythe"); }
+		return FString();
+	}
+
+	const FHordeCharacter* FindCharacter(int32 Figure)
+	{
+		const TArray<FMenyFigur>& Figures = MenyFigurer::All();
+		return Figures.IsValidIndex(Figure) ? UHordeRoster::Get().Find(Figures[Figure].Id) : nullptr;
+	}
+
+	TArray<FMenyFigur> Build()
+	{
+		TArray<FMenyFigur> List;
+		for (const FHordeCharacter& Character : UHordeRoster::Get().GetCharacters())
+		{
+			FMenyFigur& Figure = List.AddDefaulted_GetRef();
+			Figure.Id = Character.Id;
+			Figure.Name = Character.Name;
+			Figure.bPlayable = UHordeRoster::IsPlayable(Character);
+			const FHordeWeapon* Weapon = UHordeRoster::Get().FindWeapon(Character.DefaultWeapon);
+			if (Weapon && UHordeRoster::HasWeaponModel(*Weapon)) { Figure.WeaponMesh = Weapon->Model; }
+			const FFigureText* Words = GetTexts().FindByPredicate([&Character](const FFigureText& Entry) { return Character.Id == Entry.Id; });
+			if (!Words)
+			{
+				// En ny figur vises med navnene fra listen til teksten er skrevet.
+				for (const FName& Ability : Character.Abilities) { Figure.Abilities.Add({ FName::NameToDisplayString(Ability.ToString(), false), FString(), Figure.bPlayable }); }
+				continue;
+			}
+			Figure.Tagline = Words->Tagline;
+			for (const FAbilityText& Ability : Words->Abilities) { Figure.Abilities.Add({ Ability.Name, Ability.Text, Ability.bReady }); }
+		}
+		if (List.Num() == 0) { List.AddDefaulted(); }
+		return List;
+	}
+}
+
+const TArray<FMenyFigur>& MenyFigurer::All()
+{
+	static const TArray<FMenyFigur> List = Build();
+	return List;
+}
+
+int32 MenyFigurer::GetSelected(const UObject* WorldContext)
+{
+	const UHordeSelection* Selection = UHordeSelection::Get(WorldContext);
+	const FName Id = Selection ? Selection->GetSelected().Id : NAME_None;
+	const int32 Index = All().IndexOfByPredicate([Id](const FMenyFigur& Figure) { return Figure.Id == Id; });
+	return FMath::Max(Index, 0);
+}
+
+FString MenyFigurer::GetElementName(EHordeElement Element)
+{
+	switch (Element)
+	{
+	case EHordeElement::Sound: return TEXT("Sound");
+	case EHordeElement::Bloom: return TEXT("Bloom");
+	default: return TEXT("Fire");
+	}
+}
+
+FLinearColor MenyFigurer::GetTint(EHordeElement Element)
+{
+	switch (Element)
+	{
+	case EHordeElement::Sound: return FLinearColor(FColor(0xFF, 0x7E, 0xBE));
+	case EHordeElement::Bloom: return FLinearColor(FColor(0x9B, 0xE3, 0x86));
+	default: return FLinearColor(FColor(0xFF, 0x96, 0x55));
+	}
+}
+
+EHordeElement MenyFigurer::GetElement(UHordeSelection* Selection, int32 Figure)
+{
+	const FHordeCharacter* Character = FindCharacter(Figure);
+	if (!Character) { return EHordeElement::Fire; }
+	return Selection ? Selection->GetElement(Character->Id) : Character->Element;
+}
+
+TArray<EHordeElement> MenyFigurer::GetElements(UHordeSelection* Selection, int32 Figure)
+{
+	const FHordeCharacter* Character = FindCharacter(Figure);
+	if (!Character) { return {}; }
+	return Selection ? Selection->GetElementsFor(Character->Id) : TArray<EHordeElement>{ Character->Element };
+}
+
+bool MenyFigurer::SetElement(UHordeSelection* Selection, int32 Figure, EHordeElement Element)
+{
+	const FHordeCharacter* Character = FindCharacter(Figure);
+	return Character && Selection && Selection->SetElement(Character->Id, Element);
+}
+
+TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Figure)
+{
+	TArray<FMenyVaapen> List;
+	const FHordeCharacter* Character = FindCharacter(Figure);
+	if (!Character) { return List; }
+	const FHordeWeapon* InHand = Selection ? Selection->GetWeapon(Character->Id) : UHordeRoster::Get().FindWeapon(Character->DefaultWeapon);
+	TArray<const FHordeWeapon*> Usable;
+	if (Selection) { Usable = Selection->GetWeaponsFor(Character->Id); }
+	else if (InHand) { Usable.Add(InHand); }
+	for (const FHordeWeapon* Weapon : Usable) { List.Add({ Weapon->Id, Weapon->Name, GetWeaponKind(Weapon->Id), Weapon == InHand }); }
+	return List;
+}
+
+bool MenyFigurer::EquipWeapon(UHordeSelection* Selection, int32 Figure, FName Weapon)
+{
+	// Et ukjent vaapen ville ellers tatt vaapenet ut av haanden.
+	const bool bUsable = GetWeapons(Selection, Figure).ContainsByPredicate([Weapon](const FMenyVaapen& Entry) { return Entry.Id == Weapon; });
+	return Selection && bUsable && Selection->EquipWeapon(MenyFigurer::All()[Figure].Id, Weapon);
+}

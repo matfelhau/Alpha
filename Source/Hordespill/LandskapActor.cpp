@@ -23,6 +23,7 @@ namespace LandskapPriv
 	const TCHAR* const GroundMaterial = TEXT("/Game/Materialer/M_Bakke.M_Bakke");
 	const TCHAR* const GrassMaterial = TEXT("/Game/Materialer/M_Gress.M_Gress");
 	constexpr float Edge = Hordespill::ArenaHalfSize;
+	constexpr float AmbientStrength = 2.4f;
 
 	/** Avstand utenfor slagfeltet, 0 inne. */
 	float Outside(float X, float Y)
@@ -77,16 +78,16 @@ ALandskapActor::ALandskapActor()
 	Sun->SetDynamicShadowCascades(3);
 	Sun->bAtmosphereSunLight = true;
 
-	USkyAtmosphereComponent* Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Himmel"));
+	Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Himmel"));
 	Sky->SetupAttachment(Root);
 
-	USkyLightComponent* Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Himmellys"));
+	Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Himmellys"));
 	Ambient->SetupAttachment(Root);
 	Ambient->SetMobility(EComponentMobility::Movable);
 	Ambient->bRealTimeCapture = true;
-	Ambient->Intensity = 2.4f;
+	Ambient->Intensity = LandskapPriv::AmbientStrength;
 
-	UExponentialHeightFogComponent* Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Taake"));
+	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Taake"));
 	Fog->SetupAttachment(Root);
 	Fog->FogDensity = 0.03f;
 	Fog->FogHeightFalloff = 0.05f;
@@ -127,6 +128,20 @@ void ALandskapActor::BeginPlay()
 	BuildEdge();
 	BuildForest();
 	MarkToonActors();
+}
+
+void ALandskapActor::SetMenuSky(float Amount)
+{
+	Amount = FMath::Clamp(Amount, 0.f, 1.f);
+	if (Amount == MenuSky) { return; }
+	MenuSky = Amount;
+	// Eksponeringen staar fast, saa himmelen loeftes for seg selv. Loeftet deles bort igjen i himmellyset og taaken, saa bakken er som foer.
+	const float Lift = FMath::Lerp(1.f, 4.f, Amount);
+	Sky->SetSkyLuminanceFactor(FLinearColor(Lift, Lift, Lift));
+	Ambient->SetIntensity(LandskapPriv::AmbientStrength / Lift);
+	Fog->SetSkyAtmosphereAmbientContributionColorScale(FLinearColor(1.f / Lift, 1.f / Lift, 1.f / Lift));
+	// Taaken ligger foran skogen, ikke foran himmelen. 0 = ingen grense, som i runden.
+	Fog->SetFogCutoffDistance(Amount > 0.f ? 100000.f : 0.f);
 }
 
 void ALandskapActor::Tick(float DeltaSeconds)
