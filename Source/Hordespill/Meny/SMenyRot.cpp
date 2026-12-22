@@ -1,5 +1,6 @@
 #include "SMenyRot.h"
 
+#include "../GameText.h"
 #include "InputCoreTypes.h"
 #include "MenyActor.h"
 #include "MenyFigurer.h"
@@ -16,22 +17,19 @@ using namespace MenyStil;
 
 namespace
 {
-	/** Arbeidstittel. Mathias har ikke valgt navn paa spillet ennaa. */
-	const TCHAR* const GameTitle = TEXT("PROJECT ALPHA");
-
 	FText T(const FString& Line) { return FText::FromString(Line); }
 
 	FString GetLabel(EMenyvalg Choice, EMenyside Side)
 	{
 		switch (Choice)
 		{
-		case EMenyvalg::Play: return TEXT("Play");
-		case EMenyvalg::Characters: return TEXT("Characters");
-		case EMenyvalg::Settings: return TEXT("Settings");
-		case EMenyvalg::Quit: return TEXT("Quit");
-		case EMenyvalg::Resume: return TEXT("Resume");
-		case EMenyvalg::Restart: return Side == EMenyside::Result ? TEXT("Play again") : TEXT("Restart");
-		default: return TEXT("Main menu");
+		case EMenyvalg::Play: return GameText::Play;
+		case EMenyvalg::Characters: return GameText::Characters;
+		case EMenyvalg::Settings: return GameText::Settings;
+		case EMenyvalg::Quit: return GameText::Quit;
+		case EMenyvalg::Resume: return GameText::Resume;
+		case EMenyvalg::Restart: return Side == EMenyside::Result ? GameText::PlayAgain : GameText::Restart;
+		default: return GameText::MainMenu;
 		}
 	}
 
@@ -215,7 +213,7 @@ TSharedRef<SWidget> SMenyRot::BuildList(EMenyside Side, float Width)
 				.Text(T(GetLabel(Choice, Side)))
 				.Note_Lambda([this, Choice]
 				{
-					if (!FMenyFlyt::IsEnabled(Choice)) { return T(TEXT("Coming soon")); }
+					if (!FMenyFlyt::IsEnabled(Choice)) { return T(GameText::ComingSoon); }
 					return Choice == EMenyvalg::Play ? T(MenyFigurer::All()[MenyFigurer::GetSelected(Owner.Get())].Name) : FText::GetEmpty();
 				})
 				.Usable(FMenyFlyt::IsEnabled(Choice))
@@ -230,7 +228,7 @@ TSharedRef<SWidget> SMenyRot::BuildList(EMenyside Side, float Width)
 
 TSharedRef<SWidget> SMenyRot::BuildTitle()
 {
-	const TSharedRef<STextBlock> Prompt = Text(TEXT("PRESS ANY KEY"), Body(20.f, EWeight::Medium, 320), Cream());
+	const TSharedRef<STextBlock> Prompt = Text(GameText::PressAnyKey, Body(20.f, EWeight::Medium, 320), Cream());
 	Prompt->SetRenderOpacity(1.f);
 	Prompt->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([this]
 	{
@@ -243,7 +241,7 @@ TSharedRef<SWidget> SMenyRot::BuildTitle()
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 84.f, 0.f, 0.f)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameTitle, Heading(92.f, 160), Cream()) ]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::GameTitle, Heading(92.f, 160), Cream()) ]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 14.f, 0.f, 0.f) [ Rule(760.f, true) ]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 56.f) [ Prompt ];
@@ -256,16 +254,16 @@ TSharedRef<SWidget> SMenyRot::BuildMain()
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(130.f, 0.f, 0.f, 40.f)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight() [ Text(GameTitle, Heading(54.f, 120), Cream()) ]
+			+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::GameTitle, Heading(54.f, 120), Cream()) ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 14.f, 0.f, 44.f) [ Rule(560.f, false) ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(-12.f, 0.f, 0.f, 0.f) [ BuildList(EMenyside::Main, 520.f) ]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(130.f, 0.f, 0.f, 48.f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(TEXT("W / S"), TEXT("Move")) ]
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(TEXT("Enter"), TEXT("Select")) ]
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(TEXT("Esc"), TEXT("Back")) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysUpDown, GameText::HintMove) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeyEnter, GameText::Select) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeyEscape, GameText::Back) ]
 		];
 }
 
@@ -292,7 +290,7 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 				[
 					SNew(SMenyKnapp)
 					.Text(T(Figure.Name))
-					.Note_Lambda([this, Index, &Figure] { return !Figure.bPlayable ? T(TEXT("Coming soon")) : IsSelected(Index) ? T(TEXT("Selected")) : FText::GetEmpty(); })
+					.Note_Lambda([this, Index, &Figure] { return !Figure.bPlayable ? T(GameText::ComingSoon) : IsSelected(Index) ? T(GameText::Selected) : FText::GetEmpty(); })
 					.Marked_Lambda([this, Index] { return Owner.IsValid() && Owner->GetShownFigure() == Index; })
 					.OnPress_Lambda([this, Index] { if (Owner.IsValid()) { Owner->ShowFigure(Index); } })
 				]
@@ -304,7 +302,7 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(100.f, 84.f, 0.f, 0.f)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight() [ Text(TEXT("Characters"), Heading(48.f, 60), Cream()) ]
+			+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::Characters, Heading(48.f, 60), Cream()) ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 12.f, 0.f, 40.f) [ Rule(500.f, false) ]
 			+ SVerticalBox::Slot().AutoHeight() [ List ]
 		]
@@ -315,13 +313,13 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(100.f, 0.f, 0.f, 48.f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(TEXT("W / S"), TEXT("Browse")) ]
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(TEXT("Enter"), TEXT("Select")) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysUpDown, GameText::HintBrowse) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeyEnter, GameText::Select) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, -14.f)
 			[
 				SNew(SBox).WidthOverride(170.f).HeightOverride(48.f)
 				[
-					SNew(SMenyKnapp).Text(T(TEXT("Back"))).Size(18.f)
+					SNew(SMenyKnapp).Text(T(GameText::Back)).Size(18.f)
 					.Marked(false)
 					.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->Back(); } })
 				]
@@ -348,10 +346,10 @@ TSharedRef<SWidget> SMenyRot::BuildDetails(int32 Index)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Text(Value, Body(20.f, EWeight::SemiBold), Tint) ]
 		];
 	};
-	AddFact(TEXT("Element"), Figure.Element, Figure.Tint);
-	if (!Figure.Weapon.IsEmpty()) { AddFact(TEXT("Weapon"), Figure.Weapon, Cream()); }
+	AddFact(GameText::Element, Figure.Element, Figure.Tint);
+	if (!Figure.Weapon.IsEmpty()) { AddFact(GameText::Weapon, Figure.Weapon, Cream()); }
 
-	Column->AddSlot().AutoHeight().Padding(0.f, 26.f, 0.f, 4.f) [ Text(TEXT("Abilities"), Heading(27.f, 30), Gold()) ];
+	Column->AddSlot().AutoHeight().Padding(0.f, 26.f, 0.f, 4.f) [ Text(GameText::Abilities, Heading(27.f, 30), Gold()) ];
 	for (const FMenyEvne& Ability : Figure.Abilities)
 	{
 		const float Strength = Ability.bReady ? 1.f : 0.62f;
@@ -374,7 +372,7 @@ TSharedRef<SWidget> SMenyRot::BuildDetails(int32 Index)
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom) [ Text(Ability.Name, Body(21.f, EWeight::SemiBold), Cream(FMath::Max(Strength, 0.8f))) ]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(12.f, 0.f, 0.f, 2.f) [ Text(Ability.bReady ? TEXT("") : TEXT("In development"), Body(14.f, EWeight::Medium), Gold(0.85f)) ]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(12.f, 0.f, 0.f, 2.f) [ Text(Ability.bReady ? FString() : FString(GameText::InDevelopment), Body(14.f, EWeight::Medium), Gold(0.85f)) ]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f, 0.f, 0.f)
 				[
@@ -390,7 +388,7 @@ TSharedRef<SWidget> SMenyRot::BuildDetails(int32 Index)
 			SNew(SMenyKnapp)
 			.Centered(true)
 			.Size(20.f)
-			.Text_Lambda([this, Index, bPlayable = Figure.bPlayable] { return T(!bPlayable ? TEXT("Coming soon") : IsSelected(Index) ? TEXT("Selected") : TEXT("Select")); })
+			.Text_Lambda([this, Index, bPlayable = Figure.bPlayable] { return T(!bPlayable ? GameText::ComingSoon : IsSelected(Index) ? GameText::Selected : GameText::Select); })
 			.Usable_Lambda([this, Index, bPlayable = Figure.bPlayable] { return bPlayable && !IsSelected(Index); })
 			.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->SelectShownFigure(); } })
 		]
@@ -404,7 +402,7 @@ TSharedRef<SWidget> SMenyRot::BuildEntering()
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.f, 0.f, 0.f, 420.f)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(TEXT("Survive the horde"), Heading(56.f, 100), Cream()) ]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::Survive, Heading(56.f, 100), Cream()) ]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f) [ Rule(620.f, true) ]
 		];
 }
@@ -416,7 +414,7 @@ TSharedRef<SWidget> SMenyRot::BuildPaused()
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(130.f, 0.f, 0.f, 0.f)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight() [ Text(TEXT("Paused"), Heading(54.f, 60), Cream()) ]
+			+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::Paused, Heading(54.f, 60), Cream()) ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 14.f, 0.f, 34.f) [ Rule(500.f, false) ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(-12.f, 0.f, 0.f, 0.f) [ BuildList(EMenyside::Paused, 480.f) ]
 		];
@@ -439,18 +437,18 @@ TSharedRef<SWidget> SMenyRot::BuildNumber(const TCHAR* Label, TFunction<FString(
 TSharedRef<SWidget> SMenyRot::BuildResult()
 {
 	return SNew(SOverlay)
-		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.3f, 0.76f) ]
+		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.3f, 0.86f) ]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(TEXT("You burned out"), Heading(74.f, 60), Cream()) ]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::Defeat, Heading(74.f, 60), Cream()) ]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 16.f, 0.f, 36.f) [ Rule(720.f, true) ]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth() [ BuildNumber(TEXT("Time"), [](const AMenyActor& Menu) { return Clock(Menu.GetRunTime()); }) ]
-				+ SHorizontalBox::Slot().AutoWidth() [ BuildNumber(TEXT("Level"), [](const AMenyActor& Menu) { return FString::FromInt(Menu.GetLevel()); }) ]
-				+ SHorizontalBox::Slot().AutoWidth() [ BuildNumber(TEXT("Defeated"), [](const AMenyActor& Menu) { return FString::FromInt(Menu.GetKills()); }) ]
+				+ SHorizontalBox::Slot().AutoWidth() [ BuildNumber(GameText::Time, [](const AMenyActor& Menu) { return Clock(Menu.GetRunTime()); }) ]
+				+ SHorizontalBox::Slot().AutoWidth() [ BuildNumber(GameText::Level, [](const AMenyActor& Menu) { return FString::FromInt(Menu.GetLevel()); }) ]
+				+ SHorizontalBox::Slot().AutoWidth() [ BuildNumber(GameText::Kills, [](const AMenyActor& Menu) { return FString::FromInt(Menu.GetKills()); }) ]
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 50.f, 0.f, 0.f) [ BuildList(EMenyside::Result, 420.f) ]
 		];

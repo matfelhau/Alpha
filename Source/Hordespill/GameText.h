@@ -30,4 +30,31 @@ namespace GameText
 	// Doed
 	inline const TCHAR* const Defeat = TEXT("Burned Out");
 	inline const TCHAR* const PressRestart = TEXT("Press R for a new run");
+
+	// Menyene. Evnene beskrives i Meny/MenyFigurer.cpp.
+	/** Arbeidstittel. Mathias har ikke valgt navn paa spillet ennaa. */
+	inline const TCHAR* const GameTitle = TEXT("PROJECT ALPHA");
+	inline const TCHAR* const Play = TEXT("Play");
+	inline const TCHAR* const Characters = TEXT("Characters");
+	inline const TCHAR* const Settings = TEXT("Settings");
+	inline const TCHAR* const Quit = TEXT("Quit");
+	inline const TCHAR* const Resume = TEXT("Resume");
+	inline const TCHAR* const PlayAgain = TEXT("Play again");
+	inline const TCHAR* const Restart = TEXT("Restart");
+	inline const TCHAR* const MainMenu = TEXT("Main menu");
+	inline const TCHAR* const ComingSoon = TEXT("Coming soon");
+	inline const TCHAR* const PressAnyKey = TEXT("PRESS ANY KEY");
+	inline const TCHAR* const KeysUpDown = TEXT("W / S");
+	inline const TCHAR* const HintMove = TEXT("Move");
+	inline const TCHAR* const Select = TEXT("Select");
+	inline const TCHAR* const KeyEnter = TEXT("Enter");
+	inline const TCHAR* const KeyEscape = TEXT("Esc");
+	inline const TCHAR* const Back = TEXT("Back");
+	inline const TCHAR* const Selected = TEXT("Selected");
+	inline const TCHAR* const HintBrowse = TEXT("Browse");
+	inline const TCHAR* const Element = TEXT("Element");
+	inline const TCHAR* const Weapon = TEXT("Weapon");
+	inline const TCHAR* const Abilities = TEXT("Abilities");
+	inline const TCHAR* const InDevelopment = TEXT("In development");
+	inline const TCHAR* const Survive = TEXT("Survive the horde");
 }
