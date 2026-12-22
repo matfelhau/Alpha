@@ -1,5 +1,16 @@
 #include "DangerSim.h"
 
+float DangerRules::GetPaidSeconds(float Seconds)
+{
+	float Paid = 0.f;
+	for (int32 Index = 0; Index < NumLevels; ++Index)
+	{
+		const float End = Index + 1 < NumLevels ? FMath::Min(Seconds, Levels[Index + 1].Start) : Seconds;
+		Paid += FMath::Max(0.f, End - Levels[Index].Start) * Levels[Index].Reward;
+	}
+	return Paid;
+}
+
 void FDangerSim::SetStart(int32 InLevel, bool bInClimbs)
 {
 	Start = FMath::Clamp(InLevel, 1, DangerRules::NumLevels);

@@ -1,3 +1,4 @@
+#include "../Fiender/DangerSim.h"
 #include "../Meny/MenyFlyt.h"
 #include "../Meny/MenyMelding.h"
 #include "../Shop/HordeProgress.h"
@@ -116,7 +117,8 @@ bool FShopExchangeTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShopRunTest, "Hordespill.Shop.RundeOgBoon", ShopTest::Flags)
 bool FShopRunTest::RunTest(const FString&)
 {
-	TestEqual(TEXT("Ti minutter gir 200"), FWallet::GetReward(600.f), 200);
+	TestEqual(TEXT("Ti minutter uten fare gir 150"), FWallet::GetReward(600.f), 150);
+	TestEqual(TEXT("Med Danger Level gir de omtrent to trekk"), FWallet::GetReward(DangerRules::GetPaidSeconds(600.f)), 201);
 	TestEqual(TEXT("Ingen runde gir ingenting"), FWallet::GetReward(0.f), 0);
 	TestEqual(TEXT("Minus gir ingenting"), FWallet::GetReward(-9.f), 0);
 
@@ -268,13 +270,13 @@ bool FShopFailedSaveTest::RunTest(const FString&)
 	TestTrue(TEXT("Ingenting er trukket"), Progress->GetWallet().Starlight == 100 && Progress->GetWallet().Moonglass == 50 && Progress->GetWallet().PowerBoons == 0);
 	TestTrue(TEXT("Spilleren faar vite det"), Progress->HasSaveFailed());
 	Progress->EndRun(600.f);
-	TestTrue(TEXT("Premien beholdes til den kan lagres"), Progress->GetWallet().Starlight == 300 && Progress->HasSaveFailed() && OnDisk().Starlight == 100);
+	TestTrue(TEXT("Premien beholdes til den kan lagres"), Progress->GetWallet().Starlight == 250 && Progress->HasSaveFailed() && OnDisk().Starlight == 100);
 
 	Disk->Refused.Reset();
 	TestTrue(TEXT("Neste forsoek gaar"), Progress->Buy(EShopItem::BoonPower));
 	TestFalse(TEXT("og beskjeden er borte"), Progress->HasSaveFailed());
 	const FWallet Saved = OnDisk();
-	TestTrue(TEXT("Premien er med, og kjoepet er trukket en gang"), Saved.Starlight == 300 - ShopRules::BoonPrice && Saved.PowerBoons == 1 && Saved.Moonglass == 50);
+	TestTrue(TEXT("Premien er med, og kjoepet er trukket en gang"), Saved.Starlight == 250 - ShopRules::BoonPrice && Saved.PowerBoons == 1 && Saved.Moonglass == 50);
 	TestEqual(TEXT("Det samme vises"), Progress->GetWallet().Starlight, Saved.Starlight);
 	return true;
 }
@@ -286,9 +288,9 @@ bool FDangerPayTest::RunTest(const FString&)
 	UHordeProgress* Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
 	Progress->Open(FProgressStore(FString(Slot), MakeShared<FBadDisk>()));
 	Progress->EndRun(600.f, 1.5f);
-	TestEqual(TEXT("Halvannen gang saa mye"), Progress->GetLastReward(), 300);
+	TestEqual(TEXT("Halvannen gang saa mye"), Progress->GetLastReward(), 225);
 	Progress->EndRun(600.f);
-	TestEqual(TEXT("Uten fare som foer"), Progress->GetLastReward(), 200);
+	TestEqual(TEXT("Uten fare som foer"), Progress->GetLastReward(), 150);
 	return true;
 }
 

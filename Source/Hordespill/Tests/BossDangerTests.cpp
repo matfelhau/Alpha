@@ -51,6 +51,10 @@ bool FDangerRewardTest::RunTest(const FString& Parameters)
 	DangerTest::Run(Danger, 119.f, 240.f);
 	// To minutter til 1, og to til 1,2.
 	TestEqual(TEXT("Snittet"), Danger.GetAverageReward(), 1.1f, 0.001f);
+	DangerTest::Run(Danger, 240.f, 720.f);
+	TestEqual(TEXT("Anslaget er likt det runden gir"), DangerRules::GetPaidSeconds(720.f), 720.f * Danger.GetAverageReward(), 0.5f);
+	TestEqual(TEXT("Ti minutter"), DangerRules::GetPaidSeconds(600.f), 804.f, 0.01f);
+	TestEqual(TEXT("Ingen tid"), DangerRules::GetPaidSeconds(0.f), 0.f);
 	return true;
 }
 

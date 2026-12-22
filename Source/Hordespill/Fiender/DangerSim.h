@@ -33,6 +33,9 @@ namespace DangerRules
 
 	/** Saa lenge vises et nytt nivaa. */
 	inline constexpr float NoticeTime = 3.2f;
+
+	/** Sekundene en vanlig runde faar betalt for, naar hvert nivaa loenner sin egen tid. */
+	float GetPaidSeconds(float Seconds);
 }
 
 /** Farenivaaet i runden, fra 1 til 5. Ren C++. */
