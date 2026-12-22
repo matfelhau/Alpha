@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameUserSettings.h"
 #include "MenyInnstillinger.h"
+#include "MenyTaster.h"
 #include "InnstillingLagring.generated.h"
 
 /**
@@ -17,6 +18,8 @@ class HORDESPILL_API UInnstillingLagring : public UGameUserSettings
 public:
 	/** null hvis motoren bruker en annen klasse. */
 	static UInnstillingLagring* Get();
+	/** Tastene som gjelder naa. Standarden hvis motoren bruker en annen klasse. */
+	static const FMenyTaster& GetCurrentKeys();
 
 	/** 0 til 1, ferdig ganget med Master. Lydene spilles av med disse. */
 	float GetMusicVolume() const { return MasterVolume * MusicVolume / 10000.f; }
@@ -30,6 +33,17 @@ public:
 	EMenyskadetall GetDamageNumbers() const { return static_cast<EMenyskadetall>(DamageNumbers); }
 	/** Gjelder med en gang. Lagres foerst med SaveSettings. */
 	void SetDamageNumbers(EMenyskadetall Wanted) { DamageNumbers = static_cast<int32>(Wanted); }
+	/** Risting, kamera, tekststoerrelse, skadetall og pause uten fokus. Gjelder med en gang. Lagres foerst med SaveSettings. */
+	void SetGameplay(const FMenyInnstillinger& Wanted);
+	/** 0 til 1. */
+	float GetScreenShake() const { return ScreenShake / 100.f; }
+	float GetCameraScale() const { return FMenyInnstillinger::GetCameraScale(CameraDistance); }
+	/** Vinduet har ikke fokus, og spilleren vil at runden skal vente. */
+	static bool IsAway();
+	const FMenyTaster& GetKeys() const { return Keys; }
+	/** Gjelder med en gang. Lagres foerst med SaveSettings. */
+	void SetKeys(const FMenyTaster& Wanted);
+	FSimpleMulticastDelegate OnKeysChanged;
 	/** Tar i bruk skjerm og grafikk, og lagrer alt. */
 	void ApplyVideo(const FMenyInnstillinger& Wanted);
 
@@ -47,4 +61,12 @@ private:
 	UPROPERTY(Config) int32 EffectsVolume = 100;
 	/** EMenyskadetall. */
 	UPROPERTY(Config) int32 DamageNumbers = 0;
+	/** Prosent. */
+	UPROPERTY(Config) int32 ScreenShake = 100;
+	UPROPERTY(Config) int32 CameraDistance = 1;
+	UPROPERTY(Config) int32 TextSize = 1;
+	UPROPERTY(Config) bool bAutoPause = true;
+	/** Bare taster som er byttet, se FMenyTaster::Save. */
+	UPROPERTY(Config) TArray<FString> ChangedKeys;
+	FMenyTaster Keys;
 };

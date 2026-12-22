@@ -32,7 +32,7 @@ void SMenyKort::Construct(const FArguments& Args, const FMenyKort& Card)
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 24.f, 0.f, 0.f)
 			[
-				SNew(STextBlock).Text(FText::FromString(Card.Name)).Font(Heading(36.f, 20)).ColorAndOpacity(Cream())
+				SNew(STextBlock).Text(FText::FromString(Card.Name)).Font(Scaled(Heading(36.f, 20))).ColorAndOpacity(Cream())
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 8.f, 0.f, 0.f)
 			[
@@ -43,11 +43,11 @@ void SMenyKort::Construct(const FArguments& Args, const FMenyKort& Card)
 			]
 			+ SVerticalBox::Slot().FillHeight(1.f).HAlign(HAlign_Center).Padding(0.f, 12.f, 0.f, 0.f)
 			[
-				SNew(STextBlock).Text(FText::FromString(Card.Text)).Font(Body(20.f)).ColorAndOpacity(Cream(0.85f)).Justification(ETextJustify::Center).WrapTextAt(290.f)
+				SNew(STextBlock).Text(FText::FromString(Card.Text)).Font(Scaled(Body(20.f))).ColorAndOpacity(Cream(0.85f)).Justification(ETextJustify::Center).WrapTextAt(290.f)
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 			[
-				SNew(STextBlock).Text(FText::FromString(Card.MaxLevel <= 0 ? FString() : Card.Level > 0 || Card.Gain > 1 ? GameText::LevelNumber(Card.Level + Card.Gain) : FString(GameText::NewUpgrade))).Font(Body(18.f, EWeight::SemiBold)).ColorAndOpacity(Gold())
+				SNew(STextBlock).Text(FText::FromString(Card.MaxLevel <= 0 ? FString() : Card.Level > 0 || Card.Gain > 1 ? GameText::LevelNumber(Card.Level + Card.Gain) : FString(GameText::NewUpgrade))).Font(Scaled(Body(18.f, EWeight::SemiBold))).ColorAndOpacity(Gold())
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f, 0.f, 0.f)
 			[
@@ -64,7 +64,7 @@ void SMenyKort::Construct(const FArguments& Args, const FMenyKort& Card)
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 12.f, 0.f, 0.f)
 			[
-				SNew(STextBlock).Text(Args._Number > 0 ? FText::AsNumber(Args._Number) : FText::GetEmpty()).Font(Body(16.f, EWeight::Medium)).ColorAndOpacity(Cream(0.6f))
+				SNew(STextBlock).Text(Args._Number > 0 ? FText::AsNumber(Args._Number) : FText::GetEmpty()).Font(Scaled(Body(16.f, EWeight::Medium))).ColorAndOpacity(Cream(0.6f))
 			]
 		]
 	];

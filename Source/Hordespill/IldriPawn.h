@@ -36,6 +36,8 @@ public:
 	float GetMaxHealth() const;
 	/** Fyller paa liv, aldri over fullt og aldri etter doeden. */
 	void Heal(float Amount);
+	/** Flytter kameraet uten aa gli, ogsaa mens runden staar stille. */
+	void SnapCamera() { TickCamera(0.f, true); }
 	/** Elementet i denne runden. Et bytte i menyen gjelder fra neste. */
 	EHordeElement GetElement() const { return Element; }
 	/** Haandflaten, der ildkulene starter. */
@@ -74,10 +76,12 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
+	/** Knytter tastene fra Settings til handlingene. Kalles paa nytt naar de byttes. */
+	void MapKeys();
 	void OnRestartPressed();
 	void OnConfirmPressed();
 	void OnQuitPressed();
-	/** Q og E. Se AAbilityManager. */
+	/** Se AAbilityManager. */
 	void OnAbilityPressed(int32 Slot);
 	void TryRestartAfterDeath();
 

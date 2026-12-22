@@ -124,6 +124,8 @@ struct FRundeVisning
 	float Awake = 1.f;
 	/** 1 mens en boss presenteres. Da viker maalerne, men ikke lagene i HudLag.h. */
 	float Quiet = 0.f;
+	/** Bare i forhaandsvisningen i Settings: hvor mye bildet er forstoerret rundt midten. */
+	float Zoom = 1.f;
 
 	float Health = 0.f;
 	/** Livet foer den groenne delen, se FRundeHeling. */

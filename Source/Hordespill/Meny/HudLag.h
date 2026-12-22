@@ -31,6 +31,8 @@ public:
 	virtual ~IRundeLag() = default;
 	/** Hver rute mens runden er i gang, foer Draw. Regn ut alt her. Ingen soek per fiende. */
 	virtual void Read(const FRundeLagKilde& Source) {}
+	/** Et eksempel til forhaandsvisningen i Settings, i stedet for Read. false naar laget ikke skal vises der. */
+	virtual bool ShowSample(const UObject* World) { return false; }
 	/** Kan bruke Pen.Layer og de sju neste. Maalene er ved 1920 x 1080: Pen.W og Pen.H er hele skjermen. Gang all gjennomsiktighet med Pen.Fade. */
 	virtual void Draw(const RundeTegning::FPen& Pen, const FRundeVisning& View) const = 0;
 };
@@ -62,6 +64,8 @@ struct FRundeLagListe
 	TArray<FDel> Over;
 
 	static FRundeLagListe Make();
+	/** Bare lagene som har et eksempel. */
+	static FRundeLagListe MakeSample(const UObject* World);
 	void Read(const FRundeLagKilde& Source) const;
 	/** Gir foerste ledige lag etter disse. */
 	static int32 Draw(const TArray<FDel>& Layers, RundeTegning::FPen Pen, const FRundeVisning& View);
