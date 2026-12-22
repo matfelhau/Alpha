@@ -38,7 +38,7 @@ void AHordeHUD::DrawHUD()
 	const AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	if (!Canvas || !Ildri) { return; }
 	const AMenyActor* Menu = GameMode->GetMenu();
-	if (Menu && Menu->IsBeforeRun()) { return; }
+	if (Menu && Menu->IsHidingMeters()) { return; }
 
 	if (!HudFont)
 	{
