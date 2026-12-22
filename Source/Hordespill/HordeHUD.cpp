@@ -1,11 +1,13 @@
 #include "HordeHUD.h"
 
+#include "BossManager.h"
 #include "GameText.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "HordeGameMode.h"
 #include "HordeManager.h"
 #include "HordespillTypes.h"
@@ -79,6 +81,7 @@ void AHordeHUD::DrawHUD()
 		DrawHealthBar(*Ildri, DeltaSeconds);
 		DrawCounters(*GameMode);
 		DrawExp(*GameMode, DeltaSeconds);
+		DrawBoss(DeltaSeconds);
 		DrawHint(GameMode->GetRunTime());
 	}
 	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()))
@@ -184,6 +187,59 @@ void AHordeHUD::DrawExp(const AHordeGameMode& GameMode, float DeltaSeconds)
 	{
 		const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
 		PutText(GameText::LevelUp(Progress.GetLevel()), ScreenW * 0.5f, ScreenH * 0.27f, 52.f * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
+	}
+}
+
+void AHordeHUD::DrawBoss(float DeltaSeconds)
+{
+	using namespace HordeHUDPriv;
+	if (!Bosses)
+	{
+		for (TActorIterator<ABossManager> It(GetWorld()); It; ++It)
+		{
+			Bosses = *It;
+			break;
+		}
+		if (!Bosses) { return; }
+	}
+
+	FString Name;
+	float Fraction = 0.f;
+	if (Bosses->GetBossBar(Name, Fraction))
+	{
+		// Fylles opp naar bossen kommer.
+		if (ShownBoss <= 0.f) { TrailBoss = 0.f; }
+		ShownBoss = FMath::Min(1.f, ShownBoss + DeltaSeconds * 1.6f);
+		const float Fill = FMath::Min(Fraction, ShownBoss);
+		TrailBoss = FMath::Max(Fill, FMath::Lerp(TrailBoss, Fill, 1.f - FMath::Exp(-3.5f * DeltaSeconds)));
+
+		const float Width = 640.f * Unit;
+		const float Height = 16.f * Unit;
+		const float Left = (ScreenW - Width) * 0.5f;
+		const float Top = 154.f * Unit;
+		const float Gold = FMath::Max(1.f, 2.f * Unit);
+		const float Gap = 3.f * Unit;
+		const float Outer = Gold + Gap;
+		PutText(Name, ScreenW * 0.5f, 132.f * Unit, 22.f, Tinted(Hordespill::Gold, ShownBoss), true, true);
+		DrawRect(Tinted(Hordespill::Gold, ShownBoss), Left - Outer, Top - Outer, Width + 2.f * Outer, Height + 2.f * Outer);
+		DrawRect(Tinted(Hordespill::Navy, 1.f), Left - Gap, Top - Gap, Width + 2.f * Gap, Height + 2.f * Gap);
+		DrawRect(Tinted(Hordespill::Yellow, 1.f), Left, Top, Width * TrailBoss, Height);
+		DrawRect(Tinted(Hordespill::Red, 1.f), Left, Top, Width * Fill, Height);
+		DrawRect(Tinted(Hordespill::Orange, 0.75f), Left, Top, Width * Fill, Height * 0.42f);
+		// Under dette merket blir den farligere.
+		DrawRect(Tinted(Hordespill::Gold, 1.f), Left + Width * 0.5f - Gold * 0.5f, Top, Gold, Height);
+	}
+	else { ShownBoss = 0.f; }
+
+	FString Warning;
+	const float Strength = Bosses->GetAnnouncement(Warning);
+	if (Strength > 0.f)
+	{
+		const float Pulse = 0.85f + 0.15f * FMath::Sin(static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds(), 1000.0)) * 7.f);
+		const float Y = ScreenH * 0.21f;
+		PutText(Warning, ScreenW * 0.5f, Y, 46.f, Tinted(Hordespill::Orange, Strength * Pulse), true, true);
+		const float Line = 460.f * Unit * Strength;
+		DrawRect(Tinted(Hordespill::Gold, Strength), (ScreenW - Line) * 0.5f, Y + 38.f * Unit, Line, FMath::Max(1.f, 3.f * Unit));
 	}
 }
 

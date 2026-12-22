@@ -46,8 +46,8 @@ namespace EnemyKinds
 		{ 95.f, 165.f, 160.f, 18.f, 0.12f, 0.7f, 8, 24, 32 },
 		{ 58.f, 250.f, 45.f, 10.f, 0.6f, 1.f, 3, 24, 40 },
 		{ 44.f, 220.f, 26.f, 6.f, 1.f, 1.f, 3, 32, 48 },
-		{ 190.f, 210.f, 2600.f, 25.f, 0.f, 0.35f, 60, 1, 2 },
-		{ 170.f, 190.f, 4200.f, 20.f, 0.f, 0.35f, 90, 1, 2 },
+		{ 190.f, 210.f, 1100.f, 25.f, 0.f, 0.35f, 60, 1, 2 },
+		{ 170.f, 190.f, 1500.f, 20.f, 0.f, 0.35f, 90, 1, 2 },
 	};
 
 	inline constexpr const FHordeKindStats& Get(EHordeKind Kind) { return Stats[static_cast<int32>(Kind)]; }
