@@ -19,7 +19,7 @@ FSlashSettings SlashNumbers::GetArc(EHordeElement Element)
 FSlashSettings SlashNumbers::GetReap()
 {
 	FSlashSettings Reap;
-	Reap.Damage = 12.f;
+	Reap.Damage = 20.f;
 	Reap.Knockback = 260.f;
 	Reap.Radius = 330.f;
 	Reap.Arc = 200.f;

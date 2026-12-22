@@ -292,7 +292,8 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 	const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	// I naerkamp maa hun helt inntil, men ikke saa naer at de skader henne.
 	const bool bMelee = UHordeSelection::HasAbility(this, TEXT("RadiantArc")) || UHordeSelection::HasAbility(this, TEXT("Reap"));
-	const float AvoidRange = bMelee ? 280.f : 650.f;
+	const bool bRings = UHordeSelection::HasAbility(this, TEXT("PowerChord"));
+	const float AvoidRange = bMelee ? 280.f : bRings ? 380.f : 650.f;
 	FVector EnemyLocation = FVector::ZeroVector;
 	FVector EnemyVelocity = FVector::ZeroVector;
 	if (Horde && Horde->FindNearest(Location, AvoidRange, EnemyLocation, EnemyVelocity))
@@ -303,7 +304,7 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 		const double Threat = 1.0 - FMath::Clamp(FVector::Dist2D(Location, EnemyLocation) / AvoidRange, 0.0, 1.0);
 		Wish += (Away * 2.2 + Side * 1.2) * Threat;
 	}
-	else if (bMelee && Horde && Horde->FindNearest(Location, 1500.f, EnemyLocation, EnemyVelocity))
+	else if ((bMelee || bRings) && Horde && Horde->FindNearest(Location, 1500.f, EnemyLocation, EnemyVelocity))
 	{
 		Wish += (EnemyLocation - Location).GetSafeNormal2D() * 2.0;
 	}
