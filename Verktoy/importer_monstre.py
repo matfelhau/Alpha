@@ -22,7 +22,7 @@ LYSER = {
     "Thornback": ("saturate((T.r - 0.6) * 4.0) * saturate((T.r - T.b * 3.0) * 3.0)", 2.5),
     "Lancer": ("saturate((T.r - 0.5) * 4.0) * saturate((T.r - T.g * 2.5) * 3.0)", 2.5),
     "Lampwisp": ("saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0)", 2.2),
-    "Bellwether": ("saturate((T.r - 0.6) * 5.0) * saturate((T.r - T.b * 8.0) * 3.0)", 3.0),
+    "Bellwether": ("saturate((T.r - 0.5) * 5.0) * saturate((T.r - T.b * 4.0) * 3.0)", 3.0),
     "MotherLantern": ("saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0)", 2.5),
 }
 
