@@ -34,6 +34,12 @@ namespace EffectLook
 	constexpr int32 MaxEchoes = 96;
 	constexpr int32 EchoParts = 12;
 	constexpr float EchoTime = 0.3f;
+	constexpr int32 MaxLeaps = 64;
+	constexpr int32 LeapParts = 5;
+	constexpr float LeapTime = 0.28f;
+	constexpr int32 MaxBursts = 48;
+	constexpr int32 BurstParts = 14;
+	constexpr float BurstTime = 0.42f;
 	constexpr int32 Petals = 5;
 
 	// Med full horde faar hver fiende faerre deler. Fargen paa kroppen viser fortsatt effekten.
@@ -103,6 +109,8 @@ void AEffectManager::ResetForRun()
 	Flowers.Reset();
 	Waves.Reset();
 	Echoes.Reset();
+	Leaps.Reset();
+	Bursts.Reset();
 }
 
 void AEffectManager::AddWave(const FHordeWave& Wave)
@@ -118,6 +126,16 @@ void AEffectManager::AddEcho(const FHordeEcho& Echo)
 	if (Echoes.Num() < EffectLook::MaxEchoes) { Echoes.Add({ Echo, 0.f }); }
 }
 
+void AEffectManager::AddLeap(const FHordeLeap& Leap)
+{
+	if (Leaps.Num() < EffectLook::MaxLeaps) { Leaps.Add({ Leap, 0.f }); }
+}
+
+void AEffectManager::AddBurst(const FVector2f& Center)
+{
+	if (Bursts.Num() < EffectLook::MaxBursts) { Bursts.Add({ Center, 0.f }); }
+}
+
 void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FScrapSim& Scrap, const FWildfireSim& Wildfire)
 {
 	if (!Balls.Mesh) { return; }
@@ -128,6 +146,8 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FS
 	Cones.Used = 0;
 	DrawWaves();
 	DrawEchoes();
+	DrawLeaps();
+	DrawBursts();
 	DrawScrap(Scrap);
 	DrawFlowers();
 	DrawWildfire(Wildfire);
@@ -140,6 +160,16 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FS
 	{
 		Waves[Index].Age += DeltaSeconds;
 		if (Waves[Index].Age >= EffectLook::WaveTime) { Waves.RemoveAt(Index, EAllowShrinking::No); }
+	}
+	for (int32 Index = Leaps.Num() - 1; Index >= 0; --Index)
+	{
+		Leaps[Index].Age += DeltaSeconds;
+		if (Leaps[Index].Age >= EffectLook::LeapTime) { Leaps.RemoveAtSwap(Index, EAllowShrinking::No); }
+	}
+	for (int32 Index = Bursts.Num() - 1; Index >= 0; --Index)
+	{
+		Bursts[Index].Age += DeltaSeconds;
+		if (Bursts[Index].Age >= EffectLook::BurstTime) { Bursts.RemoveAtSwap(Index, EAllowShrinking::No); }
 	}
 	for (int32 Index = Echoes.Num() - 1; Index >= 0; --Index)
 	{
@@ -258,7 +288,7 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 			// En kule per ladning, tett over hodet saa de ikke ser ut til aa hoere til naboen.
 			for (int32 Charge = 0; Charge < On.Charges; ++Charge)
 			{
-				const double Angle = Clock * 4.0 + UE_DOUBLE_TWO_PI * Charge / (ElementEffects::MaxCharges - 1);
+				const double Angle = Clock * 4.0 + UE_DOUBLE_TWO_PI * Charge / (Horde.GetMaxCharges() - 1);
 				const double Beat = 1.0 + 0.2 * FMath::Sin(Clock * 14.0 + Charge);
 				Push(Balls, Ground + Around(Angle, 21.0 * PartSize, 88.0 * Height), FVector(25.0 * PartSize * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
 			}
@@ -371,6 +401,49 @@ void AEffectManager::DrawWaves()
 			Push(Balls, Center + Around(Angle, Radius, 0.0), FVector(Thick, Length, Thick), Turn, RingColor, 1.8f);
 			// Taggete krone, saa den skiller seg fra den jevne lydringen.
 			if (Part % 4 == 0) { Push(Cones, Center + Around(Angle, Radius, Thick), FVector(Thick, Thick, Thick * 2.6), LeanOut(Angle, 0.5), PinkColor, 1.8f); }
+		}
+	}
+}
+
+void AEffectManager::DrawLeaps()
+{
+	using namespace EffectLook;
+	const FLinearColor OuterColor = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
+	const FLinearColor InnerColor(Hordespill::Yellow);
+	for (const FLeapLook& Look : Leaps)
+	{
+		const FVector From(Look.Leap.From.X, Look.Leap.From.Y, 50.0);
+		const FVector To(Look.Leap.To.X, Look.Leap.To.Y, 50.0);
+		const double Time = Look.Age / LeapTime;
+		for (int32 Part = 0; Part < LeapParts; ++Part)
+		{
+			// En gnist med hale, i en bue over bakken.
+			const double Along = Time * 1.3 - 0.075 * Part;
+			if (Along < 0.0 || Along > 1.0) { continue; }
+			const FVector Place = FMath::Lerp(From, To, Along) + FVector(0.0, 0.0, 110.0 * FMath::Sin(Along * UE_DOUBLE_PI));
+			Push(Balls, Place, FVector(34.0 - 5.0 * Part), FQuat::Identity, Part == 0 ? InnerColor : OuterColor, Part == 0 ? 3.f : 2.f);
+		}
+	}
+}
+
+void AEffectManager::DrawBursts()
+{
+	using namespace EffectLook;
+	const FLinearColor BudColor(Coral);
+	const FLinearColor LeafColor(LeafLight);
+	for (const FBurstLook& Look : Bursts)
+	{
+		const double Time = Look.Age / BurstTime;
+		const double Out = 1.0 - FMath::Square(1.0 - Time);
+		const double Fade = 1.0 - Time * Time;
+		const FVector Center(Look.Center.X, Look.Center.Y, 30.0);
+		for (int32 Part = 0; Part < BurstParts; ++Part)
+		{
+			// Blader og knopper som kastes ut til kanten av skaden og faller.
+			const double Angle = UE_DOUBLE_TWO_PI * Part / BurstParts;
+			const FVector Place = Center + Around(Angle, AwakeningRules::BurstRadius * Out, 80.0 * FMath::Sin(Time * UE_DOUBLE_PI));
+			if (Part % 2 == 0) { Push(Balls, Place, FVector(26.0 * Fade), FQuat::Identity, BudColor, 1.4f); }
+			else { Push(Cones, Place, FVector(20.0, 20.0, 52.0) * Fade, LeanOut(Angle, 1.2), LeafColor, 1.2f); }
 		}
 	}
 }

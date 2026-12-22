@@ -48,9 +48,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogMeny, Log, All);
 namespace MenyActorPriv
 {
 	constexpr float Fov = 40.f;
-	constexpr float EnterSeconds = 1.7f;
-	/** Med noe aa lese paa veien. */
-	constexpr float LongEnterSeconds = 3.f;
 	static_assert(FMenyInnstillinger::NumParts == URundeLagLagring::Num, "Radene i Settings og ERundedel maa ha det samme");
 	/** Doeden skal synes foer resultatet kommer. */
 	constexpr float FallSeconds = 1.1f;
@@ -70,6 +67,8 @@ namespace MenyActorPriv
 		case EMenyside::Characters: return FVector(840.0, 0.03, 112.0); // midt mellom listen og fanene
 		// Figuren i hele hoeyden til hoeyre, med plass til tallene.
 		case EMenyside::Result: return FVector(610.0, 0.62, 106.0);
+		// Tett paa, til hoeyre for navnet.
+		case EMenyside::Entering: return FVector(470.0, 0.42, 116.0);
 		default: return FVector(660.0, 0.36, 106.0);
 		}
 	}
@@ -334,12 +333,6 @@ bool AMenyActor::IsBeforeRun() const
 	return Flow.IsBeforeRun() || bLeavePending;
 }
 
-float AMenyActor::GetEnterSeconds()
-{
-	const bool bLong = TMeldt<FMenyTillegg>::All().ContainsByPredicate([](const FMenyTillegg& Extra) { return !Extra.Id.IsNone() && Extra.Side == EMenyside::Entering; });
-	return bLong ? MenyActorPriv::LongEnterSeconds : MenyActorPriv::EnterSeconds;
-}
-
 float AMenyActor::GetCurtain() const
 {
 	using namespace MenyActorPriv;
@@ -385,6 +378,7 @@ void AMenyActor::Confirm()
 	}
 	if (Flow.GetSide() == EMenyside::Upgrade) { PickCard(Flow.GetMarked()); return; }
 	if (Flow.GetSide() == EMenyside::Chest) { SkipOrCloseChest(); return; }
+	if (Flow.GetSide() == EMenyside::Entering) { Entrance.Skip(); return; }
 	if (Flow.GetSide() == EMenyside::Settings) { ApplyVideo(); return; }
 	Handle(Flow.Confirm());
 	SyncSide();
@@ -746,7 +740,8 @@ void AMenyActor::Handle(EMenyhandling Action)
 	case EMenyhandling::EnterRun:
 		// Boons kan vaere kjoept siden forrige runde.
 		GameMode->PreparePlayer();
-		if (AIldriPawn* Pawn = GameMode->GetIldri()) { Player->SetViewTargetWithBlend(Pawn, GetEnterSeconds(), VTBlend_EaseInOut, 2.5f); }
+		// Kameraet reiser foerst naar figuren er vist, se Tick.
+		Entrance.Start();
 		break;
 	case EMenyhandling::RestartRun:
 		UGameplayStatics::SetGamePaused(this, false);
@@ -862,7 +857,11 @@ void AMenyActor::Tick(float DeltaSeconds)
 		}
 	}
 	if (Flow.GetSide() == EMenyside::Result && !bResultReady) { TickResult(); }
-	if (Flow.GetSide() == EMenyside::Entering && SideTime >= GetEnterSeconds())
+	if (Flow.GetSide() == EMenyside::Entering && Entrance.Tick(Delta))
+	{
+		Player->SetViewTargetWithBlend(GameMode->GetIldri(), InngangRegler::Travel, VTBlend_EaseInOut, 2.5f);
+	}
+	if (Flow.GetSide() == EMenyside::Entering && Entrance.IsDone())
 	{
 		SetRunActive(true);
 		GameMode->RestartRun();
@@ -875,7 +874,7 @@ void AMenyActor::Tick(float DeltaSeconds)
 	if (ALandskapActor* Landscape = Cast<ALandskapActor>(GameMode->GetArena()))
 	{
 		// Glir tilbake mens kameraet reiser inn, saa runden ser ut akkurat som uten menyer.
-		Landscape->SetMenuSky(bResultStaged || (IsBeforeRun() && !bLeavePending) ? 1.f - GetEnterProgress() : 0.f);
+		Landscape->SetMenuSky(bResultStaged || (IsBeforeRun() && !bLeavePending) ? 1.f - GetTravelProgress() : 0.f);
 	}
 	TickCamera(Delta);
 	TickPodium(Delta);
@@ -966,7 +965,7 @@ void AMenyActor::SetExampleResult()
 
 void AMenyActor::TickCamera(float DeltaSeconds)
 {
-	if (!bResultStaged && (!IsBeforeRun() || bLeavePending || Flow.GetSide() == EMenyside::Entering)) { return; }
+	if (!bResultStaged && (!IsBeforeRun() || bLeavePending || (Flow.GetSide() == EMenyside::Entering && !Entrance.IsShowing()))) { return; }
 	Shot = FMath::Lerp(Shot, GetWantedShot(), static_cast<double>(1.f - FMath::Exp(-3.2f * DeltaSeconds)));
 	// Svak drift, saa bildet lever ogsaa naar ingenting skjer.
 	const double Sway = FMath::Sin(Clock * 0.35f) * 7.0;
@@ -1054,7 +1053,8 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
 		Pawn->SetActorHiddenInGame(bShowOther);
-		Pawn->SetLively((bCharacters || Cover != INDEX_NONE || (Flow.HasFigureBehind() && !bLeavePending)) && !bShowOther);
+		const bool bEntrance = Flow.GetSide() == EMenyside::Entering && Entrance.IsPosing();
+		Pawn->SetLively((bCharacters || bEntrance || Cover != INDEX_NONE || (Flow.HasFigureBehind() && !bLeavePending)) && !bShowOther);
 		Pawn->SetFlameWanted(Flow.GetSide() == EMenyside::Entering || !Flow.IsBeforeRun());
 	}
 	if (!bShowOther || (bViewed && View.bEmpty))

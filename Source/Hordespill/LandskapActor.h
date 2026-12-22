@@ -14,6 +14,7 @@ class UProceduralMeshComponent;
 class UExponentialHeightFogComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
+class UStaticMesh;
 class UTexture;
 
 /** Formen paa bakken og stien. Ren matematikk, saa gress, traer og bakke er enige. */
@@ -36,6 +37,10 @@ public:
 	/** false uten skogpakken. Da brukes AArenaActor. */
 	static bool IsAvailable();
 	virtual void Tick(float DeltaSeconds) override;
+	/** En modell fra skogpakken, med stien under Meshes. null uten pakken. */
+	static UStaticMesh* LoadModel(const TCHAR* Path);
+	/** Aktoerer med denne er natur, og tegnes som landskapet og ikke som figurene. */
+	static const FName NatureTag;
 	/** 1 = lys himmel bak menyene, der kameraet ser mot horisonten. 0 = som i runden. */
 	void SetMenuSky(float Amount);
 	/** Lyset bak menyene. Virker like mye som SetMenuSky, saa runden alltid er om dagen. */

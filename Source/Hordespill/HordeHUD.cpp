@@ -78,7 +78,7 @@ void AHordeHUD::DrawHUD()
 	CountFps();
 	// Maalerne viker mens bossen presenteres.
 	const AHordeManager* Horde = GameMode->GetHorde();
-	View->Quiet = Horde && Horde->GetBosses() ? Horde->GetBosses()->GetMoments().GetArrival() : 0.f;
+	View->Quiet = Horde && Horde->GetBosses() ? Horde->GetBosses()->GetMoments().GetTakeover() : 0.f;
 	if (bMenuHides) { return; }
 
 	if (!HudFont)
@@ -258,6 +258,13 @@ void AHordeHUD::ReadArrows(const AHordeGameMode& GameMode, const AIldriPawn& Ild
 		// Navnet er alt lest av ReadBoss.
 		AddArrow(Ildri.GetActorLocation(), Place, Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern"), FLinearColor(FColor(0xC7, 0x9B, 0xFF)), View->Boss.Name);
 	}
+	FString SecondName;
+	float SecondHealth = 0.f;
+	const ABossManager* Second = Bosses ? Bosses->GetSecond() : nullptr;
+	if (Second && Second->GetBossPlace(Kind, Place) && Second->GetBossBar(SecondName, SecondHealth))
+	{
+		AddArrow(Ildri.GetActorLocation(), Place, Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern"), FLinearColor(FColor(0xC7, 0x9B, 0xFF)), SecondName);
+	}
 	// Bare den naermeste kisten. De andre faar pil naar den er aapnet.
 	const AChestManager* Chests = Horde ? Horde->GetChests() : nullptr;
 	const FVector2f Player(static_cast<float>(Ildri.GetActorLocation().X), static_cast<float>(Ildri.GetActorLocation().Y));
@@ -333,14 +340,14 @@ void AHordeHUD::DrawLevelUp(const AHordeGameMode& GameMode)
 	const AHordeManager* Horde = GameMode.GetHorde();
 	const ABossManager* Bosses = Horde ? Horde->GetBosses() : nullptr;
 	// Ankomsten til en boss fyller hele skjermen.
-	const float Quiet = Bosses ? 1.f - Bosses->GetMoments().GetArrival() : 1.f;
+	const float Quiet = Bosses ? 1.f - Bosses->GetMoments().GetTakeover() : 1.f;
 	const float Shout = FMath::Clamp((1.6f - Since) / 0.4f, 0.f, 1.f) * Quiet;
 	if (Shout <= 0.f) { return; }
 	const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
 	// Lavere og mindre under en bosskamp, saa den ikke dekker bossen og navnet paa angrepet, og mens varselet om bossen staar der.
 	FString Warning;
-	const bool bBoss = View->Boss.Shown > 0.f || (Bosses && Bosses->GetAnnouncement(Warning) > 0.f);
-	PutText(GameText::LevelUp(Pickups->GetProgress().GetLevel()), ScreenW * 0.5f, ScreenH * (bBoss ? 0.66f : 0.27f), (bBoss ? 34.f : 52.f) * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
+	const bool bLow = bHeadline || View->Boss.Shown > 0.f || (Bosses && Bosses->GetAnnouncement(Warning) > 0.f);
+	PutText(GameText::LevelUp(Pickups->GetProgress().GetLevel()), ScreenW * 0.5f, ScreenH * (bLow ? 0.66f : 0.27f), (bLow ? 34.f : 52.f) * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
 }
 
 void AHordeHUD::DrawWarning(const AHordeGameMode& GameMode)

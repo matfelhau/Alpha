@@ -54,11 +54,25 @@ namespace GameText
 	inline FString BossPhase(int32 Phase, int32 Phases) { return FString::Printf(TEXT("Phase %d of %d"), Phase, Phases); }
 	inline FString BossArrives(const FString& Name) { return FString::Printf(TEXT("%s approaches"), *Name); }
 
+	inline FString BossesArrive(const FString& First, const FString& Second) { return FString::Printf(TEXT("%s and %s approach"), *First, *Second); }
 	inline const TCHAR* const Boss = TEXT("BOSS");
+	inline const TCHAR* const TwoBosses = TEXT("TWO BOSSES");
+	inline FString BossPartner(const FString& Name) { return FString::Printf(TEXT("and %s"), *Name); }
+
+	// Trinnene i Endless
+	inline FString Minutes(int32 Count) { return FString::Printf(TEXT("%d minutes"), Count); }
+	inline const TCHAR* const StageMoreEnemies = TEXT("The horde grows");
+	inline const TCHAR* const StageTwoBosses = TEXT("Bosses come in pairs");
+	inline const TCHAR* const StageFaster = TEXT("The horde gets faster");
 	inline const TCHAR* const BossDefeatedTitle = TEXT("Boss Defeated");
 	inline FString BossTime(const FString& Name, const FString& Taken) { return FString::Printf(TEXT("%s in %s"), *Name, *Taken); }
 	inline FString BossReward(int32 Amount) { return FString::Printf(TEXT("%d EXP and a chest"), Amount); }
 	inline FString SecondsLeft(int32 Seconds) { return FString::Printf(TEXT("%d s"), Seconds); }
+	inline const TCHAR* const AboutToBreak = TEXT("About to break");
+	inline const TCHAR* const Broken = TEXT("Broken");
+	inline const TCHAR* const Danger = TEXT("Danger");
+	/** ×1.6 ved siden av tegnet for Starlight. */
+	inline FString DangerReward(float Factor) { return FString::Printf(TEXT("\u00D7%.1f"), Factor); }
 	inline const TCHAR* const NewEnemy = TEXT("New enemy");
 	inline const TCHAR* const InsideChest = TEXT("Inside this chest");
 
@@ -91,6 +105,9 @@ namespace GameText
 	inline const TCHAR* const Callouts = TEXT("Character callouts");
 	inline const TCHAR* const Rings = TEXT("Ability rings");
 	inline const TCHAR* const QuietHud = TEXT("Quiet HUD");
+	inline const TCHAR* const Reactions = TEXT("Reaction names");
+	inline const TCHAR* const BigPull = TEXT("Big EXP number");
+	inline const TCHAR* const Wildfire = TEXT("Wildfire");
 
 	// Resultatet
 	inline const TCHAR* const WhatGotYou = TEXT("What got you");
@@ -154,6 +171,14 @@ namespace GameText
 	inline const TCHAR* const BestTime = TEXT("Best time");
 	inline const TCHAR* const Bosses = TEXT("Bosses");
 	inline const TCHAR* const MostPlayed = TEXT("Most played");
+	// Runden mot den beste, i resultatet og midt i runden.
+	inline const TCHAR* const NewBestTime = TEXT("New best time");
+	inline const TCHAR* const FromBestTime = TEXT("from your best time");
+	inline const TCHAR* const SameAsBest = TEXT("Same as your best time");
+	inline FString LongerBy(const FString& Length) { return Length + TEXT(" longer than before"); }
+	inline FString OldBest(const FString& Length) { return TEXT("Old best ") + Length; }
+	inline FString Best(const FString& Length) { return TEXT("Best ") + Length; }
+	inline FString NameAt(const FString& Name, const FString& Clock) { return Name + TEXT(" ") + Clock; }
 	inline const TCHAR* const NoRuns = TEXT("Your records show up here after your first run.");
 	inline const TCHAR* const ViewCharacter = TEXT("View character");
 	inline FString Beaten(const FString& Name) { return Name + TEXT(" defeated"); }
@@ -298,6 +323,88 @@ namespace GameText
 		inline FString Since(const FString& Day) { return TEXT("Counted since ") + Day; }
 	}
 
+	// Run Details og Run History
+	namespace Run
+	{
+		inline const TCHAR* const Details = TEXT("Run details");
+		inline const TCHAR* const History = TEXT("Run History");
+		inline const TCHAR* const Rank = TEXT("Rank");
+		inline const TCHAR* const Highlights = TEXT("Highlights");
+		inline const TCHAR* const Compare = TEXT("Compare");
+		inline const TCHAR* const YourPath = TEXT("Your Path");
+		inline const TCHAR* const KeyDetails = TEXT("F");
+		inline const TCHAR* const BiggestHit = TEXT("Biggest hit");
+		inline const TCHAR* const LongestStreak = TEXT("Longest streak");
+		inline const TCHAR* const ClosestCall = TEXT("Closest call");
+		inline const TCHAR* const NoHighlights = TEXT("Nothing stood out in this run.");
+		inline const TCHAR* const NoPath = TEXT("This run has no map.");
+		inline const TCHAR* const NoOther = TEXT("Play one more run to compare.");
+		inline const TCHAR* const NoHistory = TEXT("Your runs show up here when they are over.");
+		inline const TCHAR* const ThisRun = TEXT("This run");
+		inline const TCHAR* const Best = TEXT("Your best");
+		inline const TCHAR* const Previous = TEXT("The run before");
+		inline const TCHAR* const HintSwitch = TEXT("Switch run");
+		inline const TCHAR* const Start = TEXT("Start");
+		inline const TCHAR* const TheEnd = TEXT("The end");
+		inline const TCHAR* const MostKills = TEXT("Most kills");
+		inline const TCHAR* const Today = TEXT("Today");
+		inline const TCHAR* const Yesterday = TEXT("Yesterday");
+		inline FString ChestAt(const FString& When) { return TEXT("Chest ") + When; }
+		inline FString EndAt(const FString& When) { return FString::Printf(TEXT("%s %s"), TheEnd, *When); }
+		inline FString KillsIn(const FString& Count) { return Count + TEXT(" kills"); }
+		inline FString PerMinute(float Count) { return FString::Printf(TEXT("%.1f per minute"), Count); }
+		/** «7:00 for A». */
+		inline FString Needed(const FString& Value, const TCHAR* Letter) { return FString::Printf(TEXT("%s for %s"), *Value, Letter); }
+
+		inline const TCHAR* const Share = TEXT("Share");
+		inline const TCHAR* const KeyShare = TEXT("C");
+		inline const TCHAR* const CopyImage = TEXT("Copy image");
+		inline const TCHAR* const SaveImage = TEXT("Save image");
+		inline const TCHAR* const Copied = TEXT("Copied. Paste it anywhere.");
+		inline const TCHAR* const SavedTo = TEXT("Saved in Documents, in Run Cards.");
+		inline const TCHAR* const ShareFolder = TEXT("Run Cards");
+		inline const TCHAR* const ShareFailed = TEXT("Could not make the image. Try again.");
+		inline const TCHAR* const QuickSettings = TEXT("Quick settings");
+		inline const TCHAR* const Sound = TEXT("Sound");
+		inline const TCHAR* const KeyInto = TEXT("D");
+		inline const TCHAR* const End = TEXT("End the run");
+		inline const TCHAR* const EndAsk = TEXT("End the run?");
+		inline const TCHAR* const EndKeep = TEXT("You keep everything you earned");
+		inline const TCHAR* const KeepPlaying = TEXT("Keep playing");
+		inline const TCHAR* const HoldToEnd = TEXT("Hold to end");
+
+		inline const TCHAR* const NewBestTime = TEXT("New best time");
+		inline FString OnOldRecord(const FString& More) { return FString::Printf(TEXT("+%s on your old record"), *More); }
+		inline const TCHAR* const Unlocked = TEXT("Unlocked");
+		inline const TCHAR* const BossBeaten = TEXT("Boss beaten");
+		inline const TCHAR* const NewCard = TEXT("Card");
+		inline FString NewPose(const FString& Who) { return Who + TEXT("'s pose"); }
+		inline FString AndMore(int32 Count) { return FString::Printf(TEXT("And %d more"), Count); }
+		inline const TCHAR* const SkipHint = TEXT("Press any key to skip");
+		inline FString Earned(const FString& Count) { return TEXT("+") + Count; }
+		inline const TCHAR* const BestCard = TEXT("Best Card");
+		inline const TCHAR* const CardOfTheRun = TEXT("Card of the run");
+		inline const TCHAR* const CameFromHere = TEXT("of your damage came from here");
+		inline const TCHAR* const NoBestCard = TEXT("No card added damage in this run.");
+		inline const TCHAR* const FirstTimeBest = TEXT("Best card for the first time");
+		inline FString BestBefore(int32 Times) { return Times == 1 ? FString(TEXT("Best card once before")) : FString::Printf(TEXT("Best card %d times before"), Times); }
+		inline FString CardLevel(int32 Number) { return FString::Printf(TEXT("Level %d"), Number); }
+		inline const TCHAR* const Team = TEXT("Team");
+		inline const TCHAR* const NoTeam = TEXT("No helpers joined this run.");
+		inline FString OfAllDamage(int32 Percent) { return FString::Printf(TEXT("%d%% of all damage"), Percent); }
+		inline FString HealthBack(const FString& Amount) { return Amount + TEXT(" health restored"); }
+		inline FString IntoFlowers(const FString& Count) { return Count + TEXT(" turned into flowers"); }
+
+		inline const TCHAR* const FreshStart = TEXT("Fresh Start");
+		inline const TCHAR* const FreshStartText = TEXT("Too few cards to have a style.");
+		/** Foerste ord i navnet paa builden, i rekkefoelgen til EHordeElement. */
+		inline const TCHAR* const First[] = { TEXT("Ember"), TEXT("Loud"), TEXT("Blooming"), TEXT("Tidal"), TEXT("Endless"), TEXT("Heavy"), TEXT("Magnetic"), TEXT("Inked") };
+		/** Andre ord, og hva kortet gjoer, i rekkefoelgen til EHordeUpgrade uten Mend. */
+		inline const TCHAR* const Last[] = { TEXT("Blade"), TEXT("Storm"), TEXT("Horizon"), TEXT("Runner"), TEXT("Collector"), TEXT("Wall"), TEXT("Heart") };
+		inline const TCHAR* const Traits[] = { TEXT("heavy hits"), TEXT("fast attacks"), TEXT("wide attacks"), TEXT("quick feet"), TEXT("a long pickup range"), TEXT("plenty of health"), TEXT("a strong element") };
+		inline FString With(const FString& One, const FString& Other) { return FString::Printf(TEXT("%s, with %s."), *One, *Other); }
+	}
+
 	// Hint i starten
 	inline FString MoveHint(const FString& Keys) { return FString::Printf(TEXT("%s or arrow keys to move   \u2022   Attacks fire on their own"), *Keys); }
 	inline FString KeyHint(const FString& Restart, const FString& Pause) { return FString::Printf(TEXT("%s: new run   \u2022   %s: pause"), *Restart, *Pause); }
@@ -364,6 +471,15 @@ namespace GameText
 	inline const TCHAR* const NotEnoughEmbers = TEXT("Not enough Embers. Get more in the Shop.");
 	inline FString EmbersCount(int32 Count) { return FString::FormatAsNumber(Count) + TEXT(" Embers"); }
 	inline FString MoreDamage(int32 Percent) { return FString::Printf(TEXT("+%d%% damage"), Percent); }
+	inline const TCHAR* const AwakenAurora = TEXT("Complete runs with each element to awaken Aurora.");
+	inline const TCHAR* const Awakened = TEXT("Awakened");
+	inline FString RunsOf(int32 Done, int32 Needed) { return FString::Printf(TEXT("%d / %d runs"), Done, Needed); }
+	inline const TCHAR* const KindredFlame = TEXT("Kindred Flame");
+	inline const TCHAR* const KindredFlameText = TEXT("Enemies that die while Burning ignite the nearest one.");
+	inline const TCHAR* const FourthBeat = TEXT("Fourth Beat");
+	inline const TCHAR* const FourthBeatText = TEXT("Resonance triggers on every fourth hit.");
+	inline const TCHAR* const BurstBloom = TEXT("Burst Bloom");
+	inline const TCHAR* const BurstBloomText = TEXT("Rooted enemies burst when they die.");
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");
 	inline const TCHAR* const KeysTabs = TEXT("A / D");
 	inline const TCHAR* const HintTabs = TEXT("Tabs");
@@ -666,5 +782,6 @@ namespace GameText
 	inline const TCHAR* const HintFavourite = TEXT("Favourite / switch");
 	inline const TCHAR* const HintReorder = TEXT("Move card up / down");
 
+	inline const TCHAR* const SkipEntrance = TEXT("Press any key to skip");
 	inline const TCHAR* const Survive = TEXT("Survive the horde");
 }

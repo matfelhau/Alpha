@@ -13,7 +13,20 @@ UFigurPositur* UFigurPositur::Get(const UObject* WorldContext)
 TOptional<int32> UFigurPositur::GetClip(const UObject* WorldContext, FName Figure)
 {
 	const UFigurPositur* Poses = Get(WorldContext);
-	return Poses ? TOptional<int32>(PoseRules::GetClip(Poses->GetPose(Figure))) : TOptional<int32>();
+	return Poses ? TOptional<int32>(Poses->GetClipNow(Figure)) : TOptional<int32>();
+}
+
+int32 UFigurPositur::GetClipNow(FName Figure) const
+{
+	const bool bStrikes = Striking == Figure && StrikeWhile && StrikeWhile();
+	return PoseRules::GetClip(bStrikes ? StrikePose : GetPose(Figure));
+}
+
+void UFigurPositur::Strike(FName Figure, int32 Pose, TFunction<bool()> While)
+{
+	Striking = Figure;
+	StrikePose = Pose;
+	StrikeWhile = MoveTemp(While);
 }
 
 bool UFigurPositur::Choose(FName Figure, int32 Pose)

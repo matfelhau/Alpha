@@ -30,7 +30,9 @@ public:
 	bool OpenPage(int32 Index);
 
 private:
-	static float GetX(int32 Index, int32 Count) { return Size.X * 0.5f + 92.f * (Index - 0.5f * (Count - 1)); }
+	/** Aatte skal faa plass mellom listen og Select. */
+	static constexpr float Spacing = 77.f;
+	static float GetX(int32 Index, int32 Count) { return Size.X * 0.5f + Spacing * (Index - 0.5f * (Count - 1)); }
 
 	TFunction<TArray<FFigurradvalg>()> Read;
 	TFunction<void(FName)> OnOpen;

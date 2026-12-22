@@ -6,6 +6,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
 #include "Math/RandomStream.h"
+#include "Records/CardWorth.h"
 #include "Records/RunCounter.h"
 #include "Upgrades/UpgradeSim.h"
 #include "HordeGameMode.generated.h"
@@ -51,6 +52,8 @@ public:
 	ASlashManager* GetSlashes() const { return Slashes; }
 	APickupManager* GetPickups() const { return Pickups; }
 	AAbilityManager* GetAbilities() const { return Abilities; }
+	/** -HordeBench: fartsmaalingen er i gang. */
+	bool IsBenchmark() const { return BenchCounts.Num() > 0; }
 	/** Gresset som svarer paa elementet. Kan vaere null de foerste rutene. */
 	AMeadowManager* GetMeadow() const { return Meadow; }
 	AGardenManager* GetGarden() const { return Garden; }
@@ -87,6 +90,12 @@ public:
 	void OpenPauseMenu();
 	/** Kalles av AIldriPawn naar livet naar 0. */
 	void NotifyPlayerDied();
+	/** Spilleren avslutter runden selv fra pausen. Alt som er tjent, beholdes, og resultatet vises som ellers. */
+	void EndRunEarly();
+	/** Runden ble avsluttet av spilleren, saa ingenting drepte figuren. */
+	bool HasEndedEarly() const { return bEndedEarly; }
+	/** Starlight runden gir hvis den slutter naa. */
+	int32 GetReward() const;
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
 	void RestartRun();
 	/** Gir figuren boons, vaapen og fullt liv. Kalles ogsaa naar runden startes fra menyen, for de kan vaere kjoept eller byttet der. */
@@ -105,6 +114,10 @@ private:
 	void RewardRun();
 	/** Skaden spilleren har gjort i runden. Det horden faar av bossen, er ikke med. */
 	double GetPlayerDamage() const;
+	/** Skaden hvert kort har staatt for, foelges mens den gjoeres. */
+	void CountCards();
+	/** Hva spilleren og hjelperne bidro med. */
+	void CountTeam(struct FRunRecord& Run) const;
 	/** Skaden etter angrep og element. */
 	void CountDamage(struct FRunRecord& Run) const;
 	void TickBenchmark(float DeltaSeconds);
@@ -134,7 +147,9 @@ private:
 	float RunTime = 0.f;
 	FRundeLogg RunLog;
 	FRunCounter Counter;
+	FCardWorth CardWorth;
 	bool bRunOver = false;
+	bool bEndedEarly = false;
 	bool bRewarded = false;
 	FTrainingSetup Training;
 	bool bTraining = false;

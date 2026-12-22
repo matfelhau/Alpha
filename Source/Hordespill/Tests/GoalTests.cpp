@@ -37,7 +37,8 @@ bool FGoalTableTest::RunTest(const FString&)
 		TestTrue(TEXT("Fienden er satt naar den trengs"), bNeedsKind == (Goal.Kind != EHordeKind::Count));
 		for (int32 Before = 0; Before < Index; ++Before)
 		{
-			if (!Goals[Before].IsSameSeries(Goal)) { continue; }
+			// Oenskene fra figurene er ikke serier i Milestones.
+			if (Goal.IsWish() || Goals[Before].IsWish() || !Goals[Before].IsSameSeries(Goal)) { continue; }
 			TestTrue(TEXT("Serien staar samlet"), Goals[Index - 1].IsSameSeries(Goal));
 			TestTrue(TEXT("Serien stiger"), Goals[Before].Target < Goal.Target);
 		}
