@@ -26,6 +26,6 @@ namespace RundeTegning
 	/** Y er midten av linja. Gir bredden, saa mer tekst kan foelge etter. Moerk tekst paa lys bunn blir uklar med skygge. */
 	float Put(const FPen& Pen, const FString& Line, const FSlateFontInfo& Font, float X, float Y, EAlign Align, const FLinearColor& Tint, bool bShadow = true);
 	void Stroke(const FPen& Pen, const TArray<FVector2f>& Points, const FLinearColor& Tint, float Thickness);
-	/** Trail, Burst, Skull, Check og angrepene til bossene. Radius er halve hoeyden. Andre navn gir en ruter. */
+	/** Trail, Burst, Skull, Check, Reroll, Banish, Hold og angrepene til bossene. Radius er halve hoeyden. Andre navn gir en ruter. */
 	void DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness);
 }
