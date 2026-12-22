@@ -28,7 +28,6 @@ namespace MeadowLook
 }
 
 AMeadowManager::AMeadowManager()
-	: Form(EffektForm::FrontRows)
 {
 	PrimaryActorTick.bCanEverTick = true;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Rot"));

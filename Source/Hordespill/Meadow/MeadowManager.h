@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "ElementEffects.h"
+#include "Evner/EffektForm.h"
 #include "Evner/EffektMesh.h"
 #include "GameFramework/Actor.h"
 #include "MeadowSim.h"
@@ -57,7 +58,7 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> Texture;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> FlameMesh;
 	UPROPERTY() TObjectPtr<UMaterialInterface> FlameMaterial;
-	FEffektMesh Form;
+	FEffektMesh Form = FEffektMesh(EffektForm::FrontRows);
 	TArray<FMeadowFlame> Flames;
 	float Clock = 0.f;
 

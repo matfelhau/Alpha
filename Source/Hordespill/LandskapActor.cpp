@@ -105,15 +105,15 @@ TArray<Landskap::FPathStone> Landskap::GetPathStones()
 		const bool bInView = Large.X > -1100.f && Large.X < 500.f && FMath::Abs(Large.Y) < 420.f;
 		if (!bInView && Path(Large.X, Large.Y) <= 0.f)
 		{
-			Stones.Add({ Large, Random.RandRange(0, 2), Random.FRandRange(0.35f, 0.7f), false });
+			Stones.Add({ Large, Random.RandRange(0, 2), static_cast<float>(Random.FRandRange(0.35f, 0.7f)), false });
 			// En liten ved foten av den store.
-			Stones.Add({ Large + FVector2f(Random.FRandRange(-70.f, 70.f), Random.FRandRange(40.f, 75.f)), Random.RandRange(0, 2), Random.FRandRange(0.15f, 0.25f), false });
+			Stones.Add({ Large + FVector2f(Random.FRandRange(-70.f, 70.f), Random.FRandRange(40.f, 75.f)), Random.RandRange(0, 2), static_cast<float>(Random.FRandRange(0.15f, 0.25f)), false });
 		}
 		const FVector2f Cluster(Along + Random.FRandRange(-60.f, 60.f), PathCenter(Along) + Random.FRandRange(-110.f, 110.f));
 		for (int32 Count = Random.RandRange(0, 7); Count > 0; --Count)
 		{
 			const FVector2f Small = Cluster + FVector2f(Random.FRandRange(-60.f, 60.f), Random.FRandRange(-45.f, 45.f));
-			if (Path(Small.X, Small.Y) >= 1.f) { Stones.Add({ Small, Random.RandRange(0, 2), Random.FRandRange(0.05f, 0.12f), true }); }
+			if (Path(Small.X, Small.Y) >= 1.f) { Stones.Add({ Small, Random.RandRange(0, 2), static_cast<float>(Random.FRandRange(0.05f, 0.12f)), true }); }
 		}
 	}
 	return Stones;
