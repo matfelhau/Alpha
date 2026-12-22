@@ -119,6 +119,17 @@ bool FShopRunTest::RunTest(const FString&)
 {
 	TestEqual(TEXT("Ti minutter uten fare gir 150"), FWallet::GetReward(600.f), 150);
 	TestEqual(TEXT("Med Danger Level gir de omtrent to trekk"), FWallet::GetReward(DangerRules::GetPaidSeconds(600.f)), 201);
+	auto Pay = [](int32 Level, bool bClimbs, TArray<float> Steps)
+	{
+		FDangerSim Danger;
+		Danger.SetStart(Level, bClimbs);
+		Danger.Reset();
+		for (const float Time : Steps) { Danger.Step(Time); }
+		return FWallet::GetReward(Steps.Last() * Danger.GetAverageReward());
+	};
+	TestTrue(TEXT("Bildene endrer ikke premien"), Pay(1, true, { 120.f, 140.f }) == 36 && Pay(1, true, { 120.125f, 140.f }) == 36 && Pay(1, true, { 140.f }) == 36);
+	TestTrue(TEXT("heller ikke fra et hoeyere nivaa"), Pay(3, true, { 120.f, 140.f }) == 50 && Pay(3, true, { 120.125f, 140.f }) == 50);
+	TestTrue(TEXT("eller paa et laast"), Pay(2, false, { 120.f, 140.f }) == 42 && Pay(2, false, { 120.125f, 140.f }) == 42);
 	TestEqual(TEXT("Ingen runde gir ingenting"), FWallet::GetReward(0.f), 0);
 	TestEqual(TEXT("Minus gir ingenting"), FWallet::GetReward(-9.f), 0);
 

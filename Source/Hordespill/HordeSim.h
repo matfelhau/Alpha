@@ -210,7 +210,7 @@ public:
 	void SetStrength(const FHordeStrength& Wanted) { Strength = Wanted; }
 	const FHordeStrength& GetStrength() const { return Strength; }
 	/** Hvor sterke effektene er denne runden: brannskade, skaden fra sjokkboelger og hvor lenge roettene holder. Reset setter 1. */
-	void SetEffectStrength(float Strength) { EffectStrength = FMath::Max(0.f, Strength); }
+	void SetEffectStrength(float Wanted) { EffectStrength = FMath::Max(0.f, Wanted); }
 	float GetEffectStrength() const { return EffectStrength; }
 	/** Gjelder til det settes paa nytt. Reset endrer det ikke. */
 	void SetHitBonus(const FHordeHitBonus& Bonus) { HitBonus = Bonus; }

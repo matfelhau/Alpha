@@ -58,6 +58,9 @@ public:
 	float GetNotice() const;
 
 private:
+	/** Betaler tiden fram til Until med satsen til nivaaet. */
+	void Pay(float Until);
+
 	int32 Start = 1;
 	bool bClimbs = true;
 	int32 Level = 1;

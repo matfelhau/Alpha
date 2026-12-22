@@ -28,17 +28,27 @@ void FDangerSim::Reset()
 
 void FDangerSim::Step(float RunTime)
 {
-	const float Passed = RunTime - Clock;
-	if (Passed <= 0.f) { return; }
-	Earned += static_cast<double>(Passed) * GetReward();
-	Clock = RunTime;
-	if (!bClimbs) { return; }
-	int32 Steps = 0;
-	while (Steps + 1 < DangerRules::NumLevels && RunTime >= DangerRules::Levels[Steps + 1].Start) { ++Steps; }
-	const int32 Wanted = FMath::Min(Start + Steps, DangerRules::NumLevels);
-	if (Wanted <= Level) { return; }
-	Level = Wanted;
-	RaisedAt = RunTime;
+	if (RunTime <= Clock) { return; }
+	const int32 Before = Level;
+	if (bClimbs)
+	{
+		// Steget deles ved hver grense, saa betalingen ikke avhenger av bildene.
+		for (int32 Index = 1; Index < DangerRules::NumLevels && DangerRules::Levels[Index].Start <= RunTime; ++Index)
+		{
+			const float Border = DangerRules::Levels[Index].Start;
+			if (Border <= Clock) { continue; }
+			Pay(Border);
+			Level = FMath::Min(Start + Index, DangerRules::NumLevels);
+		}
+	}
+	Pay(RunTime);
+	if (Level > Before) { RaisedAt = RunTime; }
+}
+
+void FDangerSim::Pay(float Until)
+{
+	Earned += (static_cast<double>(Until) - Clock) * GetReward();
+	Clock = Until;
 }
 
 float FDangerSim::GetNotice() const

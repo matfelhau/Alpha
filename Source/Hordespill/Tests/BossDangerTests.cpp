@@ -58,6 +58,31 @@ bool FDangerRewardTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDangerStepTest, "Hordespill.Fare.BildeneEndrerIkkeBetalingen", DangerTest::Flags)
+bool FDangerStepTest::RunTest(const FString& Parameters)
+{
+	for (int32 Level = 1; Level <= DangerRules::NumLevels; ++Level)
+	{
+		for (const bool bClimbs : { true, false })
+		{
+			for (const float End : { 120.f, 140.f, 300.f, 720.f })
+			{
+				FDangerSim Whole, Late, Small;
+				for (FDangerSim* Danger : { &Whole, &Late, &Small }) { Danger->SetStart(Level, bClimbs); Danger->Reset(); }
+				Whole.Step(End);
+				for (int32 Index = 1; Index < DangerRules::NumLevels; ++Index) { Late.Step(FMath::Min(DangerRules::Levels[Index].Start + 0.125f, End)); }
+				Late.Step(End);
+				DangerTest::Run(Small, 0.f, End);
+				TestEqual(TEXT("Samme nivaa"), Late.GetLevel(), Whole.GetLevel());
+				TestEqual(TEXT("Rett over grensene"), Late.GetAverageReward(), Whole.GetAverageReward(), 0.00001f);
+				TestEqual(TEXT("Vanlige bilder"), Small.GetAverageReward(), Whole.GetAverageReward(), 0.00001f);
+				if (!bClimbs) { TestEqual(TEXT("Laast nivaa har fast sats"), Whole.GetAverageReward(), DangerRules::Levels[Level - 1].Reward, 0.00001f); }
+			}
+		}
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDangerStartTest, "Hordespill.Fare.KanStarteHoeyereOgStaaStille", DangerTest::Flags)
 bool FDangerStartTest::RunTest(const FString& Parameters)
 {
