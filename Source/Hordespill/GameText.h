@@ -152,6 +152,14 @@ namespace GameText
 	inline const TCHAR* const BestTime = TEXT("Best time");
 	inline const TCHAR* const Bosses = TEXT("Bosses");
 	inline const TCHAR* const MostPlayed = TEXT("Most played");
+	// Runden mot den beste, i resultatet og midt i runden.
+	inline const TCHAR* const NewBestTime = TEXT("New best time");
+	inline const TCHAR* const FromBestTime = TEXT("from your best time");
+	inline const TCHAR* const SameAsBest = TEXT("Same as your best time");
+	inline FString LongerBy(const FString& Length) { return Length + TEXT(" longer than before"); }
+	inline FString OldBest(const FString& Length) { return TEXT("Old best ") + Length; }
+	inline FString Best(const FString& Length) { return TEXT("Best ") + Length; }
+	inline FString NameAt(const FString& Name, const FString& Clock) { return Name + TEXT(" ") + Clock; }
 	inline const TCHAR* const NoRuns = TEXT("Your records show up here after your first run.");
 	inline const TCHAR* const ViewCharacter = TEXT("View character");
 	inline FString Beaten(const FString& Name) { return Name + TEXT(" defeated"); }

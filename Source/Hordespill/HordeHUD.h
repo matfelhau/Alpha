@@ -24,6 +24,8 @@ public:
 	virtual void DrawHUD() override;
 	/** Evnene med egen tast, i rekkefoelgen de skal staa. Settes hver rute av den som eier dem. Tom liste viser ingen. */
 	void SetAbilities(const TArray<FRundeEvne>& Abilities);
+	/** Et lag bruker plassen under klokken. Ropet ved nytt nivaa gaar da ned og blir mindre. */
+	void SetHeadline(bool bNow) { bHeadline = bNow; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -64,6 +66,7 @@ private:
 	float LastHealth = -1.f;
 	float HurtFlash = 0.f;
 	float DeathTime = 0.f;
+	bool bHeadline = false;
 	/** Det powerupene sist ble lest med, saa listen bare bygges naar noe er nytt. */
 	int32 PowerupsTaken = INDEX_NONE;
 

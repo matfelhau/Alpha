@@ -310,8 +310,8 @@ void AHordeHUD::DrawLevelUp(const AHordeGameMode& GameMode)
 	if (Shout <= 0.f) { return; }
 	const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
 	// Lavere og mindre under en bosskamp, saa den ikke dekker bossen og navnet paa angrepet.
-	const bool bBoss = View->Boss.Shown > 0.f;
-	PutText(GameText::LevelUp(Pickups->GetProgress().GetLevel()), ScreenW * 0.5f, ScreenH * (bBoss ? 0.66f : 0.27f), (bBoss ? 34.f : 52.f) * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
+	const bool bLow = bHeadline || View->Boss.Shown > 0.f;
+	PutText(GameText::LevelUp(Pickups->GetProgress().GetLevel()), ScreenW * 0.5f, ScreenH * (bLow ? 0.66f : 0.27f), (bLow ? 34.f : 52.f) * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
 }
 
 void AHordeHUD::DrawWarning(const AHordeGameMode& GameMode)

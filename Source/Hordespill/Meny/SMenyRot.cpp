@@ -12,6 +12,7 @@
 #include "MenyVersjoner.h"
 #include "RundeBygg.h"
 #include "RundeGraf.h"
+#include "Rekordtid.h"
 #include "RundeResultat.h"
 #include "RundeTegning.h"
 #include "SMenyKnapp.h"
@@ -152,14 +153,17 @@ namespace
 			{ FString::FromInt(Result.Level), GameText::Level },
 			{ RundeTekst::Grouped(Result.Kills), GameText::Kills },
 			{ RundeTekst::Grouped(Result.BestStreak), GameText::BestStreak } };
+		// Med en rekord aa maale mot staar avstanden til hoeyre, og bossene paa linja under.
+		const bool bLine = Result.BestTime > 0.f;
 		float X = Left;
 		for (const FNumber& Number : Numbers)
 		{
-			const float Wide = Put(Pen, Number.Value, Heading(60.f, 0), X, 280.f, EAlign::Left, Cream());
+			const float Wide = Put(Pen, Number.Value, Heading(bLine ? 52.f : 60.f, 0), X, 280.f, EAlign::Left, Cream());
 			Put(Pen, Number.Label, Body(16.5f), X + 2.f, 344.f, EAlign::Left, Cream(0.78f));
-			X += FMath::Max(Wide, 90.f) + 76.f;
+			X += FMath::Max(Wide, 90.f) + (bLine ? 48.f : 76.f);
 		}
-		if (Result.Bosses.Num() > 0)
+		if (bLine) { Rekordtid::Draw(Pen, FVector2f(Left, 383.f), 1052.f, Result.Time, Result.BestTime, Result.Log.GetBosses()); }
+		else if (Result.Bosses.Num() > 0)
 		{
 			DrawBox(Out, Layer + 2, Geometry, FVector2f(X - 20.f, 244.f), FVector2f(1.5f, 108.f), Gold(0.4f * Fade));
 			// Det finnes to bosser. Kommer det flere, faar resten ikke plass her.
