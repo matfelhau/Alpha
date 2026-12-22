@@ -25,6 +25,8 @@ struct FIldriFigureState
 	float TimeToCast = NoCast;
 	float Flash = 0.f;
 	float TimeSinceDeath = 0.f;
+	/** 0..1, menyene slukker flammen. */
+	float FlameLit = 1.f;
 	bool bAlive = true;
 };
 

@@ -61,15 +61,16 @@ namespace
 		});
 	}
 
-	/** Moerkt sloer fra venstre, hoeyre og bunn, saa teksten kan leses uten at bildet dekkes av en boks. */
-	TSharedRef<SWidget> Veil(float Left, float Right, float Bottom, float Everywhere)
+	/** Moerkt sloer fra venstre, hoeyre, bunn og topp, saa teksten kan leses uten at bildet dekkes av en boks. */
+	TSharedRef<SWidget> Veil(float Left, float Right, float Bottom, float Everywhere, float Top = 0.f)
 	{
 		return SNew(SMenyTegning).Draw([=](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
 		{
 			const FVector2f Size = Geometry.GetLocalSize();
 			if (Everywhere > 0.f) { DrawBox(Out, Layer, Geometry, FVector2f::ZeroVector, Size, Ink(Everywhere * Fade)); }
 			if (Left > 0.f) { DrawGradient(Out, Layer + 1, Geometry, FVector2f::ZeroVector, FVector2f(Size.X * 0.48f, Size.Y), Ink(Left * Fade), Ink(0.f), true); }
-			if (Right > 0.f) { DrawGradient(Out, Layer + 1, Geometry, FVector2f(Size.X * 0.56f, 0.f), FVector2f(Size.X * 0.44f, Size.Y), Ink(0.f), Ink(Right * Fade), true); }
+			if (Right > 0.f) { DrawGradient(Out, Layer + 1, Geometry, FVector2f(Size.X * 0.5f, 0.f), FVector2f(Size.X * 0.32f, Size.Y), Ink(0.f), Ink(Right * Fade), true); DrawBox(Out, Layer + 1, Geometry, FVector2f(Size.X * 0.82f, 0.f), FVector2f(Size.X * 0.18f, Size.Y), Ink(Right * Fade)); }
+			if (Top > 0.f) { DrawGradient(Out, Layer + 1, Geometry, FVector2f::ZeroVector, FVector2f(Size.X, Size.Y * 0.38f), Ink(Top * Fade), Ink(0.f), false); }
 			if (Bottom > 0.f) { DrawGradient(Out, Layer + 1, Geometry, FVector2f(0.f, Size.Y * 0.62f), FVector2f(Size.X, Size.Y * 0.38f), Ink(0.f), Ink(Bottom * Fade), false); }
 		});
 	}
@@ -234,17 +235,18 @@ TSharedRef<SWidget> SMenyRot::BuildTitle()
 	Prompt->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([this]
 	{
 		const float Time = Owner.IsValid() ? Owner->GetSideTime() : 0.f;
-		return FSlateColor(Cream(0.65f + 0.35f * FMath::Cos(Time * 2.6f)));
+		return FSlateColor(Cream(0.78f + 0.22f * FMath::Cos(Time * 2.6f)));
 	}));
 	return SNew(SOverlay)
-		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.85f, 0.12f) ]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 92.f)
+		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.85f, 0.f, 0.7f) ]
+		// Tittelen staar over hodet hennes og tasten under foettene, saa ingenting dekker figuren.
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 84.f, 0.f, 0.f)
 		[
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameTitle, Heading(92.f, 160), Cream()) ]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 14.f, 0.f, 26.f) [ Rule(760.f, true) ]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Prompt ]
-		];
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 14.f, 0.f, 0.f) [ Rule(760.f, true) ]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 56.f) [ Prompt ];
 }
 
 TSharedRef<SWidget> SMenyRot::BuildMain()
@@ -286,7 +288,7 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBox).WidthOverride(430.f).HeightOverride(72.f)
+				SNew(SBox).WidthOverride(480.f).HeightOverride(72.f)
 				[
 					SNew(SMenyKnapp)
 					.Text(T(Figure.Name))
@@ -298,7 +300,7 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 		];
 	}
 	return SNew(SOverlay)
-		+ SOverlay::Slot() [ Veil(0.82f, 0.88f, 0.3f, 0.f) ]
+		+ SOverlay::Slot() [ Veil(0.86f, 0.86f, 0.3f, 0.f) ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(100.f, 84.f, 0.f, 0.f)
 		[
 			SNew(SVerticalBox)
@@ -306,7 +308,7 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 			+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 12.f, 0.f, 40.f) [ Rule(500.f, false) ]
 			+ SVerticalBox::Slot().AutoHeight() [ List ]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Center).Padding(0.f, 0.f, 110.f, 0.f)
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 180.f, 110.f, 0.f)
 		[
 			SAssignNew(Details, SBox).WidthOverride(560.f)
 		]
@@ -376,7 +378,7 @@ TSharedRef<SWidget> SMenyRot::BuildDetails(int32 Index)
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f, 0.f, 0.f)
 				[
-					SNew(STextBlock).Text(T(Ability.Text)).Font(Body(17.f)).ColorAndOpacity(Cream(0.78f)).WrapTextAt(500.f)
+					SNew(STextBlock).Text(T(Ability.Text)).Font(Body(17.f)).ColorAndOpacity(Cream(0.78f)).WrapTextAt(524.f)
 				]
 			]
 		];
@@ -422,7 +424,7 @@ TSharedRef<SWidget> SMenyRot::BuildPaused()
 
 TSharedRef<SWidget> SMenyRot::BuildNumber(const TCHAR* Label, TFunction<FString(const AMenyActor&)> Value)
 {
-	return SNew(SBox).WidthOverride(230.f)
+	return SNew(SBox).WidthOverride(290.f)
 	[
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
@@ -437,7 +439,7 @@ TSharedRef<SWidget> SMenyRot::BuildNumber(const TCHAR* Label, TFunction<FString(
 TSharedRef<SWidget> SMenyRot::BuildResult()
 {
 	return SNew(SOverlay)
-		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.3f, 0.66f) ]
+		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.3f, 0.76f) ]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
 			SNew(SVerticalBox)

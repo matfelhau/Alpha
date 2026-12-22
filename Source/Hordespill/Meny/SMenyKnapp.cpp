@@ -40,7 +40,7 @@ void SMenyKnapp::Construct(const FArguments& Args)
 
 FSlateColor SMenyKnapp::GetTextColor() const
 {
-	if (!Usable.Get()) { return MenyStil::Cream(0.38f); }
+	if (!Usable.Get()) { return MenyStil::Cream(bCentered ? 0.75f : 0.38f); }
 	return bCentered ? MenyStil::Ink() : FMath::Lerp(MenyStil::Cream(0.88f), MenyStil::Gold(), Glow);
 }
 

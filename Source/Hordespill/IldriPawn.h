@@ -40,6 +40,8 @@ public:
 	/** For autotest: styrer bevegelse uten tastatur. */
 	void SetAutopilot(bool bEnabled) { bAutopilot = bEnabled; }
 	void SetInvulnerable(bool bEnabled) { bInvulnerable = bEnabled; }
+	/** Flammen er tegnet for spillkameraet, saa den tennes foerst paa vei inn i runden. */
+	void SetFlameWanted(bool bWanted) { bFlameWanted = bWanted; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -80,6 +82,8 @@ private:
 
 	/** Null hvis mannequinen mangler; da brukes den enkle figuren under. */
 	UPROPERTY() TObjectPtr<UIldriFigure> Figure;
+	bool bFlameWanted = true;
+	float FlameLit = 1.f;
 
 	// Ledd i den enkle reservefiguren.
 	UPROPERTY() TObjectPtr<USceneComponent> FigureRoot;

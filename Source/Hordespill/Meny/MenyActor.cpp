@@ -40,9 +40,9 @@ namespace MenyActorPriv
 	{
 		switch (Side)
 		{
-		case EMenyside::Title: return FVector(980.0, 0.0, 165.0);
+		case EMenyside::Title: return FVector(980.0, 0.0, 142.0);
 		case EMenyside::Characters: return FVector(700.0, -0.06, 108.0);
-		default: return FVector(500.0, 0.36, 128.0);
+		default: return FVector(660.0, 0.36, 106.0);
 		}
 	}
 
@@ -50,29 +50,32 @@ namespace MenyActorPriv
 	{
 		const TCHAR* Name;
 		float Wait;
-		TFunction<void(AMenyActor&)> Before;
+		/** false = ikke klar, proev igjen neste rute. */
+		TFunction<bool(AMenyActor&)> Before;
 	};
 
 	const TArray<FPhoto>& GetPhotos()
 	{
 		static const TArray<FPhoto> Photos = {
 			// Shaderne maa bli ferdige foer det foerste bildet.
-			{ TEXT("01_title"), 25.f, [](AMenyActor&) {} },
-			{ TEXT("02_main"), 3.f, [](AMenyActor& Menu) { Menu.Confirm(); } },
-			{ TEXT("03_characters_1"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Characters); } },
-			{ TEXT("04_characters_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); } },
-			{ TEXT("05_characters_3"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); } },
-			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Play); } },
-			{ TEXT("07_run"), 7.f, [](AMenyActor&) {} },
-			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu) { Menu.Back(); } },
+			{ TEXT("01_title"), 25.f, [](AMenyActor&) { return true; } },
+			{ TEXT("02_main"), 3.f, [](AMenyActor& Menu) { Menu.Confirm(); return true; } },
+			{ TEXT("03_characters_1"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Characters); return true; } },
+			{ TEXT("04_characters_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); return true; } },
+			{ TEXT("05_characters_3"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
+			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Play); return true; } },
+			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
+			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu) { Menu.Back(); return true; } },
 			{ TEXT("09_result"), 4.f, [](AMenyActor& Menu)
 				{
-					Menu.Back();
+					if (Menu.IsPaused()) { Menu.Back(); }
 					const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
 					AIldriPawn* Player = GameMode ? GameMode->GetIldri() : nullptr;
 					if (Player) { Player->TakeHit(100000.f, Player->GetActorLocation() + FVector(100.0, 0.0, 0.0)); }
+					// Rett etter et treff taaler hun alt en liten stund.
+					return Player && !Player->IsAlive();
 				} },
-			{ TEXT("10_back_in_main"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::MainMenu); } },
+			{ TEXT("10_back_in_main"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::MainMenu); return true; } },
 		};
 		return Photos;
 	}
@@ -372,7 +375,11 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 {
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
 	const bool bShowWeapon = Flow.GetSide() == EMenyside::Characters && Figures.IsValidIndex(ShownFigure) && !Figures[ShownFigure].bPlayable;
-	if (AIldriPawn* Pawn = GetGameMode()->GetIldri()) { Pawn->SetActorHiddenInGame(bShowWeapon); }
+	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
+	{
+		Pawn->SetActorHiddenInGame(bShowWeapon);
+		Pawn->SetFlameWanted(Flow.GetSide() >= EMenyside::Entering);
+	}
 	if (!bShowWeapon)
 	{
 		Podium->SetVisibility(false);
@@ -408,7 +415,7 @@ void AMenyActor::TickPhotos(float DeltaSeconds)
 		return;
 	}
 	const MenyActorPriv::FPhoto& Photo = Photos[PhotoStep];
-	if (PhotoTime <= 0.f) { Photo.Before(*this); }
+	if (PhotoTime <= 0.f && !Photo.Before(*this)) { return; }
 	PhotoTime += DeltaSeconds;
 	if (!bPhotoTaken && PhotoTime >= Photo.Wait)
 	{

@@ -454,7 +454,7 @@ void UIldriFigure::UpdateFigure(const FIldriFigureState& State, float DeltaSecon
 	{
 	// Flammen staar rett opp over haandflaten og slukner naar hun doer.
 	const float Flicker = 1.f + 0.10f * FMath::Sin(Clock * 23.f) + 0.07f * FMath::Sin(Clock * 37.f + 1.f);
-	const float Size = State.bAlive ? 1.f + 0.4f * State.CastPose : FMath::Max(0.f, 1.f - State.TimeSinceDeath * 3.f);
+	const float Size = State.FlameLit * (State.bAlive ? 1.f + 0.4f * State.CastPose : FMath::Max(0.f, 1.f - State.TimeSinceDeath * 3.f));
 	Flame->SetVisibility(Size > 0.02f);
 	Flame->SetWorldLocationAndRotation(Body->GetSocketLocation(HandBone) + FVector(0.0, 0.0, FlameLift), FRotator(FMath::Clamp(State.Velocity.X * 0.03, -20.0, 20.0), 0.0, FMath::Clamp(-State.Velocity.Y * 0.03, -20.0, 20.0)));
 	Flame->SetWorldScale3D(FVector(Size, Size, Size * Flicker));

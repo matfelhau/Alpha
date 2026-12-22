@@ -412,6 +412,8 @@ void AIldriPawn::TickFigure(float DeltaSeconds)
 		State.TimeToCast = TimeToCast;
 		State.Flash = GetHitFlash();
 		State.TimeSinceDeath = TimeSinceDeath;
+		FlameLit = FMath::FInterpConstantTo(FlameLit, bFlameWanted ? 1.f : 0.f, DeltaSeconds, 1.6f);
+		State.FlameLit = FlameLit;
 		State.bAlive = IsAlive();
 		Figure->UpdateFigure(State, DeltaSeconds);
 		return;

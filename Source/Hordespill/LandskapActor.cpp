@@ -79,12 +79,16 @@ ALandskapActor::ALandskapActor()
 
 	USkyAtmosphereComponent* Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Himmel"));
 	Sky->SetupAttachment(Root);
+	// Eksponeringen staar fast, saa himmelen maa loeftes for seg selv for aa bli dagslys bak menyene.
+	constexpr float SkyLift = 4.f;
+	Sky->SkyLuminanceFactor = FLinearColor(SkyLift, SkyLift, SkyLift);
 
 	USkyLightComponent* Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Himmellys"));
 	Ambient->SetupAttachment(Root);
 	Ambient->SetMobility(EComponentMobility::Movable);
 	Ambient->bRealTimeCapture = true;
-	Ambient->Intensity = 2.4f;
+	// Loeftet deles bort igjen her og i taaken, saa lyset paa bakken er som foer.
+	Ambient->Intensity = 2.4f / SkyLift;
 
 	UExponentialHeightFogComponent* Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Taake"));
 	Fog->SetupAttachment(Root);
@@ -92,6 +96,9 @@ ALandskapActor::ALandskapActor()
 	Fog->FogHeightFalloff = 0.05f;
 	Fog->StartDistance = 3200.f;
 	Fog->FogMaxOpacity = 0.85f;
+	// Taaken ligger foran skogen, ikke foran himmelen.
+	Fog->FogCutoffDistance = 100000.f;
+	Fog->SkyAtmosphereAmbientContributionColorScale = FLinearColor(1.f / SkyLift, 1.f / SkyLift, 1.f / SkyLift);
 
 	Ground = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Bakke"));
 	Ground->SetupAttachment(Root);

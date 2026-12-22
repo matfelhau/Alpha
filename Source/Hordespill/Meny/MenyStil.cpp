@@ -47,8 +47,13 @@ FSlateFontInfo MenyStil::Body(float Size, EWeight Weight, int32 Spacing)
 void MenyStil::DrawGradient(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Offset, const FVector2f& Size, const FLinearColor& From, const FLinearColor& To, bool bAcross)
 {
 	TArray<FSlateGradientStop> Stops;
-	Stops.Add(FSlateGradientStop(FVector2f::ZeroVector, From));
-	Stops.Add(FSlateGradientStop(Size, To));
+	// Myk start og slutt, ellers synes kanten der overgangen slutter.
+	constexpr int32 Steps = 8;
+	for (int32 Step = 0; Step <= Steps; ++Step)
+	{
+		const float Along = static_cast<float>(Step) / Steps;
+		Stops.Add(FSlateGradientStop(Size * Along, FMath::Lerp(From, To, FMath::SmoothStep(0.f, 1.f, Along))));
+	}
 	// Slate kaller en overgang fra venstre til hoeyre for Orient_Vertical, etter retningen paa stripene.
 	FSlateDrawElement::MakeGradient(Out, Layer, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Offset)), Stops, bAcross ? Orient_Vertical : Orient_Horizontal, ESlateDrawEffect::None);
 }
