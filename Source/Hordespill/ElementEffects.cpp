@@ -13,6 +13,7 @@ EHordeEffect EffectFor(EHordeElement Element)
 	case EHordeElement::Time: return EHordeEffect::Echo;
 	case EHordeElement::Gravity: return EHordeEffect::Crushed;
 	case EHordeElement::Magnetism: return EHordeEffect::Magnetized;
+	case EHordeElement::Ink: return EHordeEffect::Inked;
 	}
 	return EHordeEffect::None;
 }

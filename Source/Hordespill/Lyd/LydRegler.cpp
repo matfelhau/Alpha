@@ -217,16 +217,23 @@ namespace
 		const EMenyside From = static_cast<EMenyside>(Before.Side);
 		const EMenyside To = static_cast<EMenyside>(Now.Side);
 		const bool bNewOffer = Now.OfferNumber != Before.OfferNumber;
+		const ELyd Pick = Before.FusionCard != INDEX_NONE && Now.Picked == Before.FusionCard ? ELyd::FusionPick : ELyd::CardPick;
 		if (To == EMenyside::Upgrade && Now.FusionCard != INDEX_NONE && (bNewOffer || From != To)) { Emit(ELyd::FusionOffer, 1); }
-		if (Now.Picks != Before.Picks)
+		if ((Now.bMaxed && !Before.bMaxed) || (Now.bRevealed && !Before.bRevealed))
 		{
-			Emit(Before.FusionCard != INDEX_NONE && Now.Picked == Before.FusionCard ? ELyd::FusionPick : ELyd::CardPick, 1);
+			Emit(ELyd::LevelUp, 1);
+			if (Now.bMaxed) { Emit(Pick, 1); }
 			return;
 		}
-		// Nye kort uten at noe ble valgt.
+		if (Now.Picks != Before.Picks)
+		{
+			Emit(Pick, 1);
+			return;
+		}
+		// Nye kort uten at noe ble valgt. Etter Maxed kom lyden da kortet ble tatt.
 		if (From == EMenyside::Upgrade && bNewOffer)
 		{
-			Emit(ELyd::MenuMove, 1);
+			if (!Before.bMaxed) { Emit(ELyd::MenuMove, 1); }
 			return;
 		}
 		if (From == To)

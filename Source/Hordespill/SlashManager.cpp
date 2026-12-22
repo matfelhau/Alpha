@@ -40,6 +40,7 @@ namespace SlashLook
 		case EHordeElement::Water: return FLinearColor(FColor(0x4A, 0xB8, 0xFF));
 		case EHordeElement::Time: return FLinearColor(FColor(0xA5, 0x7B, 0xFF));
 		case EHordeElement::Gravity: return FLinearColor(FColor(0x4B, 0x2F, 0xA6));
+		case EHordeElement::Ink: return FLinearColor(FColor(0xB0, 0x16, 0x22));
 		case EHordeElement::Magnetism: return FLinearColor(FColor(0x4F, 0xEA, 0xD2));
 		default: return FLinearColor(Hordespill::Orange);
 		}
@@ -148,6 +149,7 @@ bool ASlashManager::GetSettings(const AIldriPawn& Ildri, FSlashSettings& Out) co
 {
 	if (UHordeSelection::HasAbility(this, TEXT("RadiantArc"))) { Out = SlashNumbers::GetArc(Ildri.GetElement()); }
 	else if (UHordeSelection::HasAbility(this, SlashLook::Reap)) { Out = SlashNumbers::GetReap(); }
+	else if (UHordeSelection::HasAbility(this, TEXT("FlareKick"))) { Out = SlashNumbers::GetKick(); }
 	else { return false; }
 	if (const AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { Out = SlashNumbers::WithFactors(Out, GameMode->GetFactors()); }
 	return true;

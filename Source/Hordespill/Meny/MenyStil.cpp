@@ -175,6 +175,13 @@ void MenyStil::DrawElement(FSlateWindowElementList& Out, int32 Layer, const FGeo
 		Lines(Out, Layer + 1, Geometry, { At(-0.85f, -0.6f), At(-0.35f, -0.6f) }, Tint, Thick);
 		Lines(Out, Layer + 1, Geometry, { At(0.35f, -0.6f), At(0.85f, -0.6f) }, Tint, Thick);
 	}
+	else if (Element == TEXT("Ink"))
+	{
+		// Fjaerpenn paa skraa, med splitt i spissen og en strek under.
+		Points = { At(-0.55f, 0.75f), At(-0.5f, 0.1f), At(0.05f, -0.6f), At(0.95f, -1.1f), At(0.7f, -0.2f), At(0.1f, 0.45f), At(-0.55f, 0.75f) };
+		Lines(Out, Layer + 1, Geometry, { At(-0.55f, 0.75f), At(0.35f, -0.4f) }, Tint, Thick * 0.8f);
+		Lines(Out, Layer + 1, Geometry, { At(-0.8f, 1.1f), At(-0.1f, 0.98f), At(0.8f, 1.08f) }, Tint, Thick);
+	}
 	else if (Element == TEXT("Water"))
 	{
 		// Draape med spiss topp, og et gjenskinn i siden.
@@ -226,18 +233,19 @@ void MenyStil::DrawStar(FSlateWindowElementList& Out, int32 Layer, const FGeomet
 	}
 }
 
-void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, FName Icon, const FLinearColor& Tint)
+void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, FName Icon, const FLinearColor& Tint, float Full)
 {
 	// Element nummer to har samme tegn som paa Characters.
-	static const FName Elements[] = { TEXT("Fire"), TEXT("Sound"), TEXT("Bloom"), TEXT("Water"), TEXT("Time"), TEXT("Gravity"), TEXT("Magnetism") };
+	static const FName Elements[] = { TEXT("Fire"), TEXT("Sound"), TEXT("Bloom"), TEXT("Water"), TEXT("Time"), TEXT("Gravity"), TEXT("Magnetism"), TEXT("Ink") };
 	for (const FName Element : Elements)
 	{
 		if (Icon != Element) { continue; }
 		DrawElement(Out, Layer, Geometry, Center, Radius, Icon.ToString(), Tint);
 		return;
 	}
-	DrawDiamond(Out, Layer, Geometry, Center, Radius, Ink(0.75f * Tint.A));
-	DrawDiamondLine(Out, Layer + 1, Geometry, Center, Radius, Tint, 1.5f);
+	const FLinearColor Bronze = FLinearColor(FColor(0x6B, 0x52, 0x2A)).CopyWithNewOpacity(Tint.A);
+	DrawDiamond(Out, Layer, Geometry, Center, Radius, FMath::Lerp(Ink(0.75f * Tint.A), Bronze, Full));
+	DrawDiamondLine(Out, Layer + 1, Geometry, Center, Radius, Tint, 1.5f + 1.5f * Full);
 	const float R = Radius * 0.42f;
 	const float Thick = FMath::Max(1.5f, Radius * 0.06f);
 	auto Stroke = [&](const TArray<FVector2f>& Points)

@@ -24,6 +24,8 @@ struct FMenyUtsnitt
 	FName Subject;
 	/** Ingen staar der, for sider som har innhold i midten. */
 	bool bEmpty = false;
+	/** Figuren stiller seg opp en gang og blir staaende, for eksempel naar hun nettopp er trukket. */
+	bool bReveal = false;
 };
 
 /** En hel skjerm. Faar tastene foer menyen, gjennom OnKeyDown paa det Build lager. Esc gaar tilbake av seg selv. */

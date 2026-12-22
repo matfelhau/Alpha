@@ -165,6 +165,8 @@ bool UHordeLyd::Read(FLydBilde& Out)
 		Out.Tab = static_cast<int32>(Flow.GetTab());
 		Out.Figure = Menu->GetShownFigure();
 		Out.OfferNumber = Menu->GetOfferNumber();
+		Out.bMaxed = Menu->GetMaxed().IsOn();
+		Out.bRevealed = Menu->GetReveal().IsOn() && Menu->GetReveal().GetTime() >= KortTider::RevealTurn;
 		Out.Picks = Picks;
 		Out.Picked = Picked;
 		if (Flow.GetSide() == EMenyside::Upgrade) { Out.FusionCard = FindFusion(Menu->GetOffer()); }

@@ -5,6 +5,7 @@
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
 #include "../IldriPawn.h"
+#include "../Upgrades/HordeUpgrades.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 
@@ -55,8 +56,10 @@ int32 AGardenManager::GetFlowerCount() const
 	return Garden ? Garden->GetStandingCount() : 0;
 }
 
-void AGardenManager::Overgrow(const FVector2f& Center)
+void AGardenManager::Overgrow(const FVector2f& Center, EHordeDamage Source)
 {
+	// Juniper kan ikke hjelpe seg selv, saa det er aldri to hager i gang.
+	VineSource = Source;
 	if (FFlowerSim* Garden = FindFlowers()) { Overgrowth.Begin(Center, *Garden); }
 }
 
@@ -93,12 +96,12 @@ void AGardenManager::Tick(float DeltaSeconds)
 	Overgrowth.Step(DeltaSeconds, *Garden, [&](const FVector2f& Flower, float Radius)
 	{
 		const FOvergrowthSettings& Settings = Overgrowth.GetSettings();
-		Horde->HitTrail(Flower, Flower, Radius * Factors.Area, Settings.Damage * Factors.Damage, Settings.Interval, EHordeEffect::Rooted);
+		Horde->HitTrail(Flower, Flower, Radius * Factors.Area, Settings.Damage * Factors.Damage, Settings.Interval, EHordeEffect::Rooted, VineSource);
 	});
 	Chain.Step(DeltaSeconds, *Garden, [&](const FVector2f& Flower, TBitArray<>& Struck)
 	{
 		const FHarvestSettings& Settings = Chain.GetSettings();
-		const float Radius = Settings.Radius * Factors.Area;
+		const float Radius = Settings.Radius * Factors.Area * GameMode->GetUpgrades()->GetWeapon().GetHarvestArea();
 		// Uten Bloom, ellers ble alle den dreper til nye blomster. De som staar fast i rankene, blir det fortsatt.
 		Horde->HitInCircle(FVector(Flower.X, Flower.Y, 0.0), Radius, Settings.Damage * Factors.Damage, Settings.Knockback, EHordeEffect::None, Struck, [](const FHordeHit&) {}, EHordeDamage::Burst);
 		if (Blooms.Num() < FFlowerSim::MaxStanding) { Blooms.Add({ Flower, Radius, 0.f }); }

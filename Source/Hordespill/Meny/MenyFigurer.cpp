@@ -36,11 +36,17 @@ namespace
 				{ TEXT("Reap"), TEXT("Reap"), TEXT("Sweeps a wide crescent of Bloom. Enemies it kills turn into flowers."), true },
 				{ TEXT("Overgrowth"), TEXT("Overgrowth"), TEXT("Her garden spreads and roots enemies in place."), true },
 				{ TEXT("Harvest"), TEXT("Harvest"), TEXT("Every flower explodes in a chain reaction."), true } } },
-			// Element og evner er ikke bestemt. Tekstene er forslag, og angrepet er laant.
-			{ TEXT("tamsin"), TEXT("A spark in the ashes."), { Borrowed } },
+			{ TEXT("tamsin"), TEXT("A spark in the ashes."), {
+				{ TEXT("FlareKick"), TEXT("Flare Kick"), TEXT("Kicks out an arc of fire through enemies in front of her."), true },
+				{ TEXT("WildfireDash"), TEXT("Wildfire Dash"), TEXT("Dashes through the horde and sets everything she passes on fire."), true },
+				{ TEXT("Flashpoint"), TEXT("Flashpoint"), TEXT("Every Burning enemy explodes. More fires, bigger blast."), true } } },
+			{ TEXT("clementine"), TEXT("Sunlight follows her."), {
+				{ TEXT("PetalRing"), TEXT("Petal Ring"), TEXT("Petals circle outward. Enemies they defeat turn into flowers."), true },
+				{ TEXT("SafeGarden"), TEXT("Safe Garden"), TEXT("Grows a garden that heals her and roots enemies at its edge."), true },
+				{ TEXT("GoldenHour"), TEXT("Golden Hour"), TEXT("Every flower joins a golden storm that sweeps through the horde."), true } } },
+			// Evnene til disse to er ikke bygget ennaa, og angrepet er laant.
 			{ TEXT("isolde"), TEXT("Calm as the first snow."), { Borrowed } },
 			{ TEXT("sable"), TEXT("Never seen, always near."), { Borrowed } },
-			{ TEXT("clementine"), TEXT("Sunlight follows her."), { Borrowed } },
 		};
 		return Texts;
 	}
@@ -66,11 +72,11 @@ namespace
 			if (!Words)
 			{
 				// En ny figur vises med navnene fra listen til teksten er skrevet.
-				for (const FName& Ability : Character.Abilities) { Figure.Abilities.Add({ FName::NameToDisplayString(Ability.ToString(), false), FString(), Figure.bPlayable }); }
+				for (const FName& Ability : Character.Abilities) { Figure.Abilities.Add({ FName::NameToDisplayString(Ability.ToString(), false), FString(), Figure.bPlayable, Ability }); }
 				continue;
 			}
 			Figure.Tagline = Words->Tagline;
-			for (const FAbilityText& Ability : Words->Abilities) { Figure.Abilities.Add({ Ability.Name, Ability.Text, Ability.bReady }); }
+			for (const FAbilityText& Ability : Words->Abilities) { Figure.Abilities.Add({ Ability.Name, Ability.Text, Ability.bReady, Ability.Id }); }
 		}
 		if (List.Num() == 0) { List.AddDefaulted(); }
 		return List;
@@ -108,6 +114,7 @@ FString MenyFigurer::GetElementName(EHordeElement Element)
 	case EHordeElement::Time: return TEXT("Time");
 	case EHordeElement::Gravity: return TEXT("Gravity");
 	case EHordeElement::Magnetism: return TEXT("Magnetism");
+	case EHordeElement::Ink: return TEXT("Ink");
 	default: return TEXT("Fire");
 	}
 }
@@ -132,6 +139,7 @@ const TCHAR* MenyFigurer::GetEffectName(EHordeElement Element)
 	case EHordeElement::Time: return GameText::Echo;
 	case EHordeElement::Gravity: return GameText::Crushed;
 	case EHordeElement::Magnetism: return GameText::Magnetized;
+	case EHordeElement::Ink: return GameText::Inked;
 	default: return GameText::Burning;
 	}
 }
@@ -146,6 +154,7 @@ FLinearColor MenyFigurer::GetTint(EHordeElement Element)
 	case EHordeElement::Time: return FLinearColor(FColor(0xBB, 0x9A, 0xFF));
 	case EHordeElement::Gravity: return FLinearColor(FColor(0x8C, 0x7B, 0xD9));
 	case EHordeElement::Magnetism: return FLinearColor(FColor(0x62, 0xE3, 0xCF));
+	case EHordeElement::Ink: return FLinearColor(FColor(0xF0, 0x5A, 0x66));
 	default: return FLinearColor(FColor(0xFF, 0x96, 0x55));
 	}
 }
@@ -177,6 +186,13 @@ TArray<FMenyEvne> MenyFigurer::GetAbilities(UHordeSelection* Selection, int32 Fi
 	const FString Element = GetElementName(GetElement(Selection, Figure));
 	for (FMenyEvne& Ability : Abilities) { Ability.Name.ReplaceInline(TEXT("{Element}"), *Element); }
 	return Abilities;
+}
+
+FString MenyFigurer::GetAbilityName(UHordeSelection* Selection, FName Ability)
+{
+	const TArray<FMenyEvne> Abilities = GetAbilities(Selection, GetSelected(Selection));
+	const FMenyEvne* Found = Abilities.FindByPredicate([Ability](const FMenyEvne& Entry) { return Entry.Id == Ability; });
+	return Found ? Found->Name : FString();
 }
 
 TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Figure)

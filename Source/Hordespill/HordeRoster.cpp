@@ -41,6 +41,12 @@ TArray<FString> UHordeRoster::GetIdleActs(const FHordeCharacter& Character) cons
 	return Paths;
 }
 
+FString UHordeRoster::GetRevealPath(const FHordeCharacter& Character)
+{
+	FString Path = Character.Idle;
+	return Path.RemoveFromEnd(TEXT("Idle")) ? Path + TEXT("Reveal") : FString();
+}
+
 bool UHordeRoster::HasModel(const FHordeCharacter& Character)
 {
 	return Exists(Character.Model);
@@ -85,6 +91,7 @@ bool UHordeSelection::SelectCharacter(FName Id)
 	{
 		SelectedId = Id;
 		OnSelectionChanged.Broadcast(*Character);
+		OnHelpersChanged.Broadcast();
 	}
 	return true;
 }
@@ -179,6 +186,38 @@ bool UHordeSelection::SetElement(FName CharacterId, EHordeElement Element)
 		ChosenElements.Add(CharacterId, Element);
 		OnElementChanged.Broadcast(CharacterId, Element);
 	}
+	return true;
+}
+
+TArray<FName> UHordeSelection::GetHelpers() const
+{
+	// -HordeLag=lyric,juniper velger laget uten menyen.
+	FString Forced;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeLag="), Forced, false))
+	{
+		TArray<FString> Names;
+		Forced.ParseIntoArray(Names, TEXT(","));
+		FTeamPick Pick;
+		for (const FString& Name : Names)
+		{
+			if (CanHelp(FName(*Name))) { Pick.Toggle(FName(*Name), GetSelected().Id); }
+		}
+		return Pick.GetHelpers(GetSelected().Id);
+	}
+	return Team.GetHelpers(GetSelected().Id);
+}
+
+bool UHordeSelection::CanHelp(FName Id) const
+{
+	const FHordeCharacter* Character = GetRoster().Find(Id);
+	return Character && Id != GetSelected().Id && UHordeRoster::IsPlayable(*Character) && !TeamRules::GetAssist(Character->Abilities).IsNone();
+}
+
+bool UHordeSelection::ToggleHelper(FName Id)
+{
+	const bool bRemoving = Team.GetHelpers(GetSelected().Id).Contains(Id);
+	if ((!bRemoving && !CanHelp(Id)) || !Team.Toggle(Id, GetSelected().Id)) { return false; }
+	OnHelpersChanged.Broadcast();
 	return true;
 }
 

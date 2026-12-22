@@ -21,6 +21,7 @@ void FSummonFlyt::Start(const TArray<FSummonResult>& NewResults)
 	Panel = ESummonPanel::None;
 	GateTime = 0.f;
 	Shown = 0;
+	Heard = 0;
 	Wait = 0.f;
 	bStopped = false;
 }
@@ -61,6 +62,13 @@ int32 FSummonFlyt::GetFocus() const
 		if (Focus == INDEX_NONE || Results[Index].Stars >= Results[Focus].Stars) { Focus = Index; }
 	}
 	return Focus;
+}
+
+int32 FSummonFlyt::TakeNewStars()
+{
+	int32 Best = 0;
+	for (; Heard < Shown && Results.IsValidIndex(Heard); ++Heard) { Best = FMath::Max(Best, Results[Heard].Stars); }
+	return Best;
 }
 
 void FSummonFlyt::SkipGate()

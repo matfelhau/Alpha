@@ -42,6 +42,8 @@ private:
 	bool CanTrade() const;
 	/** Kjoeper vaapenet, eller gir det et steg med Temper hvis spilleren har det. */
 	void Trade();
+	/** Bare naar noe faktisk ble kjoept eller byttet. */
+	void PlayEffect(bool bWentThrough) const;
 
 	TSharedRef<SWidget> BuildTabs();
 	TSharedRef<SWidget> BuildSupply(int32 Index);

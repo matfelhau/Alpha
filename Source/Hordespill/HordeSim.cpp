@@ -1,6 +1,7 @@
 #include "HordeSim.h"
 
 #include "EchoRules.h"
+#include "InkedRules.h"
 #include "ScrapSim.h"
 #include "SoakedRules.h"
 
@@ -76,6 +77,9 @@ void FHordeSim::Reset(int32 Seed)
 	StruckWaves.Reset();
 	StruckEchoes.Reset();
 	Reactions.Reset();
+	InkPool = 0.f;
+	InkClock = 0.f;
+	ClearLure();
 	Marks.Reset();
 	EffectStrength = 1.f;
 	PendingWaves.Reset();
@@ -571,11 +575,12 @@ bool FHordeSim::HasEffect(int32 Index, EHordeEffect Effect) const
 	case EHordeEffect::Echo: return On.Echo > 0.f;
 	case EHordeEffect::Crushed: return On.Crush > 0.f;
 	case EHordeEffect::Magnetized: return On.Magnet > 0.f;
+	case EHordeEffect::Inked: return On.Ink > 0.f;
 	}
 	return false;
 }
 
-int32 FHordeSim::HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect)
+int32 FHordeSim::HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect, EHordeDamage Source)
 {
 	int32 Hits = 0;
 	const FVector2f Along = End - Start;
@@ -591,12 +596,12 @@ int32 FHordeSim::HitTrail(const FVector2f& Start, const FVector2f& End, float Ra
 		if (FVector2f::DistSquared(Positions[Index], Start + Along * Time) > Reach * Reach) { return; }
 		Guard += Interval;
 		++Hits;
-		Hurt(Index, FVector2f(0.f, 0.f), Damage, 0.f, Effect, EHordeDamage::Trail);
+		Hurt(Index, FVector2f(0.f, 0.f), Damage, 0.f, Effect, Source);
 	});
 	return Hits;
 }
 
-int32 FHordeSim::HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect)
+int32 FHordeSim::HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect, EHordeDamage Source)
 {
 	int32 Hits = 0;
 	ForEachInCircle(Center, Radius, [&](int32 Index)
@@ -604,7 +609,7 @@ int32 FHordeSim::HitBurst(const FVector2f& Center, float Radius, float Damage, f
 		FVector2f Direction;
 		SimSplitLength(Positions[Index] - Center, States[Index].Facing * -1.f, Direction);
 		++Hits;
-		Hurt(Index, Direction, Damage + (HasEffect(Index, Effect) ? Bonus : 0.f), Knockback, Effect, EHordeDamage::Burst);
+		Hurt(Index, Direction, Damage + (HasEffect(Index, Effect) ? Bonus : 0.f), Knockback, Effect, Source);
 	});
 	return Hits;
 }
@@ -656,6 +661,7 @@ void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 		break;
 	case EHordeEffect::Crushed: On.Crush = CrushedRules::Time; break;
 	case EHordeEffect::Magnetized: On.Magnet = MagnetRules::Time; break;
+	case EHordeEffect::Inked: On.Ink = InkedRules::Time; break;
 	}
 	if (Effect != EHordeEffect::None && On.ReactGuard <= 0.f) { React(Index); }
 }
@@ -700,6 +706,13 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	// Bosser som tramper, faar ikke hjelp av klyngen.
 	const float Crowded = On.Crush > 0.f && Source != EHordeDamage::Other ? CrushedRules::GetDamageFactor(On.Crowd, EffectStrength) : 1.f;
 	const float Taken = Damage * State.HurtScale * FirstHit * Crowded;
+	if (bAttack && On.Ink > 0.f)
+	{
+		// Bare livet den hadde igjen, saa et overdrevent slag ikke deler mer enn det tok.
+		const float Given = FMath::Clamp(Taken, 0.f, State.Health);
+		Effects[Index].InkGiven += Given;
+		InkPool += Given;
+	}
 	LoseHealth(State, Taken, Source);
 	AddMark(Index, Taken, Source, false);
 	if (Gives(EHordeEffect::Echo)) { Effects[Index].EchoDamage += EchoRules::GetDamage(Taken, EffectStrength); }
@@ -751,6 +764,37 @@ void FHordeSim::Die(int32 Index, bool bFlower)
 
 // --- Effekter ---
 
+void FHordeSim::SetLure(const FVector2f& Position, float Radius, float Seconds)
+{
+	LurePosition = Position;
+	LureRadius = FMath::Max(0.f, Radius);
+	LureLeft = FMath::Max(0.f, Seconds);
+}
+
+void FHordeSim::ShareInk(float H, bool bDamage)
+{
+	// Klokken gaar bare naar noe venter, saa det foerste treffet alltid gir samme pause.
+	if (InkPool <= 0.f) { return; }
+	InkClock += H;
+	if (bDamage && InkClock < InkedRules::Interval) { return; }
+	const float Pool = InkPool;
+	InkPool = 0.f;
+	InkClock = 0.f;
+	for (int32 Index = 0; Index < Effects.Num(); ++Index)
+	{
+		FHordeEffects& On = Effects[Index];
+		const float Own = On.InkGiven;
+		On.InkGiven = 0.f;
+		if (!bDamage || On.Ink <= 0.f || !IsAlive(Index)) { continue; }
+		const float Damage = InkedRules::GetDamage(Pool, Own, EffectStrength);
+		if (Damage <= 0.f) { continue; }
+		// Tar livet rett ut, ikke gjennom Hurt, saa delt skade aldri deles videre. Ingen skadetall: hele horden ville faatt et hver gang.
+		On.InkFlash = InkedRules::FlashTime;
+		LoseHealth(States[Index], Damage, EHordeDamage::Effect);
+		if (States[Index].Health <= 0.f) { Die(Index, On.Root > 0.f); }
+	}
+}
+
 void FHordeSim::StepEffects(float H, bool bDamage)
 {
 	using namespace ElementEffects;
@@ -774,6 +818,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 		}
 	}
 	PendingWaves.Reset();
+	ShareInk(H, bDamage);
 
 	for (int32 Index = 0; Index < Effects.Num(); ++Index)
 	{
@@ -783,6 +828,8 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 		On.RootGuard = FMath::Max(0.f, On.RootGuard - H);
 		On.Soak = FMath::Max(0.f, On.Soak - H);
 		On.Magnet = FMath::Max(0.f, On.Magnet - H);
+		On.Ink = FMath::Max(0.f, On.Ink - H);
+		On.InkFlash = FMath::Max(0.f, On.InkFlash - H);
 		On.ReactGuard = FMath::Max(0.f, On.ReactGuard - H);
 		if (On.Crush > 0.f)
 		{
@@ -873,6 +920,7 @@ void FHordeSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool b
 void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 {
 	Clock += H;
+	LureLeft = bChase ? FMath::Max(0.f, LureLeft - H) : 0.f;
 	StepEffects(H, bChase);
 	EnsureGrid();
 	OldPositions = Positions;
@@ -903,13 +951,17 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 		FVector2f DriveDirection;
 		const float DriveSpeed = SimSplitLength(State.Drive, State.Facing, DriveDirection);
 		FVector2f Direction;
+		bool bAtLure = false;
 		if (bDriven && DriveSpeed > 1.f)
 		{
 			Direction = DriveDirection;
 		}
 		else if (bChase)
 		{
-			SimSplitLength(PlayerPosition - Position, State.Facing, Direction);
+			const bool bLured = !EnemyKinds::IsLarge(State.Kind) && IsLured(Position);
+			const float Distance = SimSplitLength((bLured ? LurePosition : PlayerPosition) - Position, State.Facing, Direction);
+			// Stiller seg rundt lokkemaaten, som rundt spilleren.
+			bAtLure = bLured && Distance < Hordespill::PlayerRadius + Radius;
 		}
 		else
 		{
@@ -991,6 +1043,7 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 			const FVector2f Around(-Direction.Y * Side, Direction.X * Side);
 			Desired = (Direction * 0.3f + Around * 0.4f) * FullSpeed;
 		}
+		if (bAtLure) { Desired = FVector2f(0.f, 0.f); }
 		if (State.Stun > 0.f) { Desired *= 0.1f; }
 
 		FVector2f& Velocity = Velocities[Index];

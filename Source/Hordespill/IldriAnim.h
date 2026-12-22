@@ -33,6 +33,9 @@ public:
 	float CastBefore = 0.f;
 	float CastMix = 0.f;
 	float CastWeight = 0.f;
+	/** Hofta og beina i et spark. Det foerste er roten. LegWeight er aldri stoerre enn CastWeight. */
+	TArray<FName> LegBones;
+	float LegWeight = 0.f;
 
 	/** 0 = staar, 1 = full fart. */
 	float RunWeight = 0.f;
@@ -44,6 +47,8 @@ public:
 	/** Det hun gjoer naar hun staar stille, og det som tones ut. Idle, eller et av klippene i Acts. */
 	UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Acts;
 	UPROPERTY() TObjectPtr<UAnimSequence> Standing;
+	/** Posituren naar figuren trekkes. Kan mangle. */
+	UPROPERTY() TObjectPtr<UAnimSequence> Reveal;
 	UPROPERTY() TObjectPtr<UAnimSequence> Leaving;
 	double LeavingTime = 0.0;
 	float LeavingWeight = 0.f;

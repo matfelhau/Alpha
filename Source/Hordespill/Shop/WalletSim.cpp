@@ -24,7 +24,7 @@ TConstArrayView<FShopItem> FWallet::GetItems()
 		{ EShopItem::BoonVitality, ShopRules::BoonPrice, true },
 		// Aapnes naar Talents er bygget.
 		{ EShopItem::Embers, ShopRules::EmbersPrice, false },
-		{ EShopItem::Shard, ShopRules::ShardPrice, true },
+		{ EShopItem::Shard, ShopRules::ShardPrice, true, true },
 	};
 	return Items;
 }
@@ -60,13 +60,15 @@ void FWallet::Earn(int32 Amount)
 bool FWallet::CanBuy(EShopItem Item) const
 {
 	const FShopItem* Found = Find(Item);
-	return Found && Found->bReady && Starlight >= Found->Price && GetOwned(Item) <= ShopRules::MaxAmount - GetAmount(Item);
+	return Found && Found->bReady && GetSpendable(*Found) >= Found->Price && GetOwned(Item) <= ShopRules::MaxAmount - GetAmount(Item);
 }
 
 bool FWallet::Buy(EShopItem Item)
 {
 	if (!CanBuy(Item)) { return false; }
-	Starlight -= Find(Item)->Price;
+	const FShopItem& Found = *Find(Item);
+	Starlight -= Found.Price;
+	if (!Found.bEarnedOnly) { Exchanged = FMath::Max(0, Exchanged - Found.Price); }
 	AddTo(*FindOwned(Item), GetAmount(Item));
 	return true;
 }
@@ -76,6 +78,7 @@ bool FWallet::Exchange(int32 Amount)
 	if (Amount <= 0 || Amount > Moonglass || Starlight > ShopRules::MaxAmount - Amount) { return false; }
 	Moonglass -= Amount;
 	Starlight += Amount;
+	Exchanged += Amount;
 	return true;
 }
 
@@ -96,4 +99,5 @@ void FWallet::SpendBoons(TConstArrayView<EHordeUpgrade> Used)
 void FWallet::Limit()
 {
 	for (int32* Value : { &Starlight, &Moonglass, &Embers, &Shards, &PowerBoons, &VitalityBoons }) { *Value = FMath::Clamp(*Value, 0, ShopRules::MaxAmount); }
+	Exchanged = FMath::Clamp(Exchanged, 0, Starlight);
 }

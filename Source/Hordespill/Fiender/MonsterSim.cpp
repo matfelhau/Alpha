@@ -94,7 +94,8 @@ void FMonsterSim::Step(float Dt, const FVector2f& Player, FHordeSim& Horde, FEne
 
 		FView View;
 		View.Position = Horde.GetPosition(Index);
-		const FVector2f ToPlayer = Player - View.Position;
+		// Bare flokkdyrene lar seg lokke. De andre sikter og varsler mot spilleren som foer.
+		const FVector2f ToPlayer = (Kind == EHordeKind::Skitter ? Horde.GetTarget(View.Position, Player) : Player) - View.Position;
 		View.Distance = FMath::Sqrt(ToPlayer.SizeSquared());
 		View.Toward = View.Distance > 1.f ? ToPlayer / View.Distance : State.Facing;
 		View.Seen = SeenDistance(ToPlayer * -1.f);
