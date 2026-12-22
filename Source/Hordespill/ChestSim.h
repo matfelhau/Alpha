@@ -23,6 +23,17 @@ namespace ChestRules
 	inline constexpr float BestPause = 0.35f;
 	inline constexpr float CardTime = 0.35f;
 
+	/** Sjansen for 4 og 5 stjerner paa hvert kort. Round er 0 for den foerste bossen i runden. */
+	inline constexpr float GetFourStars(int32 Round) { return 0.20f + 0.05f * static_cast<float>(Round < 4 ? Round : 4); }
+	inline constexpr float GetFiveStars(int32 Round) { return 0.05f + 0.05f * static_cast<float>(Round < 4 ? Round : 4); }
+	/** Det samme i hele prosent, til skjermen. */
+	inline int32 GetPercent(int32 Round, int32 Stars)
+	{
+		const int32 Four = FMath::RoundToInt32(GetFourStars(Round) * 100.f);
+		const int32 Five = FMath::RoundToInt32(GetFiveStars(Round) * 100.f);
+		return Stars == 5 ? Five : Stars == 4 ? Four : 100 - Four - Five;
+	}
+
 	/** Tegneplassen vokser fire kister om gangen, og krymper aldri. */
 	inline constexpr int32 GetDrawRoom(int32 Room, int32 Chests) { return Chests <= Room ? Room : (Chests + 3) / 4 * 4; }
 }
@@ -32,6 +43,8 @@ struct FHordeChest
 	FVector2f Position = FVector2f(0.f, 0.f);
 	EHordeKind Boss = EHordeKind::Count;
 	float Age = 0.f;
+	/** Hvilken boss i runden den kom fra. 0 er den foerste. */
+	int32 Round = 0;
 };
 
 /** Kistene paa bakken. Ren C++, saa den kan testes alene. XY i cm. */
@@ -46,7 +59,7 @@ public:
 	void Drop(const FVector2f& Position, EHordeKind Boss);
 	void Step(float DeltaSeconds);
 	/** Aapner og fjerner en kiste spilleren staar ved. false hvis det ikke er noen. */
-	bool TryOpen(const FVector2f& Player, int32& OutCount, EHordeKind& OutBoss);
+	bool TryOpen(const FVector2f& Player, int32& OutCount, FHordeChest& OutChest);
 	/** 1, 3 eller 5. */
 	int32 RollCount();
 	const TArray<FHordeChest>& GetChests() const { return Chests; }
@@ -60,5 +73,6 @@ public:
 
 private:
 	TArray<FHordeChest> Chests;
+	int32 Dropped = 0;
 	FRandomStream Random;
 };

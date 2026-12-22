@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ElementEffects.h"
+#include "Fiender/BossMoments.h"
 #include "Fiender/BossSim.h"
 #include "GameFramework/Actor.h"
 #include "BossManager.generated.h"
@@ -33,6 +35,10 @@ public:
 	static TConstArrayView<float> GetPhaseMarks();
 	/** Navnet og tegnet til angrepet som varsles, og et sted paa bakken til hoeyre for bossen. 0 naar det ikke er noe aa vise. */
 	float GetAttackNotice(FString& OutName, FName& OutIcon, FVector& OutPlace) const;
+	/** Ankomsten og seieren. */
+	const FBossMoments& GetMoments() const { return Moments; }
+	/** Det som ligger paa bossen naa. Tomt naar ingen lever. */
+	const FHordeEffects& GetBossEffects() const { return BossEffects; }
 	/** Styrken paa varselet, 0..1. */
 	float GetAnnouncement(FString& OutText) const;
 	/** Navnet paa neste boss og naar i runden den kommer. false mens en boss lever. */
@@ -87,6 +93,9 @@ private:
 	/** En del av kroppen. Place og Diameter er i cm foer strekk. */
 	static void Part(FPool& Pool, const FPose& Stance, const FVector& Place, const FVector& Diameter, const FQuat& Rotation, const FLinearColor& Color, float Glow);
 
+	/** Teller i ekte tid og styrer farten i spillet mens en boss kommer. */
+	void StepMoments(bool bWasAlive);
+	void SetTimeScale(float Scale);
 	void Animate(float DeltaSeconds, const FHordeSim& Sim);
 	void DrawBoss();
 	void DrawModel(int32 Which);
@@ -120,6 +129,11 @@ private:
 	FPool Models[2];
 
 	FBossSim Brain;
+	FBossMoments Moments;
+	FHordeEffects BossEffects;
+	float RunTimeNow = 0.f;
+	/** Farten som sist ble satt. */
+	float TimeScale = 1.f;
 	/** Den som tegnes, ogsaa mens den faller. */
 	FBossView Shown;
 	FPose Pose;

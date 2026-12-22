@@ -4,6 +4,7 @@ void FChestSim::Reset(int32 Seed)
 {
 	Random.Initialize(Seed);
 	Chests.Reset();
+	Dropped = 0;
 }
 
 void FChestSim::Drop(const FVector2f& Position, EHordeKind Boss)
@@ -12,6 +13,7 @@ void FChestSim::Drop(const FVector2f& Position, EHordeKind Boss)
 	FHordeChest Chest;
 	Chest.Position = FVector2f(FMath::Clamp(Position.X, -Limit, Limit), FMath::Clamp(Position.Y, -Limit, Limit));
 	Chest.Boss = Boss;
+	Chest.Round = Dropped++;
 	Chests.Add(Chest);
 }
 
@@ -26,12 +28,12 @@ int32 FChestSim::RollCount()
 	return Roll < ChestRules::Five ? 5 : Roll < ChestRules::Five + ChestRules::Three ? 3 : 1;
 }
 
-bool FChestSim::TryOpen(const FVector2f& Player, int32& OutCount, EHordeKind& OutBoss)
+bool FChestSim::TryOpen(const FVector2f& Player, int32& OutCount, FHordeChest& OutChest)
 {
 	for (int32 Index = 0; Index < Chests.Num(); ++Index)
 	{
 		if (Chests[Index].Age < ChestRules::LandTime || (Chests[Index].Position - Player).SizeSquared() > FMath::Square(ChestRules::OpenDistance)) { continue; }
-		OutBoss = Chests[Index].Boss;
+		OutChest = Chests[Index];
 		OutCount = RollCount();
 		Chests.RemoveAt(Index);
 		return true;

@@ -29,6 +29,14 @@ namespace GameText
 	inline FString BossPhase(int32 Phase, int32 Phases) { return FString::Printf(TEXT("Phase %d of %d"), Phase, Phases); }
 	inline FString BossArrives(const FString& Name) { return FString::Printf(TEXT("%s approaches"), *Name); }
 
+	inline const TCHAR* const Boss = TEXT("BOSS");
+	inline const TCHAR* const BossDefeatedTitle = TEXT("Boss Defeated");
+	inline FString BossTime(const FString& Name, const FString& Time) { return FString::Printf(TEXT("%s in %s"), *Name, *Time); }
+	inline FString BossReward(int32 Exp) { return FString::Printf(TEXT("%d EXP and a chest"), Exp); }
+	inline FString SecondsLeft(int32 Seconds) { return FString::Printf(TEXT("%d s"), Seconds); }
+	inline const TCHAR* const NewEnemy = TEXT("New enemy");
+	inline const TCHAR* const InsideChest = TEXT("Inside this chest");
+
 	/** «The Bellwether in 1:18» under tiden. */
 	inline const TCHAR* const BossIn = TEXT("in");
 

@@ -6,8 +6,10 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
+#include "Engine/Texture2D.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Fiender/EnemyText.h"
 #include "HordeGameMode.h"
 #include "HordeManager.h"
 #include "HordespillTypes.h"
@@ -15,8 +17,10 @@
 #include "Meny/MenyActor.h"
 #include "Meny/RundeResultat.h"
 #include "Meny/RundeVisning.h"
+#include "Meny/SBossLag.h"
 #include "Meny/SRundeHud.h"
 #include "Misc/App.h"
+#include "Misc/PackageName.h"
 #include "PickupManager.h"
 #include "Upgrades/HordeUpgrades.h"
 
@@ -40,12 +44,26 @@ void AHordeHUD::BeginPlay()
 	SAssignNew(Meters, SRundeHud, NewView);
 	// Under menyene.
 	GEngine->GameViewport->AddViewportWidgetContent(Meters.ToSharedRef(), 10);
+	SAssignNew(BossLayer, SBossLag);
+	for (int32 Kind = 0; Kind < EnemyKinds::Num; ++Kind)
+	{
+		FString Name = EnemyText::GetName(static_cast<EHordeKind>(Kind));
+		Name.RemoveFromStart(TEXT("The "));
+		Name.RemoveSpacesInline();
+		// Bildene ligger sammen med modellene, utenfor git.
+		const FString Package = FString::Printf(TEXT("/Game/Monstre/%s/T_%s_Bilde"), *Name, *Name);
+		EnemyPictures.Add(FPackageName::DoesPackageExist(Package) ? LoadObject<UTexture2D>(nullptr, *Package) : nullptr);
+	}
+	BossLayer->SetPictures(EnemyPictures);
+	GEngine->GameViewport->AddViewportWidgetContent(BossLayer.ToSharedRef(), 11);
 }
 
 void AHordeHUD::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (Meters && GEngine && GEngine->GameViewport) { GEngine->GameViewport->RemoveViewportWidgetContent(Meters.ToSharedRef()); }
+	if (BossLayer && GEngine && GEngine->GameViewport) { GEngine->GameViewport->RemoveViewportWidgetContent(BossLayer.ToSharedRef()); }
 	Meters.Reset();
+	BossLayer.Reset();
 	Super::EndPlay(Reason);
 }
 
@@ -66,6 +84,9 @@ void AHordeHUD::DrawHUD()
 	const float Step = 6.f * static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1));
 	View->Shown = bMenuHides || GameMode->IsRunOver() ? FMath::Max(0.f, View->Shown - Step) : FMath::Min(1.f, View->Shown + Step);
 	CountFps();
+	if (BossLayer) { BossLayer->Read(*GameMode, View->Shown, FVector2f(Canvas->ClipX, Canvas->ClipY), [this](const FVector& Place) { return Project(Place); }); }
+	// Maalerne viker mens bossen presenteres.
+	if (Meters && BossLayer) { Meters->SetVisibility(BossLayer->IsFilling() ? EVisibility::Collapsed : EVisibility::HitTestInvisible); }
 	if (bMenuHides) { return; }
 
 	if (!HudFont)
@@ -208,7 +229,7 @@ void AHordeHUD::DrawLevelUp(const AHordeGameMode& GameMode)
 	const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
 	// Lavere og mindre under en bosskamp, saa den ikke dekker bossen og navnet paa angrepet.
 	const bool bBoss = View->Boss.Shown > 0.f;
-	PutText(GameText::LevelUp(Pickups->GetProgress().GetLevel()), ScreenW * 0.5f, ScreenH * (bBoss ? 0.74f : 0.27f), (bBoss ? 34.f : 52.f) * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
+	PutText(GameText::LevelUp(Pickups->GetProgress().GetLevel()), ScreenW * 0.5f, ScreenH * (bBoss ? 0.66f : 0.27f), (bBoss ? 34.f : 52.f) * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
 }
 
 void AHordeHUD::DrawWarning(const AHordeGameMode& GameMode)

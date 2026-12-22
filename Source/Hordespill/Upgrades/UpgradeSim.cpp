@@ -85,7 +85,7 @@ bool FUpgradeSim::Choose(int32 Index, FUpgradeOffer& OutTaken)
 	return true;
 }
 
-TArray<FUpgradeOffer> FUpgradeSim::GrantRandom(int32 Count)
+TArray<FUpgradeOffer> FUpgradeSim::GrantRandom(int32 Count, float FourStars, float FiveStars)
 {
 	TArray<FUpgradeOffer> Granted;
 	for (int32 Number = 0; Number < Count; ++Number)
@@ -101,17 +101,17 @@ TArray<FUpgradeOffer> FUpgradeSim::GrantRandom(int32 Count)
 		const TArray<EHordeUpgrade>& From = Fresh.Num() > 0 ? Fresh : Deck;
 		FUpgradeOffer Gift;
 		Gift.Card = From.Num() > 0 ? From[Random.RandRange(0, From.Num() - 1)] : EHordeUpgrade::Mend;
-		Gift.Stars = RollStars(Gift.Card, UpgradeRules::FiveStars);
+		Gift.Stars = RollStars(Gift.Card, FiveStars, FourStars);
 		Taken[static_cast<int32>(Gift.Card)] += Gift.GetLevels();
 		Granted.Add(Gift);
 	}
 	return Granted;
 }
 
-int32 FUpgradeSim::RollStars(EHordeUpgrade Card, float Five)
+int32 FUpgradeSim::RollStars(EHordeUpgrade Card, float Five, float Four)
 {
 	const float Roll = Random.FRand();
-	return FMath::Min(GetMaxStars(Card), Roll < Five ? 5 : Roll < Five + UpgradeRules::FourStars ? 4 : 3);
+	return FMath::Min(GetMaxStars(Card), Roll < Five ? 5 : Roll < Five + Four ? 4 : 3);
 }
 
 FUpgradeFactors FUpgradeSim::GetFactors() const
