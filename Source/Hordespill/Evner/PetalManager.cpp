@@ -78,7 +78,7 @@ bool APetalManager::RaiseStorm(const FVector2f& Player)
 void APetalManager::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	if (!Ildri || !Horde) { return; }
@@ -197,10 +197,10 @@ void APetalManager::DrawGarden()
 		Balls.Push(Foot + Around(Angle, Tall * 0.2, Tall), FVector(28.0 * Size), FQuat::Identity, Post % 2 == 0 ? FLinearColor(Coral) : FLinearColor(Hordespill::Cream), 1.1f);
 	}
 	// Gnister som stiger, saa det synes at den leger.
-	for (int32 Spark = 0; Spark < 18; ++Spark)
+	for (int32 Index = 0; Index < 18; ++Index)
 	{
-		const double Rise = FMath::Frac(Clock * 0.6 + Spark * 0.37);
-		const FVector Spot = Center + Around(Spark * 2.4, Radius * 0.85 * FMath::Sqrt((Spark + 0.5) / 18.0), 20.0 + 130.0 * Rise);
+		const double Rise = FMath::Frac(Clock * 0.6 + Index * 0.37);
+		const FVector Spot = Center + Around(Index * 2.4, Radius * 0.85 * FMath::Sqrt((Index + 0.5) / 18.0), 20.0 + 130.0 * Rise);
 		Balls.Push(Spot, FVector(13.0 * Size * (1.0 - Rise)), FQuat::Identity, FLinearColor(LeafLight), 2.f);
 	}
 }

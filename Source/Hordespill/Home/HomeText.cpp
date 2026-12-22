@@ -54,9 +54,9 @@ FString HomeText::GetVersion(const FString& Version)
 	return FString::Printf(TEXT("Version %s"), *Version + Skip);
 }
 
-const TCHAR* HomeText::GetName(EMenuScene Scene)
+const TCHAR* HomeText::GetName(EMenuScene Which)
 {
-	switch (Scene)
+	switch (Which)
 	{
 	case EMenuScene::Evening: return TEXT("Evening");
 	case EMenuScene::Night: return TEXT("Night");
