@@ -22,8 +22,7 @@ TConstArrayView<FShopItem> FWallet::GetItems()
 	{
 		{ EShopItem::BoonPower, ShopRules::BoonPrice, true },
 		{ EShopItem::BoonVitality, ShopRules::BoonPrice, true },
-		// Aapnes naar Talents er bygget.
-		{ EShopItem::Embers, ShopRules::EmbersPrice, false },
+		{ EShopItem::Embers, ShopRules::EmbersPrice, true },
 		{ EShopItem::Shard, ShopRules::ShardPrice, true },
 	};
 	return Items;

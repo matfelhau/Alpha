@@ -30,6 +30,9 @@ public:
 	bool SetSummonTarget(ESummonBanner Banner, FName Target);
 	bool BuyFourStar(FName Weapon);
 	bool Temper(FName Weapon);
+	const FTalentBook& GetTalents() const { return Progress.Talents; }
+	/** Betaler med Embers. Merkes fra neste runde. */
+	bool UpgradeTalent(FName Figure, int32 Talent);
 	/** Siste forsoek paa aa lagre gikk ikke. Spilleren skal faa vite det. */
 	bool HasSaveFailed() const { return bSaveFailed; }
 

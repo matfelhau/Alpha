@@ -1,5 +1,14 @@
 #include "AbilitySim.h"
 
+namespace
+{
+	FVector2f LimitLength(const FVector2f& Way, float Longest)
+	{
+		const float Length = Way.Size();
+		return Length > Longest ? Way * (Longest / Length) : Way;
+	}
+}
+
 void FTrailSim::Reset()
 {
 	Points.Reset();
@@ -21,6 +30,27 @@ void FTrailSim::End()
 	if (LayLeft <= 0.f) { return; }
 	LayLeft = 0.f;
 	AddPoint(Head, 0.f, true);
+}
+
+void FTrailSim::Follow(float DeltaSeconds, TFunctionRef<bool(const FVector2f& From, FVector2f& OutEnemy)> Find)
+{
+	if (Settings.FollowSpeed <= 0.f || !(DeltaSeconds > 0.f)) { return; }
+	// Det nyeste punktet henger fast i spilleren mens sporet legges.
+	const int32 Count = IsLaying() ? Points.Num() - 1 : Points.Num();
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		FTrailPoint& Point = Points[Index];
+		Point.LookLeft -= DeltaSeconds;
+		if (Point.LookLeft <= 0.f)
+		{
+			// Noen faa soek per bilde. Punktene lages til ulik tid, saa de ser seg ikke om samtidig.
+			constexpr float LookEvery = 0.3f;
+			Point.LookLeft = LookEvery;
+			FVector2f Enemy;
+			Point.Goal = Find(Point.Home, Enemy) ? Point.Home + LimitLength(Enemy - Point.Home, Settings.FollowDrift) : Point.Position;
+		}
+		Point.Position += LimitLength(Point.Goal - Point.Position, Settings.FollowSpeed * DeltaSeconds);
+	}
 }
 
 void FTrailSim::Step(float DeltaSeconds, const FVector2f& Player, FStrike Strike)
