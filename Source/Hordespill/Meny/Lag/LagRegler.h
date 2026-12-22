@@ -56,7 +56,7 @@ private:
 	bool bWasHeld = false;
 };
 
-enum class EPlukk : uint8 { Exp, Health, Chest };
+enum class EPlukk : uint8 { Exp, Health, Chest, Lodestone };
 
 struct FPlukkrad
 {

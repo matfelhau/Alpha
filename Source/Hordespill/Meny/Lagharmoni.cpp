@@ -28,11 +28,17 @@ namespace
 
 	bool FindBond(const FLagmedlem& A, const FLagmedlem& B, FLagbaand& Bond)
 	{
-		if (ReactionRules::Find(EffectFor(A.Element), EffectFor(B.Element)) == EHordeReaction::Wildfire)
+		switch (ReactionRules::Find(EffectFor(A.Element), EffectFor(B.Element)))
 		{
+		case EHordeReaction::Wildfire:
 			Bond.Title = TEXT("Wildfire");
 			Bond.Text = TEXT("Burning and Rooted together set the garden on fire");
 			return true;
+		case EHordeReaction::Steam:
+			Bond.Title = TEXT("Steam");
+			Bond.Text = TEXT("Burning and Soaked together raise a scalding cloud");
+			return true;
+		default: break;
 		}
 		for (const FLoenn& Payoff : Payoffs)
 		{

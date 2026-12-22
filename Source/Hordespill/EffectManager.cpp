@@ -34,6 +34,12 @@ namespace EffectLook
 	constexpr int32 MaxEchoes = 96;
 	constexpr int32 EchoParts = 12;
 	constexpr float EchoTime = 0.3f;
+	constexpr int32 MaxLeaps = 64;
+	constexpr int32 LeapParts = 5;
+	constexpr float LeapTime = 0.28f;
+	constexpr int32 MaxBursts = 48;
+	constexpr int32 BurstParts = 14;
+	constexpr float BurstTime = 0.42f;
 	constexpr int32 Petals = 5;
 
 	// Med full horde faar hver fiende faerre deler. Fargen paa kroppen viser fortsatt effekten.
@@ -103,6 +109,8 @@ void AEffectManager::ResetForRun()
 	Flowers.Reset();
 	Waves.Reset();
 	Echoes.Reset();
+	Leaps.Reset();
+	Bursts.Reset();
 }
 
 void AEffectManager::AddWave(const FHordeWave& Wave)
@@ -118,7 +126,17 @@ void AEffectManager::AddEcho(const FHordeEcho& Echo)
 	if (Echoes.Num() < EffectLook::MaxEchoes) { Echoes.Add({ Echo, 0.f }); }
 }
 
-void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FScrapSim& Scrap, const FWildfireSim& Wildfire)
+void AEffectManager::AddLeap(const FHordeLeap& Leap)
+{
+	if (Leaps.Num() < EffectLook::MaxLeaps) { Leaps.Add({ Leap, 0.f }); }
+}
+
+void AEffectManager::AddBurst(const FVector2f& Center)
+{
+	if (Bursts.Num() < EffectLook::MaxBursts) { Bursts.Add({ Center, 0.f }); }
+}
+
+void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FScrapSim& Scrap, const FWildfireSim& Wildfire, const FSteamSim& Steam)
 {
 	if (!Balls.Mesh) { return; }
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
@@ -128,9 +146,12 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FS
 	Cones.Used = 0;
 	DrawWaves();
 	DrawEchoes();
+	DrawLeaps();
+	DrawBursts();
 	DrawScrap(Scrap);
 	DrawFlowers();
 	DrawWildfire(Wildfire);
+	DrawSteam(Steam);
 	DrawEnemies(Horde);
 	Flush(Balls);
 	Flush(Cones);
@@ -140,6 +161,16 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FS
 	{
 		Waves[Index].Age += DeltaSeconds;
 		if (Waves[Index].Age >= EffectLook::WaveTime) { Waves.RemoveAt(Index, EAllowShrinking::No); }
+	}
+	for (int32 Index = Leaps.Num() - 1; Index >= 0; --Index)
+	{
+		Leaps[Index].Age += DeltaSeconds;
+		if (Leaps[Index].Age >= EffectLook::LeapTime) { Leaps.RemoveAtSwap(Index, EAllowShrinking::No); }
+	}
+	for (int32 Index = Bursts.Num() - 1; Index >= 0; --Index)
+	{
+		Bursts[Index].Age += DeltaSeconds;
+		if (Bursts[Index].Age >= EffectLook::BurstTime) { Bursts.RemoveAtSwap(Index, EAllowShrinking::No); }
 	}
 	for (int32 Index = Echoes.Num() - 1; Index >= 0; --Index)
 	{
@@ -258,7 +289,7 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 			// En kule per ladning, tett over hodet saa de ikke ser ut til aa hoere til naboen.
 			for (int32 Charge = 0; Charge < On.Charges; ++Charge)
 			{
-				const double Angle = Clock * 4.0 + UE_DOUBLE_TWO_PI * Charge / (ElementEffects::MaxCharges - 1);
+				const double Angle = Clock * 4.0 + UE_DOUBLE_TWO_PI * Charge / (Horde.GetMaxCharges() - 1);
 				const double Beat = 1.0 + 0.2 * FMath::Sin(Clock * 14.0 + Charge);
 				Push(Balls, Ground + Around(Angle, 21.0 * PartSize, 88.0 * Height), FVector(25.0 * PartSize * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
 			}
@@ -375,6 +406,49 @@ void AEffectManager::DrawWaves()
 	}
 }
 
+void AEffectManager::DrawLeaps()
+{
+	using namespace EffectLook;
+	const FLinearColor OuterColor = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
+	const FLinearColor InnerColor(Hordespill::Yellow);
+	for (const FLeapLook& Look : Leaps)
+	{
+		const FVector From(Look.Leap.From.X, Look.Leap.From.Y, 50.0);
+		const FVector To(Look.Leap.To.X, Look.Leap.To.Y, 50.0);
+		const double Time = Look.Age / LeapTime;
+		for (int32 Part = 0; Part < LeapParts; ++Part)
+		{
+			// En gnist med hale, i en bue over bakken.
+			const double Along = Time * 1.3 - 0.075 * Part;
+			if (Along < 0.0 || Along > 1.0) { continue; }
+			const FVector Place = FMath::Lerp(From, To, Along) + FVector(0.0, 0.0, 110.0 * FMath::Sin(Along * UE_DOUBLE_PI));
+			Push(Balls, Place, FVector(34.0 - 5.0 * Part), FQuat::Identity, Part == 0 ? InnerColor : OuterColor, Part == 0 ? 3.f : 2.f);
+		}
+	}
+}
+
+void AEffectManager::DrawBursts()
+{
+	using namespace EffectLook;
+	const FLinearColor BudColor(Coral);
+	const FLinearColor LeafColor(LeafLight);
+	for (const FBurstLook& Look : Bursts)
+	{
+		const double Time = Look.Age / BurstTime;
+		const double Out = 1.0 - FMath::Square(1.0 - Time);
+		const double Fade = 1.0 - Time * Time;
+		const FVector Center(Look.Center.X, Look.Center.Y, 30.0);
+		for (int32 Part = 0; Part < BurstParts; ++Part)
+		{
+			// Blader og knopper som kastes ut til kanten av skaden og faller.
+			const double Angle = UE_DOUBLE_TWO_PI * Part / BurstParts;
+			const FVector Place = Center + Around(Angle, AwakeningRules::BurstRadius * Out, 80.0 * FMath::Sin(Time * UE_DOUBLE_PI));
+			if (Part % 2 == 0) { Push(Balls, Place, FVector(26.0 * Fade), FQuat::Identity, BudColor, 1.4f); }
+			else { Push(Cones, Place, FVector(20.0, 20.0, 52.0) * Fade, LeanOut(Angle, 1.2), LeafColor, 1.2f); }
+		}
+	}
+}
+
 void AEffectManager::DrawEchoes()
 {
 	using namespace EffectLook;
@@ -467,6 +541,38 @@ void AEffectManager::DrawWildfire(const FWildfireSim& Wildfire)
 		{
 			const double Rise = FMath::Frac(Clock * 0.7 + Phase + Petal / 3.0);
 			Push(Balls, Ground + Around(Phase + Petal * 2.1 + Rise * 3.0, 30.0 + 26.0 * Rise, 40.0 + 130.0 * Rise), FVector(17.0, 11.0, 5.0) * (Strength * (1.0 - Rise)), FQuat(FVector::UpVector, Clock * 4.0 + Petal), PetalColor, 1.5f);
+		}
+	}
+}
+
+void AEffectManager::DrawSteam(const FSteamSim& Steam)
+{
+	using namespace EffectLook;
+	// Kald blaa nederst og hvit paa toppen, saa den ikke ligner paa roeyk.
+	const FLinearColor Low = FMath::Lerp(FLinearColor(Water), FLinearColor(Foam), 0.55f);
+	const FLinearColor High = FMath::Lerp(FLinearColor(Foam), FLinearColor::White, 0.6f);
+	constexpr int32 Edge = 12;
+	constexpr int32 Rising = 10;
+	for (const FSteamCloud& Cloud : Steam.GetClouds())
+	{
+		const double Shown = Cloud.GetShown();
+		const double Phase = FMath::Frac((Cloud.Position.X + 3.f * Cloud.Position.Y) * 0.00618034) * UE_DOUBLE_TWO_PI;
+		const FVector Ground(Cloud.Position.X, Cloud.Position.Y, 0.0);
+		// Lave dotter langs kanten viser hvor langt den naar.
+		for (int32 Index = 0; Index < Edge; ++Index)
+		{
+			const double Angle = Phase + UE_DOUBLE_TWO_PI * Index / Edge + Clock * 0.35;
+			const double Size = (36.0 + 10.0 * FMath::Sin(Clock * 3.0 + Index * 2.4)) * Shown;
+			Push(Balls, Ground + Around(Angle, (Steam.GetRadius() - 18.0) * (0.4 + 0.6 * Shown), 10.0), FVector(Size, Size, Size * 0.6), FQuat::Identity, Low, 0.6f);
+		}
+		// Dotter som stiger og krymper. Luft mellom dem, saa fiendene inni synes.
+		for (int32 Index = 0; Index < Rising; ++Index)
+		{
+			const double Rise = FMath::Frac(Clock * 0.75 + Phase + Index * 0.618034);
+			const double Angle = Phase + Index * 2.399963 + Rise * 1.2;
+			const double Out = (Steam.GetRadius() - 40.0) * FMath::Sqrt((Index + 0.5) / Rising) * Shown;
+			const double Size = 52.0 * FMath::Sin(UE_DOUBLE_PI * FMath::Min(1.0, 0.12 + Rise)) * Shown;
+			Push(Balls, Ground + Around(Angle, Out, 20.0 + 190.0 * Rise), FVector(Size, Size, Size * 0.85), FQuat::Identity, FMath::Lerp(Low, High, static_cast<float>(Rise)), 0.7f);
 		}
 	}
 }

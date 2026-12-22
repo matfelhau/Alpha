@@ -36,4 +36,6 @@ private:
 	/** Siden prikkene sist ble sett etter for. */
 	int32 LastSide = INDEX_NONE;
 	bool bVersionChecked = false;
+	/** En side i Haven er oppe, og den bestemmer hvem som staar der. */
+	bool bHaven = false;
 };

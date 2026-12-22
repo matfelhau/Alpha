@@ -198,6 +198,7 @@ void ASlashManager::Tick(float DeltaSeconds)
 			Sim.Strengthen(Attack);
 			bWaveNext = Attack.bWave;
 			bWaveAround = Attack.bWaveAround;
+			WaveDamage = Attack.WaveDamage;
 			// Med to elementer veksler sveipene mellom fargene.
 			EHordeElement Second = EHordeElement::Fire;
 			bSecondColor = !bSecondColor && GameMode->GetUpgrades()->GetSecondElement(Second);
@@ -225,11 +226,13 @@ void ASlashManager::Tick(float DeltaSeconds)
 			[&](const FHordeHit& Hit) { bHit = true; Kills += Hit.bKilled ? 1 : 0; AMeadowManager::HitGrass(*GameMode, Hit.Location, EffectFor(Ildri->GetElement())); });
 		if (bWaveNext)
 		{
-			Waves[NextWave].Launch(FVector2f(FVector2D(Body)), Sim.GetFacing(), bWaveAround ? UE_TWO_PI : Sim.GetArc(), Swing.Radius, Swing.Damage * WaveNumbers::DamageShare);
+			Waves[NextWave].Launch(FVector2f(FVector2D(Body)), Sim.GetFacing(), bWaveAround ? UE_TWO_PI : Sim.GetArc(), Swing.Radius, Swing.Damage * WaveNumbers::DamageShare * WaveDamage);
 			NextWave = (NextWave + 1) % MaxWaves;
 		}
 		bWaveNext = false;
+		const float Before = Ildri->GetHealth();
 		Ildri->Heal(Ildri->GetMaxHealth() * GameMode->GetUpgrades()->GetWeapon().GetSweepHeal(Kills));
+		GameMode->GetCounter().AddHealing(0, Ildri->GetHealth() - Before);
 		if (bHit) { Ildri->AddCameraKick((Kills > 0 ? SlashLook::KillKick : SlashLook::HitKick) + (Sim.IsHeavy() || Crit > 1.f ? SlashLook::HeavyKick : 0.f)); }
 	}
 	Draw(Ildri);

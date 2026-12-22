@@ -1,3 +1,4 @@
+#include "../Meny/FiendeRamme.h"
 #include "../Meny/Figursider/FigurPositur.h"
 #include "../Meny/MenyFigurer.h"
 #include "../Meny/RekordValg.h"
@@ -292,6 +293,12 @@ bool FRecordFlowTest::RunTest(const FString&)
 	Choice.Move(-1);
 	TestTrue(TEXT("Statistics har sine egne grupper"), Choice.GetTab() == ERekordfane::Statistics && Choice.GetMarked() == FStatVisning::NumGroups - 1);
 	Choice.MoveTab(1);
+	TestTrue(TEXT("Uten runder er historikken tom"), Choice.GetTab() == ERekordfane::History && Choice.GetNumRows() == 0);
+	Choice.Move(1);
+	Choice.NumRuns = 12;
+	Choice.Move(-1);
+	TestEqual(TEXT("Rundt til den eldste runden"), Choice.GetMarked(), 11);
+	Choice.MoveTab(1);
 	Choice.MoveTab(1);
 	TestTrue(TEXT("Den siste er Field Guide"), Choice.GetTab() == ERekordfane::FieldGuide && Choice.GetMarked() == 0);
 	Choice.Move(-1);
@@ -345,6 +352,47 @@ bool FRecordBeforeRunTest::RunTest(const FString&)
 	TestEqual(TEXT("Den gamle staar til neste runde"), Progress->GetBestBeforeRun(), Old);
 	Progress->BeginRun();
 	TestEqual(TEXT("Neste runde maales mot den nye"), Progress->GetBestBeforeRun(), Old + 60.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFieldGuideFrameTest, "Hordespill.Records.RammenIFieldGuide", RecordTest::Flags)
+
+bool FFieldGuideFrameTest::RunTest(const FString& Parameters)
+{
+	// Hoey, bred, lang og bitteliten: alle faar plass og fyller minst en av grensene.
+	for (const FVector& Size : { FVector(100.0, 80.0, 400.0), FVector(80.0, 300.0, 100.0), FVector(600.0, 60.0, 90.0), FVector(2.0, 2.0, 2.0) })
+	{
+		const double Scale = FiendeRamme::GetScale(Size);
+		const double Tall = Size.Z * Scale / FiendeRamme::MaxHeight;
+		const double Wide = FiendeRamme::GetWidest(Size) * Scale / FiendeRamme::MaxWidth;
+		const double Long = FMath::Max(Size.X, Size.Y) * Scale / FiendeRamme::MaxLength;
+		TestTrue(TEXT("Faar plass"), Tall <= 1.0001 && Wide <= 1.0001 && Long <= 1.0001);
+		TestTrue(TEXT("Er saa stor som mulig"), FMath::Max3(Tall, Wide, Long) > 0.9999);
+	}
+	for (double Angle = FiendeRamme::Turn - FiendeRamme::Swing; Angle <= FiendeRamme::Turn + FiendeRamme::Swing; Angle += 1.0)
+	{
+		const double Radians = FMath::DegreesToRadians(Angle);
+		TestTrue(TEXT("Aldri bredere mens den snur seg"), 3.0 * FMath::Sin(Radians) + 2.0 * FMath::Cos(Radians) <= FiendeRamme::GetWidest(FVector(3.0, 2.0, 1.0)) + 0.0001);
+	}
+
+	// Fienden staar midt i rammen, og rammen staar bak den.
+	const double Middle = 960.0 * (1.0 + FiendeRamme::Shot.Y);
+	const double Feet = 540.0 + FiendeRamme::Shot.Z * FiendeRamme::GetPixels(0.0);
+	TestTrue(TEXT("Beina er i origo"), FiendeRamme::GetPlace(FVector2D(Middle, Feet), 0.0).IsNearlyZero(0.01));
+	TestTrue(TEXT("Rammen gaar klar av den lengste fienden"), FiendeRamme::Behind > 0.5 * FiendeRamme::MaxLength);
+	TestTrue(TEXT("Beina staar over kortene"), Feet < RekordSide::CardTop - RekordSide::CardLift);
+	TestTrue(TEXT("Rammen gaar ikke ned i kortene"), FiendeRamme::CenterY + FiendeRamme::Radius <= RekordSide::CardTop - RekordSide::CardLift);
+
+	ElementRom::FFlate Frame;
+	FiendeRamme::Build(Frame, FLinearColor::White);
+	TestEqual(TEXT("To ruter"), Frame.Places.Num(), 16);
+	TestEqual(TEXT("En farge til hvert punkt"), Frame.Colors.Num(), Frame.Places.Num());
+	TestEqual(TEXT("To trekanter til hver side"), Frame.Triangles.Num(), 2 * 4 * 6);
+	for (const FVector& Place : Frame.Places) { TestEqual(TEXT("Alle punktene er bak fienden"), Place.X, FiendeRamme::Behind); }
+	for (const int32 Index : Frame.Triangles) { TestTrue(TEXT("Punktet finnes"), Frame.Places.IsValidIndex(Index)); }
+
+	const int32 Count = EnemyKinds::Num;
+	TestTrue(TEXT("Kortene fyller bredden"), FMath::IsNearlyEqual(Count * RekordSide::GetCardWidth(Count) + (Count - 1) * RekordSide::CardGap, 1720.f, 0.1f));
 	return true;
 }
 

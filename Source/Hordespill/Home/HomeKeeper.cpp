@@ -89,6 +89,23 @@ FGoalFacts UHomeKeeper::GetFacts() const
 	return Facts;
 }
 
+FSecretFacts UHomeKeeper::GetSecretFacts() const
+{
+	FSecretFacts Facts;
+	const UHordeProgress* Progress = UGameInstance::GetSubsystem<UHordeProgress>(GetGameInstance());
+	if (!Progress) { return Facts; }
+	const FStatBook& Stats = Progress->GetStats();
+	Facts.StillSeconds = Stats.GetPeak(ERunPeak::StillSeconds).Value;
+	Facts.UnhurtSeconds = Stats.GetPeak(ERunPeak::UnhurtSeconds).Value;
+	Facts.LowestHealth = Stats.GetPeak(ERunPeak::LowestHealth).Value;
+	Facts.ShortestRun = Stats.GetPeak(ERunPeak::ShortestRun).Value;
+	Facts.Distance = Stats.GetPeak(ERunPeak::Distance).Value;
+	Facts.MostAlive = Stats.GetPeak(ERunPeak::MostAlive).Value;
+	Facts.MinuteKills = Stats.GetPeak(ERunPeak::MinuteKills).Value;
+	Facts.Bells = Progress->GetRecords().GetEnemy(EHordeKind::Bellwether).Kills;
+	return Facts;
+}
+
 bool UHomeKeeper::Claim(FName Goal)
 {
 	UHordeProgress* Progress = UGameInstance::GetSubsystem<UHordeProgress>(GetGameInstance());
@@ -107,6 +124,16 @@ void UHomeKeeper::TogglePin(FName Goal)
 	if (Data.Goals.TogglePin(Goal)) { Save(); }
 }
 
+bool UHomeKeeper::Accept(FName Goal)
+{
+	const FGoal* Wish = GoalRules::Find(Goal);
+	const FGoalBook Before = Data.Goals;
+	if (!Wish || !GoalRules::Accept(*Wish, GetFacts(), Data.Goals)) { return false; }
+	if (Save()) { return true; }
+	Data.Goals = Before;
+	return false;
+}
+
 void UHomeKeeper::RefreshNews()
 {
 	Items.Reset();
@@ -117,6 +144,11 @@ void UHomeKeeper::RefreshNews()
 	for (const FGoalStatus& Status : GoalRules::GetMilestones(GetFacts(), Data.Goals))
 	{
 		if (Status.State == EGoalState::Ready) { Items.Add({ News::Milestones, FName(FString(TEXT("goal.")) + Status.Goal->Id) }); }
+	}
+	const FSecretFacts Found = GetSecretFacts();
+	for (const FSecretGoal& Secret : SecretGoals::GetAll())
+	{
+		if (SecretGoals::IsFound(Secret, Found)) { Items.Add({ News::Secrets, FName(FString(TEXT("secret.")) + Secret.Id) }); }
 	}
 	for (const FMenySide& Page : TMeldt<FMenySide>::All())
 	{
@@ -133,7 +165,9 @@ void UHomeKeeper::RefreshNews()
 
 FString UHomeKeeper::GetNews(FName Place) const
 {
-	return HomeText::GetNews(Place, News::Count(Data.Home, Items, Place));
+	const int32 Count = News::Count(Data.Home, Items, Place);
+	if (Place == News::Milestones && Count == 0) { return GetNews(News::Secrets); }
+	return HomeText::GetNews(Place, Count);
 }
 
 void UHomeKeeper::MarkSeen(FName Place)

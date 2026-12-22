@@ -226,8 +226,8 @@ namespace TrainingSidePriv
 		int32 Damage = 0;
 	};
 
-	// Rett under Play.
-	static const TMeldt<FMenySide> PagePart(FMenySide{ .Id = PageId, .Title = GameText::TrainingGround, .In = { EMenyside::Main }, .Order = 15,
+	// Aapnes fra Play, se StoryUi/StoryPages.cpp.
+	static const TMeldt<FMenySide> PagePart(FMenySide{ .Id = PageId, .Title = GameText::TrainingGround,
 		.Build = [](AMenyActor& Menu) -> TSharedRef<SWidget> { return SNew(STrainingSide, &Menu); } });
 	static const TMeldt<FRundeLag> DamagePart(FRundeLag{ .Id = TEXT("training-damage"), .Order = 20, .Make = []() -> TSharedRef<IRundeLag> { return MakeShared<FSkadeLag>(); } });
 }

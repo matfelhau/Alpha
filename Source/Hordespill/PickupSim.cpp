@@ -11,6 +11,7 @@ namespace PickupSimPriv
 
 	const FPickupRules PickupRules[static_cast<int32>(EPickupType::Count)] = {
 		{ 260.f, 48.f, true }, // Exp
+		{ 130.f, 60.f, false }, // Lodestone
 	};
 }
 
@@ -23,6 +24,21 @@ void FPickupSim::Reset()
 {
 	Items.Reset();
 	MergeCursor = 0;
+	Called = 0;
+}
+
+int32 FPickupSim::PullAll()
+{
+	Called = 0;
+	for (FPickup& Item : Items)
+	{
+		if (Item.Type != EPickupType::Exp) { continue; }
+		++Called;
+		// Kalles den to ganger, gjelder den foerste fristen.
+		if (!Item.bCalled) { Item.CallTime = 0.f; }
+		Item.bCalled = true;
+	}
+	return Called;
 }
 
 void FPickupSim::Drop(EPickupType Type, const FVector2f& Position, int32 Value)
@@ -62,10 +78,12 @@ void FPickupSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool 
 {
 	using namespace PickupSimPriv;
 	constexpr float Limit = Hordespill::ArenaHalfSize - 30.f;
+	if (!bCollect) { Called = 0; }
 	for (int32 Index = Items.Num() - 1; Index >= 0; --Index)
 	{
 		FPickup& Item = Items[Index];
 		Item.Age += DeltaSeconds;
+		Item.CallTime += Item.bCalled ? DeltaSeconds : 0.f;
 		if (Item.Age < HopTime)
 		{
 			Item.Position += Item.Velocity * DeltaSeconds;
@@ -73,22 +91,34 @@ void FPickupSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool 
 			Item.Position.Y = FMath::Clamp(Item.Position.Y, -Limit, Limit);
 			continue;
 		}
-		if (!bCollect) { Item.PullTime = -1.f; continue; }
+		if (!bCollect)
+		{
+			Item.PullTime = -1.f;
+			Item.bCalled = false;
+			continue;
+		}
 
 		const FPickupRules& Rules = GetRules(Item.Type);
 		const FVector2f ToPlayer = PlayerPosition - Item.Position;
 		const float DistanceSquared = ToPlayer.SizeSquared();
 		if (Item.PullTime < 0.f)
 		{
-			if (DistanceSquared > FMath::Square(Rules.AttractRadius * AttractFactor)) { continue; }
+			if (!Item.bCalled && DistanceSquared > FMath::Square(Rules.AttractRadius * AttractFactor)) { continue; }
 			Item.PullTime = 0.f;
 		}
 		Item.PullTime += DeltaSeconds;
 		const float Distance = FMath::Sqrt(DistanceSquared);
-		const float Move = (PullStartSpeed + PullAcceleration * Item.PullTime) * DeltaSeconds;
+		float Move = (PullStartSpeed + PullAcceleration * Item.PullTime) * DeltaSeconds;
+		if (Item.bCalled)
+		{
+			// Det som ligger langt unna, faar akkurat den farten det trenger for aa rekke fristen.
+			const float Left = PullAllSeconds - Item.CallTime + DeltaSeconds;
+			Move = FMath::Max(Move, Distance * FMath::Min(1.f, DeltaSeconds / FMath::Max(Left, DeltaSeconds)));
+		}
 		// Move telles med, saa den ikke flyr forbi ved lav bildefrekvens.
 		if (Distance <= Rules.CollectRadius + Move)
 		{
+			Called -= Item.bCalled ? 1 : 0;
 			Collected.Add(Item);
 			Items.RemoveAtSwap(Index, EAllowShrinking::No);
 			continue;

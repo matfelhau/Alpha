@@ -45,6 +45,9 @@ namespace IldriPawnPriv
 
 	constexpr float CameraPitch = -45.f;
 	constexpr float CameraDistance = 2150.f;
+	/** Ved det siste treffet paa en boss. Bossen er opptil fire meter hoey. */
+	constexpr float CloseUpDistance = 1050.f;
+	constexpr float CloseUpHeight = 150.f;
 	constexpr float CameraFov = 50.f;
 	constexpr float CameraSharpness = 10.f;
 	constexpr float ShakeAmplitude = 16.f;
@@ -400,6 +403,15 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 		const double Turn = GameMode->GetRunTime() * UE_DOUBLE_TWO_PI / 5.0;
 		Wish = Wish * 0.25 + FVector(FMath::Cos(Turn), FMath::Sin(Turn), 0.0) * 2.0;
 	}
+	const FStorySim* Story = GameMode ? GameMode->GetStory() : nullptr;
+	const int32 Goal = Story ? Story->GetNextPlace() : INDEX_NONE;
+	if (Goal != INDEX_NONE)
+	{
+		// Til neste sted i historien, og bli der. Sist, saa ingen evne leder henne bort.
+		const FVector2f& Place = Story->GetPlaces()[Goal].Position;
+		const FVector Way = FVector(Place.X, Place.Y, 0.0) - Flat;
+		Wish = Wish * 0.4 + Way.GetSafeNormal2D() * (Story->IsInRing() ? Way.Size2D() / Story->GetRun()->Radius : 3.0);
+	}
 	AutoDirection = FMath::Lerp(AutoDirection, Wish.GetSafeNormal2D(), static_cast<double>(IldriPawnPriv::Approach(7.f, DeltaSeconds)));
 	return AutoDirection.GetSafeNormal2D();
 }
@@ -411,6 +423,7 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, boo
 	if (Damage <= 0.f || bInvulnerable || !IsAlive() || HitProtection > 0.f || DashMove.IsRunning()) { return false; }
 
 	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (GameMode && GameMode->IsSafe()) { return false; }
 	FRundeTreff Hit;
 	Hit.Time = GameMode ? GameMode->GetRunTime() : 0.f;
 	Hit.Before = Health;
@@ -430,6 +443,13 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, boo
 
 	// Paa Training Ground reiser hun seg med en gang.
 	if (!IsAlive() && GameMode && GameMode->GetTraining()) { Health = GetMaxHealth(); }
+	// I historien reiser hun seg en gang i hver runde, og mister en stjerne.
+	if (!IsAlive() && GameMode && GameMode->TryGetUp())
+	{
+		Health = GetMaxHealth() * StoryRules::GetUpHealth;
+		HitProtection = StoryRules::GetUpSeconds;
+		AddCameraKick(1.f);
+	}
 	if (!IsAlive())
 	{
 		TimeSinceDeath = 0.f;
@@ -697,7 +717,8 @@ void AIldriPawn::TickCamera(float DeltaSeconds, bool bSnap)
 	const float Wanted = NearCamera > 0.f ? NearCamera : CameraDistance * (Settings ? Settings->GetCameraScale() : 1.f);
 	const FVector Shake = Axes.GetUnitAxis(EAxis::Y) * (Amount * FMath::PerlinNoise1D(ShakeTime * 19.f))
 		+ Axes.GetUnitAxis(EAxis::Z) * (Amount * FMath::PerlinNoise1D(ShakeTime * 19.f + 71.3f));
-	Camera->SetWorldLocationAndRotation(CameraFocus - Rotation.Vector() * Wanted + Shake, Rotation);
+	const FVector Focus = FMath::Lerp(CameraFocus, FVector(CloseUpPlace.X, CloseUpPlace.Y, CloseUpHeight), static_cast<double>(CloseUp));
+	Camera->SetWorldLocationAndRotation(Focus - Rotation.Vector() * FMath::Lerp(Wanted, CloseUpDistance, CloseUp) + Shake, Rotation);
 }
 
 // --- Plassholderfigur ---

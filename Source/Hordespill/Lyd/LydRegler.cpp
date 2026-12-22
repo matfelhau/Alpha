@@ -71,6 +71,7 @@ namespace
 		{ TEXT("summon_pull"), 1, 0.80f, 0.f, 0.5f, 1, true },
 		{ TEXT("summon_four"), 1, 0.75f, 0.f, 0.1f, 3, true },
 		{ TEXT("summon_five"), 1, 0.90f, 0.f, 0.5f, 1, true },
+		{ TEXT("near_miss"), 1, 0.34f, 0.f, 0.07f, 2 },
 	};
 	static_assert(UE_ARRAY_COUNT(Rules) == static_cast<int32>(ELyd::Count), "En regel per lyd, i samme rekkefoelge");
 
@@ -159,6 +160,11 @@ bool FLydRegler::Request(ELyd Sound, double Now, int32 Events, float Length, FLy
 	{
 		ExpStep = Now - Last < ExpMemory ? FMath::Min<int32>(ExpStep + 1, UE_ARRAY_COUNT(ExpScale) - 1) : 0;
 		Out.Pitch = FMath::Pow(2.f, ExpScale[ExpStep] / 12.f);
+	}
+	else if (Sound == ELyd::NearMiss)
+	{
+		Out.Volume = Rule.Volume;
+		Out.Pitch = FMath::Pow(2.f, ExpScale[FMath::Min<int32>(Events, UE_ARRAY_COUNT(ExpScale)) - 1] / 12.f);
 	}
 	Last = Now;
 	Voices.Add({ Sound, Now + Length / Out.Pitch });

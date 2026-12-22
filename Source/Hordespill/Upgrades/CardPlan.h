@@ -11,6 +11,9 @@ public:
 	static constexpr int32 Num = static_cast<int32>(EHordeUpgrade::Mend);
 	static constexpr int32 MaxFavourites = 3;
 
+	/** Navnet paa kortet i lagringen. Bare kort med nivaaer. */
+	static const TCHAR* GetKey(EHordeUpgrade Card);
+
 	FCardPlan();
 
 	const TArray<EHordeUpgrade>& GetOrder() const { return Order; }
@@ -20,7 +23,7 @@ public:
 	int32 GetNumFavourites() const { return Favourites.Num(); }
 	/** false naar listen er full. */
 	bool ToggleFavourite(EHordeUpgrade Card);
-	/** Plassen til kortet Auto Pick tar: Fusion foerst, saa et nytt element, og saa det som staar hoeyest i listen. */
+	/** Plassen til kortet Auto Pick tar: Fusion foerst, saa et nytt element eller spesialkort, og saa det som staar hoeyest i listen. */
 	int32 Pick(const TArray<FUpgradeOffer>& Offer) const;
 
 	// Navn med komma mellom. Ukjente navn hoppes over, og kort som mangler, kommer sist. Da taaler filen bytte av versjon begge veier.

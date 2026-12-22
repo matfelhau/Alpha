@@ -58,6 +58,8 @@ public:
 	EMenyhandling Open(FName Id);
 	/** Rett inn i runden, ogsaa fra en side som er aapnet fra hovedmenyen. */
 	EMenyhandling StartRun();
+	/** Til hovedmenyen fra runden, pausen eller resultatet, ogsaa naar en side ligger oppaa. ThenPage aapnes oppaa hovedmenyen. */
+	EMenyhandling LeaveRun(FName ThenPage = NAME_None);
 	/** Bygger det som er meldt inn paa skjermen, paa nytt. */
 	void Renew() { Number = ++LastNumber; }
 

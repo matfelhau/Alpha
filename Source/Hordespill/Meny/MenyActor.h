@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Inngang.h"
 #include "KortOeyeblikk.h"
 #include "MenyFlyt.h"
 #include "MenyInnstillinger.h"
@@ -15,6 +16,7 @@ class FNavigationConfig;
 class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
+class UProceduralMeshComponent;
 class UStaticMeshComponent;
 enum class EHordeElement : uint8;
 class UTexture2D;
@@ -39,6 +41,14 @@ struct FMenyKort
 	bool bLeveled = false;
 	/** Fusion har sin egen skjerm, og snus ikke. */
 	bool bFusion = false;
+	/** Et kort for en figur, en hjelper, en boss eller en reaksjon. Se Upgrades/SpecialCards.h. */
+	bool bSpecial = false;
+	/** Naerbildet av figuren vises i stedet for tegnet. */
+	FName Portrait;
+	/** To elementer som reagerer. Kortet deles i fargene deres. */
+	TArray<EHordeElement> Pair;
+	/** Merket over kortet, f.eks. hvem det kommer fra. */
+	FString Tag;
 	/** En av favorittene spilleren har valgt. */
 	bool bFavourite = false;
 	/** Satt paa kort som hoerer til et element. De faar tegnet og fargen til det. */
@@ -94,10 +104,12 @@ public:
 	bool IsPaused() const { return Flow.IsHoldingRun(); }
 	/** Sekunder paa denne skjermen. */
 	float GetSideTime() const { return SideTime; }
-	/** Saa lenge veien inn i runden tar. Lengre naar noe er meldt inn paa Entering, saa det kan leses. */
-	static float GetEnterSeconds();
-	/** 0..1 paa vei inn i runden. */
-	float GetEnterProgress() const { return Flow.GetSide() == EMenyside::Entering ? FMath::Clamp(SideTime / GetEnterSeconds(), 0.f, 1.f) : 0.f; }
+	/** Figuren vises foer kameraet reiser inn i runden. */
+	const FInngang& GetEntrance() const { return Entrance; }
+	/** 0..1 paa vei inn i runden, fra Play til den begynner. */
+	float GetEnterProgress() const { return Flow.GetSide() == EMenyside::Entering ? Entrance.GetProgress() : 0.f; }
+	/** 0..1 for reisen til kameraet. 0 mens figuren vises. */
+	float GetTravelProgress() const { return Flow.GetSide() == EMenyside::Entering ? Entrance.GetTravel() : 0.f; }
 	/** 0..1, svart over alt. */
 	float GetCurtain() const;
 	int32 GetShownFigure() const { return ShownFigure; }
@@ -121,6 +133,8 @@ public:
 	void OpenPage(FName Id);
 	/** Rett inn i runden fra hovedmenyen eller en side derfra. */
 	void StartRun();
+	/** Til hovedmenyen fra runden, pausen, resultatet eller en side derfra. ThenPage aapnes oppaa hovedmenyen. */
+	void LeaveRun(FName ThenPage = NAME_None);
 	/** Bygger siden, tillegget eller fanen som er meldt inn, paa nytt. Trengs bare naar delene i den er byttet ut. */
 	void RebuildPage() { Flow.Renew(); }
 	void ShowFigure(int32 Index);
@@ -220,6 +234,8 @@ private:
 	void TickPodium(float DeltaSeconds);
 	void BuildPodium(const FString& WeaponModel);
 	void ClearPodium();
+	/** Ruten bak vaapenet paa Weapon-fanen. */
+	void BuildPlate();
 	/** Figuren paa forsiden, eller INDEX_NONE naar den valgte skal staa der. Byttet mellom tittelen og hovedmenyen skjer mens skjermen er svart. */
 	int32 GetCoverNow() const;
 	void TickPhotos(float DeltaSeconds);
@@ -236,6 +252,7 @@ private:
 
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Podium;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Plate;
 	UPROPERTY() TObjectPtr<UIldriFigure> Preview;
 	UPROPERTY() TObjectPtr<UTexture2D> PreviewImage;
 	FSlateBrush PreviewBrush;
@@ -245,6 +262,7 @@ private:
 	/** Slik Unreal hadde det, settes tilbake naar menyen er borte. */
 	TSharedPtr<FNavigationConfig> OldNavigation;
 	FMenyFlyt Flow;
+	FInngang Entrance;
 	EMenyside LastSide = EMenyside::Title;
 	int32 LastDepth = 0;
 	bool bReady = false;

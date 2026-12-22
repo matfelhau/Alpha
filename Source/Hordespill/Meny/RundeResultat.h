@@ -21,6 +21,8 @@ struct FRundeAndel
 struct FRundeResultat
 {
 	float Time = 0.f;
+	/** Den lengste runden foer denne. 0 = ingen, og da vises den ikke. */
+	float BestTime = 0.f;
 	int32 Level = 1;
 	int32 Kills = 0;
 	/** Flest drap uten pause. */
@@ -31,7 +33,11 @@ struct FRundeResultat
 	TArray<FRundePowerup> Powerups;
 	TArray<FRundeAndel> Damage;
 	FRundeDoed Death;
+	/** Spilleren avsluttet runden selv. Da er Death tom. */
+	bool bEndedEarly = false;
 	TArray<FRundeByggrad> Build;
+	/** Som Ember Storm, etter kortene. */
+	FString BuildName;
 	FRundeLogg Log;
 };
 

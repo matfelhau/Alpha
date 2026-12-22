@@ -80,6 +80,14 @@ bool FRundeLoggBossTest::RunTest(const FString&)
 	const FRundeBosskamp& Moth = Log.GetBosses()[1];
 	TestFalse(TEXT("Spilleren doede foer den andre"), Moth.bDefeated);
 	TestEqual(TEXT("Kampen varer til runden er over"), Moth.To, 75.f);
+
+	FRundeLogg Pair;
+	Pair.Update(20.f, 0, Place, TEXT("Ram"));
+	Pair.Update(30.f, 0, Place, TEXT("Moth"));
+	Pair.Update(45.f, 1, Place, FString());
+	if (!TestEqual(TEXT("To samtidig blir to kamper"), Pair.GetBosses().Num(), 2)) { return false; }
+	TestTrue(TEXT("Den som falt foerst"), Pair.GetBosses()[0].bDefeated && Pair.GetBosses()[0].To == 30.f);
+	TestTrue(TEXT("og den siste"), Pair.GetBosses()[1].bDefeated && Pair.GetBosses()[1].To == 45.f);
 	return true;
 }
 

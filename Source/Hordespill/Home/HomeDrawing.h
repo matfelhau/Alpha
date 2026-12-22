@@ -55,6 +55,8 @@ namespace HomeDrawing
 		/** To linjer, delt med linjeskift. */
 		FString Tip;
 		float Progress = 0.f;
+		/** Figuren staar selv foran kameraet med navn og element. Da vises bare tipset og linjen nederst. */
+		bool bFigureShown = false;
 	};
 	/** Hele skjermen. Portrettet er kvadratisk og ligger til hoeyre. */
 	void DrawLoading(const RundeTegning::FPen& Pen, const FLoading& View, const FSlateBrush* Portrait);

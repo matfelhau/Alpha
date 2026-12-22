@@ -43,6 +43,7 @@ void UHordeProgress::Open(const FProgressStore& InStore)
 	Store = InStore;
 	Progress = Store->Read();
 	bSaveFailed = false;
+	GiveStoryFigures();
 }
 
 void UHordeProgress::OpenHistory(const FStatStore& InStore)
@@ -95,6 +96,32 @@ TArray<FSummonResult> UHordeProgress::Summon(ESummonBanner Banner, int32 Count)
 	return Results;
 }
 
+TOptional<FSummonResult> UHordeProgress::GiveCharacter(FName Character)
+{
+	FProgress Next = Progress;
+	FSummonResult Result;
+	if (!UHordeRoster::Get().Find(Character) || !Next.Summons.Give(Next.Wallet, Character, Result) || !Commit(Next)) { return {}; }
+	return Result;
+}
+
+void UHordeProgress::GiveStoryFigures()
+{
+	for (int32 Chapter = 0; Chapter < StoryData::GetChapters().Num(); ++Chapter)
+	{
+		const FName Figure(StoryData::GetChapters()[Chapter].Figure);
+		if (Progress.Story.IsChapterDone(Chapter) && !Progress.Summons.Gifts.Contains(Figure)) { GiveCharacter(Figure); }
+	}
+}
+
+void UHordeProgress::FinishStory(FStoryResult& Result)
+{
+	Result.Finish = Progress.Story.Finish(Result.Chapter, Result.Run, Result.Stars, Result.Seconds);
+	Progress.Wallet.Earn(Result.Finish.Starlight);
+	Save(Progress);
+	const FStoryChapter* Chapter = StoryData::FindChapter(Result.Chapter);
+	if (Chapter && Progress.Story.IsChapterDone(Result.Chapter)) { Result.Gift = GiveCharacter(FName(Chapter->Figure)); }
+}
+
 FSummonSaving UHordeProgress::GetSaving() const
 {
 	return Progress.Summons.GetSaving(Progress.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()));
@@ -135,26 +162,33 @@ const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 {
 	// En premie eller en runde fra sist kan vente paa aa bli lagret.
 	Retry();
+	RunBonus = 0;
 	RunBoons = Progress.Wallet.GetBoons();
 	BestBeforeRun = History.Records.Longest.Seconds;
+	bLastCounted = false;
 	return RunBoons;
 }
 
-void UHordeProgress::EndRun(const FRunRecord& Run)
+void UHordeProgress::EndRun(const FRunRecord& Run, float Factor)
 {
 	const FDateTime Now = FDateTime::Now();
+	const FUnlockBase Before = FUnlockBase::Read(History.Records, History.Stats);
 	const bool bRecorded = History.Records.Add(Run, Now);
 	const bool bCounted = History.Stats.Add(Run, Now);
+	bLastCounted = bCounted;
+	LastUnlocks = FUnlockBase::Compare(Before, FUnlockBase::Read(History.Records, History.Stats));
 	// Gaar det ikke naa, proeves det igjen foer neste runde.
 	if (bRecorded || bCounted || bHistoryFailed) { SaveHistory(); }
 
-	LastReward = FWallet::GetReward(Run.Seconds);
-	Progress.Wallet.Earn(LastReward);
+	LastReward = FWallet::GetReward(Run.Seconds * Factor);
+	LastBonus = RunBonus;
+	RunBonus = 0;
+	Progress.Wallet.Earn(LastReward + LastBonus);
 	if (LastReward > 0) { Progress.Summons.Welcome(); }
 	const bool bSpend = Run.Seconds >= ShopRules::BoonSeconds && RunBoons.Num() > 0;
 	if (bSpend) { Progress.Wallet.SpendBoons(RunBoons); }
 	RunBoons.Reset();
-	if (LastReward > 0 || bSpend) { Save(Progress); }
+	if (LastReward > 0 || LastBonus > 0 || bSpend) { Save(Progress); }
 }
 
 void UHordeProgress::ShowSample()

@@ -1,5 +1,6 @@
 #include "AbilityManager.h"
 
+#include "BossManager.h"
 #include "ChordManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
@@ -24,9 +25,11 @@
 #include "Meadow/MeadowManager.h"
 #include "Materials/MaterialInterface.h"
 #include "Meny/RundeVisning.h"
+#include "Misc/App.h"
 #include "ProceduralMeshComponent.h"
 #include "Talents/RunTalents.h"
 #include "Talents/TalentEffects.h"
+#include "Upgrades/SpecialCards.h"
 #include "Upgrades/UpgradeSim.h"
 
 namespace AbilityLook
@@ -123,6 +126,10 @@ void AAbilityManager::BeginPlay()
 
 void AAbilityManager::ResetForRun()
 {
+	Moments.Reset();
+	Repeats.Reset();
+	TwiceUses = FUseCounter();
+	SoonerUses = FUseCounter();
 	Trail.Reset();
 	Bursts.Reset();
 	Repeat.Reset();
@@ -233,6 +240,8 @@ void AAbilityManager::Tick(float DeltaSeconds)
 	}
 	if (!bSlotsReady) { SetUpSlots(); }
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
+	// I ekte tid, for spillet staar nesten stille bak naerbildet.
+	Moments.Step(static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1)));
 
 	const FUpgradeFactors& Factors = GameMode->GetFactors();
 	TrailScale = Factors.Area;
@@ -278,17 +287,19 @@ void AAbilityManager::Tick(float DeltaSeconds)
 		{
 			// Tidspunktet for trykket er hele evnen, saa det huskes aldri til senere.
 			const bool bPress = Ildri->IsAutopilot() ? GameMode->GetBeat().GetPassed() > 0 : Pressed[Index] > 0.f;
-			if (bFighting && bPress) { Use(Slot.Ability, *Ildri, *Horde, Factors); }
+			if (bFighting && bPress) { UseSlot(Index, *Ildri, *Horde, Factors); }
 			Pressed[Index] = 0.f;
 			continue;
 		}
 		if (bFighting && (Pressed[Index] > 0.f || Ildri->IsAutopilot()) && CanUse(Slot.Ability, Ildri->IsAutopilot()) && Slot.Cooldown.TryUse())
 		{
 			Pressed[Index] = 0.f;
-			Use(Slot.Ability, *Ildri, *Horde, Factors, GameMode->RollCrit());
+			UseSlot(Index, *Ildri, *Horde, Factors, GameMode->RollCrit());
 		}
 		Pressed[Index] = FMath::Max(0.f, Pressed[Index] - DeltaSeconds);
 	}
+
+	StepRepeats(DeltaSeconds, bFighting, *Ildri, *Horde, Factors);
 
 	ShowSlots(Factors.AttackSpeed);
 
@@ -318,6 +329,48 @@ bool AAbilityManager::CanUse(FName Ability, bool bAuto) const
 	if (Ability == AbilityLook::HarvestName || Ability == AbilityLook::GoldenHourName) { return GameMode->GetGarden()->GetFlowerCount() >= (bAuto ? AbilityLook::AutoHarvest : 1); }
 	// Automatiske kjoeringer bruker resten saa snart det er klart.
 	return true;
+}
+
+void AAbilityManager::UseSlot(int32 Slot, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, float Crit)
+{
+	Use(Slots[Slot].Ability, Ildri, Horde, Factors, Crit);
+	ApplyCards(Slots[Slot], Ildri, Factors, Crit);
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const ABossManager* Bosses = Horde.GetBosses();
+	// Ankomsten til en boss fyller skjermen selv, og fartsmaalinger skal gaa i jevn fart.
+	const bool bCanFreeze = !GameMode->IsBenchmark() && !(Bosses && Bosses->GetMoments().IsArriving());
+	Moments.Use(Slots[Slot].Ability, Slot == NumSlots - 1, bCanFreeze);
+}
+
+void AAbilityManager::ApplyCards(FSlot& Slot, const AIldriPawn& Ildri, const FUpgradeFactors& Factors, float Crit)
+{
+	if (Slot.Ability == Factors.TwiceAbility && TwiceUses.Count(SpecialRules::TwiceEvery))
+	{
+		Repeats.Add({ Slot.Ability, FVector2f(FVector2D(Ildri.GetActorLocation())), Ildri.GetElement(), EHordeDamage::Burst, false, Crit }, SpecialRules::TwiceDelay);
+	}
+	if (Slot.Ability == Factors.SoonerAbility && SoonerUses.Count(SpecialRules::TwiceEvery)) { Slot.Cooldown.Shorten(Factors.SoonerWait); }
+}
+
+void AAbilityManager::RepeatAssist(FName Ability, const FVector2f& Position, EHordeElement Element, EHordeDamage Source)
+{
+	Repeats.Add({ Ability, Position, Element, Source, true }, SpecialRules::TwiceDelay);
+}
+
+void AAbilityManager::StepRepeats(float DeltaSeconds, bool bFighting, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors)
+{
+	if (!bFighting) { Repeats.Reset(); return; }
+	Repeats.Step(DeltaSeconds, [&](const FRepeat& Next)
+	{
+		if (Next.bAssist) { UseAssist(Next.Ability, Next.Position, Next.Element, Next.Source); return; }
+		if (Next.Ability == AbilityLook::BurstName)
+		{
+			FUpgradeFactors Weaker = Factors;
+			Weaker.Damage *= SpecialRules::TwiceDamage;
+			UseBurst(Next.Position, EffectFor(Next.Element), Ildri, Horde, Weaker, Next.Source, Next.Crit, true);
+		}
+		// Ringene er alt spilt om igjen, saa her kommer en til.
+		else if (Next.Ability == AbilityLook::EncoreName) { AHordeGameMode::Get(this)->GetChords()->PlayAssist(Next.Position, 1, Factors.Area, Next.Source, SpecialRules::TwiceDamage); }
+	});
 }
 
 void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, float Crit)

@@ -25,6 +25,19 @@ namespace
 	}
 }
 
+int32 FPastRun::GetLevel(FName Card) const
+{
+	const FPastCard* Found = Cards.FindByPredicate([Card](const FPastCard& Entry) { return Entry.Key == Card; });
+	return Found ? Found->Level : 0;
+}
+
+FVector2f FPastRun::GetPlace(float Time) const
+{
+	const float At = FMath::Clamp(Time / PathStep, 0.f, Path.Num() - 1.f);
+	const int32 From = FMath::Min(FMath::FloorToInt32(At), Path.Num() - 2);
+	return FMath::Lerp(Path[From], Path[From + 1], At - From);
+}
+
 bool FStatBook::Add(const FRunRecord& Run, const FDateTime& Now)
 {
 	if (!RecordRules::Counts(Run)) { return false; }
@@ -79,8 +92,18 @@ bool FStatBook::Add(const FRunRecord& Run, const FDateTime& Now)
 	if (Run.bDied) { Entry.EndedBy = RecordRules::GetKey(Tally.LastHit); }
 	for (const FBossFight& Fight : Run.Fights)
 	{
-		if (Fight.bDefeated && !RecordRules::GetKey(Fight.Kind).IsNone()) { Entry.Bosses.Add(RecordRules::GetKey(Fight.Kind)); }
+		if (!Fight.bDefeated || RecordRules::GetKey(Fight.Kind).IsNone()) { continue; }
+		Entry.Bosses.Add(RecordRules::GetKey(Fight.Kind));
+		Entry.BossTimes.Add(Fight.At);
 	}
+
+	Entry.BiggestHit = { Tally.BiggestHit.Value, Tally.BiggestHit.Time };
+	Entry.Streak = { Tally.Streak.Value, Tally.Streak.Time };
+	Entry.Closest = { Tally.Closest.Value, Tally.Closest.Time };
+	Entry.PathStep = Tally.Path.Step;
+	Entry.Path = Tally.Path.Points;
+	Entry.PathKills = Tally.Path.Kills;
+	Entry.ChestTimes = Tally.Chests;
 
 	for (const TPair<FName, FRunCard>& Seen : Tally.Cards)
 	{
@@ -101,6 +124,24 @@ bool FStatBook::Add(const FRunRecord& Run, const FDateTime& Now)
 		Kept.Key = Seen.Key;
 		Kept.Level = Seen.Value.Level;
 	}
+	Entry.Team = Tally.Team;
+	double Most = 0.0;
+	for (const TPair<FName, double>& Seen : Tally.CardDamage)
+	{
+		if (Seen.Key.IsNone() || Seen.Value <= Most) { continue; }
+		Most = Seen.Value;
+		Entry.BestCard.Key = Seen.Key;
+	}
+	Entry.BestCard.Percent = Entry.Damage > 0.0 ? FMath::Clamp(FMath::RoundToInt32(100.0 * Most / Entry.Damage), 0, 100) : 0;
+	if (Entry.BestCard.Percent > 0)
+	{
+		FCardRecord& Card = Cards.FindOrAdd(Entry.BestCard.Key);
+		const FRunCard* Seen = Tally.Cards.Find(Entry.BestCard.Key);
+		Entry.BestCard.Stars = Seen ? Seen->BestStars : 0;
+		Entry.BestCard.Before = Card.Best;
+		Plus(Card.Best, 1);
+	}
+	else { Entry.BestCard = FPastBest(); }
 	if (Past.Num() > StatRules::MaxRuns) { Past.RemoveAt(0, Past.Num() - StatRules::MaxRuns); }
 
 	if (First.GetTicks() == 0) { First = Now; }
@@ -162,7 +203,7 @@ void FStatBook::Limit()
 	for (TPair<FName, FCardRecord>& Entry : Cards)
 	{
 		FCardRecord& Card = Entry.Value;
-		for (int32* Number : { &Card.Offered, &Card.Picked, &Card.Granted, &Card.BestStars, &Card.BestLevel, &Card.Runs }) { Hold(*Number); }
+		for (int32* Number : { &Card.Offered, &Card.Picked, &Card.Granted, &Card.BestStars, &Card.BestLevel, &Card.Runs, &Card.Best }) { Hold(*Number); }
 		Card.BestStars = FMath::Min(Card.BestStars, 5);
 		Hold(Card.LongestRun);
 		Hold(Card.Found);
@@ -191,5 +232,33 @@ void FStatBook::Limit()
 		Hold(Run.Distance);
 		Hold(Run.Hits);
 		for (FPastCard& Card : Run.Cards) { Hold(Card.Level); }
+		for (FPastMark* Mark : { &Run.BiggestHit, &Run.Streak, &Run.Closest })
+		{
+			Hold(Mark->Value);
+			Hold(Mark->Time);
+		}
+		Hold(Run.PathStep);
+		Hold(Run.BestCard.Percent);
+		Run.BestCard.Percent = FMath::Min(Run.BestCard.Percent, 100);
+		Hold(Run.BestCard.Stars);
+		Run.BestCard.Stars = FMath::Min(Run.BestCard.Stars, 5);
+		Hold(Run.BestCard.Before);
+		if (Run.Team.Num() > 3) { Run.Team.SetNum(3); }
+		for (FRunMate& Mate : Run.Team)
+		{
+			Hold(Mate.Damage);
+			Hold(Mate.Healed);
+			Hold(Mate.Flowers);
+		}
+		for (int32& Count : Run.PathKills) { Hold(Count); }
+		for (float& Time : Run.BossTimes) { Hold(Time); }
+		for (float& Time : Run.ChestTimes) { Hold(Time); }
+		bool bWhole = Run.PathKills.Num() == Run.Path.Num() && Run.Path.Num() <= FRunPath::MaxPoints;
+		for (const FVector2f& Place : Run.Path) { bWhole &= !Place.ContainsNaN(); }
+		if (!bWhole)
+		{
+			Run.Path.Reset();
+			Run.PathKills.Reset();
+		}
 	}
 }

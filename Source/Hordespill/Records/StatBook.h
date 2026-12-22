@@ -20,6 +20,8 @@ struct FCardRecord
 	/** Rundene spilleren hadde det i. */
 	UPROPERTY() int32 Runs = 0;
 	UPROPERTY() float LongestRun = 0.f;
+	/** Rundene der det sto for mest av skaden. */
+	UPROPERTY() int32 Best = 0;
 	/** Rundene med det, etter figur. */
 	UPROPERTY() TMap<FName, int32> With;
 	/** Spillerens egen dato. 0 = ikke funnet. */
@@ -62,6 +64,31 @@ struct FPastCard
 	UPROPERTY() int32 Level = 0;
 };
 
+/** Kortet som sto for mest av skaden. Uten Key naar ingen kort gjorde det, eller runden er fra foer dette ble talt. */
+USTRUCT()
+struct FPastBest
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName Key;
+	/** Hele prosent av all skaden. */
+	UPROPERTY() int32 Percent = 0;
+	UPROPERTY() int32 Stars = 0;
+	/** Rundene det hadde vaert best foer denne. */
+	UPROPERTY() int32 Before = 0;
+};
+
+/** Et oeyeblikk i en av de siste rundene. 0 = har ikke skjedd, eller runden er fra foer dette ble talt. */
+USTRUCT()
+struct FPastMark
+{
+	GENERATED_BODY()
+
+	UPROPERTY() double Value = 0.0;
+	/** Sekunder ut i runden. */
+	UPROPERTY() float Time = 0.f;
+};
+
 /** En av de siste rundene. */
 USTRUCT()
 struct FPastRun
@@ -85,6 +112,25 @@ struct FPastRun
 	UPROPERTY() FName EndedBy;
 	UPROPERTY() TArray<FName> Bosses;
 	UPROPERTY() TArray<FPastCard> Cards;
+	UPROPERTY() FPastMark BiggestHit;
+	UPROPERTY() FPastMark Streak;
+	UPROPERTY() FPastMark Closest;
+	/** Veien, med PathStep sekunder mellom punktene, i cm. Tom for runder fra foer dette ble talt. */
+	UPROPERTY() float PathStep = 0.f;
+	UPROPERTY() TArray<FVector2f> Path;
+	/** Drapene fram til hvert punkt. */
+	UPROPERTY() TArray<int32> PathKills;
+	/** Tidspunktene bossene falt, og kistene ble aapnet. */
+	UPROPERTY() TArray<float> BossTimes;
+	UPROPERTY() TArray<float> ChestTimes;
+	UPROPERTY() FPastBest BestCard;
+	/** Spilleren foerst. Tom for runder fra foer dette ble talt. */
+	UPROPERTY() TArray<FRunMate> Team;
+
+	int32 GetLevel(FName Card) const;
+	bool HasPath() const { return PathStep > 0.f && Path.Num() > 1 && PathKills.Num() == Path.Num(); }
+	/** Plassen paa veien ved et tidspunkt. Bare naar HasPath. */
+	FVector2f GetPlace(float Time) const;
 };
 
 namespace StatRules

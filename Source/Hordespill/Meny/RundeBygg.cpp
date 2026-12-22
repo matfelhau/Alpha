@@ -79,7 +79,8 @@ void RundeBygg::Draw(const RundeTegning::FPen& Pen, const FRundeResultat& Result
 	DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Left - 260.f, 0.f), FVector2f(220.f, Pen.H), Ink(0.f), Ink(0.93f * Pen.Fade), true);
 	DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Left - 40.f, 0.f), FVector2f(Pen.W - Left + 40.f, Pen.H), Ink(0.93f * Pen.Fade));
 
-	Put(Pen, GameText::YourBuild, Heading(37.f, 40), Left, 118.f, EAlign::Left, Cream());
+	Put(Pen, GameText::YourBuild, Body(16.f, EWeight::Medium), Left + 2.f, 74.f, EAlign::Left, Gold());
+	Put(Pen, Result.BuildName, Heading(37.f, 40), Left, 118.f, EAlign::Left, Cream());
 	const FString Status = FString::Printf(TEXT("%s   %s   %s %s"), *RundeTekst::Clock(Result.Time), *GameText::LevelNumber(Result.Level), *RundeTekst::Grouped(Result.Kills), GameText::KillsAfter);
 	Put(Pen, Status, Body(17.f), Right, 124.f, EAlign::Right, Cream(0.85f));
 	DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left + 6.f, 172.f), 6.f, Gold(Pen.Fade));
