@@ -22,12 +22,16 @@
   - Time, Echo: en del av skaden treffer samme fiende én gang til etter to sekunder. Et ekko lager aldri nye ekko. Tallene, og at Aurora kan velge Time, er valgt av Claude
   - Gravity, Crushed: fiender dras sammen, men aldri mot spilleren, og tar mer skade når de står i klynge. Bosser dras ikke. Tallene, og at Aurora kan velge Gravity, er valgt av Claude
   - Magnetism, Magnetized: fiender som dør, etterlater skrap, og levende magnetiserte fiender trekker til seg skrapet og prosjektilene til spilleren. Tallene, og at Aurora kan velge Magnetism, er valgt av Claude
+  - Ink, Inked: merkede fiender deler smerten. En del av skaden én av dem tar, treffer også de andre, men går aldri videre derfra. Hører til Odette Quill. Tallene, og taket på hvor mye som deles, er valgt av Claude
 - Spilleren kan få et element til senere i runden, som et kort ved nytt nivå, og elementene reagerer med hverandre. Første reaksjon: Burning og Rooted får hagen til å brenne. At kortet kommer på det femte valget, at det gir Fire, Sound eller Bloom, og tallene for brannen, er valgt av Claude
 - Angrepene kommer fra kroppen, aldri fra våpenet. Våpen er passive og vises bare på Weapon-fanen
 - Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
 - Ved nytt nivå stopper runden, og spilleren velger ett av tre kort. Hvert kort kan tas flere ganger og blir sterkere
 - Kortene har 3, 4 eller 5 stjerner, som gir ett, to eller tre nivåer. Sjansen for 5 øker til den kommer, senest på det tiende valget
-- Våpen vises ikke på figurene. Hvert våpen gir én passiv effekt: Heartbreaker, hvert fjerde angrep treffer dobbelt så bredt. Dawnless, hvert femte går hele veien rundt. Wayside, litt liv når ett sveip dreper mange. First Light, første treff på hver fiende gjør dobbel skade. Last Harvest, dreper fiender under 15 % liv, men ikke bosser. Garage Days, lydringene dytter fiender bort. 5★-våpen gir også litt ekstra til sin egen figur. Hva det er, er valgt av Claude og ikke bekreftet: med Aurora sender First Light ut en bølge hvert tredje sveip
+- Ved kortvalget kan spilleren bytte kortene (Reroll), fjerne et kort ut runden (Banish) eller spare et til neste nivå (Hold). Kortene viser evnen de passer best til, og kan snus for å se alle nivåene
+- Et kort med 5 stjerner snus med lys, og en powerup på maks nivå får et eget øyeblikk og gullikon. Fusion har sin egen skjerm, og veien dit vises i pausen og ved kortvalget
+- Spilleren kan merke opptil tre favoritter og la spillet velge kort etter en liste (Auto Pick). Det endrer ikke sjansene
+- Våpen vises ikke på figurene. Hvert våpen gir én passiv effekt: Heartbreaker, hvert fjerde angrep treffer dobbelt så bredt. Dawnless, hvert femte går hele veien rundt. Wayside, litt liv når ett sveip dreper mange. First Light, første treff på hver fiende gjør dobbel skade. Last Harvest, dreper fiender under 15 % liv, men ikke bosser. Garage Days, lydringene dytter fiender bort. 5★-våpen gir også litt ekstra til sin egen figur. Hva det er, er valgt av Claude og ikke bekreftet: med Aurora sender First Light ut en bølge hvert tredje sveip. Med Lyric når annenhver ring dobbelt så langt når kjeden til Drop er full. Med Juniper når hver blomst i Harvest 25 % lenger
 - Talents: hver av de tre evnene til en figur går fra nivå 1 til 5 og betales med Embers. Nivå 2 og 4 gir 15 % mer skade hver, nivå 3 og 5 endrer evnen
 - Resultatet viser hva som drepte spilleren, med de siste treffene. Under 25 % liv varsler runden med røde kanter, og en bue viser hvor treff kom fra
 - Skadetall over fiendene (alle, bare store eller av), piler mot boss og kiste utenfor skjermen, og beskjed når rekorden slås midt i runden
@@ -38,6 +42,7 @@
 
 ## Forslag, ikke endelig bestemt
 - Fusion er bestemt: en powerup på maks nivå og signaturvåpenet gir et eget 5★-kort. Navn, krav og virkning er forslag: Daybreak (Aurora, Power), hvert sveip sender en bølge i alle retninger. Wall of Sound (Lyric, Tempo), hver ring får to ekko. Wild Garden (Juniper, Reach), Reap går hele veien rundt og når lenger
+- Antallet per runde: to Reroll, ett Banish og ett Hold. Hvilke evner hvert kort passer til, står i `UpgradeRules::GetGoodWith`
 - Tamsin er Fire: Flare Kick, Wildfire Dash (Q) og Flashpoint (E). Maya (id clementine) er Bloom: Petal Ring, Safe Garden (Q) og Golden Hour (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
 - Cinderella (id isolde) er Water: Drizzle, Stillwater (Q) og First Frost (E). Sable er Time: Nightfall, Borrowed Time (Q) og Midnight (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
 - Signaturvåpnene Winter's Vow (Cinderella), Ember Waltz (Tamsin), Nightshade (Sable), Sunday Best (Maya) og Last Word (Odette): utseendet er godkjent, men navnene og virkningene er forslag, og de gir ingen virkning ennå

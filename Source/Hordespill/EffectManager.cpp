@@ -5,6 +5,7 @@
 #include "EchoRules.h"
 #include "Engine/StaticMesh.h"
 #include "HordespillTypes.h"
+#include "InkedRules.h"
 #include "Materials/MaterialInterface.h"
 
 namespace EffectLook
@@ -24,6 +25,8 @@ namespace EffectLook
 	const FColor Rim(0xE6, 0xD8, 0xFF);
 	const FColor Steel(0xB9, 0xC6, 0xD2);
 	const FColor Spark(0x1F, 0xE0, 0xC4);
+	const FColor Ink(0x1C, 0x1A, 0x20);
+	const FColor Crimson(0xD0, 0x1A, 0x2A);
 
 	constexpr int32 MaxWaves = 16;
 	constexpr int32 WaveParts = 36;
@@ -149,6 +152,8 @@ FLinearColor AEffectManager::TintBody(const FLinearColor& Base, const FShownEffe
 {
 	FLinearColor Color = Base;
 	OutGlow = 0.f;
+	// Nederst, saa fargen fra et annet element fortsatt synes.
+	if (On.bInked) { Color = FMath::Lerp(Color, FLinearColor(EffectLook::Ink), 0.7f); }
 	if (On.bMagnetized)
 	{
 		Color = FMath::Lerp(Color, FMath::Lerp(FLinearColor(EffectLook::Steel), FLinearColor(EffectLook::Spark), 0.35f), 0.6f);
@@ -205,12 +210,15 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 	const FLinearColor RimColor(Rim);
 	const FLinearColor SteelColor(Steel);
 	const FLinearColor SparkColor(Spark);
+	const FLinearColor InkColor(Ink);
+	const FLinearColor CrimsonColor(Crimson);
 	const bool bMany = Horde.GetAliveCount() > ManyEnemies;
 	const int32 Flames = bMany ? 1 : 3;
 	const int32 Vines = bMany ? 3 : 6;
 	const int32 Drops = bMany ? 2 : 5;
 	const int32 Hours = bMany ? 4 : 8;
 	const int32 Shards = bMany ? 2 : 4;
+	const int32 Blots = bMany ? 1 : 3;
 
 	for (int32 Index = 0; Index < Horde.Num(); ++Index)
 	{
@@ -263,6 +271,20 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 			const FVector Place = Ground + FVector(0.0, 0.0, 112.0 * Height + 4.0 * FMath::Sin(Clock * 4.0 + Phase));
 			Push(Balls, Place, FVector(Wide), FQuat::Identity, VoidColor, 0.f);
 			Push(Balls, Place, FVector(Wide * 1.8, Wide * 1.8, 3.5), LeanOut(Clock * 2.0 + Phase, 0.3), RimColor, 1.2f + 1.2f * static_cast<float>(Heavy));
+		}
+		if (On.Ink > 0.f)
+		{
+			// En roed traad rundt livet, som spretter ut og lyser hver gang skade deles, og blekk som drypper.
+			const double Left = FMath::Min(1.f, On.Ink / 0.5f);
+			const float Flash = On.InkFlash / InkedRules::FlashTime;
+			const double Wide = (84.0 + 34.0 * Flash) * Size * Left;
+			Push(Balls, Ground + FVector(0.0, 0.0, 46.0 * Height), FVector(Wide, Wide, 5.0 * PartSize), LeanOut(Phase, 0.24), CrimsonColor, 0.8f + 2.2f * Flash);
+			const int32 AllBlots = Blots * More;
+			for (int32 Blot = 0; Blot < AllBlots; ++Blot)
+			{
+				const double Fall = FMath::Frac(Clock * 0.7 + 0.37 * Blot + State.Variation);
+				Push(Balls, Ground + Around(Phase + UE_DOUBLE_TWO_PI * Blot / AllBlots, 38.0 * Size, 74.0 * Height * (1.0 - Fall)), FVector(12.0, 12.0, 20.0) * (PartSize * Left), FQuat::Identity, InkColor, 0.f);
+			}
 		}
 		if (On.Magnet > 0.f)
 		{

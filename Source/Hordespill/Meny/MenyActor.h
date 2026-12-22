@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "KortOeyeblikk.h"
 #include "MenyFlyt.h"
 #include "MenyInnstillinger.h"
 #include "TalentVisning.h"
@@ -13,6 +14,7 @@ class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
 class UStaticMeshComponent;
+enum class EHordeElement : uint8;
 struct FMenyUtsnitt;
 struct FRundeResultat;
 
@@ -30,9 +32,38 @@ struct FMenyKort
 	int32 Gain = 1;
 	/** 3 til 5 gir stjerner og kant i fargen til sjeldenheten. 0 = ingen. */
 	int32 Stars = 0;
+	/** Et vanlig kort med nivaaer, som kan fjernes og spares. */
+	bool bLeveled = false;
+	/** Fusion har sin egen skjerm, og snus ikke. */
+	bool bFusion = false;
+	/** En av favorittene spilleren har valgt. */
+	bool bFavourite = false;
+	/** Satt paa kort som hoerer til et element. De faar tegnet og fargen til det. */
+	TOptional<EHordeElement> Element;
+	/** Evnen kortet passer best til, av dem spilleren har. */
+	FString GoodWith;
+	/** Det kortet gir til sammen paa hvert nivaa, fra nivaa 1. Staar paa baksiden. */
+	TArray<FString> LevelTexts;
+};
+
+/** Valgene under kortene. */
+enum class EKortvalg : uint8 { Reroll, Banish, Hold, Count };
+
+struct FMenyKortvalg
+{
+	int32 Rerolls = 0;
+	int32 Banishes = 0;
+	int32 Holds = 0;
+	/** Nytt tall for hvert valg i runden, men det samme etter Reroll, Banish og Hold. */
+	int32 Round = 0;
+	/** Navnet paa kortet som er spart til neste nivaa. */
+	FString Held;
+	int32 GetLeft(EKortvalg Choice) const { return Choice == EKortvalg::Reroll ? Rerolls : Choice == EKortvalg::Banish ? Banishes : Holds; }
+	bool CanUse(EKortvalg Choice, const FMenyKort* Card) const { return GetLeft(Choice) > 0 && (Choice == EKortvalg::Reroll || (Card && Card->bLeveled)); }
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnMenyKortValgt, int32);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnMenyKortvalg, EKortvalg, int32);
 
 /**
  * Menyene fra spillet aapnes til runden starter, og pause og resultat etterpaa.
@@ -115,8 +146,29 @@ public:
 	 * Viser kortene og stopper runden. Tom liste lukker dem og lar runden gaa videre.
 	 * Kalles paa nytt etter hvert valg, ogsaa naar flere nivaaer kom paa en gang.
 	 */
-	void SetOffer(const TArray<FMenyKort>& Cards);
+	void SetOffer(const TArray<FMenyKort>& Cards, const FMenyKortvalg& Choices = FMenyKortvalg());
+	const FMenyKortvalg& GetCardChoices() const { return CardChoices; }
+	/** Fusion-skjermen er lagt bort i dette valget. Ved neste nivaa kommer den igjen. */
+	void HideFusion() { FusionHiddenRound = CardChoices.Round; }
+	bool IsFusionHidden() const { return FusionHiddenRound == CardChoices.Round; }
+	/** Det markerte kortet, eller null. */
+	const FMenyKort* GetMarkedCard() const;
+	/** Reroll, Banish eller Hold paa det markerte kortet. */
+	void UseCardChoice(EKortvalg Choice);
+	/** Valget, og plassen til det markerte kortet. Svaret kommer med SetOffer. */
+	FOnMenyKortvalg OnCardChoice;
 	const TArray<FMenyKort>& GetOffer() const { return Offer; }
+	/** Kortet naadde toppen. Runden staar stille til oeyeblikket er over, og saa meldes OnMaxedDone. */
+	void ShowMaxed(const FMenyKort& Card);
+	FSimpleMulticastDelegate OnMaxedDone;
+	const FKortOeyeblikk& GetMaxed() const { return Maxed; }
+	const FMenyKort& GetMaxedCard() const { return MaxedCard; }
+	/** Et nytt kort med 5 stjerner snus mens de andre venter. */
+	const FKortOeyeblikk& GetReveal() const { return Reveal; }
+	bool IsRevealed(int32 Index) const { return Reveal.IsOn() && Index == RevealCard; }
+	/** Baksiden av det markerte kortet vises saa lenge tasten holdes. */
+	void SetFlipping(bool bFlip) { bFlipping = bFlip; }
+	bool IsFlipping(int32 Index) const { return bFlipping && Flow.GetSide() == EMenyside::Upgrade && Index == Flow.GetMarked(); }
 	/** Viser det en kiste ga, og stopper runden til spilleren gaar videre. Powerupene skal alt vaere delt ut. */
 	void ShowChest(const TArray<FMenyKort>& Cards, const FString& Boss);
 	/** Fra venstre, med det beste i midten. */
@@ -157,6 +209,9 @@ private:
 	int32 GetCoverNow() const;
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
+	void TickCards(float DeltaSeconds);
+	/** true naar trykket gikk med til aa hoppe over et oeyeblikk. */
+	bool SkipCardMoment();
 	/** Lar henne falle, og bytter saa til figuren i stort format bak et oeyeblikk med svart. */
 	void TickResult();
 	void OpenSettings();
@@ -198,7 +253,14 @@ private:
 	TArray<FIntPoint> Resolutions;
 	bool bUnsaved = false;
 	TArray<FMenyKort> Offer;
+	FMenyKortvalg CardChoices;
 	int32 OfferNumber = 0;
+	FKortOeyeblikk Maxed;
+	FMenyKort MaxedCard;
+	FKortOeyeblikk Reveal;
+	int32 RevealCard = 0;
+	bool bFlipping = false;
+	int32 FusionHiddenRound = INDEX_NONE;
 	TArray<FMenyKort> Chest;
 	FString ChestBoss;
 	int32 ChestNumber = 0;
