@@ -125,7 +125,43 @@ void KortTegning::DrawFusion(const FPen& Pen, EHordeFusion Fusion, const FVector
 		}
 		Arc(Pen, Center, 1.1f * Radius, 0.f, 1.f, Tint, Thickness);
 		break;
+	case EHordeFusion::Noon:
+		// Solen rett over.
+		Arc(Pen, Center, 0.36f * Radius, 0.f, 1.f, Tint, Thickness);
+		for (int32 Ray = 0; Ray < 8; ++Ray)
+		{
+			const float Angle = Ray * UE_PI * 0.25f;
+			const FVector2f Way(FMath::Sin(Angle), -FMath::Cos(Angle));
+			Stroke(Pen, { Center + Way * (0.6f * Radius), Center + Way * (1.05f * Radius) }, Tint, Thickness);
+		}
+		break;
+	case EHordeFusion::Solo:
+		// En hoey stolpe mellom to smaa.
+		Path(Pen, Center, Radius, { P(0.f, -1.05f), P(0.f, 1.05f) }, Tint, Thickness * 1.6f);
+		for (const float Side : { -1.f, 1.f })
+		{
+			Path(Pen, Center, Radius, { P(0.4f * Side, -0.35f), P(0.4f * Side, 0.35f) }, Tint, Thickness);
+			Path(Pen, Center, Radius, { P(0.8f * Side, -0.15f), P(0.8f * Side, 0.15f) }, Tint, Thickness);
+		}
+		break;
+	case EHordeFusion::HarvestMoon:
+		// Maanesigd: den ytre buen, og en mindre som gaar samme vei tilbake.
+		Arc(Pen, Center, Radius, 0.f, 0.5f, Tint, Thickness);
+		Arc(Pen, Center - P(1.f, 0.f) * Radius, 1.414f * Radius, 0.125f, 0.375f, Tint, Thickness);
+		break;
 	default: break;
+	}
+}
+
+FLinearColor KortTegning::GetFusionTint(EHordeFusion Fusion)
+{
+	switch (Fusion)
+	{
+	case EHordeFusion::WallOfSound:
+	case EHordeFusion::Solo: return MenyFigurer::GetTint(EHordeElement::Sound);
+	case EHordeFusion::WildGarden:
+	case EHordeFusion::HarvestMoon: return MenyFigurer::GetTint(EHordeElement::Bloom);
+	default: return MenyFigurer::GetTint(EHordeElement::Fire);
 	}
 }
 
@@ -183,7 +219,8 @@ void KortTegning::DrawFusionPath(const FPen& Pen, const FFusionPath& Fusion, FNa
 	DrawWeapon(Pen, Weapon, Second, 20.f, Gold(), 2.f);
 
 	const float Left = Place.X + 232.f;
-	const FString Name = Fusion.Recipe->Name;
+	// Navnet staar foerst naar valget er tatt.
+	const FString Name = Fusion.Other && !Fusion.bFused ? GameText::Fusion : Fusion.Recipe->Name;
 	Put(Pen, Name, Heading(22.f, 20), Left, Place.Y + 34.f, EAlign::Left, Gold());
 	Put(Pen, FString::Printf(TEXT("%s %d / %d"), *Powerup, FMath::Min(Fusion.Level, UpgradeRules::MaxLevel), UpgradeRules::MaxLevel), Body(16.f), Left, Place.Y + 62.f, EAlign::Left, Cream(0.85f));
 	const FString Status = Fusion.bFused ? FString(GameText::FusionActive) : GameText::LevelsTo(Fusion.GetMissing(), Name);
@@ -194,7 +231,7 @@ void KortTegning::DrawPreview(const FPen& Pen, EHordeFusion Fusion, bool bFused,
 {
 	constexpr float Loop = 1.5f;
 	const float Now = FMath::Fmod(Time, Loop);
-	const FLinearColor Tint = MenyFigurer::GetTint(Fusion == EHordeFusion::WallOfSound ? EHordeElement::Sound : Fusion == EHordeFusion::WildGarden ? EHordeElement::Bloom : EHordeElement::Fire);
+	const FLinearColor Tint = GetFusionTint(Fusion);
 	for (int32 Dot = 0; Dot < 16; ++Dot)
 	{
 		// Fiender rundt spilleren. Det er bare en skisse, saa de staar stille.
@@ -208,13 +245,15 @@ void KortTegning::DrawPreview(const FPen& Pen, EHordeFusion Fusion, bool bFused,
 	{
 		const float Part = (Now - Start) / 0.7f;
 		if (Part <= 0.f || Part >= 1.f) { return; }
-		Arc(Pen, Center, Reach * (0.15f + 0.85f * Part), 0.f, 1.f, Tint.CopyWithNewOpacity(Strength * FMath::Min(1.f, 3.f * (1.f - Part))), 2.f + 7.f * Strength);
+		Arc(Pen, Center, Reach * (0.15f + 0.85f * Part), 0.f, 1.f, Tint.CopyWithNewOpacity(FMath::Min(1.f, Strength) * FMath::Min(1.f, 3.f * (1.f - Part))), 2.f + 7.f * Strength);
 	};
-	auto Sweep = [&](float Reach, float Width)
+	// Hvert tredje angrep er det harde.
+	const bool bHeavy = bFused && FMath::FloorToInt32(Time / Loop) % FusionRules::HeavyEvery == FusionRules::HeavyEvery - 1;
+	auto Sweep = [&](float Reach, float Width, float Thick = 12.f)
 	{
 		const float Part = FMath::Clamp(Now / 0.3f, 0.f, 1.f);
 		const float Fade = 1.f - FMath::Clamp((Now - 0.3f) / 0.35f, 0.f, 1.f);
-		if (Fade > 0.f && Part > 0.f) { Arc(Pen, Center, Reach, -0.5f * Width, -0.5f * Width + Width * Part, Tint.CopyWithNewOpacity(Fade), 12.f); }
+		if (Fade > 0.f && Part > 0.f) { Arc(Pen, Center, Reach, -0.5f * Width, -0.5f * Width + Width * Part, Tint.CopyWithNewOpacity(Fade), Thick); }
 	};
 	switch (Fusion)
 	{
@@ -227,6 +266,19 @@ void KortTegning::DrawPreview(const FPen& Pen, EHordeFusion Fusion, bool bFused,
 		break;
 	case EHordeFusion::WildGarden:
 		Sweep(Radius * (bFused ? 0.62f * FusionRules::GardenArea : 0.62f), bFused ? 1.f : 0.45f);
+		break;
+	case EHordeFusion::Noon:
+	{
+		Sweep(Radius * 0.5f, 0.38f);
+		const float Part = (Now - 0.2f) / 0.7f;
+		if (bFused && Part > 0.f && Part < 1.f) { Arc(Pen, Center, Radius * (0.5f + 0.5f * Part), -0.19f, 0.19f, Tint.CopyWithNewOpacity(FMath::Min(1.f, 3.f * (1.f - Part))), 16.f); }
+		break;
+	}
+	case EHordeFusion::Solo:
+		Ring(0.f, Radius * 0.85f, bHeavy ? 2.6f : 1.f);
+		break;
+	case EHordeFusion::HarvestMoon:
+		Sweep(Radius * 0.62f, 0.45f, bHeavy ? 32.f : 12.f);
 		break;
 	default: break;
 	}

@@ -65,7 +65,13 @@ public:
 	static void LogPick(FRundeLogg& Log, const FMenyKort& Card);
 	/** Fusion-en spilleren har tatt i denne runden, eller null. */
 	const FFusionRecipe* GetFusion() const { return Sim.IsFused() ? Recipe : nullptr; }
-	FFusionPath GetFusionPath() const { return { Recipe, Recipe ? Sim.GetTaken(Recipe->Needs) : 0, Sim.IsFused() }; }
+	FFusionPath GetFusionPath() const;
+	/** De spilleren kan velge mellom i denne runden. */
+	const TArray<const FFusionRecipe*>& GetFusionChoices() const { return Recipes; }
+	/** Bestemmer hvilken av dem kortet gir. Gjoer ingenting etter at den er tatt. */
+	void ChooseFusion(int32 Choice);
+	/** Legger fram kortene paa nytt, f.eks. etter et nytt valg av Fusion. */
+	void RefreshOffer() { ShowOffer(); }
 	/** Kortet Auto Pick tok sist. Tallet oeker for hvert. */
 	const FMenyKort& GetAutoPicked() const;
 	int32 GetAutoPicks() const { return AutoPicks; }
@@ -101,7 +107,8 @@ private:
 	TArray<EHordeElement> SecondChoices;
 	/** Plassen i SecondChoices, eller INDEX_NONE. */
 	int32 Second = INDEX_NONE;
-	/** Oppskriften til figuren og vaapenet i denne runden, eller null. */
+	TArray<const FFusionRecipe*> Recipes;
+	/** Den av Recipes som er valgt, eller null. */
 	const FFusionRecipe* Recipe = nullptr;
 	/** Valg som er tatt i runden. */
 	int32 Round = 0;

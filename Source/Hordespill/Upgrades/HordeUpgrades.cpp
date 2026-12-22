@@ -40,7 +40,8 @@ void UHordeUpgrades::ResetForRun()
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const FHordeWeapon* Equipped = Selection ? Selection->GetWeapon(Selection->GetSelected().Id) : nullptr;
 	Weapon.Reset(WeaponRules::GetEffect(Equipped ? Equipped->Id : FName()), Equipped && Selection->IsSignature(Selection->GetSelected().Id, Equipped->Id));
-	Recipe = Equipped ? FusionRules::Find(Selection->GetSelected().Id, Equipped->Id) : nullptr;
+	Recipes = Equipped ? FusionRules::Find(Selection->GetSelected().Id, Equipped->Id) : TArray<const FFusionRecipe*>();
+	Recipe = Recipes.Num() > 0 ? Recipes[0] : nullptr;
 	if (Recipe)
 	{
 		Sim.SetFusion(Recipe->Needs);
@@ -289,6 +290,18 @@ FMenyKort UHordeUpgrades::MakeSpecialCard(int32 Index)
 void UHordeUpgrades::LogPick(FRundeLogg& Log, const FMenyKort& Card)
 {
 	Log.AddPick(Card.Icon, Card.Stars, Card.Icon == TEXT("Potency"));
+}
+
+FFusionPath UHordeUpgrades::GetFusionPath() const
+{
+	FFusionPath Path{ Recipe, Recipe ? Sim.GetTaken(Recipe->Needs) : 0, Sim.IsFused() };
+	for (const FFusionRecipe* Entry : Recipes) { if (Entry != Recipe) { Path.Other = Entry; } }
+	return Path;
+}
+
+void UHordeUpgrades::ChooseFusion(int32 Choice)
+{
+	if (Recipes.IsValidIndex(Choice) && !Sim.IsFused()) { Recipe = Recipes[Choice]; }
 }
 
 void UHordeUpgrades::Fuse()

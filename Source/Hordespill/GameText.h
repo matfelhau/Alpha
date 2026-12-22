@@ -332,12 +332,21 @@ namespace GameText
 	inline const TCHAR* const Fuse = TEXT("Fuse");
 	inline const TCHAR* const HoldKey = TEXT("Hold");
 	inline const TCHAR* const HoldToFuse = TEXT("Hold to fuse");
+	inline const TCHAR* const Noon = TEXT("Noon");
+	inline const TCHAR* const NoonText = TEXT("Every sweep sends one wave straight ahead, twice as strong.");
+	inline const TCHAR* const Solo = TEXT("Solo");
+	inline const TCHAR* const SoloText = TEXT("Every third ring hits three times as hard.");
+	inline const TCHAR* const HarvestMoon = TEXT("Harvest Moon");
+	inline const TCHAR* const HarvestMoonText = TEXT("Every third Reap hits three times as hard.");
+	inline const TCHAR* const ChooseOne = TEXT("Choose one. The other is gone for this run.");
+	inline const TCHAR* const ChooseFusion = TEXT("Choose");
+	inline FString PowerupAtLevel(const FString& Powerup, int32 Level) { return FString::Printf(TEXT("%s, level %d"), *Powerup, Level); }
 	inline const TCHAR* const FusionPreview = TEXT("Preview");
 	inline const TCHAR* const PreviewNow = TEXT("Now");
 	inline const TCHAR* const NotNow = TEXT("Not now");
+	inline const TCHAR* const KeySides = TEXT("A / D");
 	inline const TCHAR* const KeyPreview = TEXT("E");
 	inline const TCHAR* const FusionActive = TEXT("Active");
-	inline FString LevelOf(int32 Number, int32 Max) { return FString::Printf(TEXT("Level %d / %d"), Number, Max); }
 	inline FString LevelsTo(int32 Missing, const FString& Name)
 	{
 		if (Missing <= 0) { return FString::Printf(TEXT("%s is ready"), *Name); }

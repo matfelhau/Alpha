@@ -20,6 +20,8 @@ namespace KortTegning
 	void DrawRevealStars(const RundeTegning::FPen& Pen, const FKortOeyeblikk& Moment);
 	/** Tegnene til Fusion og vaapentypene, uten ruter. Radius er halve hoeyden. */
 	void DrawFusion(const RundeTegning::FPen& Pen, EHordeFusion Fusion, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness);
+	/** Fargen til elementet figuren med denne Fusion begynner med. */
+	FLinearColor GetFusionTint(EHordeFusion Fusion);
 	void DrawWeapon(const RundeTegning::FPen& Pen, EHordeHold Kind, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness);
 	/** Ruten som viser hva som mangler til Fusion. 460 bred og 116 hoey, med hjoernet oppe til venstre i Place. */
 	void DrawFusionPath(const RundeTegning::FPen& Pen, const FFusionPath& Path, FName Icon, const FString& Powerup, EHordeHold Weapon, const FVector2f& Place, float Time);

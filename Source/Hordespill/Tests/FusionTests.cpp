@@ -62,9 +62,9 @@ bool FFusionNoneTest::RunTest(const FString&)
 	Sim.AddLevels(1);
 	TestEqual(TEXT("Ikke i valget"), FusionTest::CountFusions(Sim.GetOffer()), 0);
 	TestEqual(TEXT("Ikke i kisten"), FusionTest::CountFusions(Sim.GrantRandom(5)), 0);
-	TestNull(TEXT("Annet vaapen"), FusionRules::Find(TEXT("aurora"), TEXT("dawnless")));
-	TestNull(TEXT("Annen figur"), FusionRules::Find(TEXT("lyric"), TEXT("first-light")));
-	TestNull(TEXT("Uten vaapen"), FusionRules::Find(TEXT("aurora"), FName()));
+	TestEqual(TEXT("Annet vaapen"), FusionRules::Find(TEXT("aurora"), TEXT("dawnless")).Num(), 0);
+	TestEqual(TEXT("Annen figur"), FusionRules::Find(TEXT("lyric"), TEXT("first-light")).Num(), 0);
+	TestEqual(TEXT("Uten vaapen"), FusionRules::Find(TEXT("aurora"), FName()).Num(), 0);
 	return true;
 }
 
@@ -125,6 +125,47 @@ bool FFusionAttackTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFusionChoiceTest, "Hordespill.Fusion.ToAaVelgeMellomMedSammeKrav", FusionTest::Flags)
+bool FFusionChoiceTest::RunTest(const FString&)
+{
+	for (const FFusionRecipe& Recipe : FusionRules::GetRecipes())
+	{
+		const TArray<const FFusionRecipe*> Choices = FusionRules::Find(Recipe.Character, Recipe.Weapon);
+		if (!TestEqual(TEXT("To til hver"), Choices.Num(), 2)) { continue; }
+		TestTrue(TEXT("Samme kort paa topp, ulik virkning"), Choices[0]->Needs == Choices[1]->Needs && Choices[0]->Fusion != Choices[1]->Fusion);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFusionSecondTest, "Hordespill.Fusion.DeAndreTreffer", FusionTest::Flags)
+bool FFusionSecondTest::RunTest(const FString&)
+{
+	FWeaponSim Aurora;
+	Aurora.Reset(EWeaponEffect::FirstHit, true);
+	TestEqual(TEXT("Vanlig boelge uten Fusion"), Aurora.NextAttack().WaveDamage, 1.f);
+	Aurora.SetFusion(EHordeFusion::Noon);
+	FWeaponSim Lyric;
+	Lyric.Reset(EWeaponEffect::WideFourth, true);
+	Lyric.SetFusion(EHordeFusion::Solo);
+	FWeaponSim Juniper;
+	Juniper.Reset(EWeaponEffect::Execute, true);
+	Juniper.SetFusion(EHordeFusion::HarvestMoon);
+	for (int32 Number = 1; Number <= 6; ++Number)
+	{
+		const FWeaponAttack Sweep = Aurora.NextAttack();
+		TestTrue(TEXT("Noon: en sterk boelge framover"), Sweep.bWave && !Sweep.bWaveAround && Sweep.WaveDamage == FusionRules::NoonDamage && Sweep.Damage == 1.f);
+		const float Wanted = Number % FusionRules::HeavyEvery == 0 ? FusionRules::HeavyDamage : 1.f;
+		const FWeaponAttack Ring = Lyric.NextAttack();
+		TestTrue(TEXT("Solo: hver tredje ring"), Ring.Damage == Wanted && Ring.Echoes == 0);
+		const FWeaponAttack Reap = Juniper.NextAttack();
+		TestTrue(TEXT("Harvest Moon: hvert tredje Reap"), Reap.Damage == Wanted && !Reap.bFullCircle && Reap.Area == 1.f);
+	}
+	// Ingen av de to skal vaere det opplagte valget: skaden over tid i det de treffer, er omtrent lik.
+	const float Heavy = (FusionRules::HeavyEvery - 1 + FusionRules::HeavyDamage) / FusionRules::HeavyEvery;
+	TestTrue(TEXT("Solo er ikke sterkere enn Wall of Sound"), Heavy <= 1.f + FusionRules::Echoes * FusionRules::EchoDamage);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFusionEchoTest, "Hordespill.Fusion.EkkoeneTrefferEtterRingen", FusionTest::Flags)
 bool FFusionEchoTest::RunTest(const FString&)
 {
@@ -156,7 +197,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFusionCardTest, "Hordespill.Fusion.AlleTreHarO
 bool FFusionCardTest::RunTest(const FString&)
 {
 	const UHordeRoster& Roster = UHordeRoster::Get();
-	TestEqual(TEXT("En til hver"), FusionRules::GetRecipes().Num(), 3);
+	TestEqual(TEXT("To til hver"), FusionRules::GetRecipes().Num(), 6);
 	for (const FFusionRecipe& Recipe : FusionRules::GetRecipes())
 	{
 		const FHordeCharacter* Character = Roster.Find(Recipe.Character);
