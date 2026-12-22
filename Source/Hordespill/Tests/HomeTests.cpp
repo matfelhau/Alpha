@@ -4,6 +4,7 @@
 #include "../Home/MenuScene.h"
 #include "../Home/News.h"
 #include "../Home/Profile.h"
+#include "../Home/TeamSpots.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -80,6 +81,7 @@ bool FHomeStepsTest::RunTest(const FString&)
 	Input.Cards = 1;
 	Input.Abilities = 1;
 	Wait(10.f);
+	TestTrue(TEXT("Ferdig"), Steps.IsFinished());
 	TestTrue(TEXT("Alt er gjort"), Steps.GetStep() == EFirstStep::Count && Steps.GetShown() == 0.f);
 
 	const int32 Saved = Steps.GetDone();
@@ -151,7 +153,33 @@ bool FHomeTipsTest::RunTest(const FString&)
 	TestTrue(TEXT("Negativt nummer"), FString(HomeText::GetTip(Lyric, -1)) == FString(HomeText::GetTip(Lyric, HomeText::CountTips(Lyric) - 1)));
 	TestFalse(TEXT("Handler om figuren"), FString(HomeText::GetTip(Lyric, 0)) == FString(HomeText::GetTip(TEXT("juniper"), 0)));
 	TestTrue(TEXT("En ny figur faar ogsaa et tips"), HomeText::CountTips(TEXT("someone")) > 0);
+	TestTrue(TEXT("Tekst ved prikken"), HomeText::GetNews(News::Characters, 0).IsEmpty() && HomeText::GetNews(News::Characters, 2) == FString(TEXT("2 new characters")));
 	TestTrue(TEXT("Versjon"), HomeText::GetVersion(TEXT("v7.1")) == FString(TEXT("Version 7.1")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHomeTeamTest, "Hordespill.Hjem.Laget", HomeTest::Flags)
+bool FHomeTeamTest::RunTest(const FString&)
+{
+	// Figur 3 mangler modell.
+	const TArray<bool> CanStand = { true, true, true, false, true };
+	TArray<int32> Spots;
+	TeamSpots::Assign(Spots, CanStand, 0);
+	TestTrue(TEXT("Alle andre staar der"), Spots.Num() == TeamSpots::Num && Spots[0] == 1 && Spots[1] == 2 && Spots[2] == 4 && Spots[3] == INDEX_NONE);
+	TeamSpots::Assign(Spots, CanStand, 2);
+	TestTrue(TEXT("Den forrige faar plassen til den nye"), Spots[0] == 1 && Spots[1] == 0 && Spots[2] == 4);
+	TeamSpots::Assign(Spots, TArray<bool>(), 2);
+	TestTrue(TEXT("Ingen modeller"), Spots[0] == INDEX_NONE && Spots[1] == INDEX_NONE);
+	TArray<bool> Many;
+	for (int32 Index = 0; Index < 12; ++Index) { Many.Add(true); }
+	TeamSpots::Assign(Spots, Many, 3);
+	TestTrue(TEXT("Hoeyst en paa hver plass"), !Spots.Contains(3) && !Spots.Contains(INDEX_NONE) && Spots.Num() == TeamSpots::Num);
+	for (int32 Spot = 0; Spot < TeamSpots::Num; ++Spot)
+	{
+		TestTrue(TEXT("Bak den som spilles"), TeamSpots::GetPlace(Spot).X > 100.f);
+		TestEqual(TEXT("Ser mot kameraet"), TeamSpots::GetYaw(Spot, 0.f), 180.f);
+	}
+	TestTrue(TEXT("Den til hoeyre snur seg mot midten"), TeamSpots::GetYaw(0, 1.f) > 180.f && TeamSpots::GetYaw(1, 1.f) < 180.f);
 	return true;
 }
 

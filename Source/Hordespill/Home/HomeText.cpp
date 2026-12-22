@@ -40,6 +40,14 @@ namespace
 	}
 }
 
+FString HomeText::GetNews(FName Place, int32 Count)
+{
+	if (Count <= 0) { return FString(); }
+	if (Place == News::Characters) { return Count == 1 ? FString(TEXT("New character")) : FString::Printf(TEXT("%d new characters"), Count); }
+	if (Place == News::Milestones) { return Count == 1 ? FString(TEXT("Reward ready")) : FString::Printf(TEXT("%d rewards ready"), Count); }
+	return TEXT("New");
+}
+
 FString HomeText::GetVersion(const FString& Version)
 {
 	const int32 Skip = Version.Len() > 0 && Version[0] == TEXT('v') ? 1 : 0;

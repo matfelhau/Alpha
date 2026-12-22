@@ -10,11 +10,11 @@ using namespace RundeTegning;
 
 namespace NextGoalsPriv
 {
-	constexpr float Width = 560.f;
-	constexpr float FirstRow = 104.f;
-	constexpr float RowStep = 148.f;
-	constexpr float TextLeft = 166.f;
-	constexpr float TextWidth = Width - TextLeft - 40.f;
+	constexpr float Width = 440.f;
+	constexpr float FirstRow = 62.f;
+	constexpr float RowStep = 90.f;
+	constexpr float TextLeft = 104.f;
+	constexpr float TextWidth = Width - TextLeft - 30.f;
 }
 
 using namespace NextGoalsPriv;
@@ -39,15 +39,15 @@ int32 SNextGoals::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 	const float Height = FirstRow + RowStep * Rows.Num() + 12.f;
 	GoalDrawing::DrawPanel(FPen{ Out, Layer, Geometry, Width, Height, Fade }, FVector2f(Width, Height), 0.f);
 	const FPen Pen{ Out, Layer + 3, Geometry, Width, Height, Fade };
-	Put(Pen, GoalText::AlmostThere, Heading(28.f, 20), 40.f, 60.f, EAlign::Left, Gold());
+	Put(Pen, GoalText::AlmostThere, Heading(20.f, 20), 28.f, 36.f, EAlign::Left, Gold());
 	for (int32 Index = 0; Index < Rows.Num(); ++Index)
 	{
 		const FNextGoal& Row = Rows[Index];
 		const float Middle = FirstRow + RowStep * (Index + 0.5f);
-		GoalDrawing::DrawBadge(Pen, Row.Icon, FVector2f(90.f, Middle), 50.f, Gold(), false);
-		Put(Pen, Row.Name, GoalDrawing::Fit(Row.Name, Heading(21.f, 10), TextWidth), TextLeft, Middle - 32.f, EAlign::Left, Cream());
-		GoalDrawing::DrawProgress(Pen, FVector2f(TextLeft, Middle - 6.f), FVector2f(TextWidth, 10.f), Row.Progress, Gold());
-		Put(Pen, Row.Count, Body(15.75f, EWeight::Medium), TextLeft, Middle + 30.f, EAlign::Left, Cream(0.85f));
+		GoalDrawing::DrawBadge(Pen, Row.Icon, FVector2f(56.f, Middle), 32.f, Gold(), false);
+		Put(Pen, Row.Name, GoalDrawing::Fit(Row.Name, Heading(16.f, 10), TextWidth), TextLeft, Middle - 24.f, EAlign::Left, Cream());
+		GoalDrawing::DrawProgress(Pen, FVector2f(TextLeft, Middle - 3.f), FVector2f(TextWidth, 8.f), Row.Progress, Gold());
+		Put(Pen, Row.Count, Body(13.5f, EWeight::Medium), TextLeft, Middle + 22.f, EAlign::Left, Cream(0.85f));
 	}
 	return Layer + 8;
 }

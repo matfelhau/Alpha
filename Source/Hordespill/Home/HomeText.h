@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "FirstSteps.h"
 #include "MenuScene.h"
+#include "News.h"
 
 /** Teksten til Home, paa engelsk. Egen fil ved siden av GameText.h, saa den kan endres uten aa roere de andre skjermene. */
 namespace HomeText
@@ -19,6 +20,15 @@ namespace HomeText
 	inline const TCHAR* const YouAttack = TEXT("You attack on your own");
 	inline const TCHAR* const Continue = TEXT("Continue");
 
+	inline const TCHAR* const KeyName = TEXT("N");
+	inline const TCHAR* const HintName = TEXT("Change name");
+	inline const TCHAR* const HintSave = TEXT("Save");
+	inline const TCHAR* const HintCancel = TEXT("Cancel");
+	inline const TCHAR* const HintTitle = TEXT("Change title");
+	inline const TCHAR* const KeyScene = TEXT("M");
+
+	/** 2 new characters. Tom naar Count er 0. */
+	HORDESPILL_API FString GetNews(FName Place, int32 Count);
 	/** Version 7 */
 	HORDESPILL_API FString GetVersion(const FString& Version);
 	HORDESPILL_API const TCHAR* GetName(EMenuScene Scene);

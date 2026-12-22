@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "FirstSteps.h"
+#include "MenuScene.h"
 #include "../Meny/RundeTegning.h"
 
 struct FSlateBrush;
@@ -13,7 +14,8 @@ namespace HomeDrawing
 	void DrawNews(const RundeTegning::FPen& Pen, const FVector2f& Center, const FString& Line);
 
 	inline constexpr float VersionWidth = 1100.f;
-	inline constexpr float VersionHeight = 840.f;
+	/** Uten bilde er kortet lavere. */
+	float GetVersionHeight(bool bPicture, int32 NumPoints);
 	struct FVersionCard
 	{
 		FString Version;
@@ -21,6 +23,13 @@ namespace HomeDrawing
 		TArray<FString> Points;
 	};
 	void DrawVersion(const RundeTegning::FPen& Pen, const FVersionCard& Card, const FSlateBrush* Picture);
+
+	/** De tre scenene paa rad. Chosen er den som er i bruk. */
+	inline constexpr float SceneWidth = 900.f;
+	inline constexpr float SceneHeight = 170.f;
+	void DrawScenes(const RundeTegning::FPen& Pen, EMenuScene Chosen);
+	/** Scenen under musa, eller INDEX_NONE. */
+	int32 FindScene(const FVector2f& Place);
 
 	inline constexpr float StepWidth = 440.f;
 	inline constexpr float StepHeight = 300.f;
@@ -30,7 +39,7 @@ namespace HomeDrawing
 	struct FLoading
 	{
 		FString Name;
-		/** Sound, Bloom eller Fire. */
+		/** Sound, Bloom eller Fire. Tom naar det ikke er bestemt. */
 		FString Element;
 		FLinearColor Tint;
 		/** To linjer, delt med linjeskift. */
@@ -51,6 +60,8 @@ namespace HomeDrawing
 	struct FProfile
 	{
 		FString Name;
+		/** Navnet skrives naa. */
+		bool bTyping = false;
 		FString Title;
 		/** Navnet paa favorittfiguren. Tom naar ingen er spilt. */
 		FString Favorite;

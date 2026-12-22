@@ -14,6 +14,12 @@ namespace HomeDrawingPriv
 	constexpr float TitleStep = 118.f;
 	constexpr float TitleY = 540.f;
 	constexpr float TitleRadius = 48.f;
+	constexpr float PictureHeight = 360.f;
+	constexpr float SceneStep = 310.f;
+	constexpr float SceneSize = 280.f;
+
+	/** Der teksten paa kortet begynner. */
+	float GetVersionTop(bool bPicture) { return bPicture ? PictureHeight : 110.f; }
 
 	void DrawPicture(const FPen& Pen, int32 Layer, const FSlateBrush* Picture, const FVector2f& Offset, const FVector2f& Size)
 	{
@@ -62,13 +68,14 @@ void HomeDrawing::DrawNews(const FPen& Pen, const FVector2f& Center, const FStri
 	if (!Line.IsEmpty()) { Put(Pen, Line, Body(16.5f, EWeight::Medium), Center.X + 28.f, Center.Y, EAlign::Left, FMath::Lerp(Warm, Cream(), 0.45f)); }
 }
 
+float HomeDrawing::GetVersionHeight(bool bPicture, int32 NumPoints) { return GetVersionTop(bPicture) + 254.f + 74.f * NumPoints; }
+
 void HomeDrawing::DrawVersion(const FPen& Pen, const FVersionCard& Card, const FSlateBrush* Picture)
 {
-	constexpr float PictureHeight = 360.f;
-	GoalDrawing::DrawPanel(Pen, FVector2f(VersionWidth, VersionHeight), 1.f);
+	GoalDrawing::DrawPanel(Pen, FVector2f(VersionWidth, GetVersionHeight(Picture != nullptr, Card.Points.Num())), 1.f);
 	DrawPicture(Pen, Pen.Layer + 1, Picture, FVector2f(2.5f, 2.5f), FVector2f(VersionWidth - 5.f, PictureHeight));
 	// Uten bilde flyttes teksten opp, saa det ikke staar et tomt felt.
-	const float Top = Picture ? PictureHeight : 130.f;
+	const float Top = GetVersionTop(Picture != nullptr);
 	const FPen Over{ Pen.Out, Pen.Layer + 2, Pen.Geometry, Pen.W, Pen.H, Pen.Fade };
 
 	const FString Version = HomeText::GetVersion(Card.Version);
@@ -88,6 +95,32 @@ void HomeDrawing::DrawVersion(const FPen& Pen, const FVersionCard& Card, const F
 		DrawIcon(Over, TEXT("Check"), Sign, 9.f, Gold(Pen.Fade), 2.f);
 		Put(Over, Card.Points[Index], GoalDrawing::Fit(Card.Points[Index], Body(19.5f), VersionWidth - 200.f), 134.f, Y, EAlign::Left, Cream(0.95f));
 	}
+}
+
+void HomeDrawing::DrawScenes(const FPen& Pen, EMenuScene Chosen)
+{
+	for (int32 Index = 0; Index < MenuScene::Num; ++Index)
+	{
+		const EMenuScene Scene = static_cast<EMenuScene>(Index);
+		const bool bChosen = Scene == Chosen;
+		const FSceneLight Light = MenuScene::GetLight(Scene);
+		const FVector2f Corner(SceneStep * Index, 0.f);
+		const FVector2f Size(SceneSize, SceneHeight);
+		const float Edge = bChosen ? 3.f : 1.5f;
+		DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, Corner, Size, Gold((bChosen ? 1.f : 0.45f) * Pen.Fade));
+		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Corner + FVector2f(Edge, Edge), Size - FVector2f(2.f * Edge, 2.f * Edge), Ink(Pen.Fade));
+		// Himmelen i fargen til lyset, ned mot navnet.
+		const FLinearColor Glow = (Light.Color * Light.Strength).CopyWithNewOpacity((bChosen ? 0.75f : 0.4f) * Pen.Fade);
+		DrawGradient(Pen.Out, Pen.Layer + 2, Pen.Geometry, Corner + FVector2f(Edge, Edge), FVector2f(SceneSize - 2.f * Edge, SceneHeight * 0.6f), Glow, Glow.CopyWithNewOpacity(0.f), false);
+		const FString Name = HomeText::GetName(Scene);
+		Put(FPen{ Pen.Out, Pen.Layer + 3, Pen.Geometry, Pen.W, Pen.H, Pen.Fade }, Name, Heading(28.f, 10), Corner.X + SceneSize * 0.5f, SceneHeight - 48.f, EAlign::Center, bChosen ? Gold() : Cream(0.85f));
+	}
+}
+
+int32 HomeDrawing::FindScene(const FVector2f& Place)
+{
+	const int32 Index = FMath::FloorToInt32(Place.X / SceneStep);
+	return Index >= 0 && Index < MenuScene::Num && Place.X - SceneStep * Index <= SceneSize && Place.Y >= 0.f && Place.Y <= SceneHeight ? Index : INDEX_NONE;
 }
 
 void HomeDrawing::DrawStep(const FPen& Screen, const FFirstSteps& Steps, const FString& AbilityKey)
@@ -132,7 +165,9 @@ void HomeDrawing::DrawLoading(const FPen& Pen, const FLoading& View, const FSlat
 
 	const FPen Over{ Pen.Out, Pen.Layer + 3, Pen.Geometry, Pen.W, Pen.H, Pen.Fade };
 	const float Middle = Pen.H * 0.5f;
-	DrawElement(Over.Out, Over.Layer, Over.Geometry, FVector2f(180.f, Middle - 250.f), 76.f, View.Element, View.Tint.CopyWithNewOpacity(Pen.Fade));
+	const FVector2f Sign(180.f, Middle - 250.f);
+	if (View.Element.IsEmpty()) { DrawDiamondLine(Over.Out, Over.Layer, Over.Geometry, Sign, 76.f, Gold(Pen.Fade), 2.f); }
+	else { DrawElement(Over.Out, Over.Layer, Over.Geometry, Sign, 76.f, View.Element, View.Tint.CopyWithNewOpacity(Pen.Fade)); }
 	Put(Over, View.Name, GoalDrawing::Fit(View.Name, Heading(54.f, 20), Left - 60.f), 100.f, Middle - 70.f, EAlign::Left, Cream());
 	TArray<FString> Lines;
 	View.Tip.ParseIntoArray(Lines, TEXT("\n"));
@@ -153,7 +188,8 @@ void HomeDrawing::DrawProfile(const FPen& Pen, const FProfile& View, const FSlat
 		GoalDrawing::DrawBadge(Over, TEXT("Star"), FVector2f(30.f + Side * 0.5f, 30.f + Side * 0.5f), 110.f, Gold(0.6f), false);
 	}
 
-	Put(Over, View.Name, Heading(48.f, 20), TitleLeft, 92.f, EAlign::Left, Cream());
+	const float Written = Put(Over, View.Name, Heading(48.f, 20), TitleLeft, 92.f, EAlign::Left, Cream());
+	if (View.bTyping) { DrawBox(Over.Out, Over.Layer, Over.Geometry, FVector2f(TitleLeft + Written + 6.f, 62.f), FVector2f(3.f, 60.f), Gold(Pen.Fade)); }
 	Put(Over, View.Title, Body(21.f, EWeight::Medium), TitleLeft + 2.f, 162.f, EAlign::Left, Gold());
 	DrawGradient(Over.Out, Over.Layer, Over.Geometry, FVector2f(TitleLeft, 206.f), FVector2f(ProfileWidth - TitleLeft - 60.f, 1.5f), Gold(0.7f * Pen.Fade), Gold(0.f), true);
 	const FString* const Numbers[] = { &View.BestTime, &View.Runs, &View.Bosses };

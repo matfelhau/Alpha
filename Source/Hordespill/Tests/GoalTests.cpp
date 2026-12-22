@@ -141,22 +141,9 @@ bool FGoalBookTest::RunTest(const FString&)
 	Book.Claimed.Add(Hunt);
 	TestFalse(TEXT("Hentet"), Book.TogglePin(Hunt));
 
-	FGoalRun Run;
-	Run.Flowers = 7;
-	Run.KillsByKind[At(EHordeKind::Bellwether)] = 1;
-	Run.KillsByKind[At(EHordeKind::MotherLantern)] = 1;
-	Book.Add(Run);
-	Run.KillsByKind[At(EHordeKind::MotherLantern)] = 0;
-	Book.Add(Run);
-	TestEqual(TEXT("Blomster legges sammen"), Book.Flowers, 14);
-	TestEqual(TEXT("Den beste runden beholdes"), Book.BossKindsInRun, 2);
-
-	Book.Flowers = -5;
-	Book.BossKindsInRun = 1000;
 	Book.Pinned = Hunt;
 	Book.Claimed.Add(FName(TEXT("FromAnotherVersion")));
 	Book.Limit();
-	TestTrue(TEXT("Oedelagte tall rettes"), Book.Flowers == 0 && Book.BossKindsInRun <= EnemyKinds::Num);
 	TestTrue(TEXT("Et hentet maal kan ikke vaere festet"), Book.Pinned == FName());
 	TestEqual(TEXT("Hentede maal fra andre versjoner huskes"), Book.Claimed.Num(), 2);
 	return true;

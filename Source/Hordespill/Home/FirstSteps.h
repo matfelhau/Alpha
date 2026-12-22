@@ -41,6 +41,8 @@ public:
 	/** 0..1 */
 	float GetShown() const { return Shown; }
 	int32 GetDone() const { return Done; }
+	/** Alt er gjort, og ingenting vises. */
+	bool IsFinished() const { constexpr int32 All = (1 << static_cast<int32>(EFirstStep::Count)) - 1; return Step == EFirstStep::Count && (Done & All) == All; }
 	/** 1 av 4. Uten evner er det tre. */
 	int32 GetNumber() const { return static_cast<int32>(Step) + 1; }
 	int32 GetTotal() const { return bAbility ? 4 : 3; }

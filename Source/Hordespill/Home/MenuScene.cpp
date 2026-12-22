@@ -36,7 +36,7 @@ FSceneLight MenuScene::GetLight(EMenuScene Scene)
 		Light.Strength = 0.95f;
 		Light.Color = FLinearColor(1.f, 0.58f, 0.28f);
 		Light.Sky = FLinearColor(1.f, 0.72f, 0.55f);
-		Light.Ambient = 0.7f;
+		Light.Ambient = 0.9f;
 	}
 	else if (Scene == EMenuScene::Night)
 	{
@@ -45,8 +45,8 @@ FSceneLight MenuScene::GetLight(EMenuScene Scene)
 		Light.Yaw = -25.f;
 		Light.Strength = 0.32f;
 		Light.Color = FLinearColor(0.55f, 0.70f, 1.f);
-		Light.Sky = FLinearColor(0.10f, 0.15f, 0.34f);
-		Light.Ambient = 0.35f;
+		Light.Sky = FLinearColor(0.16f, 0.24f, 0.50f);
+		Light.Ambient = 0.8f;
 	}
 	return Light;
 }

@@ -70,6 +70,13 @@ bool UHordeProgress::Exchange(int32 Amount)
 	return Next.Exchange(Amount) && Commit(Next);
 }
 
+bool UHordeProgress::Grant(int32 Starlight)
+{
+	FWallet Next = Wallet;
+	Next.Earn(Starlight);
+	return Commit(Next);
+}
+
 const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 {
 	// En premie fra forrige runde kan vente paa aa bli lagret.

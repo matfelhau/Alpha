@@ -15,6 +15,10 @@ struct FNewsItem
 /** Prikkene i menyen, og kortet med det nye i versjonen. */
 namespace News
 {
+	/** Sidene med egne nyheter. Navnene er Id til siden i menyen. */
+	inline const FName Characters(TEXT("characters"));
+	inline const FName Milestones(TEXT("milestones"));
+
 	inline constexpr int32 MaxSeen = 400;
 	inline constexpr int32 NumPoints = 3;
 

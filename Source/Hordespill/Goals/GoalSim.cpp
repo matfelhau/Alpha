@@ -110,12 +110,6 @@ int32 GoalRules::Claim(FName Id, const FGoalFacts& Facts, FGoalBook& Book)
 	return Goal->Starlight;
 }
 
-void FGoalBook::Add(const FGoalRun& Run)
-{
-	BossKindsInRun = FMath::Max(BossKindsInRun, CountBossKinds(Run));
-	Flowers = AddUp(Flowers, Run.Flowers);
-}
-
 bool FGoalBook::TogglePin(FName Id)
 {
 	if (!GoalRules::Find(Id) || Claimed.Contains(Id)) { return false; }
@@ -125,8 +119,6 @@ bool FGoalBook::TogglePin(FName Id)
 
 void FGoalBook::Limit()
 {
-	BossKindsInRun = FMath::Clamp(BossKindsInRun, 0, EnemyKinds::Num);
-	Flowers = FMath::Clamp(Flowers, 0, GoalRules::MaxAmount);
 	if (!GoalRules::Find(Pinned) || Claimed.Contains(Pinned)) { Pinned = FName(); }
 }
 

@@ -2,8 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Home/MenuScene.h"
 #include "LandskapActor.generated.h"
 
+class UDirectionalLightComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UPostProcessComponent;
@@ -34,12 +36,15 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	/** 1 = lys himmel bak menyene, der kameraet ser mot horisonten. 0 = som i runden. */
 	void SetMenuSky(float Amount);
+	/** Lyset bak menyene. Virker like mye som SetMenuSky, saa runden alltid er om dagen. */
+	void SetMenuScene(const FSceneLight& Light);
 
 protected:
 	virtual void BeginPlay() override;
 
 private:
 	UInstancedStaticMeshComponent* AddModel(const TCHAR* Path, bool bShadow, float CullDistance);
+	void UpdateSky();
 	void BuildGround();
 	void BuildGrass();
 	void BuildFlowers();
@@ -51,9 +56,11 @@ private:
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UPostProcessComponent> PostProcess;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GrassPaint;
+	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
 	UPROPERTY() TObjectPtr<USkyAtmosphereComponent> Sky;
 	UPROPERTY() TObjectPtr<USkyLightComponent> Ambient;
 	UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Fog;
 	float MarkTime = 0.f;
 	float MenuSky = 0.f;
+	FSceneLight MenuLight;
 };

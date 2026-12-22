@@ -29,6 +29,8 @@ public:
 	/** Gjelder foerst naar det er lagret. false uten aa endre noe hvis det ikke gaar. */
 	bool Buy(EShopItem Item);
 	bool Exchange(int32 Amount);
+	/** Starlight som ikke kommer fra en runde, f.eks. fra et maal. false uten aa endre noe hvis det ikke kan lagres. */
+	bool Grant(int32 Starlight);
 	/** Siste forsoek paa aa lagre gikk ikke. Spilleren skal faa vite det. */
 	bool HasSaveFailed() const { return bSaveFailed; }
 

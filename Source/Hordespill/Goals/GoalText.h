@@ -12,6 +12,7 @@ namespace GoalText
 	inline const TCHAR* const Claimed = TEXT("Claimed");
 	inline const TCHAR* const Pin = TEXT("Pin");
 	inline const TCHAR* const Pinned = TEXT("Pinned");
+	inline const TCHAR* const KeyPin = TEXT("P");
 	inline const TCHAR* const GoalReached = TEXT("Goal reached");
 	inline const TCHAR* const ClaimInMenu = TEXT("Claim it in Milestones");
 

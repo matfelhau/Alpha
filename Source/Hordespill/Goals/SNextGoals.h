@@ -19,7 +19,7 @@ public:
 
 	void Construct(const FArguments& Args);
 
-	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(560.0, 560.0); }
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(440.0, 344.0); }
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Culling, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override;
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 	virtual FCursorReply OnCursorQuery(const FGeometry& Geometry, const FPointerEvent& Event) const override;

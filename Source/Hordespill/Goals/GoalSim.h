@@ -47,7 +47,7 @@ struct FGoalRun
 	int32 Flowers = 0;
 };
 
-/** Alt som er oppnaadd foer runden. Kommer fra rekordene og FGoalBook. */
+/** Alt som er oppnaadd foer runden. Kommer fra rekordene og statistikken. */
 struct FGoalFacts
 {
 	int32 Runs = 0;
@@ -76,15 +76,10 @@ struct HORDESPILL_API FGoalBook
 	UPROPERTY() TArray<FName> Claimed;
 	/** Maalet som vises under runden. None = ingen. */
 	UPROPERTY() FName Pinned;
-	/** Det rekordene ikke har. */
-	UPROPERTY() int32 BossKindsInRun = 0;
-	UPROPERTY() int32 Flowers = 0;
 
-	/** Foerer inn en runde som er over. */
-	void Add(const FGoalRun& Run);
 	/** Fester maalet, eller loesner det hvis det alt er festet. false uten aa endre noe hvis det er ukjent eller hentet. */
 	bool TogglePin(FName Id);
-	/** Oedelagte tall fra disk skal ikke gi minus eller for mye. Maal som ikke finnes lenger, beholdes i Claimed. */
+	/** Bare et maal som finnes og ikke er hentet, kan vaere festet. Maal som ikke finnes lenger, beholdes i Claimed. */
 	void Limit();
 };
 
