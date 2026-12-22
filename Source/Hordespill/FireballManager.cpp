@@ -7,6 +7,7 @@
 #include "Engine/StaticMesh.h"
 #include "HordeGameMode.h"
 #include "HordeManager.h"
+#include "HordeRoster.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Kismet/GameplayStatics.h"
@@ -129,12 +130,13 @@ void AFireballManager::Tick(float DeltaSeconds)
 	const bool bFighting = Ildri && Horde && Ildri->IsAlive() && !GameMode->IsRunOver();
 	if (!bFighting) { Sim.FadeOutBalls(); }
 
-	const FFireballStepResult Result = Sim.Step(DeltaSeconds, [Horde](const FVector& Start, const FVector& End)
+	const EHordeEffect Effect = Ildri ? EffectFor(Ildri->GetElement()) : EHordeEffect::None;
+	const FFireballStepResult Result = Sim.Step(DeltaSeconds, [Horde, Effect](const FVector& Start, const FVector& End)
 	{
 		FFireballHit Out;
 		if (Horde)
 		{
-			const FHordeHit Hit = Horde->HitAlongSegment(Start, End, Hordespill::FireballRadius, Hordespill::FireballDamage, FireballLook::Knockback);
+			const FHordeHit Hit = Horde->HitAlongSegment(Start, End, Hordespill::FireballRadius, Hordespill::FireballDamage, FireballLook::Knockback, Effect);
 			Out.bHit = Hit.bHit;
 			Out.bKilled = Hit.bKilled;
 			Out.Location = Hit.Location;
@@ -147,7 +149,7 @@ void AFireballManager::Tick(float DeltaSeconds)
 		Ildri->AddCameraKick(Result.Kills > 0 ? FireballLook::KillKick : FireballLook::HitKick);
 	}
 	// Etter flyttingen, saa en ny kule vises i haanden foerst.
-	if (bFighting) { TryShoot(DeltaSeconds, *Ildri, *Horde); }
+	if (bFighting && UHordeSelection::HasAbility(this, TEXT("Fireball"))) { TryShoot(DeltaSeconds, *Ildri, *Horde); }
 
 	UpdateLight(DeltaSeconds, Result);
 	DrawAll();

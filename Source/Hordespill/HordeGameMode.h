@@ -1,11 +1,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "BeatClock.h"
 #include "GameFramework/GameModeBase.h"
 #include "HordeGameMode.generated.h"
 
 class AIldriPawn;
 class AHordeManager;
+class AChordManager;
 class AFireballManager;
 class APickupManager;
 class AMenyActor;
@@ -29,6 +31,8 @@ public:
 	AHordeManager* GetHorde() const { return Horde; }
 	AFireballManager* GetFireballs() const { return Fireballs; }
 	APickupManager* GetPickups() const { return Pickups; }
+	/** Takten i spillet, felles for angrep og musikk. */
+	const FBeatClock& GetBeat() const { return Beat; }
 
 	/** Sekunder i denne runden, stopper ved doed. */
 	float GetRunTime() const { return RunTime; }
@@ -51,9 +55,11 @@ private:
 	UPROPERTY() TObjectPtr<AActor> Arena;
 	UPROPERTY() TObjectPtr<AHordeManager> Horde;
 	UPROPERTY() TObjectPtr<AFireballManager> Fireballs;
+	UPROPERTY() TObjectPtr<AChordManager> Chords;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;
 
+	FBeatClock Beat;
 	float RunTime = 0.f;
 	bool bRunOver = false;
 

@@ -193,6 +193,8 @@ public:
 
 	/** Den valgte, ellers den foerste som kan spilles. Listen er aldri tom. */
 	const FHordeCharacter& GetSelected() const;
+	/** Angrepene spoer om dette. Uten valgt figur, f.eks. i tester, er svaret nei. */
+	static bool HasAbility(const UObject* WorldContext, FName Ability);
 	/** Tas i bruk ved neste runde. false hvis figuren er ukjent eller ikke kan spilles. */
 	bool SelectCharacter(FName Id);
 	/** Velger figuren og starter en ny runde med en gang. false hvis den ikke kan spilles, eller kartet ikke har AHordeGameMode. */

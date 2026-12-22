@@ -1,6 +1,7 @@
 #include "HordeGameMode.h"
 
 #include "ArenaActor.h"
+#include "ChordManager.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -45,6 +46,7 @@ void AHordeGameMode::StartPlay()
 	else { Arena = World->SpawnActor<AArenaActor>(); }
 	Horde = World->SpawnActor<AHordeManager>();
 	Fireballs = World->SpawnActor<AFireballManager>();
+	Chords = World->SpawnActor<AChordManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
 	if (AMenyActor::IsWanted()) { Menu = World->SpawnActor<AMenyActor>(); }
@@ -104,6 +106,7 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 		Ildri->SetAutopilot(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeAuto")));
 		Ildri->SetInvulnerable(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeGod")));
 	}
+	Beat.Advance(DeltaSeconds);
 	if (!bRunOver) { RunTime += DeltaSeconds; }
 	MovementLogTime += DeltaSeconds;
 	if (bLogMovement && MovementLogTime >= 0.5f)
@@ -135,6 +138,8 @@ void AHordeGameMode::RestartRun()
 	bRunOver = false;
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
+	Chords->ResetForRun();
+	Beat.Reset();
 	Pickups->ResetForRun();
 	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
 	UE_LOG(LogHordespill, Display, TEXT("NY RUNDE"));
