@@ -97,6 +97,7 @@ private:
 
 	/** Teller i ekte tid og styrer farten i spillet mens en boss kommer. */
 	void StepMoments(bool bWasAlive);
+	/** Eneste sted farten i spillet settes. Tregest vinner av bossen og naerbildet av en evne. */
 	void SetTimeScale(float Scale);
 	void Animate(float DeltaSeconds, const FHordeSim& Sim);
 	void DrawBoss();
