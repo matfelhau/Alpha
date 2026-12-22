@@ -1,6 +1,7 @@
 #include "HordeHUD.h"
 
 #include "BossManager.h"
+#include "ChestManager.h"
 #include "GameText.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
@@ -14,6 +15,7 @@
 #include "IldriPawn.h"
 #include "Meny/Lag/RundeLagSystem.h"
 #include "Meny/MenyActor.h"
+#include "Meny/MenyStil.h"
 #include "Meny/RundePil.h"
 #include "Meny/RundeResultat.h"
 #include "Meny/RundeTreff.h"
@@ -229,6 +231,18 @@ void AHordeHUD::ReadArrows(const AHordeGameMode& GameMode, const AIldriPawn& Ild
 		// Navnet er alt lest av ReadBoss.
 		AddArrow(Ildri.GetActorLocation(), Place, Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern"), FLinearColor(FColor(0xC7, 0x9B, 0xFF)), View->Boss.Name);
 	}
+	// Bare den naermeste kisten. De andre faar pil naar den er aapnet.
+	const AChestManager* Chests = Horde ? Horde->GetChests() : nullptr;
+	const FVector2f Player(static_cast<float>(Ildri.GetActorLocation().X), static_cast<float>(Ildri.GetActorLocation().Y));
+	const FHordeChest* Nearest = nullptr;
+	if (Chests)
+	{
+		for (const FHordeChest& Chest : Chests->GetChests())
+		{
+			if (!Nearest || FVector2f::DistSquared(Chest.Position, Player) < FVector2f::DistSquared(Nearest->Position, Player)) { Nearest = &Chest; }
+		}
+	}
+	if (Nearest) { AddArrow(Ildri.GetActorLocation(), Nearest->Position, TEXT("Chest"), MenyStil::Gold(), GameText::BossChest); }
 }
 
 void AHordeHUD::AddArrow(const FVector& From, const FVector2f& Target, FName Icon, const FLinearColor& Tint, const FString& Name)
