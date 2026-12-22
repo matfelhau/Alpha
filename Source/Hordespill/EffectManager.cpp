@@ -26,6 +26,11 @@ namespace EffectLook
 	constexpr int32 MaxBalls = 9000;
 	constexpr int32 MaxCones = 8000;
 
+	/** Hvor hoeyt kroppen er mot en vanlig fiende med samme radius, saa flammene sitter paa ryggen. Lampwisp svever. */
+	constexpr double BodyHeight[EnemyKinds::Num] = { 1.0, 0.95, 0.85, 0.75, 1.55, 1.0, 1.0 };
+	/** Delene slutter aa vokse her. Paa stoerre fiender blir det flere av dem i stedet. */
+	constexpr double MaxPartSize = 1.5;
+
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 
 	FVector Around(double Angle, double Radius, double Z) { return FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, Z); }
@@ -118,14 +123,15 @@ FLinearColor AEffectManager::TintBody(const FLinearColor& Base, bool bBurning, i
 	OutGlow = 0.f;
 	if (bRooted)
 	{
-		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Leaf), 0.6f);
-		OutGlow = 0.15f;
+		// Lys og gulhvit, for groent forsvinner mot gresset.
+		Color = FMath::Lerp(Color, FMath::Lerp(FLinearColor(EffectLook::LeafLight), FLinearColor(Hordespill::Cream), 0.5f), 0.7f);
+		OutGlow = 0.3f;
 	}
 	if (Charges > 0)
 	{
 		const float Loaded = static_cast<float>(Charges) / ElementEffects::MaxCharges;
-		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Pink), 0.15f + 0.65f * Loaded);
-		OutGlow = FMath::Max(OutGlow, 0.8f * Loaded);
+		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Pink), 0.45f + 0.45f * Loaded);
+		OutGlow = FMath::Max(OutGlow, 0.25f + 0.75f * Loaded);
 	}
 	if (bBurning)
 	{
@@ -161,43 +167,59 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 		const FVector Ground(Flat.X, Flat.Y, 0.0);
 		const double Size = Horde.GetRadius(Index) / Hordespill::EnemyRadius;
 		const double Phase = State.Variation * UE_DOUBLE_TWO_PI;
+		const double PartSize = FMath::Min(Size, MaxPartSize);
+		const double Height = Size * BodyHeight[static_cast<int32>(State.Kind)];
+		// 1 for alle paa vanlig stoerrelse.
+		const int32 More = Size > MaxPartSize ? FMath::Min(3, FMath::CeilToInt32(Size / MaxPartSize)) : 1;
 
 		if (On.Burn > 0.f)
 		{
 			// Flammene krymper den siste biten, saa man ser at det snart er over.
-			const double Strength = Size * (0.45 + 0.55 * FMath::Min(1.f, On.Burn / 0.8f)) * (Flames == 1 ? 1.35 : 1.0);
-			for (int32 Flame = 0; Flame < Flames; ++Flame)
+			const double Strength = PartSize * (0.45 + 0.55 * FMath::Min(1.f, On.Burn / 0.8f)) * (Flames == 1 ? 1.35 : 1.0);
+			const int32 AllFlames = More > 1 ? 3 * More : Flames;
+			for (int32 Flame = 0; Flame < AllFlames; ++Flame)
 			{
-				const double Angle = Phase + UE_DOUBLE_TWO_PI * Flame / 3.0;
+				const double Angle = Phase + UE_DOUBLE_TWO_PI * Flame / (3.0 * More);
 				const double Flicker = 1.0 + 0.28 * FMath::Sin(Clock * (17.0 + 3.0 * Flame) + Phase * 5.0 + Flame * 2.1);
-				const double Tall = (Flame == 0 ? 66.0 : 48.0) * Strength * Flicker;
-				const FVector Foot = Ground + Around(Angle, Flames == 1 ? 0.0 : 20.0 * Size, 52.0 * Size);
+				const double Tall = (Flame % 3 == 0 ? 66.0 : 48.0) * Strength * Flicker;
+				const FVector Foot = Ground + Around(Angle, AllFlames == 1 ? 0.0 : 22.0 * Size, 60.0 * Height);
 				const FQuat Lean = LeanOut(Clock * 3.0 + Phase + Flame, 0.16);
 				Push(Cones, Foot + FVector(0.0, 0.0, Tall * 0.5), FVector(34.0 * Strength, 34.0 * Strength, Tall), Lean, FlameOuter, 1.4f);
-				// Den gule kjernen er bredere nede og lavere, saa den synes foran den oransje.
-				if (!bMany) { Push(Balls, Foot + FVector(-13.0, 0.0, Tall * 0.16), FVector(21.0, 21.0, 30.0) * Strength, Lean, FlameInner, 2.0f); }
+				// Gul kjerne med samme form, foran den oransje sett fra kameraet.
+				if (!bMany) { Push(Cones, Foot + FVector(-9.0 * Strength, 0.0, Tall * 0.3), FVector(20.0 * Strength, 20.0 * Strength, Tall * 0.55), Lean, FlameInner, 2.0f); }
 			}
 		}
 		if (On.Charges > 0)
 		{
-			// En kule per ladning i ring over hodet, saa man kan telle dem.
+			// En kule per ladning, tett over hodet saa de ikke ser ut til aa hoere til naboen.
 			for (int32 Charge = 0; Charge < On.Charges; ++Charge)
 			{
 				const double Angle = Clock * 4.0 + UE_DOUBLE_TWO_PI * Charge / (ElementEffects::MaxCharges - 1);
 				const double Beat = 1.0 + 0.2 * FMath::Sin(Clock * 14.0 + Charge);
-				Push(Balls, Ground + Around(Angle, 34.0 * Size, 112.0 * Size), FVector(19.0 * Size * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
+				Push(Balls, Ground + Around(Angle, 21.0 * PartSize, 88.0 * Height), FVector(25.0 * PartSize * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
 			}
 		}
 		if (On.Root > 0.f)
 		{
 			// Skyter opp av bakken og griper innover. Synker igjen rett foer den slipper.
 			const double Up = FMath::Min(1.0, On.RootAge / 0.12) * FMath::Min(1.0, On.Root / 0.2);
-			for (int32 Vine = 0; Vine < Vines; ++Vine)
+			// Et skraatt baand av ranker rundt kroppen, saa det leses som at den er bundet.
+			const int32 Knots = bMany && More == 1 ? 0 : 9 * More;
+			for (int32 Knot = 0; Knot < Knots; ++Knot)
 			{
-				const double Angle = Phase + UE_DOUBLE_TWO_PI * Vine / Vines;
-				const double Tall = (Vine % 2 == 0 ? 74.0 : 56.0) * Size * Up;
-				Push(Cones, Ground + Around(Angle, 46.0 * Size, Tall * 0.45), FVector(20.0 * Size, 20.0 * Size, Tall), LeanOut(Angle, -0.38), Vine % 2 == 0 ? LeafColor : LeafLightColor, 0.8f);
-				Push(Balls, Ground + Around(Angle, 30.0 * Size, Tall * 0.92), FVector(20.0 * Size * Up), FQuat::Identity, Vine % 2 == 0 ? BudColor : CreamColor, 0.9f);
+				const double Angle = Phase + UE_DOUBLE_TWO_PI * Knot / Knots;
+				const FVector Place = Around(Angle, 45.0 * Size, (34.0 + 13.0 * FMath::Sin(Angle * 2.0 + Phase)) * Size);
+				Push(Balls, Ground + Place, FVector(13.0, 36.0, 13.0) * PartSize * Up, FQuat(FVector::UpVector, Angle), Knot % 3 == 0 ? BudColor : LeafColor, 0.8f);
+			}
+			const int32 AllVines = More > 1 ? 6 * More : Vines;
+			// Rotfestet rett utenfor kroppen, ogsaa naar de er tynnere enn den.
+			const double VineLean = 24.0 * PartSize;
+			for (int32 Vine = 0; Vine < AllVines; ++Vine)
+			{
+				const double Angle = Phase + UE_DOUBLE_TWO_PI * Vine / AllVines;
+				const double Tall = (Vine % 2 == 0 ? 74.0 : 56.0) * (More > 1 ? 0.5 * (Size + PartSize) : Size) * Up;
+				Push(Cones, Ground + Around(Angle, 54.0 * Size, Tall * 0.42), FVector(24.0 * PartSize, 24.0 * PartSize, Tall), LeanOut(Angle, -0.55), Vine % 2 == 0 ? LeafColor : LeafLightColor, 0.8f);
+				Push(Balls, Ground + Around(Angle, 54.0 * Size - VineLean, Tall * 0.92), FVector(20.0 * PartSize * Up), FQuat::Identity, Vine % 2 == 0 ? BudColor : CreamColor, 0.9f);
 			}
 		}
 	}
@@ -234,7 +256,7 @@ void AEffectManager::DrawFlowers()
 	const FLinearColor Center(Hordespill::Yellow);
 	for (const FFlower& Flower : Flowers.GetFlowers())
 	{
-		const double Size = FFlowerSim::GetSize(Flower) * (1.1 + 0.35 * Flower.Variation);
+		const double Size = FFlowerSim::GetSize(Flower) * (0.8 + 0.25 * Flower.Variation);
 		if (Size <= 0.01) { continue; }
 		const FLinearColor Petal = Flower.Variation < 0.5f ? FLinearColor(Coral) : FLinearColor(Hordespill::Cream);
 		const double Turn = Flower.Variation * UE_DOUBLE_TWO_PI + 0.12 * FMath::Sin(Clock * 1.6 + Flower.Variation * 9.0);

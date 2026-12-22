@@ -84,6 +84,11 @@ void APickupManager::Drop(EPickupType Type, const FVector& Location, int32 Value
 	Sim.Drop(Type, FVector2f(FVector2D(Location)), Value);
 }
 
+void APickupManager::DropSplit(EPickupType Type, const FVector& Location, int32 Value, float Spread)
+{
+	Sim.DropSplit(Type, FVector2f(FVector2D(Location)), Value, Spread);
+}
+
 void APickupManager::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
