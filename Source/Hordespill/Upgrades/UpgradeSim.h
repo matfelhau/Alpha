@@ -28,9 +28,11 @@ struct FUpgradeOffer
 	/** Element nummer to, som tallet i listen til SetElements. INDEX_NONE for alle andre kort, og da gjelder Card. */
 	int32 Element = INDEX_NONE;
 	bool IsElement() const { return Element != INDEX_NONE; }
+	/** Fusion av Card og vaapenet. Gir ingen nivaaer, og har alltid 5 stjerner. */
+	bool bFusion = false;
 	/** 3 stjerner gir ett nivaa, 4 gir to og 5 gir tre. */
-	int32 GetLevels() const { return Stars - 2; }
-	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars && Element == Other.Element; }
+	int32 GetLevels() const { return bFusion ? 0 : Stars - 2; }
+	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars && Element == Other.Element && bFusion == Other.bFusion; }
 };
 
 /** Det alle nivaaene gir til sammen. Faktorer er 1 uten kort. */
@@ -82,6 +84,11 @@ public:
 	/** Hvor mange elementer det kan velges mellom som nummer to. Ett kan tas i hver runde. Kalles etter Reset. */
 	void SetElements(int32 Count) { NumElements = Count; }
 	bool HasSecondElement() const { return bElementTaken; }
+	/** Naar Needs er paa topp, kommer Fusion foerst i hvert tilbud, eller i en kiste, til den er tatt. Kalles etter Reset. */
+	void SetFusion(EHordeUpgrade Needs) { FusionNeeds = Needs; }
+	bool IsFused() const { return bFused; }
+	/** Nivaaer utenom valgene, bare til proevekjoeringer og tester. */
+	void Give(EHordeUpgrade Card, int32 Levels);
 	/** Hele tallet fra FExpProgress::Add. Hvert nivaa gir ett valg. */
 	void AddLevels(int32 Levels);
 	/** Forkaster valgene som venter, men beholder nivaaene, f.eks. naar spilleren doer. */
@@ -107,6 +114,8 @@ private:
 	void DrawOffer();
 	void DrawStars();
 	bool IsElementReady() const;
+	bool IsFusionReady() const;
+	FUpgradeOffer MakeFusion() const;
 	/** Kortene som ikke er paa topp. Uten Mend. */
 	TArray<EHordeUpgrade> GetDeck() const;
 	/** Terningkastet for ett kort. Five er sjansen for 5 stjerner. */
@@ -124,4 +133,7 @@ private:
 	/** Tilbud som er lagt fram i runden. */
 	int32 NumOffers = 0;
 	bool bElementTaken = false;
+	/** Count = ingen Fusion med dette vaapenet. */
+	EHordeUpgrade FusionNeeds = EHordeUpgrade::Count;
+	bool bFused = false;
 };
