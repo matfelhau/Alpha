@@ -195,7 +195,6 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 	else if (Ability == AbilityLook::BurstName)
 	{
 		const int32 Hits = Horde.HitBurst(Position, Burst.Radius * Factors.Area, Burst.Damage * Factors.Damage, Burst.Bonus * Factors.Damage, Burst.Knockback, Effect);
-		const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 		if (AMeadowManager* Meadow = GameMode ? GameMode->GetMeadow() : nullptr) { Meadow->Strike(Position, Burst.Radius * Factors.Area, Effect, AMeadowManager::AbilityHeat); }
 		if (Bursts.Num() >= AbilityLook::MaxBursts) { Bursts.RemoveAt(0, EAllowShrinking::No); }
 		Bursts.Add({ Position, Effect, Burst.Radius * Factors.Area, 0.f });
