@@ -20,6 +20,7 @@
 #include "HordeManager.h"
 #include "IldriPawn.h"
 #include "LandskapActor.h"
+#include "Lyd/HordeMusikk.h"
 #include "Meadow/MeadowManager.h"
 #include "Meny/Lag/RundeLagSystem.h"
 #include "Meny/MenyActor.h"
@@ -166,7 +167,10 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 		}
 		Ildri->SetInvulnerable(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeGod")));
 	}
-	Beat.Advance(DeltaSeconds);
+	// Musikken gaar videre i pausen, saa takten i spillet dras inn paa den igjen etterpaa.
+	const UHordeMusikk* Music = GetWorld()->GetSubsystem<UHordeMusikk>();
+	const double Beats = static_cast<double>(Beat.GetBeat()) + Beat.GetAge() / Beat.GetBeatLength();
+	Beat.Advance(Music ? static_cast<float>(DeltaSeconds * Music->GetBeatRate(Beats)) : DeltaSeconds);
 	if (!bRunOver)
 	{
 		RunTime += DeltaSeconds;
