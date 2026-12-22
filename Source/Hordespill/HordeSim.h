@@ -85,11 +85,24 @@ enum class EHordeDamage : uint8
 	Count
 };
 
+/** Et treff som kan vises som et skadetall. */
+struct FHordeHitMark
+{
+	FVector2f Position = FVector2f(0.f, 0.f);
+	float Radius = 0.f;
+	float Amount = 0.f;
+	EHordeDamage Source = EHordeDamage::Basic;
+	/** Brannskaden siden forrige merke paa samme fiende. */
+	bool bBurn = false;
+};
+
 /** Hele hordelogikken i ren C++, uten UObject og UWorld. XY i cm. */
 class FHordeSim
 {
 public:
 	static constexpr int32 MaxDying = 256;
+	/** Flest treff som merkes mellom to ClearMarks. Resten gjoer skade som vanlig. */
+	static constexpr int32 MaxMarks = 128;
 	static constexpr int32 MaxSlots = EnemyKinds::TotalSlots;
 	static constexpr float DeathDuration = 0.3f;
 	static constexpr float SpawnMinDistance = 1500.f;
@@ -140,6 +153,10 @@ public:
 	/** Sjokkboelgene som har slaatt siden forrige ClearWaves. Bare til tegning, skaden er alt gjort. */
 	const TArray<FHordeWave>& GetWaves() const { return StruckWaves; }
 	void ClearWaves() { StruckWaves.Reset(); }
+	/** Treffene siden forrige ClearMarks. Bare til tegning, og bare naar SetMarking er paa. */
+	const TArray<FHordeHitMark>& GetMarks() const { return Marks; }
+	void ClearMarks() { Marks.Reset(); }
+	void SetMarking(bool bWanted) { bMarking = bWanted; }
 	/** Hvor sterke effektene er denne runden: brannskade, skaden fra sjokkboelger og hvor lenge roettene holder. Reset setter 1. */
 	void SetEffectStrength(float Strength) { EffectStrength = FMath::Max(0.f, Strength); }
 	float GetEffectStrength() const { return EffectStrength; }
@@ -180,6 +197,7 @@ private:
 	/** Trekker fra livet og teller det fienden faktisk mistet. */
 	void LoseHealth(FHordeEnemyState& State, float Damage, EHordeDamage Source);
 	void Die(int32 Index, bool bFlower);
+	void AddMark(int32 Index, float Amount, EHordeDamage Source, bool bBurn);
 	/** Brann, sjokkboelger og nedtelling. bDamage = false naar runden er over: effektene toner ut uten aa drepe. */
 	void StepEffects(float H, bool bDamage);
 	/** Kaller Visit(Index) for alle levende som beroerer sirkelen. */
@@ -198,6 +216,8 @@ private:
 	TArray<FHordeDying> Dying;
 	TArray<FHordeDeath> Deaths;
 	TArray<FHordeWave> StruckWaves;
+	TArray<FHordeHitMark> Marks;
+	bool bMarking = false;
 	/** Slaar i neste steg, saa et angrep er ferdig med aa telle treff foerst. */
 	TArray<FHordeWave> PendingWaves;
 	TArray<int32> FreeSlots[EnemyKinds::Num];

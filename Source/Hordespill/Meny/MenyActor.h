@@ -171,7 +171,7 @@ private:
 	/** Slik det var sist det ble tatt i bruk. */
 	FMenyInnstillinger InUse;
 	TArray<FIntPoint> Resolutions;
-	bool bVolumeChanged = false;
+	bool bUnsaved = false;
 	TArray<FMenyKort> Offer;
 	int32 OfferNumber = 0;
 	int32 PodiumFigure = INDEX_NONE;

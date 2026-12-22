@@ -34,6 +34,10 @@ private:
 	void ReadPlayer(const AHordeGameMode& GameMode, const AIldriPawn& Ildri, float DeltaSeconds);
 	/** Buene og tallet for de siste treffene. */
 	void ReadHits(const AIldriPawn& Ildri, float RunTime);
+	void ReadNumbers(const AHordeGameMode& GameMode);
+	/** Pilene mot det som er utenfor skjermen. */
+	void ReadArrows(const AHordeGameMode& GameMode, const AIldriPawn& Ildri);
+	void AddArrow(const FVector& From, const FVector2f& Target, FName Icon, const FLinearColor& Tint, const FString& Name);
 	void ReadPowerups(const AHordeGameMode& GameMode);
 	void ReadBoss(const AHordeGameMode& GameMode, float DeltaSeconds);
 	void CountFps();

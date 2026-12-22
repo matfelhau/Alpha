@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "../HordeRoster.h"
+#include "RundePil.h"
+#include "Skadetall.h"
 
 /** En evne med egen tast. Den som eier evnen, setter tallene hver rute. */
 struct FRundeEvne
@@ -36,6 +38,18 @@ struct FRundeMerke
 	/** Hvor synlig, og hvor haardt treffet var, begge 0..1. */
 	float Shown = 0.f;
 	float Weight = 0.f;
+};
+
+/** Et skadetall paa skjermen, 0..1 i begge retninger. */
+struct FRundeTall
+{
+	FVector2f Place = FVector2f(0.f, 0.f);
+	int32 Amount = 0;
+	ESkadetall Sort = ESkadetall::Small;
+	float Shown = 0.f;
+	float Side = 0.f;
+	/** Hvor langt det har steget, 0..1. */
+	float Rise = 0.f;
 };
 
 struct FRundeBoss
@@ -83,6 +97,8 @@ struct FRundeVisning
 	/** Spilleren paa skjermen, 0..1 i begge retninger. */
 	FVector2f Player = FVector2f(0.5f, 0.5f);
 	TArray<FRundeMerke> Marks;
+	TArray<FRundeTall> Numbers;
+	TArray<FRundePil> Arrows;
 	/** Tapet i det siste treffet, og hvor synlig tallet er. */
 	int32 Lost = 0;
 	float LostShown = 0.f;

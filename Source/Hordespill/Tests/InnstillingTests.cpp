@@ -11,11 +11,12 @@
 
 struct FInnstillingTestAccess
 {
-	static void SetRaw(UInnstillingLagring& Storage, int32 Master, int32 Music, int32 Effects)
+	static void SetRaw(UInnstillingLagring& Storage, int32 Master, int32 Music, int32 Effects, int32 DamageNumbers)
 	{
 		Storage.MasterVolume = Master;
 		Storage.MusicVolume = Music;
 		Storage.EffectsVolume = Effects;
+		Storage.DamageNumbers = DamageNumbers;
 	}
 };
 
@@ -82,6 +83,12 @@ bool FInnstillingGrenseTest::RunTest(const FString&)
 	Values.Change(EMenyinnstilling::FrameLimit, -1, Sizes);
 	TestEqual(TEXT("Neste er 240"), Values.FrameLimit, 240);
 
+	Values.Change(EMenyinnstilling::DamageNumbers, 1, Sizes);
+	TestEqual(TEXT("Etter All kommer Big hits"), Values.GetValue(EMenyinnstilling::DamageNumbers), FString(GameText::BigHits));
+	Values.Change(EMenyinnstilling::DamageNumbers, 1, Sizes);
+	Values.Change(EMenyinnstilling::DamageNumbers, 1, Sizes);
+	TestTrue(TEXT("Rundt til All igjen"), Values.DamageNumbers == EMenyskadetall::All);
+
 	FMenyInnstillinger Other = Values;
 	Other.SetVolume(EMenyinnstilling::Music, 10);
 	TestTrue(TEXT("Volum er ikke skjerm"), Other.HasSameVideo(Values) && !Other.HasSameVolume(Values));
@@ -111,16 +118,19 @@ bool FInnstillingLagringTest::RunTest(const FString&)
 	TestEqual(TEXT("Lydene faar beskjed"), Changes, 1);
 	TestEqual(TEXT("Musikken er ganget med Master"), First->GetMusicVolume(), 0.2f);
 	TestEqual(TEXT("Effektene er ganget med Master"), First->GetEffectsVolume(), 0.4f);
+	First->SetDamageNumbers(EMenyskadetall::Big);
 	First->SaveConfig(CPF_Config, *File, GConfig, false);
 
 	UInnstillingLagring* Second = NewObject<UInnstillingLagring>();
 	Second->LoadConfig(nullptr, *File);
 	TestTrue(TEXT("Volumet er det samme etter en ny start"), Second->Read().HasSameVolume(Wanted));
+	TestTrue(TEXT("Skadetallene ogsaa"), Second->GetDamageNumbers() == EMenyskadetall::Big);
 
-	FInnstillingTestAccess::SetRaw(*Second, -30, 5000, 60);
-	Second->LimitVolumes();
+	FInnstillingTestAccess::SetRaw(*Second, -30, 5000, 60, 7);
+	Second->LimitValues();
 	const FMenyInnstillinger Limited = Second->Read();
 	TestTrue(TEXT("Oedelagte tall holdes mellom 0 og 100"), Limited.Master == 0 && Limited.Music == 100 && Limited.Effects == 60);
+	TestTrue(TEXT("Et ukjent valg blir All"), Limited.DamageNumbers == EMenyskadetall::All);
 	GConfig->UnloadFile(File);
 	IFileManager::Get().Delete(*File);
 	return true;

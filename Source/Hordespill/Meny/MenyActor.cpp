@@ -389,7 +389,7 @@ void AMenyActor::OpenSettings()
 {
 	if (const UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Settings = Storage->Read(); }
 	InUse = Settings;
-	bVolumeChanged = false;
+	bUnsaved = false;
 	TArray<FIntPoint> Windowed;
 	UKismetSystemLibrary::GetSupportedFullscreenResolutions(Resolutions);
 	UKismetSystemLibrary::GetConvenientWindowedResolutions(Windowed);
@@ -401,8 +401,8 @@ void AMenyActor::OpenSettings()
 
 void AMenyActor::CloseSettings()
 {
-	if (!bVolumeChanged) { return; }
-	bVolumeChanged = false;
+	if (!bUnsaved) { return; }
+	bUnsaved = false;
 	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SaveSettings(); }
 }
 
@@ -414,6 +414,9 @@ void AMenyActor::ChangeSetting(EMenyinnstilling Row, int32 Step)
 		return;
 	}
 	Settings.Change(Row, Step, Resolutions);
+	if (Row != EMenyinnstilling::DamageNumbers) { return; }
+	bUnsaved = true;
+	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SetDamageNumbers(Settings.DamageNumbers); }
 }
 
 void AMenyActor::SetVolume(EMenyinnstilling Row, int32 Percent)
@@ -421,7 +424,7 @@ void AMenyActor::SetVolume(EMenyinnstilling Row, int32 Percent)
 	const int32 Before = Settings.GetVolume(Row);
 	Settings.SetVolume(Row, Percent);
 	if (Settings.GetVolume(Row) == Before) { return; }
-	bVolumeChanged = true;
+	bUnsaved = true;
 	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SetVolumes(Settings); }
 }
 
@@ -431,7 +434,7 @@ void AMenyActor::ApplyVideo()
 	if (UInnstillingLagring* Storage = UInnstillingLagring::Get())
 	{
 		Storage->ApplyVideo(Settings);
-		bVolumeChanged = false;
+		bUnsaved = false;
 	}
 	InUse = Settings;
 }

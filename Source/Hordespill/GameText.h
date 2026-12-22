@@ -36,6 +36,7 @@ namespace GameText
 
 	// Fare i runden
 	inline const TCHAR* const LowHealth = TEXT("Low health");
+	inline FString Meters(int32 Count) { return FString::Printf(TEXT("%d m"), Count); }
 	inline FString Lost(int32 Amount) { return FString::Printf(TEXT("\u2212%d"), Amount); }
 
 	// Resultatet
@@ -141,6 +142,9 @@ namespace GameText
 	inline const TCHAR* const Off = TEXT("Off");
 	inline const TCHAR* const FrameLimit = TEXT("Frame rate limit");
 	inline const TCHAR* const Unlimited = TEXT("Unlimited");
+	inline const TCHAR* const DamageNumbers = TEXT("Damage numbers");
+	inline const TCHAR* const AllHits = TEXT("All");
+	inline const TCHAR* const BigHits = TEXT("Big hits");
 	inline const TCHAR* const Apply = TEXT("Apply");
 	inline const TCHAR* const LevelUpTitle = TEXT("Level Up");
 	inline const TCHAR* const ChooseUpgrade = TEXT("Choose an upgrade");

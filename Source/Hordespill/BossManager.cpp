@@ -186,6 +186,14 @@ float ABossManager::GetAnnouncement(FString& OutText) const
 	return Strength;
 }
 
+bool ABossManager::GetBossPlace(EHordeKind& OutKind, FVector2f& OutPosition) const
+{
+	if (!bAlive) { return false; }
+	OutKind = Shown.Kind;
+	OutPosition = Shown.Position;
+	return true;
+}
+
 bool ABossManager::GetNextBoss(FString& OutName, float& OutRunTime) const
 {
 	EHordeKind Kind = EHordeKind::Count;

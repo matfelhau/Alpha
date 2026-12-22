@@ -13,6 +13,7 @@
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Meny/MenyActor.h"
+#include "Meny/RundePil.h"
 #include "Meny/RundeResultat.h"
 #include "Meny/RundeTreff.h"
 #include "Meny/RundeVisning.h"
@@ -107,8 +108,10 @@ void AHordeHUD::DrawHUD()
 		DeathTime = 0.f;
 		ReadPlayer(*GameMode, *Ildri, DeltaSeconds);
 		ReadHits(*Ildri, GameMode->GetRunTime());
+		ReadNumbers(*GameMode);
 		ReadPowerups(*GameMode);
 		ReadBoss(*GameMode, DeltaSeconds);
+		ReadArrows(*GameMode, *Ildri);
 		DrawLevelUp(*GameMode);
 		DrawWarning(*GameMode);
 		DrawHint(GameMode->GetRunTime());
@@ -189,6 +192,58 @@ void AHordeHUD::ReadHits(const AIldriPawn& Ildri, float RunTime)
 		Mark.Shown = Shown;
 		Mark.Weight = FMath::Clamp(4.f * (Hit.Before - Hit.After) / View->MaxHealth, 0.f, 1.f);
 	}
+}
+
+void AHordeHUD::ReadNumbers(const AHordeGameMode& GameMode)
+{
+	View->Numbers.Reset();
+	const AHordeManager* Horde = GameMode.GetHorde();
+	if (!Horde || ScreenW < 1.f || ScreenH < 1.f) { return; }
+	for (const FSkadetall& Number : Horde->GetNumbers())
+	{
+		const FVector Place = Project(FVector(Number.Position.X, Number.Position.Y, Number.Height));
+		if (Place.Z <= 0.0 || Place.X < 0.0 || Place.Y < 0.0 || Place.X > ScreenW || Place.Y > ScreenH) { continue; }
+		FRundeTall& Shown = View->Numbers.AddDefaulted_GetRef();
+		Shown.Place = FVector2f(static_cast<float>(Place.X) / ScreenW, static_cast<float>(Place.Y) / ScreenH);
+		Shown.Amount = Number.Amount;
+		Shown.Sort = Number.Sort;
+		Shown.Shown = Number.GetShown();
+		Shown.Side = Number.Side;
+		Shown.Rise = Number.Age / FSkadetallListe::Life;
+	}
+}
+
+void AHordeHUD::ReadArrows(const AHordeGameMode& GameMode, const AIldriPawn& Ildri)
+{
+	View->Arrows.Reset();
+	const AHordeManager* Horde = GameMode.GetHorde();
+	const ABossManager* Bosses = Horde ? Horde->GetBosses() : nullptr;
+	EHordeKind Kind = EHordeKind::Count;
+	FVector2f Place;
+	if (Bosses && Bosses->GetBossPlace(Kind, Place))
+	{
+		// Navnet er alt lest av ReadBoss.
+		AddArrow(Ildri.GetActorLocation(), Place, Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern"), FLinearColor(FColor(0xC7, 0x9B, 0xFF)), View->BossName);
+	}
+}
+
+void AHordeHUD::AddArrow(const FVector& From, const FVector2f& Target, FName Icon, const FLinearColor& Tint, const FString& Name)
+{
+	if (ScreenW < 1.f || ScreenH < 1.f) { return; }
+	const FVector Goal(Target.X, Target.Y, From.Z);
+	const FVector Seen = Project(Goal);
+	if (Seen.Z > 0.0 && RundePil::IsSeen(FVector2f(static_cast<float>(Seen.X) / ScreenW, static_cast<float>(Seen.Y) / ScreenH))) { return; }
+	// Retningen leses rett ved spilleren, for maalet kan vaere bak kameraet.
+	const FVector Middle = Project(From);
+	const FVector Side = Project(From + (Goal - From).GetSafeNormal2D() * 100.0) - Middle;
+	const FVector2f Direction = FVector2f(static_cast<float>(Side.X), static_cast<float>(Side.Y)).GetSafeNormal();
+	if (Middle.Z <= 0.0 || Direction.IsNearlyZero()) { return; }
+	FRundePil& Arrow = View->Arrows.AddDefaulted_GetRef();
+	Arrow.Icon = Icon;
+	Arrow.Tint = Tint;
+	Arrow.Name = Name;
+	Arrow.Meters = FMath::Max(1, FMath::RoundToInt32(FVector::Dist2D(From, Goal) / 100.0));
+	Arrow.Direction = Direction;
 }
 
 void AHordeHUD::ReadPowerups(const AHordeGameMode& GameMode)

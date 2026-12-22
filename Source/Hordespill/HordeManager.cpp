@@ -13,6 +13,7 @@
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Materials/MaterialInterface.h"
+#include "Meny/InnstillingLagring.h"
 #include "Meny/RundeTreff.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
@@ -206,6 +207,7 @@ void AHordeManager::SetUpPool(FPool& Pool, UInstancedStaticMeshComponent* Mesh, 
 
 void AHordeManager::ResetForRun()
 {
+	Numbers.Reset();
 	Sim.Reset(++RunSeed);
 	Brain.Reset();
 	Shots.Reset();
@@ -360,6 +362,13 @@ void AHordeManager::Tick(float DeltaSeconds)
 		Effects->Update(DeltaSeconds, Sim);
 	}
 	Sim.ClearWaves();
+
+	const UInnstillingLagring* Settings = UInnstillingLagring::Get();
+	const EMenyskadetall Wanted = Settings ? Settings->GetDamageNumbers() : EMenyskadetall::All;
+	Numbers.Step(DeltaSeconds);
+	Numbers.Add(Sim.GetMarks(), Wanted);
+	Sim.ClearMarks();
+	Sim.SetMarking(Wanted != EMenyskadetall::Off);
 	if (Bosses) { Bosses->Update(DeltaSeconds, Sim); }
 }
 

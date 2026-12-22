@@ -27,13 +27,16 @@ public:
 	FMenyInnstillinger Read() const;
 	/** Gjelder med en gang. Lagres foerst med SaveSettings. */
 	void SetVolumes(const FMenyInnstillinger& Wanted);
+	EMenyskadetall GetDamageNumbers() const { return static_cast<EMenyskadetall>(DamageNumbers); }
+	/** Gjelder med en gang. Lagres foerst med SaveSettings. */
+	void SetDamageNumbers(EMenyskadetall Wanted) { DamageNumbers = static_cast<int32>(Wanted); }
 	/** Tar i bruk skjerm og grafikk, og lagrer alt. */
 	void ApplyVideo(const FMenyInnstillinger& Wanted);
 
 	virtual void LoadSettings(bool bForceReload = false) override;
 	virtual void SetToDefaults() override;
 	/** Oedelagte tall i filen skal verken stoppe spillet eller gi for hoey lyd. */
-	void LimitVolumes();
+	void LimitValues();
 
 private:
 	friend struct FInnstillingTestAccess;
@@ -42,4 +45,6 @@ private:
 	UPROPERTY(Config) int32 MasterVolume = 100;
 	UPROPERTY(Config) int32 MusicVolume = 70;
 	UPROPERTY(Config) int32 EffectsVolume = 100;
+	/** EMenyskadetall. */
+	UPROPERTY(Config) int32 DamageNumbers = 0;
 };
