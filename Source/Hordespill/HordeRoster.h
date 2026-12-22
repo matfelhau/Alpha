@@ -27,6 +27,14 @@ enum class EHordeHold : uint8
 	Pole,
 	/** Om halsen. */
 	Guitar,
+	/** Lang stav. */
+	Staff,
+	/** Ett i hver haand, laget som ett par. */
+	TwinBlades,
+	Fan,
+	Parasol,
+	/** Fjaerpenn, holdt som et spyd. */
+	Quill,
 };
 
 /** Faktorer paa angrepet. 1 = uendret. */

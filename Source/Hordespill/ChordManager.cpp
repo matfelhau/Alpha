@@ -20,7 +20,7 @@ namespace ChordLook
 	const FColor Lemon(0xFF, 0xE8, 0x3C);
 
 	/** De vanlige, ekkoene i Wall of Sound, og alle fra Encore eller en hjelper samtidig. */
-	constexpr int32 MaxRings = 20;
+	constexpr int32 MaxRings = 21;
 	constexpr int32 Segments = 72;
 	/** Per segment: en flat bit av ringen og en stav. */
 	constexpr int32 PartsPerSegment = 2;

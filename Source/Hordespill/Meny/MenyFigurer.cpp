@@ -57,6 +57,11 @@ namespace
 		{
 		case EHordeHold::Guitar: return TEXT("Axe Guitar");
 		case EHordeHold::Pole: return TEXT("Scythe");
+		case EHordeHold::Staff: return TEXT("Staff");
+		case EHordeHold::TwinBlades: return TEXT("Twin Sabres");
+		case EHordeHold::Fan: return TEXT("War Fan");
+		case EHordeHold::Parasol: return TEXT("Parasol");
+		case EHordeHold::Quill: return TEXT("Quill");
 		default: return TEXT("Sword");
 		}
 	}

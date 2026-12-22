@@ -43,7 +43,14 @@ namespace Vaapengrep
 			{ FVector(-0.55, 0.10, -0.82), FVector(-0.75, 0.60, 0.25), FVector(0.22, 0.0, 0.97), FVector(-0.90, 0.40, 0.0) },
 			{ FVector(-0.60, -0.10, -0.78), FVector(-0.80, 0.55, 0.20), FVector(0.45, 0.35, 0.82), FVector(-0.90, 0.40, 0.0) },
 			{ FVector::ZeroVector, FVector::ZeroVector, FVector(0.10, -0.85, 0.50), FVector(-0.40, 0.45, 0.80) } };
-		return Hold == EHordeHold::Pole ? Pole : Hold == EHordeHold::Guitar ? Guitar : OneHand;
+		switch (Hold)
+		{
+		case EHordeHold::Guitar: return Guitar;
+		case EHordeHold::Pole:
+		case EHordeHold::Staff:
+		case EHordeHold::Quill: return Pole;
+		default: return OneHand;
+		}
 	}
 
 	inline FQuat Axes(const FVector& Up, const FVector& Out)
