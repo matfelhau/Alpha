@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "AbilitySim.h"
 #include "ElementEffects.h"
+#include "Evner/AbilityMoments.h"
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
 #include "AbilityManager.generated.h"
@@ -45,6 +46,8 @@ public:
 	/** Talentet til grunnangrepet i denne runden. */
 	int32 GetBasicLevel() const { return BasicLevel; }
 	const FSlot& GetSlot(int32 Slot) const { return Slots[Slot]; }
+	/** Navnet paa evnen som ble brukt, og naerbildet. Farten i spillet styres av ABossManager, som leser den herfra. */
+	const FAbilityMoments& GetMoments() const { return Moments; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -71,6 +74,8 @@ private:
 	void SetUpSlots();
 	/** Gir evnene tallene fra talentene. */
 	void SetUpTalents();
+	/** Bruker evnen i plassen og viser det paa skjermen. */
+	void UseSlot(int32 Slot, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
 	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
 	void UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, bool bAgain = false);
 	/** false naar det ikke er noe aa bruke den paa, saa ventetiden ikke kastes bort. */
@@ -88,6 +93,7 @@ private:
 	FInstancePool Balls;
 	FInstancePool Cones;
 	FSlot Slots[NumSlots];
+	FAbilityMoments Moments;
 	FTrailSim Trail;
 	FBurstSettings Burst;
 	TArray<FBurstLook> Bursts;
