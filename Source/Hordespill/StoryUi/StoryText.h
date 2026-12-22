@@ -60,4 +60,18 @@ namespace StoryText
 	inline FString Left(float Seconds) { return Clock(FMath::CeilToFloat(Seconds)) + TEXT(" left"); }
 	inline const TCHAR* const Cleared = TEXT("Cleared");
 	inline const TCHAR* const NoOneFell = TEXT("No one fell");
+
+	inline const TCHAR* const BossRush = TEXT("Boss Rush");
+	inline const TCHAR* const BossRushLine = TEXT("Every boss you have met, one after another. Your health does not come back.");
+	/** Til kapittel 2 finnes. Se UHordeProgress::IsRushOpen. */
+	inline const TCHAR* const RushLocked = TEXT("Defeat every boss once");
+	inline const TCHAR* const BestRun = TEXT("Best run");
+	inline const TCHAR* const NewBoss = TEXT("New");
+	inline const TCHAR* const NewBest = TEXT("New best");
+	inline const TCHAR* const NewBestRun = TEXT("New best run");
+	inline const TCHAR* const NotDefeated = TEXT("Not defeated");
+	inline const TCHAR* const NotReached = TEXT("Not reached");
+	inline const TCHAR* const EveryBoss = TEXT("Every boss defeated");
+	inline const TCHAR* const DefeatThemAll = TEXT("Defeat them all to set a best run");
+	inline FString BossesDefeated(int32 Count, int32 Total) { return FString::Printf(TEXT("%d of %d defeated"), Count, Total); }
 }

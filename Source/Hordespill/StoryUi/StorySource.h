@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "RushView.h"
 #include "StoryMap.h"
 #include "StoryView.h"
 
@@ -23,6 +24,13 @@ namespace StorySource
 	bool ChooseRound(const UObject* World, int32 Number, int32 Round);
 	/** Neste runde blir uten slutt. */
 	bool ChooseEndless(const UObject* World);
+
+	FRushView GetRush(const UObject* World);
+	bool IsRushOpen(const UObject* World);
+	/** Neste runde blir Boss Rush. */
+	bool ChooseRush(const UObject* World);
+	/** Den siste runden, naar den var Boss Rush, ogsaa naar spilleren falt. */
+	TOptional<FRushDoneView> GetRushDone(const UObject* World);
 
 	/** Den siste runden, naar den hoerer til historien og ble klart. */
 	TOptional<FStoryDoneView> GetDone(const UObject* World);

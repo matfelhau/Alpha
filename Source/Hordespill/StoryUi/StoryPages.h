@@ -13,4 +13,7 @@ namespace StoryPages
 	/** Meldt inn i Meny/TrainingSide.cpp. */
 	inline const FName Training(TEXT("training"));
 	inline const FName Done(TEXT("story-done"));
+	/** Begge meldt inn i RushPages.cpp. */
+	inline const FName Rush(TEXT("boss-rush"));
+	inline const FName RushDone(TEXT("boss-rush-done"));
 }
