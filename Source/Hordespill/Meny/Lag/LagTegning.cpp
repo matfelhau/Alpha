@@ -3,7 +3,7 @@
 #include "../../GameText.h"
 #include "../MenyFigurer.h"
 #include "../MenyStil.h"
-#include "../RundeLag.h"
+#include "../HudLag.h"
 #include "../RundeTegning.h"
 #include "../RundeVisning.h"
 #include "Framework/Application/SlateApplication.h"
@@ -204,12 +204,12 @@ namespace RundeLagPriv
 		TSharedPtr<const FRundeLagVisning> Shown;
 	};
 
-	FRundeLag Make(const TCHAR* Id, int32 Order, FDel::FDraw Paint)
+	FRundeLag Make(const TCHAR* Id, int32 Order, FDel::FDraw Paint, bool bQuiet = false)
 	{
-		return FRundeLag{ .Id = Id, .Order = Order, .Make = [Paint]() -> TSharedRef<IRundeLag> { return MakeShared<FDel>(Paint); } };
+		return FRundeLag{ .Id = Id, .Order = Order, .bQuiet = bQuiet, .Make = [Paint]() -> TSharedRef<IRundeLag> { return MakeShared<FDel>(Paint); } };
 	}
 
-	const TMeldt<FRundeLag> MapPart(Make(TEXT("minimap"), 110, &DrawMap));
+	const TMeldt<FRundeLag> MapPart(Make(TEXT("minimap"), 110, &DrawMap, true));
 	const TMeldt<FRundeLag> StreakPart(Make(TEXT("kill-streak"), 120, &DrawStreak));
 	const TMeldt<FRundeLag> RowsPart(Make(TEXT("pickup-feed"), 130, &DrawRows));
 	const TMeldt<FRundeLag> LinePart(Make(TEXT("callouts"), 140, &DrawLine));

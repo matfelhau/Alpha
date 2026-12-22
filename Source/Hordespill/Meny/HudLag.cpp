@@ -2,6 +2,7 @@
 
 #include "../HordeHUD.h"
 #include "Algo/StableSort.h"
+#include "RundeVisning.h"
 
 bool FRundeLagKilde::GetPlace(const FVector& World, FVector2f& OutPlace) const
 {
@@ -17,21 +18,23 @@ FRundeLagListe FRundeLagListe::Make()
 	for (const FRundeLag& Part : TMeldt<FRundeLag>::All()) { if (Part.Make) { Parts.Add(&Part); } }
 	Algo::StableSort(Parts, [](const FRundeLag* A, const FRundeLag* B) { return A->Order < B->Order; });
 	FRundeLagListe Out;
-	for (const FRundeLag* Part : Parts) { (Part->bUnder ? Out.Under : Out.Over).Add(Part->Make()); }
+	for (const FRundeLag* Part : Parts) { (Part->bUnder ? Out.Under : Out.Over).Add({ Part->Make(), Part->bQuiet }); }
 	return Out;
 }
 
 void FRundeLagListe::Read(const FRundeLagKilde& Source) const
 {
-	for (const TSharedRef<IRundeLag>& Part : Under) { Part->Read(Source); }
-	for (const TSharedRef<IRundeLag>& Part : Over) { Part->Read(Source); }
+	for (const FDel& Part : Under) { Part.Layer->Read(Source); }
+	for (const FDel& Part : Over) { Part.Layer->Read(Source); }
 }
 
-int32 FRundeLagListe::Draw(const TArray<TSharedRef<IRundeLag>>& Layers, RundeTegning::FPen Pen, const FRundeVisning& View)
+int32 FRundeLagListe::Draw(const TArray<FDel>& Layers, RundeTegning::FPen Pen, const FRundeVisning& View)
 {
-	for (const TSharedRef<IRundeLag>& Part : Layers)
+	const float Fade = Pen.Fade;
+	for (const FDel& Part : Layers)
 	{
-		Part->Draw(Pen, View);
+		Pen.Fade = Part.bQuiet ? Fade * View.Awake : Fade;
+		if (Pen.Fade > 0.f) { Part.Layer->Draw(Pen, View); }
 		Pen.Layer += LayersEach;
 	}
 	return Pen.Layer;
