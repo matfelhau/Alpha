@@ -5,31 +5,79 @@
 #include "Math/RandomStream.h"
 #include "Templates/Function.h"
 
-/** Alle lydene. Filene lages av Verktoy/lag_lyder.py og heter det samme som i GetRule (LydRegler.cpp). */
+/**
+ * Alle lydene. Filene lages av Verktoy/lag_lyder.py og heter det samme som i GetRule (LydRegler.cpp).
+ * Attack, Trail og Burst ligger i rekkefoelgen til EHordeElement, og evnene i rekkefoelgen til AbilityNames.
+ */
 enum class ELyd : uint8
 {
 	AttackFire,
 	AttackSound,
 	AttackBloom,
+	AttackWater,
+	AttackTime,
+	AttackGravity,
+	AttackMagnetism,
+	/** Fire, Sound og Bloom. */
 	Hit,
+	HitWater,
+	HitTime,
+	HitGravity,
+	HitMagnetism,
 	EnemyDie,
 	Shockwave,
+	/** Ekkoet fra Time slaar. */
+	Echo,
+	/** Skrap treffer en magnetisert fiende. */
+	Scrap,
+	/** Hagen eller gresset tar fyr. */
+	Wildfire,
+	/** Overlapper seg selv saa lenge det brenner. */
+	MeadowFire,
 	PlayerHurt,
 	PlayerDeath,
 	Exp,
 	LevelUp,
 	CardPick,
+	/** Fusion-kortet er blant valgene. */
+	FusionOffer,
+	FusionPick,
 	TrailFire,
 	TrailSound,
 	TrailBloom,
+	TrailWater,
+	TrailTime,
+	TrailGravity,
+	TrailMagnetism,
 	BurstFire,
 	BurstSound,
 	BurstBloom,
+	BurstWater,
+	BurstTime,
+	BurstGravity,
+	BurstMagnetism,
+	FlareKick,
+	WildfireDash,
+	Flashpoint,
+	PetalRing,
+	SafeGarden,
+	GoldenHour,
+	Drizzle,
+	Stillwater,
+	FirstFrost,
+	Nightfall,
+	BorrowedTime,
+	Midnight,
 	BossWarning,
 	BossDown,
 	MenuMove,
 	MenuConfirm,
 	MenuBack,
+	/** Disse leses ikke ut av tilstanden. Sidene kaller UHordeLyd::Play. */
+	ShopBuy,
+	SummonPull,
+	SummonFour,
+	SummonFive,
 	Count
 };
 
@@ -73,6 +121,8 @@ public:
 	static const FLydRegel& GetRule(ELyd Sound);
 	/** Filnavnet til en variant, talt fra 0. */
 	static FString GetFileName(ELyd Sound, int32 Variant);
+	/** Lyden til en evne i figurlisten. Count naar den ikke har sin egen. */
+	static ELyd FindAbility(FName Ability);
 
 	/** Now er sekunder som ogsaa gaar i pause. Events er hvor mange ting som skjedde i dette bildet: de blir en lyd, litt kraftigere. false naar lyden skal droppes. */
 	bool Request(ELyd Sound, double Now, int32 Events, float Length, FLydAvspilling& Out);
@@ -105,12 +155,19 @@ struct FLydBilde
 	uint32 Casts = 0;
 	int32 Kills = 0;
 	double BasicDamage = 0.0;
-	double EffectDamage = 0.0;
+	/** Hvor mange ganger det har skjedd i runden, se FHordeHendelser. */
+	uint32 Waves = 0;
+	uint32 Echoes = 0;
+	uint32 ScrapHits = 0;
+	/** Blomster og gress som brenner naa. */
+	int32 Burning = 0;
 	float Health = 0.f;
 	int32 Level = 1;
 	int32 Exp = 0;
 	/** Nedkjoelingen som er igjen paa Q og E. */
 	float CooldownLeft[2] = {};
+	/** Grunnangrepet, Q og E i figurlisten. */
+	FName Abilities[3];
 	bool bBossWarning = false;
 	int32 Bosses = 0;
 
@@ -120,6 +177,16 @@ struct FLydBilde
 	int32 Tab = 0;
 	int32 Figure = 0;
 	int32 OfferNumber = 0;
+	/** En powerup naadde toppen, og det neste tilbudet venter. */
+	bool bMaxed = false;
+	/** Kortet med 5 stjerner snus naa. */
+	bool bRevealed = false;
+	/** Hvor mange kort spilleren har valgt, og plassen til det siste. */
+	uint32 Picks = 0;
+	int32 Picked = INDEX_NONE;
+	/** Plassen til Fusion-kortet i valget. INDEX_NONE naar det ikke er der. */
+	int32 FusionCard = INDEX_NONE;
+	bool bFusionInChest = false;
 	/** Endrer seg naar spilleren stiller paa noe: volum, element, vaapen eller figur. */
 	uint32 Setting = 0;
 };

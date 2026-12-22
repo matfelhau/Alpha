@@ -54,6 +54,7 @@ public:
 	float GetStop() const { return Chain >= Settings.MaxChain ? Settings.FullStop : 0.f; }
 	/** 0..1, hvor full kjeden er. */
 	float GetShare() const { return static_cast<float>(Chain) / Settings.MaxChain; }
+	bool IsFull() const { return Chain >= Settings.MaxChain; }
 	const FDropSettings& GetSettings() const { return Settings; }
 
 private:

@@ -127,6 +127,7 @@ void UHordeProgress::ShowSample()
 	bSaveFailed = false;
 	Progress = FProgress();
 	Progress.Wallet.Starlight = 1240;
+	Progress.Wallet.Embers = 240;
 	Progress.Wallet.Moonglass = 300;
 	Progress.Wallet.VitalityBoons = 1;
 	Progress.Wallet.Shards = 26;

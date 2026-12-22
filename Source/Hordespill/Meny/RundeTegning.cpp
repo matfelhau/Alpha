@@ -66,6 +66,24 @@ void RundeTegning::DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center
 			Path({ Out * 0.6f, Out * 1.1f });
 		}
 	}
+	else if (Icon == TEXT("Reroll"))
+	{
+		// To piler i ring.
+		Arc(P(0.f, 0.f), 0.85f, 0.05f, 0.42f);
+		Arc(P(0.f, 0.f), 0.85f, 0.55f, 0.92f);
+		Path({ P(0.05f, 0.5f), P(0.41f, 0.74f), P(0.62f, 1.1f) });
+		Path({ P(-0.05f, -0.5f), P(-0.41f, -0.74f), P(-0.62f, -1.1f) });
+	}
+	else if (Icon == TEXT("Banish"))
+	{
+		Path({ P(0.f, -1.1f), P(1.1f, 0.f), P(0.f, 1.1f), P(-1.1f, 0.f), P(0.f, -1.1f) });
+		Path({ P(-0.3f, -0.3f), P(0.3f, 0.3f) });
+		Path({ P(0.3f, -0.3f), P(-0.3f, 0.3f) });
+	}
+	else if (Icon == TEXT("Hold"))
+	{
+		Path({ P(-0.6f, -1.f), P(0.6f, -1.f), P(0.6f, 1.f), P(0.f, 0.45f), P(-0.6f, 1.f), P(-0.6f, -1.f) });
+	}
 	else if (Icon == TEXT("Drop"))
 	{
 		// En fot som treffer bakken, og ringen den gir.

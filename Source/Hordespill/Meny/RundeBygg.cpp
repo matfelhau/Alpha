@@ -91,8 +91,9 @@ void RundeBygg::Draw(const RundeTegning::FPen& Pen, const FRundeResultat& Result
 	{
 		const bool bChanged = Row.IsChanged();
 		const float Light = bChanged ? 1.f : 0.55f;
-		const FLinearColor Color = Row.bElement ? Tint : Gold();
-		DrawUpgrade(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left + 30.f, Y), 28.f, Row.Icon, Color.CopyWithNewOpacity(Light * Pen.Fade));
+		const bool bMaxed = Row.MaxLevel > 0 && Row.Level >= Row.MaxLevel;
+		const FLinearColor Color = Row.bElement && !bMaxed ? Tint : Gold();
+		DrawUpgrade(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left + 30.f, Y), 28.f, Row.Icon, Color.CopyWithNewOpacity(Light * Pen.Fade), bMaxed ? 1.f : 0.f);
 		Put(Pen, Row.Name, Body(18.f), Left + 82.f, Row.Level > 0 ? Y - 12.f : Y, EAlign::Left, Cream(Light));
 		for (int32 Pip = 0; Row.Level > 0 && Pip < Row.MaxLevel; ++Pip)
 		{
