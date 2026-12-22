@@ -55,6 +55,8 @@ private:
 	int32 LastDrawn = 0;
 	/** Nivaaer fra PullAll som ikke har gitt kort ennaa. */
 	int32 WaitingLevels = 0;
+	/** Saa lenge til kortene kan komme. Tallet skal rekke aa telle ferdig. */
+	float LevelWait = 0.f;
 	float Clock = 0.f;
 	float LevelUpAge = 1000.f;
 	bool bRingHidden = true;

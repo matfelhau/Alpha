@@ -22,6 +22,8 @@ namespace PickupLook
 	constexpr int32 MaxDrawn = FPickupSim::MaxItems + 100;
 	constexpr int32 RingParts = 32;
 	constexpr float RingTime = 0.7f;
+	/** Fra den siste krystallen fra PullAll er framme, og til kortene kommer. */
+	constexpr float CountTime = 0.8f;
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 }
 
@@ -76,6 +78,7 @@ void APickupManager::ResetForRun()
 	Sim.Reset();
 	Progress.Reset();
 	WaitingLevels = 0;
+	LevelWait = 0.f;
 	LevelUpAge = 1000.f;
 	Draw();
 	DrawLevelUp();
@@ -138,7 +141,8 @@ void APickupManager::Tick(float DeltaSeconds)
 	Draw();
 	DrawLevelUp();
 	// Til slutt, for kortene stopper runden. Suges alt inn, skal tallet telles ferdig foerst.
-	if (WaitingLevels > 0 && !Sim.IsPullingAll())
+	LevelWait = Sim.IsPullingAll() ? PickupLook::CountTime : FMath::Max(0.f, LevelWait - DeltaSeconds);
+	if (WaitingLevels > 0 && LevelWait <= 0.f)
 	{
 		const int32 Ready = WaitingLevels;
 		WaitingLevels = 0;

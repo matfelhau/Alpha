@@ -29,6 +29,12 @@ struct FRundeLagVisning
 
 	TArray<FPlukkrad> Rows;
 
+	/** Mye EXP paa en gang, mens tallet teller opp. */
+	int32 Pull = 0;
+	float PullShown = 0.f;
+	float PullPop = 0.f;
+	float PullSize = 1.f;
+
 	bool bMap = false;
 	FHordeKart Map;
 	TArray<FKartmerke> Marks;

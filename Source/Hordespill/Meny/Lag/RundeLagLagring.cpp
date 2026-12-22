@@ -17,6 +17,7 @@ const TCHAR* URundeLagLagring::GetName(ERundedel Part)
 	case ERundedel::Minimap: return GameText::Minimap;
 	case ERundedel::Callouts: return GameText::Callouts;
 	case ERundedel::Reactions: return GameText::Reactions;
+	case ERundedel::BigPull: return GameText::BigPull;
 	default: return TEXT("");
 	}
 }
@@ -31,6 +32,7 @@ bool URundeLagLagring::IsOn(ERundedel Part) const
 	case ERundedel::Minimap: return bMinimap;
 	case ERundedel::Callouts: return bCallouts;
 	case ERundedel::Reactions: return bReactions;
+	case ERundedel::BigPull: return bBigPull;
 	default: return false;
 	}
 }
@@ -45,6 +47,7 @@ void URundeLagLagring::Set(ERundedel Part, bool bOn)
 	case ERundedel::Minimap: bMinimap = bOn; break;
 	case ERundedel::Callouts: bCallouts = bOn; break;
 	case ERundedel::Reactions: bReactions = bOn; break;
+	case ERundedel::BigPull: bBigPull = bOn; break;
 	default: break;
 	}
 }

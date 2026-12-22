@@ -96,6 +96,25 @@ namespace RundeLagPriv
 		}
 	}
 
+	void DrawPull(const FPen& Page, const FRundeLagVisning& View)
+	{
+		if (View.PullShown <= 0.f) { return; }
+		FPen Pen = Page;
+		Pen.Fade *= View.PullShown;
+		// Ved siden av henne, saa krystallene som kommer inn, synes.
+		const float X = Pen.W * 0.5f + 330.f;
+		const float Y = Pen.H * 0.5f - 90.f;
+		// Hele stoerrelser, saa skriften ikke bygges paa nytt i hver rute.
+		const float Size = 2.f * FMath::RoundToFloat(30.f * View.PullSize * (1.f + 0.08f * View.PullPop));
+		const FFontOutlineSettings Line(4, Ink(0.9f * Pen.Fade));
+		FSlateFontInfo Big = Body(Size, EWeight::SemiBold);
+		FSlateFontInfo Small = Heading(24.f, 40);
+		Big.OutlineSettings = Line;
+		Small.OutlineSettings = Line;
+		Put(Pen, FString(TEXT("+")) + RundeTekst::Grouped(View.Pull), Big, X, Y, EAlign::Center, FLinearColor(FColor(0xBF, 0xDE, 0xFF)), false);
+		Put(Pen, GameText::Exp, Small, X, Y + 0.5f * Size + 24.f, EAlign::Center, Cream(), false);
+	}
+
 	void DrawMap(const FPen& Pen, const FRundeLagVisning& View)
 	{
 		if (!View.bMap) { return; }
@@ -215,6 +234,7 @@ namespace RundeLagPriv
 
 	const TMeldt<FRundeLag> MapPart(Make(TEXT("minimap"), 110, &DrawMap));
 	const TMeldt<FRundeLag> StreakPart(Make(TEXT("kill-streak"), 120, &DrawStreak));
+	const TMeldt<FRundeLag> PullPart(Make(TEXT("big-pull"), 125, &DrawPull));
 	const TMeldt<FRundeLag> RowsPart(Make(TEXT("pickup-feed"), 130, &DrawRows));
 	const TMeldt<FRundeLag> LinePart(Make(TEXT("callouts"), 140, &DrawLine));
 	const TMeldt<FRundeLag> CountdownPart(Make(TEXT("countdown"), 950, &DrawCountdown));
