@@ -140,7 +140,7 @@ namespace GameText
 	inline const TCHAR* const Embers = TEXT("Embers");
 	inline const TCHAR* const EmbersText = TEXT("Raises the talents of a character.");
 	inline const TCHAR* const Shard = TEXT("Shard");
-	inline const TCHAR* const ShardText = TEXT("20 shards buy a 4\u2605 weapon you choose.");
+	inline const TCHAR* const ShardText = TEXT("20 shards buy a 4-star weapon you choose.");
 	inline FString Times(int32 Count) { return FString::Printf(TEXT("\u00d7 %d"), Count); }
 	inline FString Owned(int32 Count) { return TEXT("Owned ") + FString::FormatAsNumber(Count); }
 	inline const TCHAR* const NotEnough = TEXT("Not enough Starlight");

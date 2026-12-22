@@ -31,7 +31,9 @@ namespace
 
 FWallet UProgressSaveGame::Read(const FString& Slot)
 {
-	const UProgressSaveGame* Save = Load(Slot);
+	// Filen framgangen faktisk ble lest fra.
+	FString Source = Slot;
+	const UProgressSaveGame* Save = Load(Source);
 	if (!Save)
 	{
 		if (UGameplayStatics::DoesSaveGameExist(Slot, 0))
@@ -39,10 +41,11 @@ FWallet UProgressSaveGame::Read(const FString& Slot)
 			UE_LOG(LogProgress, Warning, TEXT("Framgangen i %s kan ikke leses. Proever kopien."), *Slot);
 			KeepCopy(Slot, GetUnreadable(Slot));
 		}
-		Save = Load(GetBackup(Slot));
+		Source = GetBackup(Slot);
+		Save = Load(Source);
 	}
 	if (!Save) { return FWallet(); }
-	if (Save->Version > CurrentVersion) { KeepCopy(Slot, GetNewer(Slot, Save->Version)); }
+	if (Save->Version > CurrentVersion) { KeepCopy(Source, GetNewer(Slot, Save->Version)); }
 	FWallet Wallet = Save->Wallet;
 	Wallet.Limit();
 	return Wallet;

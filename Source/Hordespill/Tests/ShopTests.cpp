@@ -116,7 +116,7 @@ bool FShopSaveTest::RunTest(const FString&)
 	FWallet Read = UProgressSaveGame::Read(Slot);
 	TestTrue(TEXT("Alt er likt etter en ny start"), Read.Starlight == 1240 && Read.Moonglass == 300 && Read.Embers == 5 && Read.Shards == 6 && Read.PowerBoons == 7 && Read.VitalityBoons == 8);
 
-	AddExpectedMessage(TEXT("kan ikke leses"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+	AddExpectedMessage(TEXT("kan ikke leses"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
 	Break(Slot);
 	TestEqual(TEXT("En halv fil gir kopien"), UProgressSaveGame::Read(Slot).Starlight, 1240);
 	TestTrue(TEXT("og den halve er tatt vare paa"), UGameplayStatics::DoesSaveGameExist(UProgressSaveGame::GetUnreadable(Slot), 0));
@@ -133,6 +133,16 @@ bool FShopSaveTest::RunTest(const FString&)
 	UProgressSaveGame::Write(Slot, Wallet, 7);
 	UProgressSaveGame::Read(Slot);
 	TestTrue(TEXT("Framgang fra en nyere utgave tas vare paa"), UGameplayStatics::DoesSaveGameExist(UProgressSaveGame::GetNewer(Slot, 7), 0));
+
+	// Er filen oedelagt, er det kopien som er fra den nyere utgaven, og den som skal tas vare paa.
+	TArray<uint8> Backup;
+	UGameplayStatics::LoadDataFromSlot(Backup, UProgressSaveGame::GetBackup(Slot), 0);
+	UGameplayStatics::DeleteGameInSlot(UProgressSaveGame::GetNewer(Slot, 7), 0);
+	Break(Slot);
+	UProgressSaveGame::Read(Slot);
+	TArray<uint8> Kept;
+	UGameplayStatics::LoadDataFromSlot(Kept, UProgressSaveGame::GetNewer(Slot, 7), 0);
+	TestTrue(TEXT("Den hele kopien tas vare paa, ikke den oedelagte filen"), Backup.Num() > 0 && Kept == Backup);
 	Clean();
 	return true;
 }
