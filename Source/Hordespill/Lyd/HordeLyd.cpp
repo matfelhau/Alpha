@@ -126,7 +126,6 @@ bool UHordeLyd::Read(FLydBilde& Out)
 	for (int32 Slot = 0; Slot < AAbilityManager::NumSlots; ++Slot)
 	{
 		Out.CooldownLeft[Slot] = Abilities->GetSlot(Slot).Cooldown.Left;
-		Out.Ability[Slot] = Abilities->GetSlot(Slot).Ability;
 	}
 	Out.bBossWarning = Horde->GetBosses() && Horde->GetBosses()->GetAnnouncement(BossText) > 0.f;
 	for (int32 Kind = static_cast<int32>(EHordeKind::Bellwether); Kind < EnemyKinds::Num; ++Kind)
