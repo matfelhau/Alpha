@@ -7,7 +7,7 @@
 
 class UInstancedStaticMeshComponent;
 
-/** Power Chord, grunnangrepet til Lyric: en lydring fra gitaren paa hvert slag i takten. */
+/** Power Chord, grunnangrepet til Lyric: en lydring fra kroppen hennes paa hvert slag i takten. */
 UCLASS()
 class HORDESPILL_API AChordManager : public AActor
 {

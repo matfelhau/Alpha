@@ -27,11 +27,15 @@ private:
 	bool GetSettings(const AIldriPawn& Ildri, FSlashSettings& Out) const;
 	void Draw(const AIldriPawn* Ildri);
 
+	/** Loev og blomsterblader som foelger haanden i Reap. */
+	void AddPetals(const FVector& Base, bool bShow, TArray<FTransform>& Parts, TArray<float>& Data) const;
+
 	/** Lysbuen etter haanden. */
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Trail;
 
 	FSlashSim Sim;
 	FLinearColor Color = FLinearColor::White;
+	bool bPetals = false;
 	bool bHidden = true;
 	bool bLinked = false;
 };

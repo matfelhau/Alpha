@@ -14,6 +14,9 @@ namespace SlashLook
 {
 	constexpr int32 Segments = 40;
 	constexpr int32 Rows = 2;
+	constexpr int32 Petals = 90;
+	constexpr int32 MaxParts = Segments * Rows + Petals;
+	const FName Reap(TEXT("Reap"));
 	/** Det tunge sveipet gaar paa skraa, saa mye over og under midten. */
 	constexpr float HeavyTilt = 45.f;
 	constexpr float HitKick = 0.06f;
@@ -55,7 +58,7 @@ void ASlashManager::BeginPlay()
 	if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"))) { Trail->SetStaticMesh(Cube); }
 	if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Hordespill::ToonInstancedMaterialPath)) { Trail->SetMaterial(0, Material); }
 	TArray<FTransform> Start;
-	Start.Init(SlashLook::Hidden, SlashLook::Segments * SlashLook::Rows);
+	Start.Init(SlashLook::Hidden, SlashLook::MaxParts);
 	Trail->SetNumCustomDataFloats(Hordespill::ToonCustomDataFloats);
 	Trail->ClearInstances();
 	Trail->AddInstances(Start, false, false, false);
@@ -70,7 +73,7 @@ void ASlashManager::ResetForRun()
 bool ASlashManager::GetSettings(const AIldriPawn& Ildri, FSlashSettings& Out) const
 {
 	if (UHordeSelection::HasAbility(this, TEXT("RadiantArc"))) { Out = SlashNumbers::GetArc(Ildri.GetElement()); }
-	else if (UHordeSelection::HasAbility(this, TEXT("Reap"))) { Out = SlashNumbers::GetReap(); }
+	else if (UHordeSelection::HasAbility(this, SlashLook::Reap)) { Out = SlashNumbers::GetReap(); }
 	else { return false; }
 	if (const UHordeSelection* Selection = UHordeSelection::Get(this))
 	{
@@ -109,6 +112,7 @@ void ASlashManager::Tick(float DeltaSeconds)
 		if (bSwing)
 		{
 			Color = SlashLook::ColorOf(Ildri->GetElement());
+			bPetals = UHordeSelection::HasAbility(this, SlashLook::Reap);
 			Ildri->NotifySweep(Direction, Sim.GetStep(), Sim.GetRate());
 		}
 	}
@@ -124,6 +128,31 @@ void ASlashManager::Tick(float DeltaSeconds)
 		if (bHit) { Ildri->AddCameraKick((bKilled ? SlashLook::KillKick : SlashLook::HitKick) + (Sim.IsHeavy() ? SlashLook::HeavyKick : 0.f)); }
 	}
 	Draw(Ildri);
+}
+
+void ASlashManager::AddPetals(const FVector& Base, bool bShow, TArray<FTransform>& Parts, TArray<float>& Data) const
+{
+	using namespace SlashLook;
+	static const FLinearColor Colors[] = { FLinearColor(FColor(0xFF, 0x9A, 0xC8)), FLinearColor(FColor(0xFF, 0xFF, 0xFF)), FLinearColor(FColor(0xB6, 0xF2, 0x4E)), FLinearColor(FColor(0xFF, 0xD8, 0x5A)) };
+	const float Fade = Sim.GetFade();
+	// Fast tilfeldig plass per blad, saa de ikke hopper mellom bildene.
+	FRandomStream Random(71);
+	for (int32 Index = 0; Index < Petals; ++Index)
+	{
+		const float Along = Random.FRand();
+		const float Share = FMath::Lerp(0.45f, 1.08f, FMath::Sqrt(Random.FRand()));
+		const float Rise = Random.FRandRange(-20.f, 55.f);
+		const float Spin = Random.FRandRange(0.f, UE_TWO_PI);
+		const float Size = Random.FRandRange(0.7f, 1.3f);
+		const FLinearColor& Tint = Colors[Index % UE_ARRAY_COUNT(Colors)];
+		Data.Append({ Tint.R, Tint.G, Tint.B, 0.f, 1.2f });
+		if (!bShow || !bPetals || Along > Sim.GetProgress()) { Parts.Add(Hidden); continue; }
+		// Bladene blaaser utover etter at haanden har passert.
+		const float Since = Sim.GetProgress() - Along + (1.f - Fade);
+		const FVector Out = FQuat(FVector::UpVector, Sim.GetAngle(Along)).GetForwardVector();
+		const FVector Place = Base + Out * (Sim.GetSwing().Radius * Share + 45.f * Since) + FVector(0.0, 0.0, Rise + 25.f * Since);
+		Parts.Add(FTransform(FQuat(FVector::UpVector, Spin + Since * 3.f) * FQuat(FVector::ForwardVector, 0.5f), Place, FVector(26.0, 14.0, 3.0) * Size * FMath::Sqrt(Fade) / 100.0));
+	}
 }
 
 void ASlashManager::Draw(const AIldriPawn* Ildri)
@@ -156,6 +185,7 @@ void ASlashManager::Draw(const AIldriPawn* Ildri)
 		Parts.Add(FTransform(Turn, Base + Lift + Out * (Radius - Width * 0.5), FVector(Width, Length, 5.0) / 100.0));
 		Parts.Add(FTransform(Turn, Base + Lift + Out * Radius + FVector(0.0, 0.0, 4.0), FVector(12.0 * Fade * Behind, Length, 8.0) / 100.0));
 	}
+	AddPetals(Base, bShow, Parts, Data);
 	Trail->BatchUpdateInstancesTransforms(0, Parts, false, false, true);
-	Trail->SetCustomData(0, Segments * Rows - 1, TConstArrayView<float>(Data), false);
+	Trail->SetCustomData(0, MaxParts - 1, TConstArrayView<float>(Data), false);
 }
