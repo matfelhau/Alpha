@@ -40,7 +40,7 @@ public:
 	static FUpgradeFactors WithWeapon(FUpgradeFactors Cards, const FHordeWeaponStats& Stats);
 
 	/** Deler ut Count tilfeldige powerups med en gang, med stjerner som i valgene, f.eks. fra en kiste. Svaret er kortene i rekkefoelge, klare til aa vises. */
-	TArray<FMenyKort> GrantRandom(int32 Count);
+	TArray<FMenyKort> GrantRandom(int32 Count, float FourStars = UpgradeRules::FourStars, float FiveStars = UpgradeRules::FiveStars);
 
 	/** Navn, tekst og nivaa slik kortet skal vises. Level er nivaaet spilleren har fra foer, og Gain hvor mange kortet gir. */
 	static FMenyKort MakeElementCard(EHordeElement Element);

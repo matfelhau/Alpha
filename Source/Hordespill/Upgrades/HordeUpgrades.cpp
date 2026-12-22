@@ -185,13 +185,13 @@ void UHordeUpgrades::Take(int32 Index)
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP kort=%d stjerner=%d nivaa=%d venter=%d"), static_cast<int32>(Taken.Card), Taken.Stars, Sim.GetTaken(Taken.Card), Sim.GetWaiting());
 }
 
-TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count)
+TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count, float FourStars, float FiveStars)
 {
 	int32 Levels[static_cast<int32>(EHordeUpgrade::Count)];
 	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index) { Levels[Index] = Sim.GetTaken(static_cast<EHordeUpgrade>(Index)); }
 	TArray<FMenyKort> Cards;
 	int32 MendLevels = 0;
-	for (const FUpgradeOffer& Gift : Sim.GrantRandom(Count))
+	for (const FUpgradeOffer& Gift : Sim.GrantRandom(Count, FourStars, FiveStars))
 	{
 		int32& Level = Levels[static_cast<int32>(Gift.Card)];
 		Cards.Add(MakeOfferCard(Gift, Level));

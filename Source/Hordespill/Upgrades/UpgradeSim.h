@@ -103,7 +103,7 @@ public:
 	/** Tar kortet og legger fram neste tilbud. false hvis plassen er tom. */
 	bool Choose(int32 Index, FUpgradeOffer& OutTaken);
 	/** Count tilfeldige kort utenom valgene, med de samme sjansene for stjerner. Ulike kort saa langt det gaar. Er alt paa topp, blir det Mend. */
-	TArray<FUpgradeOffer> GrantRandom(int32 Count);
+	TArray<FUpgradeOffer> GrantRandom(int32 Count, float FourStars = UpgradeRules::FourStars, float FiveStars = UpgradeRules::FiveStars);
 
 	int32 GetTaken(EHordeUpgrade Card) const { return Taken[static_cast<int32>(Card)]; }
 	/** 0 = uten tak. */
@@ -118,8 +118,8 @@ private:
 	FUpgradeOffer MakeFusion() const;
 	/** Kortene som ikke er paa topp. Uten Mend. */
 	TArray<EHordeUpgrade> GetDeck() const;
-	/** Terningkastet for ett kort. Five er sjansen for 5 stjerner. */
-	int32 RollStars(EHordeUpgrade Card, float Five);
+	/** Terningkastet for ett kort. Five og Four er sjansene for 5 og 4 stjerner. */
+	int32 RollStars(EHordeUpgrade Card, float Five, float Four = UpgradeRules::FourStars);
 	/** Et kort faar aldri flere stjerner enn det er nivaaer igjen til. */
 	int32 GetMaxStars(EHordeUpgrade Card) const;
 
