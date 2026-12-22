@@ -10,11 +10,6 @@ void FUpgradeSim::Reset(int32 Seed)
 	bElementTaken = false;
 	FusionNeeds = EHordeUpgrade::Count;
 	bFused = false;
-	for (bool& bGone : Banished) { bGone = false; }
-	bHolding = false;
-	RerollsLeft = UpgradeRules::Rerolls;
-	BanishesLeft = UpgradeRules::Banishes;
-	HoldsLeft = UpgradeRules::Holds;
 	DropChoices();
 }
 
@@ -58,7 +53,7 @@ TArray<EHordeUpgrade> FUpgradeSim::GetDeck() const
 	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index)
 	{
 		const EHordeUpgrade Card = static_cast<EHordeUpgrade>(Index);
-		if (Card != EHordeUpgrade::Mend && !Banished[Index] && GetTaken(Card) < GetMaxLevel(Card)) { Deck.Add(Card); }
+		if (Card != EHordeUpgrade::Mend && GetTaken(Card) < GetMaxLevel(Card)) { Deck.Add(Card); }
 	}
 	return Deck;
 }
@@ -68,15 +63,12 @@ int32 FUpgradeSim::GetMaxStars(EHordeUpgrade Card) const
 	return Card == EHordeUpgrade::Mend ? 5 : FMath::Clamp(2 + GetMaxLevel(Card) - GetTaken(Card), 3, 5);
 }
 
-void FUpgradeSim::DrawOffer(const TArray<FUpgradeOffer>& Replaced)
+void FUpgradeSim::DrawOffer()
 {
 	Offer.Reset();
 	if (Waiting <= 0) { return; }
-	const FUpgradeOffer* Kept = Replaced.FindByPredicate([](const FUpgradeOffer& Entry) { return Entry.IsElement(); });
-	if (Kept) { Offer.Add(*Kept); }
-	// Reroll er det samme valget, og teller ikke.
-	if (Replaced.Num() == 0) { ++NumOffers; }
-	if (Replaced.Num() == 0 && IsElementReady())
+	++NumOffers;
+	if (IsElementReady())
 	{
 		FUpgradeOffer Card;
 		Card.Stars = 4;
@@ -85,29 +77,14 @@ void FUpgradeSim::DrawOffer(const TArray<FUpgradeOffer>& Replaced)
 	}
 	if (IsFusionReady()) { Offer.Add(MakeFusion()); }
 	TArray<EHordeUpgrade> Deck = GetDeck();
-	// Det sparte kortet kommer en gang, hvis det fortsatt er plass til flere nivaaer.
-	if (bHolding && Deck.Contains(Held.Card))
+	while (Offer.Num() < UpgradeRules::CardsPerOffer && Deck.Num() > 0)
 	{
-		Held.Stars = FMath::Min(Held.Stars, GetMaxStars(Held.Card));
-		Offer.Add(Held);
-		Deck.Remove(Held.Card);
-	}
-	bHolding = false;
-	const int32 FirstNew = Offer.Num();
-	TArray<EHordeUpgrade> Later;
-	for (const FUpgradeOffer& Entry : Replaced)
-	{
-		if (IsLeveled(Entry) && Deck.Remove(Entry.Card) > 0) { Later.Add(Entry.Card); }
-	}
-	while (Offer.Num() < UpgradeRules::CardsPerOffer && Deck.Num() + Later.Num() > 0)
-	{
-		TArray<EHordeUpgrade>& From = Deck.Num() > 0 ? Deck : Later;
-		const int32 Pick = Random.RandRange(0, From.Num() - 1);
-		Offer.Add({ From[Pick] });
-		From.RemoveAt(Pick);
+		const int32 Pick = Random.RandRange(0, Deck.Num() - 1);
+		Offer.Add({ Deck[Pick] });
+		Deck.RemoveAt(Pick);
 	}
 	if (Offer.Num() < UpgradeRules::CardsPerOffer) { Offer.Add({ EHordeUpgrade::Mend }); }
-	DrawStars(FirstNew);
+	DrawStars();
 }
 
 bool FUpgradeSim::IsElementReady() const
@@ -115,14 +92,16 @@ bool FUpgradeSim::IsElementReady() const
 	return NumElements > 0 && !bElementTaken && NumOffers >= UpgradeRules::ElementFrom && (NumOffers - UpgradeRules::ElementFrom) % UpgradeRules::ElementEvery == 0;
 }
 
-void FUpgradeSim::DrawStars(int32 First)
+void FUpgradeSim::DrawStars()
 {
 	const float Five = UpgradeRules::FiveStars + UpgradeRules::FiveStarsGrowth * WithoutFive;
 	bool bFive = false;
 	TArray<int32> Open;
-	// Fusion har alltid fem stjerner, og bruker ikke opp garantien.
-	for (int32 Index = First; Index < Offer.Num(); ++Index)
+	for (int32 Index = 0; Index < Offer.Num(); ++Index)
 	{
+		if (Offer[Index].IsElement()) { continue; }
+		// Fusion har alltid fem stjerner, og bruker ikke opp garantien.
+		if (Offer[Index].bFusion) { continue; }
 		Offer[Index].Stars = RollStars(Offer[Index].Card, Five);
 		bFive |= Offer[Index].Stars == 5;
 		if (GetMaxStars(Offer[Index].Card) == 5) { Open.Add(Index); }
@@ -149,12 +128,6 @@ bool FUpgradeSim::Choose(int32 Index, FUpgradeOffer& OutTaken)
 		return true;
 	}
 	bFused |= OutTaken.bFusion;
-	// Tar spilleren det sparte kortet likevel, er ikke Hold brukt.
-	if (bHolding && IsLeveled(OutTaken) && Held.Card == OutTaken.Card)
-	{
-		bHolding = false;
-		++HoldsLeft;
-	}
 	// En kiste kan ha gitt nivaaer mens tilbudet laa der, saa taket gjelder ogsaa her.
 	Give(OutTaken.Card, OutTaken.GetLevels());
 	--Waiting;
@@ -162,57 +135,10 @@ bool FUpgradeSim::Choose(int32 Index, FUpgradeOffer& OutTaken)
 	return true;
 }
 
-<<<<<<< HEAD
 bool FUpgradeSim::Grant(EHordeUpgrade Card)
 {
 	if (Card >= EHordeUpgrade::Mend || GetTaken(Card) >= GetMaxLevel(Card)) { return false; }
 	++Taken[static_cast<int32>(Card)];
-=======
-bool FUpgradeSim::Reroll()
-{
-	if (!IsChoosing() || RerollsLeft <= 0) { return false; }
-	--RerollsLeft;
-	// Et kort som er spart, venter til neste nivaa.
-	const bool bKeep = bHolding;
-	bHolding = false;
-	const TArray<FUpgradeOffer> Before = Offer;
-	DrawOffer(Before);
-	bHolding = bKeep;
-	return true;
-}
-
-bool FUpgradeSim::Banish(int32 Index)
-{
-	if (!Offer.IsValidIndex(Index) || BanishesLeft <= 0 || !IsLeveled(Offer[Index])) { return false; }
-	--BanishesLeft;
-	const EHordeUpgrade Gone = Offer[Index].Card;
-	Banished[static_cast<int32>(Gone)] = true;
-	if (bHolding && Held.Card == Gone)
-	{
-		bHolding = false;
-		++HoldsLeft;
-	}
-	TArray<EHordeUpgrade> Deck = GetDeck();
-	bool bHasMend = false;
-	for (const FUpgradeOffer& Entry : Offer)
-	{
-		if (IsLeveled(Entry)) { Deck.Remove(Entry.Card); }
-		bHasMend |= Entry.Card == EHordeUpgrade::Mend;
-	}
-	if (Deck.Num() == 0 && bHasMend) { Offer.RemoveAt(Index); return true; }
-	FUpgradeOffer& Fresh = Offer[Index];
-	Fresh.Card = Deck.Num() > 0 ? Deck[Random.RandRange(0, Deck.Num() - 1)] : EHordeUpgrade::Mend;
-	Fresh.Stars = RollStars(Fresh.Card, UpgradeRules::FiveStars);
-	return true;
-}
-
-bool FUpgradeSim::Hold(int32 Index)
-{
-	if (!Offer.IsValidIndex(Index) || HoldsLeft <= 0 || bHolding || !IsLeveled(Offer[Index])) { return false; }
-	--HoldsLeft;
-	Held = Offer[Index];
-	bHolding = true;
->>>>>>> origin/claude/versjon-10
 	return true;
 }
 
@@ -253,63 +179,16 @@ int32 FUpgradeSim::RollStars(EHordeUpgrade Card, float Five, float Four)
 	return FMath::Min(GetMaxStars(Card), Roll < Five ? 5 : Roll < Five + Four ? 4 : 3);
 }
 
-float UpgradeRules::GetPerLevel(EHordeUpgrade Card)
-{
-	switch (Card)
-	{
-	case EHordeUpgrade::Power: return Power;
-	case EHordeUpgrade::Tempo: return Tempo;
-	case EHordeUpgrade::Reach: return Reach;
-	case EHordeUpgrade::Swift: return Swift;
-	case EHordeUpgrade::Magnet: return Magnet;
-	case EHordeUpgrade::Vitality: return Vitality;
-	case EHordeUpgrade::Potency: return Potency;
-	default: return Mend;
-	}
-}
-
-int32 UpgradeRules::GetPercent(EHordeUpgrade Card, int32 Levels)
-{
-	return FMath::RoundToInt32(GetPerLevel(Card) * Levels * 100.f);
-}
-
-FName UpgradeRules::GetGoodWith(EHordeUpgrade Card, const TArray<FName>& Abilities)
-{
-	struct FMatch { EHordeUpgrade Card; const TCHAR* Ability; };
-	// Den foerste figuren har, vises. Nesten alt hjelper litt, saa her staar bare det som merkes best.
-	static const FMatch Matches[] = {
-		{ EHordeUpgrade::Power, TEXT("Burst") },
-		{ EHordeUpgrade::Power, TEXT("Harvest") },
-		{ EHordeUpgrade::Power, TEXT("Flashpoint") },
-		{ EHordeUpgrade::Tempo, TEXT("PowerChord") },
-		{ EHordeUpgrade::Tempo, TEXT("PetalRing") },
-		{ EHordeUpgrade::Reach, TEXT("RadiantArc") },
-		{ EHordeUpgrade::Reach, TEXT("Reap") },
-		{ EHordeUpgrade::Reach, TEXT("FlareKick") },
-		{ EHordeUpgrade::Potency, TEXT("Trail") },
-		{ EHordeUpgrade::Potency, TEXT("PowerChord") },
-		{ EHordeUpgrade::Potency, TEXT("Overgrowth") },
-		{ EHordeUpgrade::Potency, TEXT("WildfireDash") },
-		{ EHordeUpgrade::Potency, TEXT("PetalRing") },
-	};
-	for (const FMatch& Match : Matches)
-	{
-		if (Match.Card != Card) { continue; }
-		for (const FName& Ability : Abilities) { if (Ability == Match.Ability) { return Ability; } }
-	}
-	return FName();
-}
-
 FUpgradeFactors FUpgradeSim::GetFactors() const
 {
-	auto Factor = [this](EHordeUpgrade Card) { return 1.f + UpgradeRules::GetPerLevel(Card) * GetTaken(Card); };
+	auto Factor = [this](EHordeUpgrade Card, float PerLevel) { return 1.f + PerLevel * GetTaken(Card); };
 	FUpgradeFactors Result;
-	Result.Damage = Factor(EHordeUpgrade::Power);
-	Result.AttackSpeed = Factor(EHordeUpgrade::Tempo);
-	Result.Area = Factor(EHordeUpgrade::Reach);
-	Result.MoveSpeed = Factor(EHordeUpgrade::Swift);
-	Result.PickupRadius = Factor(EHordeUpgrade::Magnet);
-	Result.MaxHealth = Factor(EHordeUpgrade::Vitality);
-	Result.EffectStrength = Factor(EHordeUpgrade::Potency);
+	Result.Damage = Factor(EHordeUpgrade::Power, UpgradeRules::Power);
+	Result.AttackSpeed = Factor(EHordeUpgrade::Tempo, UpgradeRules::Tempo);
+	Result.Area = Factor(EHordeUpgrade::Reach, UpgradeRules::Reach);
+	Result.MoveSpeed = Factor(EHordeUpgrade::Swift, UpgradeRules::Swift);
+	Result.PickupRadius = Factor(EHordeUpgrade::Magnet, UpgradeRules::Magnet);
+	Result.MaxHealth = Factor(EHordeUpgrade::Vitality, UpgradeRules::Vitality);
+	Result.EffectStrength = Factor(EHordeUpgrade::Potency, UpgradeRules::Potency);
 	return Result;
 }

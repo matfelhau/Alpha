@@ -5,6 +5,7 @@
 #include "Fiender/TrainingSim.h"
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
+#include "Math/RandomStream.h"
 #include "Records/RunCounter.h"
 #include "Upgrades/UpgradeSim.h"
 #include "HordeGameMode.generated.h"
@@ -56,6 +57,8 @@ public:
 	UHordeUpgrades* GetUpgrades() const { return Upgrades; }
 	/** Det spillerens oppgraderinger gir. Fart, liv, plukking og alle angrep leser herfra. */
 	const FUpgradeFactors& GetFactors() const;
+	/** Kalles en gang naar et angrep slaar. Svaret er faktoren paa skaden, og over 1 naar det er kritisk. */
+	float RollCrit();
 	/** Spilleren gikk opp saa mange nivaaer, og faar like mange valg. */
 	void NotifyLevelsGained(int32 Levels);
 	/** Takten i spillet, felles for angrep og musikk. */
@@ -119,18 +122,18 @@ private:
 	FRundeLogg RunLog;
 	FRunCounter Counter;
 	bool bRunOver = false;
-<<<<<<< HEAD
 	bool bRewarded = false;
-=======
+	/** Runden som er i gang, er oevelse, og gir verken Starlight eller rekorder. */
+	bool bPractice = false;
 	FTrainingSetup Training;
 	bool bTraining = false;
->>>>>>> origin/claude/versjon-10
 
 	TArray<int32> BenchCounts;
 	int32 BenchIndex = -1;
 	float BenchTime = 0.f;
 	TArray<float> BenchFrames;
 
+	FRandomStream CritRandom;
 	TArray<float> ShotTimes;
 	float ShotClock = 0.f;
 	bool bQuitAfterShots = false;

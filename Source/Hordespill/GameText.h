@@ -112,6 +112,13 @@ namespace GameText
 	inline const TCHAR* const KillsAfter = TEXT("kills");
 	inline const TCHAR* const MoveSpeed = TEXT("Move speed");
 	inline const TCHAR* const Health = TEXT("Health");
+	inline const TCHAR* const CritChance = TEXT("Crit chance");
+	inline const TCHAR* const CritDamage = TEXT("Crit damage");
+	inline const TCHAR* const Stats = TEXT("Stats");
+	inline const TCHAR* const Compare = TEXT("Compare");
+	inline const TCHAR* const KeyCompare = TEXT("C");
+	/** Under tallene i gull. */
+	inline FString StatFrom(const FString& Source) { return TEXT("From ") + Source; }
 	inline const TCHAR* const PickupRange = TEXT("Pickup range");
 	inline const TCHAR* const UnitSeconds = TEXT(" s");
 	inline const TCHAR* const UnitPerSecond = TEXT(" / s");
@@ -335,8 +342,6 @@ namespace GameText
 	inline const TCHAR* const WeaponFullCircleFifth = TEXT("Every fifth basic attack hits all the way around you.");
 	inline FString WeaponSweepHeal(int32 Enemies) { return FString::Printf(TEXT("Heal a little when one sweep defeats %d or more enemies."), Enemies); }
 	inline const TCHAR* const WeaponFirstHit = TEXT("Your first hit on each enemy deals double damage.");
-	inline FString WeaponFullChain(const FString& Character) { return FString::Printf(TEXT("With %s: while the Drop chain is full, every second attack reaches twice as far."), *Character); }
-	inline FString WeaponHarvest(const FString& Character, int32 Percent) { return FString::Printf(TEXT("With %s: every flower in Harvest reaches %d%% farther."), *Character, Percent); }
 	inline FString WeaponWave(const FString& Character) { return FString::Printf(TEXT("With %s: every third sweep sends a wave of the chosen element through the horde."), *Character); }
 	inline FString WeaponExecute(int32 Percent) { return FString::Printf(TEXT("Basic attacks instantly defeat enemies below %d%% health, except bosses."), Percent); }
 	inline const TCHAR* const WeaponPush = TEXT("Your sound rings push enemies far back.");
@@ -386,20 +391,6 @@ namespace GameText
 	inline const TCHAR* const LevelUpTitle = TEXT("Level Up");
 	inline const TCHAR* const ChooseUpgrade = TEXT("Choose an upgrade");
 	inline const TCHAR* const KeysCards = TEXT("1 / 2 / 3");
-	inline const TCHAR* const Reroll = TEXT("Reroll");
-	inline const TCHAR* const RerollNote = TEXT("New cards");
-	inline const TCHAR* const Banish = TEXT("Banish");
-	inline FString BanishNote(const FString& Name) { return FString::Printf(TEXT("No more %s"), *Name); }
-	inline const TCHAR* const CannotBanish = TEXT("Not this card");
-	inline const TCHAR* const Hold = TEXT("Hold");
-	inline const TCHAR* const HoldNote = TEXT("Back at next level");
-	inline FString HeldNote(const FString& Name) { return FString::Printf(TEXT("%s is saved"), *Name); }
-	inline const TCHAR* const CannotHold = TEXT("Not this card");
-	inline FString GoodWith(const FString& Ability) { return FString::Printf(TEXT("Good with %s"), *Ability); }
-	inline FString Gives(int32 Percent) { return FString::Printf(TEXT("+%d%%"), Percent); }
-	inline FString Maxed(const FString& Name) { return FString::Printf(TEXT("%s Maxed"), *Name); }
-	inline const TCHAR* const KeyFlip = TEXT("F");
-	inline const TCHAR* const HoldToFlip = TEXT("Hold to see all levels");
 	// Kisten fra en boss
 	inline const TCHAR* const BossChest = TEXT("Boss Chest");
 	inline FString BossDefeated(const FString& Name) { return FString::Printf(TEXT("%s Defeated"), *Name); }
@@ -448,7 +439,6 @@ namespace GameText
 	inline const TCHAR* const WildGarden = TEXT("Wild Garden");
 	inline const TCHAR* const WildGardenText = TEXT("Reap goes all the way around you and reaches farther.");
 
-<<<<<<< HEAD
 	// Valutaene og shoppen
 	inline const TCHAR* const Shop = TEXT("Shop");
 	inline const TCHAR* const Starlight = TEXT("Starlight");
@@ -474,34 +464,6 @@ namespace GameText
 	/** Eksempelpris. Den ekte prisen maa komme fra butikken spillet selges i. */
 	inline FString Kroner(int32 Price) { return FString::Printf(TEXT("kr %d"), Price); }
 	inline FString Reward(int32 Count) { return TEXT("+") + FString::FormatAsNumber(Count); }
-=======
-	inline const TCHAR* const Fusion = TEXT("Fusion");
-	inline const TCHAR* const Fuse = TEXT("Fuse");
-	inline const TCHAR* const HoldKey = TEXT("Hold");
-	inline const TCHAR* const HoldToFuse = TEXT("Hold to fuse");
-	inline const TCHAR* const FusionPreview = TEXT("Preview");
-	inline const TCHAR* const PreviewNow = TEXT("Now");
-	inline const TCHAR* const NotNow = TEXT("Not now");
-	inline const TCHAR* const KeyPreview = TEXT("E");
-	inline const TCHAR* const FusionActive = TEXT("Active");
-	inline FString LevelOf(int32 Level, int32 Max) { return FString::Printf(TEXT("Level %d / %d"), Level, Max); }
-	inline FString LevelsTo(int32 Missing, const FString& Name)
-	{
-		if (Missing <= 0) { return FString::Printf(TEXT("%s is ready"), *Name); }
-		if (Missing == 1) { return FString::Printf(TEXT("1 level to %s"), *Name); }
-		return FString::Printf(TEXT("%d levels to %s"), Missing, *Name);
-	}
-
-	// Rekkefoelgen og favorittene spilleren velger foer runden
-	inline const TCHAR* const CardPlan = TEXT("Card Plan");
-	inline const TCHAR* const AutoPick = TEXT("Auto Pick");
-	inline const TCHAR* const AutoPickText = TEXT("Picks the highest card on your list for you.");
-	inline const TCHAR* const YourFavourite = TEXT("Your favourite");
-	inline FString Favourites(int32 Count, int32 Max) { return FString::Printf(TEXT("Favourites %d / %d"), Count, Max); }
-	inline const TCHAR* const PickedForYou = TEXT("Picked for you");
-	inline const TCHAR* const HintFavourite = TEXT("Favourite / switch");
-	inline const TCHAR* const HintReorder = TEXT("Move card up / down");
->>>>>>> origin/claude/versjon-10
 
 	inline const TCHAR* const Survive = TEXT("Survive the horde");
 }

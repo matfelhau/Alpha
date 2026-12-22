@@ -25,6 +25,7 @@
 #include "Records/RecordBook.h"
 #include "Shop/HordeProgress.h"
 #include "SlashManager.h"
+#include "Stats/CharacterStats.h"
 #include "Upgrades/HordeUpgrades.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -187,6 +188,11 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 	if (ShotTimes.Num() > 0) { TickScreenshots(); }
 }
 
+float AHordeGameMode::RollCrit()
+{
+	return CharacterStats::RollCrit(CritRandom, GetFactors());
+}
+
 void AHordeGameMode::NotifyPlayerDied()
 {
 	if (bRunOver) { return; }
@@ -235,7 +241,7 @@ void AHordeGameMode::CountDamage(FRunRecord& Run) const
 
 void AHordeGameMode::RewardRun()
 {
-	if (bRewarded || !Menu) { return; }
+	if (bRewarded || bPractice || !Menu) { return; }
 	bRewarded = true;
 	UHordeProgress* Progress = UHordeProgress::Get(this);
 	if (!Progress) { return; }
@@ -293,6 +299,8 @@ void AHordeGameMode::RestartRun()
 {
 	// En runde som avbrytes fra pausen, teller ogsaa.
 	RewardRun();
+	// Oppsettet kan byttes foer runden er slutt, saa den nye husker selv hva den er.
+	bPractice = bTraining;
 	RunTime = 0.f;
 	bRunOver = false;
 	bRewarded = false;
@@ -309,17 +317,15 @@ void AHordeGameMode::RestartRun()
 	Team->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
-<<<<<<< HEAD
 	PreparePlayer();
-=======
 	if (bTraining)
 	{
 		// Kortene man ville hatt paa dette nivaaet, tilfeldig valgt.
 		Pickups->SetLevel(Training.Level);
 		Upgrades->GrantRandom(Training.Level - 1);
+		// En gang til, saa livet ogsaa er fullt etter kortene.
+		if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
 	}
-	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
->>>>>>> origin/claude/versjon-10
 	UE_LOG(LogHordespill, Display, TEXT("NY RUNDE"));
 }
 
@@ -329,6 +335,7 @@ void AHordeGameMode::PreparePlayer()
 	const TConstArrayView<EHordeUpgrade> Boons = Progress ? TConstArrayView<EHordeUpgrade>(Progress->BeginRun()) : TConstArrayView<EHordeUpgrade>();
 	// Foerst, saa figuren starter med riktig liv.
 	Upgrades->ResetForRun(Boons);
+	CritRandom.Initialize(FMath::Rand());
 	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
 	UE_LOG(LogHordespill, Display, TEXT("KLAR boons=%d liv=%.0f"), Boons.Num(), GetIldri() ? GetIldri()->GetHealth() : 0.f);
 }
