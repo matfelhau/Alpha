@@ -47,6 +47,8 @@ namespace
 			// Evnene til disse to er ikke bygget ennaa, og angrepet er laant.
 			{ TEXT("isolde"), TEXT("Calm as the first snow."), { Borrowed } },
 			{ TEXT("sable"), TEXT("Never seen, always near."), { Borrowed } },
+			// Teksten er et forslag. Evnene kommer med #116.
+			{ TEXT("odette"), TEXT("Every line leaves a mark."), {} },
 		};
 		return Texts;
 	}
