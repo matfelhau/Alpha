@@ -9,7 +9,9 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "../FireballManager.h"
+#include "../ChordManager.h"
 #include "../HordeGameMode.h"
+#include "../SlashManager.h"
 #include "../HordeManager.h"
 #include "../HordeRoster.h"
 #include "../IldriFigure.h"
@@ -437,7 +439,8 @@ void AMenyActor::SetRunActive(bool bActive)
 {
 	const AHordeGameMode* GameMode = GetGameMode();
 	if (!GameMode) { return; }
-	for (AActor* Actor : { static_cast<AActor*>(GameMode->GetHorde()), static_cast<AActor*>(GameMode->GetFireballs()), static_cast<AActor*>(GameMode->GetPickups()) })
+	for (AActor* Actor : { static_cast<AActor*>(GameMode->GetHorde()), static_cast<AActor*>(GameMode->GetFireballs()), static_cast<AActor*>(GameMode->GetPickups()),
+		static_cast<AActor*>(GameMode->GetChords()), static_cast<AActor*>(GameMode->GetSlashes()) })
 	{
 		if (!Actor) { continue; }
 		Actor->SetActorTickEnabled(bActive);

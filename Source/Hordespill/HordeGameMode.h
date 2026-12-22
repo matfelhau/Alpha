@@ -33,6 +33,8 @@ public:
 	AActor* GetArena() const { return Arena; }
 	AHordeManager* GetHorde() const { return Horde; }
 	AFireballManager* GetFireballs() const { return Fireballs; }
+	AChordManager* GetChords() const { return Chords; }
+	ASlashManager* GetSlashes() const { return Slashes; }
 	APickupManager* GetPickups() const { return Pickups; }
 	/** Powerup-kortene i denne runden. Null foer StartPlay. */
 	UHordeUpgrades* GetUpgrades() const { return Upgrades; }
