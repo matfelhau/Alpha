@@ -14,6 +14,8 @@
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Materials/MaterialInterface.h"
+#include "Meny/InnstillingLagring.h"
+#include "Meny/RundeTreff.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
@@ -220,6 +222,7 @@ void AHordeManager::SetUpPool(FPool& Pool, UInstancedStaticMeshComponent* Mesh, 
 
 void AHordeManager::ResetForRun()
 {
+	Numbers.Reset();
 	Sim.Reset(++RunSeed);
 	Brain.Reset();
 	Patterns.Reset(RunSeed);
@@ -268,6 +271,20 @@ void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damag
 	HandleDeaths();
 }
 
+int32 AHordeManager::HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect)
+{
+	const int32 Hits = Sim.HitTrail(Start, End, Radius, Damage, Interval, PickEffect(Effect));
+	HandleDeaths();
+	return Hits;
+}
+
+int32 AHordeManager::HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect)
+{
+	const int32 Hits = Sim.HitBurst(Center, Radius, Damage, Bonus, Knockback, PickEffect(Effect));
+	HandleDeaths();
+	return Hits;
+}
+
 void AHordeManager::HandleDeaths()
 {
 	if (Sim.GetDeaths().Num() == 0) { return; }
@@ -286,6 +303,17 @@ void AHordeManager::HandleDeaths()
 		if (Chests && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
 	}
 	Sim.ClearDeaths();
+}
+
+bool AHordeManager::IsSurrounding(const FVector& Place) const
+{
+	const FVector2f Middle{ FVector2D(Place) };
+	TArray<FVector2f> Offsets;
+	for (int32 Index = 0; Index < Sim.Num(); ++Index)
+	{
+		if (Sim.IsAlive(Index)) { Offsets.Add(Sim.GetPosition(Index) - Middle); }
+	}
+	return FRundeTreffLogg::IsSurrounded(Offsets);
 }
 
 int32 AHordeManager::GetAliveCount() const { return Sim.GetAliveCount(); }
@@ -359,12 +387,12 @@ void AHordeManager::Tick(float DeltaSeconds)
 	if (bHunt)
 	{
 		const int32 Toucher = Sim.FindTouching(PlayerPosition);
-		if (Toucher != INDEX_NONE) { Ildri->TakeHit(Sim.GetTouchDamage(Toucher), HordeTo3D(Sim.GetPosition(Toucher), 0.f)); }
+		if (Toucher != INDEX_NONE) { Ildri->TakeHit(Sim.GetTouchDamage(Toucher), HordeTo3D(Sim.GetPosition(Toucher), 0.f), Sim.GetState(Toucher).Kind); }
 	}
 	// Kula flyr videre naar hun ikke kunne ta skade. Lange hakk gaar i sakte film, som resten av horden.
 	Shots.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), PlayerPosition, bHunt, [Ildri](const FEnemyShot& Shot)
 	{
-		return Ildri->TakeHit(Shot.Damage, HordeTo3D(Shot.Position - Shot.Velocity * 0.1f, 0.f));
+		return Ildri->TakeHit(Shot.Damage, HordeTo3D(Shot.Position - Shot.Velocity * 0.1f, 0.f), Shot.Kind, true);
 	});
 	DrawClock = FMath::Fmod(DrawClock + DeltaSeconds, 60.f);
 	Draw();
@@ -374,6 +402,13 @@ void AHordeManager::Tick(float DeltaSeconds)
 		Effects->Update(DeltaSeconds, Sim);
 	}
 	Sim.ClearWaves();
+
+	const UInnstillingLagring* Settings = UInnstillingLagring::Get();
+	const EMenyskadetall Wanted = Settings ? Settings->GetDamageNumbers() : EMenyskadetall::All;
+	Numbers.Step(DeltaSeconds);
+	Numbers.Add(Sim.GetMarks(), Wanted);
+	Sim.ClearMarks();
+	Sim.SetMarking(Wanted != EMenyskadetall::Off);
 	if (Bosses) { Bosses->Update(DeltaSeconds, Sim); }
 	// Sist, for kisten kan stoppe runden.
 	if (Chests && GameMode) { Chests->Update(DeltaSeconds, PlayerPosition, bChase && FixedPopulation < 0, *GameMode); }

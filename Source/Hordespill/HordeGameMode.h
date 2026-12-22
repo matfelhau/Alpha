@@ -3,13 +3,16 @@
 #include "CoreMinimal.h"
 #include "BeatClock.h"
 #include "GameFramework/GameModeBase.h"
+#include "Meny/RundeLogg.h"
 #include "Upgrades/UpgradeSim.h"
 #include "HordeGameMode.generated.h"
 
 class AIldriPawn;
+class AAbilityManager;
 class AHordeManager;
 class AChordManager;
 class AFireballManager;
+class AGardenManager;
 class APickupManager;
 class ASlashManager;
 class AMenyActor;
@@ -36,6 +39,8 @@ public:
 	AChordManager* GetChords() const { return Chords; }
 	ASlashManager* GetSlashes() const { return Slashes; }
 	APickupManager* GetPickups() const { return Pickups; }
+	AAbilityManager* GetAbilities() const { return Abilities; }
+	AGardenManager* GetGarden() const { return Garden; }
 	/** Alt som hoerer til runden, bortsett fra spilleren. Menyene skjuler og stopper det. */
 	TArray<AActor*> GetRunActors() const;
 	/** Powerup-kortene i denne runden. Null foer StartPlay. */
@@ -50,6 +55,9 @@ public:
 	/** Sekunder i denne runden, stopper ved doed. */
 	float GetRunTime() const { return RunTime; }
 	bool IsRunOver() const { return bRunOver; }
+	/** Drapene over tid, bossene og kortene i runden. */
+	const FRundeLogg& GetRunLog() const { return RunLog; }
+	FRundeLogg& GetRunLog() { return RunLog; }
 	/** Null i automatiske kjoeringer. */
 	AMenyActor* GetMenu() const { return Menu; }
 	/** Esc under runden. */
@@ -70,12 +78,15 @@ private:
 	UPROPERTY() TObjectPtr<AFireballManager> Fireballs;
 	UPROPERTY() TObjectPtr<AChordManager> Chords;
 	UPROPERTY() TObjectPtr<ASlashManager> Slashes;
+	UPROPERTY() TObjectPtr<AAbilityManager> Abilities;
+	UPROPERTY() TObjectPtr<AGardenManager> Garden;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;
 	UPROPERTY() TObjectPtr<UHordeUpgrades> Upgrades;
 
 	FBeatClock Beat;
 	float RunTime = 0.f;
+	FRundeLogg RunLog;
 	bool bRunOver = false;
 
 	TArray<int32> BenchCounts;

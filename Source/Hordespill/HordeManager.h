@@ -7,6 +7,7 @@
 #include "Fiender/MonsterSim.h"
 #include "Fiender/PatternSim.h"
 #include "HordeSim.h"
+#include "Meny/Skadetall.h"
 #include "HordeManager.generated.h"
 
 class ABossManager;
@@ -39,9 +40,14 @@ public:
 	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Se FHordeSim::HitInCircle. */
 	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
 	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, FHordeSim::FReaches Reaches, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
+	/** Se FHordeSim::HitTrail og HitBurst. */
+	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect);
+	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect);
 	/** Skaden i denne runden, fordelt paa hva som gjorde den. Se FHordeSim::GetDamageDone. */
 	double GetDamageDone(EHordeDamage Source) const { return Sim.GetDamageDone(Source); }
 	int32 GetAliveCount() const;
+	/** Gaar gjennom hele horden, saa bare en gang i blant. */
+	bool IsSurrounding(const FVector& Place) const;
 	int32 GetKillCount() const;
 	/** For ytelsestest: hold bestanden paa Count (etterfyll straks). -1 = vanlig, voksende horde. */
 	void SetFixedPopulation(int32 Count);
@@ -49,6 +55,8 @@ public:
 	/** 1 er vanlig styrke. Gjelder ut runden, ResetForRun setter 1 igjen. Se FHordeSim::SetEffectStrength. */
 	void SetEffectStrength(float Strength) { Sim.SetEffectStrength(Strength); }
 	float GetEffectStrength() const { return Sim.GetEffectStrength(); }
+	/** Vaapenet i grunnangrepene. Se FHordeSim::SetHitBonus. */
+	void SetHitBonus(const FHordeHitBonus& Bonus) { Sim.SetHitBonus(Bonus); }
 	/** Hvor mye av den vanlige stroemmen som slipper inn, f.eks. mindre under en bosskamp. ResetForRun setter 1. */
 	void SetSpawnScale(float Scale) { Sim.SetSpawnScale(Scale); }
 	/** Til bossene. Styr dem foer horden tikker, og ikke hold paa indekser fra en rute til den neste. */
@@ -58,6 +66,8 @@ public:
 	FEnemyShotSim& GetShots() { return Shots; }
 	/** Effekter og blomster paa slagfeltet. */
 	AEffectManager* GetEffects() const { return Effects; }
+	/** Tallene over fiendene, etter valget i Settings. */
+	const TArray<FSkadetall>& GetNumbers() const { return Numbers.GetNumbers(); }
 	ABossManager* GetBosses() const { return Bosses; }
 	AChestManager* GetChests() const { return Chests; }
 	/** Om det er noen av typen ute naa. Alltid nei i maalinger med fast bestand. */
@@ -160,6 +170,7 @@ private:
 	TArray<uint16> SentTint;
 
 	FHordeSim Sim;
+	FSkadetallListe Numbers;
 	FMonsterSim Brain;
 	FPatternSim Patterns;
 	FEnemyShotSim Shots;

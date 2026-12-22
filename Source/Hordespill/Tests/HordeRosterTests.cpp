@@ -1,3 +1,4 @@
+#include "Components/SceneComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/SkeletalMesh.h"
@@ -62,6 +63,18 @@ bool FRosterListTest::RunTest(const FString&)
 	FHordeCharacter Undecided = *Aurora;
 	Undecided.bUndecided = true;
 	TestFalse(TEXT("En figur uten bestemte evner kan ikke spilles"), UHordeRoster::IsPlayable(Undecided));
+	Undecided.bTrial = true;
+	TestTrue(TEXT("Med laant angrep kan den proeves"), UHordeRoster::IsPlayable(Undecided));
+	Undecided.bReady = false;
+	TestFalse(TEXT("Men ikke foer angrepet virker"), UHordeRoster::IsPlayable(Undecided));
+	for (const TCHAR* Id : { TEXT("tamsin"), TEXT("isolde"), TEXT("sable"), TEXT("clementine") })
+	{
+		const FHordeCharacter* New = Roster.Find(Id);
+		if (!TestNotNull(FString(Id) + TEXT(" finnes"), New)) { continue; }
+		TestTrue(FString(Id) + TEXT(" er ikke bestemt"), New->bUndecided);
+		TestTrue(FString(Id) + TEXT(" har et angrep hvis hun kan proeves"), !New->bTrial || New->Abilities.Num() > 0);
+		TestEqual(FString(Id) + TEXT(" spilles bare naar modellen er importert"), UHordeRoster::IsPlayable(*New), New->bReady && New->bTrial && UHordeRoster::HasModel(*New));
+	}
 	TestNull(TEXT("ukjent id"), Roster.Find(TEXT("finnes-ikke")));
 	return true;
 }
@@ -91,9 +104,7 @@ bool FRosterSelectTest::RunTest(const FString&)
 	TestTrue(TEXT("noen er valgt fra start"), UHordeRoster::IsPlayable(Selection->GetSelected()));
 	TestFalse(TEXT("ukjent figur"), Selection->SelectCharacter(TEXT("finnes-ikke")));
 	TestEqual(TEXT("ingen endring"), Changes, 0);
-	TestFalse(TEXT("spilleren har ikke valgt ennaa"), Selection->HasChosen());
 	TestTrue(TEXT("Aurora kan velges"), Selection->SelectCharacter(TEXT("aurora")));
-	TestTrue(TEXT("startfiguren teller ogsaa som et valg"), Selection->HasChosen());
 	TestTrue(TEXT("samme figur igjen"), Selection->SelectCharacter(TEXT("aurora")));
 	TestEqual(TEXT("ett varsel"), Changes, 1);
 	for (const FHordeCharacter& Character : UHordeRoster::Get().GetCharacters())
@@ -285,6 +296,40 @@ bool FRosterMenuChoiceTest::RunTest(const FString&)
 			TestTrue(TEXT("elementet gjelder fra neste runde"), Pawn->GetElement() == Element);
 		}
 		TestEqual(TEXT("livet er uendret"), Pawn->GetHealth(), Health);
+	}
+	Game->Shutdown();
+	GEngine->DestroyWorldContext(World);
+	World->DestroyWorld(false);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRosterSimpleFigureTest, "Hordespill.Figurer.ReservefigurenErstattes", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FRosterSimpleFigureTest::RunTest(const FString&)
+{
+	const FHordeCharacter* Aurora = UHordeRoster::Get().Find(TEXT("aurora"));
+	const FHordeCharacter* Lyric = UHordeRoster::Get().Find(TEXT("lyric"));
+	if (!TestTrue(TEXT("Aurora og Lyric finnes"), Aurora && Lyric)) { return false; }
+	UGameInstance* Game = NewObject<UGameInstance>(GEngine);
+	Game->InitializeStandalone();
+	UWorld* World = Game->GetWorld();
+	AIldriPawn* Pawn = World->SpawnActor<AIldriPawn>();
+	if (TestNotNull(TEXT("spilleren"), Pawn))
+	{
+		auto CountParts = [Pawn]() { TInlineComponentArray<USceneComponent*> Parts(Pawn); return Parts.Num(); };
+		Pawn->ShowCharacter(*Aurora, true);
+		TestTrue(TEXT("reservefiguren vises naar modellen ikke kan bygges"), Pawn->IsShowingSimple());
+		const int32 Simple = CountParts();
+		Pawn->ShowCharacter(*Lyric, true);
+		TestEqual(TEXT("ingen gamle deler blir igjen"), CountParts(), Simple);
+
+		// Kan en modell bygges paa denne maskinen, skal den overta etter reservefiguren.
+		UIldriFigure* Probe = NewObject<UIldriFigure>(Pawn);
+		Probe->SetupAttachment(Pawn->GetRootComponent());
+		Probe->RegisterComponent();
+		const bool bCanBuild = Probe->Build(*Lyric);
+		if (!bCanBuild) { AddInfo(TEXT("Verken modell eller mannequin finnes her, saa overgangen til en modell er ikke proevd")); }
+		Pawn->ShowCharacter(*Lyric, false);
+		TestEqual(TEXT("reservefiguren er borte naar modellen virker"), Pawn->IsShowingSimple(), !bCanBuild);
 	}
 	Game->Shutdown();
 	GEngine->DestroyWorldContext(World);

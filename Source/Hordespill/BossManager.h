@@ -39,6 +39,8 @@ public:
 	const FBossMoments& GetMoments() const { return Moments; }
 	/** Det som ligger paa bossen naa. Tomt naar ingen lever. */
 	const FHordeEffects& GetBossEffects() const { return BossEffects; }
+	/** Hvem som lever, og hvor. false naar ingen boss lever. */
+	bool GetBossPlace(EHordeKind& OutKind, FVector2f& OutPosition) const;
 	/** Styrken paa varselet, 0..1. */
 	float GetAnnouncement(FString& OutText) const;
 	/** Navnet paa neste boss og naar i runden den kommer. false mens en boss lever. */

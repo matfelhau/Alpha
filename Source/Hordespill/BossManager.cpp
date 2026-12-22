@@ -181,9 +181,9 @@ void ABossManager::BeforeStep(float DeltaSeconds, float RunTime, const FVector2f
 {
 	RunTimeNow = RunTime;
 	const EBossMove Before = Brain.GetView().Move;
-	Brain.Step(DeltaSeconds, RunTime, Player, bChase, Sim, Shots, [Ildri](float Damage, const FVector2f& From)
+	Brain.Step(DeltaSeconds, RunTime, Player, bChase, Sim, Shots, [this, Ildri](float Damage, const FVector2f& From)
 	{
-		return Ildri && Ildri->TakeHit(Damage, BossLook::Ground(From, 0.0));
+		return Ildri && Ildri->TakeHit(Damage, BossLook::Ground(From, 0.0), Brain.GetView().Kind);
 	});
 	if (!Ildri || !bChase) { return; }
 	const FBossView& View = Brain.GetView();
@@ -231,6 +231,14 @@ float ABossManager::GetAnnouncement(FString& OutText) const
 	const float Strength = Brain.GetAnnouncement(Kind);
 	if (Strength > 0.f) { OutText = GameText::BossArrives(Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern); }
 	return Strength;
+}
+
+bool ABossManager::GetBossPlace(EHordeKind& OutKind, FVector2f& OutPosition) const
+{
+	if (!bAlive) { return false; }
+	OutKind = Shown.Kind;
+	OutPosition = Shown.Position;
+	return true;
 }
 
 bool ABossManager::GetNextBoss(FString& OutName, float& OutRunTime) const

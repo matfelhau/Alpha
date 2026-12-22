@@ -26,6 +26,7 @@ public:
 	void Refresh();
 	virtual void Tick(const FGeometry& Geometry, const double Time, const float DeltaSeconds) override;
 	virtual bool SupportsKeyboardFocus() const override { return true; }
+	virtual const FSlateBrush* GetFocusBrush() const override { return nullptr; }
 	virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 
@@ -47,9 +48,12 @@ private:
 	TSharedRef<SWidget> BuildCharacters();
 	TSharedRef<SWidget> BuildDetails(int32 Index);
 	TSharedRef<SWidget> BuildTabs();
+	/** Navnet paa en fane, som lyser naar den vises og kan klikkes. */
+	TSharedRef<SWidget> BuildTabLabel(const TCHAR* Name, TFunction<bool()> IsShown, TFunction<void(AMenyActor&)> OnPress);
 	/** Innholdet i fanen som vises. */
 	TSharedRef<SWidget> BuildTab(int32 Index, EMenyfane Tab);
 	TSharedRef<SWidget> BuildOverview(int32 Index);
+	TSharedRef<SWidget> BuildSelect(int32 Index);
 	TSharedRef<SWidget> BuildWeapons(int32 Index);
 	TSharedRef<SWidget> BuildTalents(int32 Index);
 	TSharedRef<SWidget> BuildAwakening(int32 Index);
@@ -60,6 +64,8 @@ private:
 	TSharedRef<SWidget> BuildEntering();
 	TSharedRef<SWidget> BuildPaused();
 	TSharedRef<SWidget> BuildResult();
+	/** Summary og Your run. */
+	TSharedRef<SWidget> BuildResultTabs();
 	TSharedRef<SWidget> BuildSettings();
 	TSharedRef<SWidget> BuildSetting(EMenyinnstilling Row);
 	TSharedRef<SWidget> BuildUpdates();

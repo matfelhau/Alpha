@@ -7,6 +7,8 @@
 #include "MenyFigurer.h"
 #include "MenyStil.h"
 #include "MenyVersjoner.h"
+#include "RundeBygg.h"
+#include "RundeGraf.h"
 #include "RundeResultat.h"
 #include "RundeTegning.h"
 #include "SMenyKnapp.h"
@@ -96,6 +98,61 @@ namespace
 		}
 	}
 
+	/** Den som slo til sist, og livet gjennom de siste treffene. Y er midten av overskriften. */
+	void DrawDeath(const RundeTegning::FPen& Pen, const FRundeDoed& Death, float Left, float Y)
+	{
+		using namespace RundeTegning;
+		const FLinearColor Red(FColor(0xF0, 0x70, 0x5F));
+		const FVector2f Sign(Left + 58.f, Y + 92.f);
+		DrawDiamond(Pen.Out, Pen.Layer + 1, Pen.Geometry, Sign, 46.f, Ink(0.75f * Pen.Fade));
+		DrawDiamondLine(Pen.Out, Pen.Layer + 2, Pen.Geometry, Sign, 46.f, Red.CopyWithNewOpacity(Pen.Fade), 2.f);
+		DrawIcon(Pen, TEXT("Skull"), Sign, 19.f, Red.CopyWithNewOpacity(Pen.Fade), 2.8f);
+
+		float Line = Y + 62.f;
+		const FString Name = Death.GetName();
+		if (!Name.IsEmpty())
+		{
+			Put(Pen, Name, Heading(23.f, 10), Left + 124.f, Line, EAlign::Left, Cream());
+			Line += 36.f;
+		}
+		Put(Pen, Death.GetSummary(), Body(15.75f), Left + 125.f, Line, EAlign::Left, Cream(0.8f));
+		const FString Reason = Death.GetReason();
+		if (!Reason.IsEmpty()) { Put(Pen, Reason, Body(15.75f), Left + 125.f, Line + 28.f, EAlign::Left, Cream(0.8f)); }
+
+		const float From = Left + 366.f;
+		constexpr float Width = 214.f;
+		const float Floor = Y + 136.f;
+		float Most = 1.f;
+		for (const FRundeTreff& Hit : Death.Hits) { Most = FMath::Max(Most, Hit.Before); }
+		auto Height = [&](float Health) { return Floor - 78.f * Health / Most; };
+		const float Step = FMath::Min(54.f, (Width - 8.f) / Death.Hits.Num());
+		TArray<FVector2f> Points;
+		float X = From;
+		for (int32 Index = 0; Index < Death.Hits.Num(); ++Index)
+		{
+			const FRundeTreff& Hit = Death.Hits[Index];
+			const float Next = From + 8.f + Step * (Index + 1);
+			// Livet hun fikk tilbake mellom to treff, blir en skraa strek opp.
+			if (Index == 0) { Points.Add(FVector2f(From, Height(Hit.Before))); }
+			Points.Add(FVector2f(Next, Height(Hit.Before)));
+			Points.Add(FVector2f(Next, Height(Hit.After)));
+			DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X, Height(Hit.Before)), FVector2f(Next - X, Floor - Height(Hit.Before)), Red.CopyWithNewOpacity(0.22f * Pen.Fade));
+			Put(Pen, GameText::Lost(Hit.GetDamage()), Body(13.5f, EWeight::SemiBold), Next, Height(Hit.Before) - 11.f, EAlign::Center, FLinearColor(FColor(0xFF, 0xB3, 0xAE)));
+			X = Next;
+		}
+		Stroke(Pen, Points, Red.CopyWithNewOpacity(Pen.Fade), 3.f);
+		Put(Pen, GameText::HealthLeft(RundeTekst::Health(Death.Hits[0].Before, Death.Hits[0].Before)), Body(13.5f), From, Floor + 18.f, EAlign::Left, Cream(0.75f));
+		Put(Pen, TEXT("0"), Body(13.5f), X, Floor + 18.f, EAlign::Center, Cream(0.75f));
+	}
+
+	void DrawResultTitle(const RundeTegning::FPen& Pen)
+	{
+		constexpr float Left = 100.f;
+		RundeTegning::Put(Pen, GameText::Defeat, Heading(78.f, 40), Left - 2.f, 118.f, RundeTegning::EAlign::Left, Cream());
+		DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left + 6.f, 201.f), 8.f, Gold(Pen.Fade));
+		DrawGradient(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left + 22.f, 200.f), FVector2f(1030.f, 1.5f), Gold(0.9f * Pen.Fade), Gold(0.f), true);
+	}
+
 	void DrawResult(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade, const FRundeResultat& Result)
 	{
 		using namespace RundeTegning;
@@ -118,9 +175,7 @@ namespace
 		}
 
 		constexpr float Left = 100.f;
-		Put(Pen, GameText::Defeat, Heading(78.f, 40), Left - 2.f, 118.f, EAlign::Left, Cream());
-		DrawDiamond(Out, Layer + 2, Geometry, FVector2f(Left + 6.f, 201.f), 8.f, Gold(Fade));
-		DrawGradient(Out, Layer + 2, Geometry, FVector2f(Left + 22.f, 200.f), FVector2f(1030.f, 1.5f), Gold(0.9f * Fade), Gold(0.f), true);
+		DrawResultTitle(Pen);
 
 		struct FNumber
 		{
@@ -153,36 +208,48 @@ namespace
 		}
 
 		constexpr float Top = 452.f;
-		auto Header = [&](const TCHAR* Title, float At, float Width)
+		auto Header = [&](const TCHAR* Title, float At, float Y, float Width)
 		{
-			Put(Pen, Title, Heading(21.f, 30), At, Top, EAlign::Left, Gold());
-			DrawGradient(Out, Layer + 2, Geometry, FVector2f(At, Top + 28.f), FVector2f(Width, 1.5f), Gold(0.45f * Fade), Gold(0.08f * Fade), true);
+			Put(Pen, Title, Heading(21.f, 30), At, Y, EAlign::Left, Gold());
+			DrawGradient(Out, Layer + 2, Geometry, FVector2f(At, Y + 28.f), FVector2f(Width, 1.5f), Gold(0.45f * Fade), Gold(0.08f * Fade), true);
 		};
 		const FLinearColor Tint = MenyFigurer::GetTint(Result.Element);
+		const bool bKnown = Result.Death.Hits.Num() > 0;
+		if (bKnown)
+		{
+			Header(GameText::WhatGotYou, Left, Top, 588.f);
+			DrawDeath(Pen, Result.Death, Left, Top);
+		}
+		const float Low = bKnown ? Top + 206.f : Top;
 		if (Result.Powerups.Num() > 0)
 		{
-			Header(GameText::Powerups, Left, 640.f);
+			// Sju powerups er flest, og de skal ha luft til skaden ved siden av.
+			Header(GameText::Powerups, Left, Low, 588.f);
 			for (int32 Index = 0; Index < Result.Powerups.Num(); ++Index)
 			{
 				const FRundePowerup& Powerup = Result.Powerups[Index];
-				const float At = Left + 40.f + 93.3f * Index;
-				DrawUpgrade(Out, Layer + 2, Geometry, FVector2f(At, Top + 88.f), 40.f, Powerup.Icon, (Powerup.bElement ? Tint : Gold()).CopyWithNewOpacity(Fade));
-				Put(Pen, Powerup.Name, Body(13.5f), At, Top + 150.f, EAlign::Center, Cream());
-				Put(Pen, FString::FromInt(Powerup.Level), Body(19.5f, EWeight::SemiBold), At, Top + 180.f, EAlign::Center, Gold());
+				const float At = Left + 36.f + 86.f * Index;
+				DrawUpgrade(Out, Layer + 2, Geometry, FVector2f(At, Low + 80.f), 36.f, Powerup.Icon, (Powerup.bElement ? Tint : Gold()).CopyWithNewOpacity(Fade));
+				Put(Pen, Powerup.Name, Body(13.5f), At, Low + 138.f, EAlign::Center, Cream());
+				Put(Pen, FString::FromInt(Powerup.Level), Body(19.5f, EWeight::SemiBold), At, Low + 166.f, EAlign::Center, Gold());
 			}
 		}
 		if (Result.Damage.Num() > 0)
 		{
-			// Uten powerups rykker skaden inn til venstre.
-			const float At = Result.Powerups.Num() > 0 ? 764.f : Left;
+			// Er det ingenting til venstre, rykker skaden dit.
+			const float At = bKnown || Result.Powerups.Num() > 0 ? 764.f : Left;
 			constexpr float Width = 388.f;
-			Header(GameText::Damage, At, Width);
+			Header(GameText::Damage, At, Top, Width);
+			double Total = 0.0;
+			for (const FRundeAndel& Share : Result.Damage) { Total += Share.Amount; }
+			Put(Pen, RundeTekst::Grouped(FMath::RoundToInt32(Total)), Body(16.5f, EWeight::SemiBold), At + Width, Top + 3.f, EAlign::Right, Cream());
 			for (int32 Index = 0; Index < Result.Damage.Num(); ++Index)
 			{
 				const FRundeAndel& Share = Result.Damage[Index];
-				const float Y = Top + 56.f + 47.f * Index;
+				const float Y = Top + 60.f + 56.f * Index;
 				Put(Pen, Share.Name, Body(15.f), At, Y, EAlign::Left, Cream());
-				Put(Pen, GameText::Percent(Share.Percent), Body(15.f, EWeight::SemiBold), At + Width, Y, EAlign::Right, Cream());
+				Put(Pen, RundeTekst::Grouped(FMath::RoundToInt32(Share.Amount)), Body(15.f, EWeight::SemiBold), At + Width - 68.f, Y, EAlign::Right, Cream());
+				Put(Pen, GameText::Percent(Share.Percent), Body(15.f), At + Width, Y, EAlign::Right, Cream(0.78f));
 				DrawBox(Out, Layer + 2, Geometry, FVector2f(At, Y + 18.f), FVector2f(Width, 4.f), Gold(0.16f * Fade));
 				DrawBox(Out, Layer + 3, Geometry, FVector2f(At, Y + 18.f), FVector2f(Width * Share.Percent / 100.f, 4.f), Tint.CopyWithNewOpacity(Fade));
 			}
@@ -364,6 +431,11 @@ FReply SMenyRot::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 	{
 		if (Key == EKeys::A || Key == EKeys::Left || Key == EKeys::Gamepad_DPad_Left || Key == EKeys::Gamepad_LeftStick_Left) { Owner->Move(-1); return FReply::Handled(); }
 		if (Key == EKeys::D || Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right || Key == EKeys::Gamepad_LeftStick_Right) { Owner->Move(1); return FReply::Handled(); }
+	}
+	if (GetSide() == EMenyside::Result)
+	{
+		if (Key == EKeys::Q || Key == EKeys::Gamepad_LeftShoulder) { Owner->ShowRun(false); return FReply::Handled(); }
+		if (Key == EKeys::E || Key == EKeys::Gamepad_RightShoulder) { Owner->ShowRun(true); return FReply::Handled(); }
 	}
 	if (GetSide() == EMenyside::Upgrade)
 	{
@@ -604,6 +676,28 @@ TSharedRef<SWidget> SMenyRot::BuildDetails(int32 Index)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 26.f, 0.f, 0.f) [ SAssignNew(TabBody, SBox).WidthOverride(560.f) ];
 }
 
+TSharedRef<SWidget> SMenyRot::BuildTabLabel(const TCHAR* Name, TFunction<bool()> IsShown, TFunction<void(AMenyActor&)> OnPress)
+{
+	const TSharedRef<STextBlock> Label = Text(Name, Body(19.f, EWeight::Medium), Cream());
+	Label->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([IsShown] { return FSlateColor(IsShown() ? Gold() : Cream(0.7f)); }));
+	return Clickable(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f) [ Label ]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SMenyTegning).Size(FVector2D(1.0, 14.0)).Draw([IsShown](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+			{
+				if (!IsShown()) { return; }
+				const FVector2f Size = Geometry.GetLocalSize();
+				const FVector2f Middle = Size * 0.5f;
+				DrawGradient(Out, Layer, Geometry, FVector2f(0.f, Middle.Y - 0.75f), FVector2f(Middle.X, 1.5f), Gold(0.f), Gold(0.9f * Fade), true);
+				DrawGradient(Out, Layer, Geometry, FVector2f(Middle.X, Middle.Y - 0.75f), FVector2f(Middle.X, 1.5f), Gold(0.9f * Fade), Gold(0.f), true);
+				DrawDiamond(Out, Layer + 1, Geometry, Middle, 5.f, Gold(Fade));
+			})
+		],
+		MoveTemp(OnPress));
+}
+
 TSharedRef<SWidget> SMenyRot::BuildTabs()
 {
 	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
@@ -611,38 +705,25 @@ TSharedRef<SWidget> SMenyRot::BuildTabs()
 	{
 		const EMenyfane Tab = static_cast<EMenyfane>(Number);
 		auto IsShown = [this, Tab] { return Owner.IsValid() && Owner->GetFlow().GetTab() == Tab; };
-		const TSharedRef<STextBlock> Label = Text(GetTabName(Tab), Body(19.f, EWeight::Medium), Cream());
-		Label->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([IsShown] { return FSlateColor(IsShown() ? Gold() : Cream(0.7f)); }));
-		Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f)
-		[
-			Clickable(
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f) [ Label ]
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					SNew(SMenyTegning).Size(FVector2D(1.0, 14.0)).Draw([IsShown](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
-					{
-						if (!IsShown()) { return; }
-						const FVector2f Size = Geometry.GetLocalSize();
-						const FVector2f Middle = Size * 0.5f;
-						DrawGradient(Out, Layer, Geometry, FVector2f(0.f, Middle.Y - 0.75f), FVector2f(Middle.X, 1.5f), Gold(0.f), Gold(0.9f * Fade), true);
-						DrawGradient(Out, Layer, Geometry, FVector2f(Middle.X, Middle.Y - 0.75f), FVector2f(Middle.X, 1.5f), Gold(0.9f * Fade), Gold(0.f), true);
-						DrawDiamond(Out, Layer + 1, Geometry, Middle, 5.f, Gold(Fade));
-					})
-				],
-				[Tab](AMenyActor& Menu) { Menu.ShowTab(Tab); })
-		];
+		Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f) [ BuildTabLabel(GetTabName(Tab), IsShown, [Tab](AMenyActor& Menu) { Menu.ShowTab(Tab); }) ];
 	}
 	return Row;
 }
 
 TSharedRef<SWidget> SMenyRot::BuildTab(int32 Index, EMenyfane Tab)
 {
-	if (MenyFigurer::All()[Index].bUndecided)
+	const FMenyFigur& Figure = MenyFigurer::All()[Index];
+	if (Figure.bUndecided)
 	{
-		return SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::ComingSoon, Heading(27.f, 30), Gold()) ]
+		const TSharedRef<SVerticalBox> Column = SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight() [ Text(Figure.bPlayable ? GameText::Preview : GameText::ComingSoon, Heading(27.f, 30), Gold()) ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f) [ Text(GameText::Undecided, Body(18.f), Cream(0.85f)) ];
+		if (Figure.bPlayable)
+		{
+			Column->AddSlot().AutoHeight() [ Text(GameText::BorrowedAttack, Body(18.f), Cream(0.85f)) ];
+			Column->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(4.f, 34.f, 0.f, 8.f) [ BuildSelect(Index) ];
+		}
+		return Column;
 	}
 	switch (Tab)
 	{
@@ -692,17 +773,23 @@ TSharedRef<SWidget> SMenyRot::BuildOverview(int32 Index)
 	}
 	Column->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(4.f, 34.f, 0.f, 8.f)
 	[
-		SNew(SBox).WidthOverride(320.f).HeightOverride(60.f)
-		[
-			SNew(SMenyKnapp)
-			.Centered(true)
-			.Size(20.f)
-			.Text_Lambda([this, Index, bPlayable = Figure.bPlayable] { return T(!bPlayable ? GameText::ComingSoon : IsSelected(Index) ? GameText::Selected : GameText::Select); })
-			.Usable_Lambda([this, Index, bPlayable = Figure.bPlayable] { return bPlayable && !IsSelected(Index); })
-			.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->SelectShownFigure(); } })
-		]
+		BuildSelect(Index)
 	];
 	return Column;
+}
+
+TSharedRef<SWidget> SMenyRot::BuildSelect(int32 Index)
+{
+	const bool bPlayable = MenyFigurer::All()[Index].bPlayable;
+	return SNew(SBox).WidthOverride(320.f).HeightOverride(60.f)
+	[
+		SNew(SMenyKnapp)
+		.Centered(true)
+		.Size(20.f)
+		.Text_Lambda([this, Index, bPlayable] { return T(!bPlayable ? GameText::ComingSoon : IsSelected(Index) ? GameText::Selected : GameText::Select); })
+		.Usable_Lambda([this, Index, bPlayable] { return bPlayable && !IsSelected(Index); })
+		.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->SelectShownFigure(); } })
+	];
 }
 
 TSharedRef<SWidget> SMenyRot::BuildElements(int32 Index)
@@ -787,7 +874,10 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 8.f, 0.f, 0.f) [ Facts ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 18.f, 0.f, 6.f)
 			[
-				Text(GameText::PassiveEffect, Heading(22.f, 30), Gold())
+				SNew(SBox).Visibility(Weapon.Passive.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible)
+				[
+					Text(GameText::PassiveEffect, Heading(22.f, 30), Gold())
+				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 0.f, 0.f, Weapon.Passive.IsEmpty() ? 0.f : 16.f)
 			[
@@ -852,6 +942,14 @@ TSharedRef<SWidget> SMenyRot::BuildPaused()
 {
 	return SNew(SOverlay)
 		+ SOverlay::Slot() [ Veil(0.8f, 0.f, 0.f, 0.45f) ]
+		+ SOverlay::Slot()
+		[
+			SNew(SMenyTegning).Draw([this](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+			{
+				const FVector2f Size = Geometry.GetLocalSize();
+				if (Owner.IsValid()) { RundeBygg::Draw(RundeTegning::FPen{ Out, Layer, Geometry, Size.X, Size.Y, Fade }, Owner->GetResult()); }
+			})
+		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(130.f, 0.f, 0.f, 0.f)
 		[
 			SNew(SVerticalBox)
@@ -860,6 +958,14 @@ TSharedRef<SWidget> SMenyRot::BuildPaused()
 			+ SVerticalBox::Slot().AutoHeight().Padding(-12.f, 0.f, 0.f, 0.f) [ BuildList(EMenyside::Paused, 480.f) ]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(130.f, 0.f, 0.f, 48.f) [ BuildHints(true) ];
+}
+
+TSharedRef<SWidget> SMenyRot::BuildResultTabs()
+{
+	auto IsShown = [this](bool bRun) { return Owner.IsValid() && Owner->GetFlow().IsShowingRun() == bRun; };
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f) [ BuildTabLabel(GameText::Summary, [IsShown] { return IsShown(false); }, [](AMenyActor& Menu) { Menu.ShowRun(false); }) ]
+		+ SHorizontalBox::Slot().AutoWidth() [ BuildTabLabel(GameText::YourRun, [IsShown] { return IsShown(true); }, [](AMenyActor& Menu) { Menu.ShowRun(true); }) ];
 }
 
 TSharedRef<SWidget> SMenyRot::BuildResult()
@@ -874,14 +980,26 @@ TSharedRef<SWidget> SMenyRot::BuildResult()
 		[
 			SNew(SMenyTegning).Draw([this](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
 			{
-				if (Owner.IsValid()) { DrawResult(Out, Layer, Geometry, Fade, Owner->GetResult()); }
+				if (!Owner.IsValid()) { return; }
+				if (!Owner->GetFlow().IsShowingRun())
+				{
+					DrawResult(Out, Layer, Geometry, Fade, Owner->GetResult());
+					return;
+				}
+				const FVector2f Size = Geometry.GetLocalSize();
+				const RundeTegning::FPen Pen{ Out, Layer, Geometry, Size.X, Size.Y, Fade };
+				DrawBox(Out, Layer, Geometry, FVector2f::ZeroVector, Size, Ink(0.9f * Fade));
+				DrawResultTitle(Pen);
+				RundeGraf::Draw(Pen, Owner->GetResult());
 			})
 		]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(840.f, 92.f, 0.f, 0.f) [ BuildResultTabs() ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(88.f, 0.f, 0.f, 134.f) [ Choices ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(100.f, 0.f, 0.f, 48.f)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysTabs, GameText::HintMove) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysOption, GameText::HintTabs) ]
 			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeyEnter, GameText::Select) ]
 		];
 }
@@ -1120,7 +1238,7 @@ TSharedRef<SWidget> SMenyRot::BuildUpdates()
 
 TSharedRef<SWidget> SMenyRot::BuildSetting(EMenyinnstilling Row)
 {
-	static const TCHAR* const Labels[FMenyInnstillinger::NumRows] = { GameText::MasterVolume, GameText::MusicVolume, GameText::EffectsVolume, GameText::WindowMode, GameText::Resolution, GameText::Quality, GameText::VSync, GameText::FrameLimit };
+	static const TCHAR* const Labels[FMenyInnstillinger::NumRows] = { GameText::MasterVolume, GameText::MusicVolume, GameText::EffectsVolume, GameText::WindowMode, GameText::Resolution, GameText::Quality, GameText::VSync, GameText::FrameLimit, GameText::DamageNumbers };
 	const int32 Index = static_cast<int32>(Row);
 	auto IsUsable = [this, Row] { return Owner.IsValid() && Owner->GetSettings().IsEnabled(Row); };
 	const TSharedRef<STextBlock> Value = Text(FString(), Body(20.f, EWeight::Medium), Cream());
