@@ -160,6 +160,35 @@ bool FSteamTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSteamRateTest, "Hordespill.Reaksjoner.DampenSkaderLiktVedAlleBildefrekvenser", ReactionTest::Flags)
+bool FSteamRateTest::RunTest(const FString& Parameters)
+{
+	// Skyen friskes opp etter Refresh sekunder, eller aldri.
+	auto Lost = [](float Seconds, int32 Fps, float Refresh)
+	{
+		FHordeSim Sim;
+		Sim.AddEnemy(FVector2f(0.f, 0.f));
+		// Svak nok til at fienden staar hele tiden.
+		Sim.SetReactionStrength(EHordeReaction::Steam, 0.2f);
+		FSteamSim Steam;
+		Steam.Add(FVector2f(0.f, 0.f));
+		const int32 Again = Refresh > 0.f ? FMath::RoundToInt(Refresh * Fps) : -1;
+		for (int32 Step = 0; Step < FMath::RoundToInt(Seconds * Fps); ++Step)
+		{
+			if (Step == Again) { Steam.Add(FVector2f(0.f, 0.f)); }
+			Steam.Step(1.f / Fps, Sim, true);
+		}
+		return Hordespill::EnemyHealth - Sim.GetState(0).Health;
+	};
+	for (const int32 Fps : { 30, 60, 120, 144 })
+	{
+		TestEqual(TEXT("Fire slag paa 1,6 sekunder"), Lost(1.6f, Fps, 0.f), 4.f * 0.2f * SteamRules::Damage, 0.001f);
+		TestEqual(TEXT("Fem i hele levetiden"), Lost(4.f, Fps, 0.f), 5.f * 0.2f * SteamRules::Damage, 0.001f);
+		TestEqual(TEXT("To til naar den friskes opp etter ett sekund"), Lost(5.f, Fps, 1.f), 7.f * 0.2f * SteamRules::Damage, 0.001f);
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSteamCloudTest, "Hordespill.Reaksjoner.DampskyeneSamlesOgForsvinner", ReactionTest::Flags)
 bool FSteamCloudTest::RunTest(const FString& Parameters)
 {

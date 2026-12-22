@@ -2,6 +2,12 @@
 
 #include "HordeSim.h"
 
+namespace SteamPriv
+{
+	/** Tider naermere enn dette regnes som like, saa avrundingen ikke flytter et slag til neste bilde. */
+	constexpr float Close = 1e-4f;
+}
+
 FSteamSim::FSteamSim()
 {
 	Clouds.Reserve(MaxClouds);
@@ -40,12 +46,14 @@ void FSteamSim::Step(float DeltaSeconds, FHordeSim& Horde, bool bActive)
 	{
 		Clouds[Index].Age += DeltaSeconds;
 		Clouds[Index].Left -= DeltaSeconds;
-		if (Clouds[Index].Left <= 0.f) { Clouds.RemoveAtSwap(Index, EAllowShrinking::No); }
+		if (Clouds[Index].Left <= SteamPriv::Close) { Clouds.RemoveAtSwap(Index, EAllowShrinking::No); }
 	}
 	// Slagene gaar videre uten skyer, saa en ny sky midt i ventetiden ikke gir ekstra slag.
-	UntilHurt = FMath::Max(0.f, UntilHurt - DeltaSeconds);
-	if (Clouds.Num() == 0 || UntilHurt > 0.f) { return; }
-	UntilHurt = HurtInterval;
+	UntilHurt -= DeltaSeconds;
+	if (Clouds.Num() == 0) { UntilHurt = FMath::Max(0.f, UntilHurt); }
+	if (Clouds.Num() == 0 || UntilHurt > SteamPriv::Close) { return; }
+	// Det som er til overs, tas med videre, saa det blir like mange slag ved alle bildefrekvenser. Hoeyst ett per bilde.
+	UntilHurt = FMath::Max(0.f, UntilHurt + HurtInterval);
 	if (!bActive) { return; }
 	Struck.Init(false, EnemyKinds::TotalSlots);
 	const float Hurt = Damage * Horde.GetEffectStrength() * Horde.GetReactionStrength(EHordeReaction::Steam);
