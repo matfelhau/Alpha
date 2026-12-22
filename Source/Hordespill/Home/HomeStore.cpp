@@ -1,11 +1,8 @@
 #include "HomeStore.h"
 
-#include "HAL/FileManager.h"
+#include "../SaveFile.h"
 #include "JsonObjectConverter.h"
-#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
-
-DEFINE_LOG_CATEGORY_STATIC(LogHome, Log, All);
 
 FString HomeStore::GetPath() { return FPaths::ProjectSavedDir() / TEXT("SaveGames/Home.json"); }
 
@@ -26,23 +23,12 @@ bool HomeStore::Read(const FString& Text, FHomeSave& Out)
 	return true;
 }
 
-FHomeSave HomeStore::Load(const FString& Path)
+FHomeSave HomeStore::Load(const FString& Path, bool* bLocked)
 {
 	FHomeSave Content;
-	FString Text;
-	if (!FPaths::FileExists(Path)) { return Content; }
-	if (!FFileHelper::LoadFileToString(Text, *Path) || !Read(Text, Content))
-	{
-		UE_LOG(LogHome, Warning, TEXT("%s kan ikke leses, og legges til side."), *Path);
-		IFileManager::Get().Move(*(Path + TEXT(".unreadable")), *Path);
-	}
+	const ESaveFile Result = SaveFile::Load(Path, [&Content](const FString& Text) { return Read(Text, Content); });
+	if (bLocked) { *bLocked = Result == ESaveFile::Locked; }
 	return Content;
 }
 
-bool HomeStore::Save(const FString& Path, const FHomeSave& Content)
-{
-	const FString New = Path + TEXT(".new");
-	const bool bSaved = FFileHelper::SaveStringToFile(Write(Content), *New, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) && IFileManager::Get().Move(*Path, *New);
-	if (!bSaved) { UE_LOG(LogHome, Warning, TEXT("%s kunne ikke lagres."), *Path); }
-	return bSaved;
-}
+bool HomeStore::Save(const FString& Path, const FHomeSave& Content) { return SaveFile::Save(Path, Write(Content)); }

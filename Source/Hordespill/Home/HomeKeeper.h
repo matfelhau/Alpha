@@ -23,7 +23,7 @@ public:
 
 	/** Alt som er oppnaadd til naa. */
 	FGoalFacts GetFacts() const;
-	/** Krysser av maalet og legger Starlight i lommeboken. false uten aa endre noe hvis det ikke er klart, eller ikke kan lagres. */
+	/** Legger Starlight i lommeboken og krysser av maalet. false uten aa endre noe hvis det ikke er klart, eller ikke kan lagres. */
 	bool Claim(FName Goal);
 	void TogglePin(FName Goal);
 
@@ -35,10 +35,15 @@ public:
 	void MarkSeen(FName Place);
 
 private:
+	/** Leser filen paa nytt hvis den var laast ved start. false saa lenge den fortsatt er det. */
+	bool Unlock();
+	void Load();
 	bool Save();
 
 	FHomeSave Data;
 	TArray<FNewsItem> Items;
 	/** false i bilder, som skal vise eksempler og aldri roere filen. */
 	bool bSaving = true;
+	/** Filen finnes, men er ikke lest ennaa. Da er alt her tomt, og skal ikke lagres. */
+	bool bLocked = false;
 };
