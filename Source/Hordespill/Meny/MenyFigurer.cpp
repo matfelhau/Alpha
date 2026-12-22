@@ -22,6 +22,7 @@ namespace
 	const TArray<FFigureText>& GetTexts()
 	{
 		// Sett bReady naar evnen virker i spillet.
+		const FAbilityText Borrowed = { TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true };
 		static const TArray<FFigureText> Texts = {
 			{ TEXT("aurora"), TEXT("Many elements, one will."), {
 				{ TEXT("RadiantArc"), TEXT("Radiant Arc"), TEXT("Sweeps an arc of her element through nearby enemies. Every third sweep is wider and stronger."), true },
@@ -55,6 +56,9 @@ namespace
 				{ TEXT("LongStroke"), TEXT("Long Stroke"), TEXT("Paints a wide stroke of ink in front of her. Enemies it touches become Inked."), true },
 				{ TEXT("SecondDraft"), TEXT("Second Draft"), TEXT("An ink double lures the horde, then bursts and marks everyone nearby."), true },
 				{ TEXT("FinalPage"), TEXT("Final Page"), TEXT("Every Inked enemy freezes into a drawing. One red line strikes them all out."), true } } },
+			// Tekstene er forslag. Evnene er ikke bestemt, og angrepet er laant.
+			{ TEXT("luna"), TEXT("Never stands still."), { Borrowed } },
+			{ TEXT("vesper"), TEXT("Everything falls, given time."), { Borrowed } },
 		};
 		return Texts;
 	}
