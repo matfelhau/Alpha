@@ -1,25 +1,27 @@
 #include "SlashManager.h"
 
-#include "Components/InstancedStaticMeshComponent.h"
 #include "ElementEffects.h"
-#include "Engine/StaticMesh.h"
+#include "Engine/CollisionProfile.h"
 #include "HordeGameMode.h"
 #include "HordeManager.h"
 #include "HordeRoster.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "ProceduralMeshComponent.h"
 
 namespace SlashLook
 {
-	constexpr int32 Segments = 40;
-	constexpr int32 Rows = 2;
+	constexpr int32 Segments = 64;
+	/** Flaten gaar fra saa langt inne og ut til rekkevidden. Formen paa buen lages i M_Bue. */
+	constexpr float InnerShare = 0.4f;
+	constexpr float Glow = 1.5f;
 	/** Det tunge sveipet gaar paa skraa, saa mye over og under midten. */
 	constexpr float HeavyTilt = 45.f;
 	constexpr float HitKick = 0.06f;
 	constexpr float KillKick = 0.15f;
 	constexpr float HeavyKick = 0.1f;
-	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 
 	FLinearColor ColorOf(EHordeElement Element)
 	{
@@ -35,30 +37,22 @@ namespace SlashLook
 ASlashManager::ASlashManager()
 {
 	PrimaryActorTick.bCanEverTick = true;
-	Trail = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Lysstripe"));
+	Trail = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Lysbue"));
 	SetRootComponent(Trail);
 	Trail->SetMobility(EComponentMobility::Movable);
-	Trail->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Trail->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
 	Trail->SetGenerateOverlapEvents(false);
 	Trail->SetCanEverAffectNavigation(false);
 	Trail->SetCastShadow(false);
-	Trail->bDisableCollision = true;
 	Trail->bReceivesDecals = false;
-	Trail->bAffectDistanceFieldLighting = false;
-	Trail->bAffectDynamicIndirectLighting = false;
 }
 
 void ASlashManager::BeginPlay()
 {
 	Super::BeginPlay();
 	Sim.Reset();
-	if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"))) { Trail->SetStaticMesh(Cube); }
-	if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Hordespill::ToonInstancedMaterialPath)) { Trail->SetMaterial(0, Material); }
-	TArray<FTransform> Start;
-	Start.Init(SlashLook::Hidden, SlashLook::Segments * SlashLook::Rows);
-	Trail->SetNumCustomDataFloats(Hordespill::ToonCustomDataFloats);
-	Trail->ClearInstances();
-	Trail->AddInstances(Start, false, false, false);
+	if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materialer/M_Bue"))) { Paint = UMaterialInstanceDynamic::Create(Material, this); }
+	Trail->SetVisibility(false);
 }
 
 void ASlashManager::ResetForRun()
@@ -129,33 +123,39 @@ void ASlashManager::Tick(float DeltaSeconds)
 void ASlashManager::Draw(const AIldriPawn* Ildri)
 {
 	using namespace SlashLook;
-	const bool bShow = Ildri && Sim.IsVisible();
-	if (Trail->GetInstanceCount() == 0 || (!bShow && bHidden)) { return; }
-	bHidden = !bShow;
+	const bool bShow = Ildri && Paint && Sim.IsVisible();
+	Trail->SetVisibility(bShow);
+	if (!bShow) { return; }
+	Paint->SetScalarParameterValue(TEXT("Hode"), Sim.GetProgress());
+	Paint->SetScalarParameterValue(TEXT("Styrke"), Sim.GetFade());
 
-	TArray<FTransform> Parts;
-	TArray<float> Data;
-	const float Reached = Sim.GetProgress();
-	const float Fade = Sim.GetFade();
+	const FVector Base(FVector2D(Ildri->GetActorLocation()), Ildri->GetSweepHeight());
 	const double Radius = Sim.GetSwing().Radius;
-	const double Widest = Sim.IsHeavy() ? 165.0 : 125.0;
-	const FVector Base = Ildri ? FVector(FVector2D(Ildri->GetActorLocation()), Ildri->GetSweepHeight()) : FVector::ZeroVector;
-	const FLinearColor Edge = FMath::Lerp(Color, FLinearColor::White, 0.75f);
-	for (int32 Index = 0; Index < Segments; ++Index)
+	// Punktfargene lagres som kvadratrot, alfa er glow / 4.
+	const FColor Tint = FLinearColor(FMath::Sqrt(Color.R), FMath::Sqrt(Color.G), FMath::Sqrt(Color.B), Glow / 4.f).ToFColor(false);
+	TArray<FVector> Vertices;
+	TArray<FVector2D> Coordinates;
+	TArray<int32> Triangles;
+	for (int32 Index = 0; Index <= Segments; ++Index)
 	{
-		Data.Append({ Color.R, Color.G, Color.B, 0.f, 1.5f, Edge.R, Edge.G, Edge.B, 0.f, 2.3f });
-		const float Along = (Index + 0.5f) / Segments;
-		if (!bShow || Along > Reached) { Parts.Add(Hidden); Parts.Add(Hidden); continue; }
-		// Bredest rett bak haanden, og smalner bakover som en halvmaane.
-		const float Behind = Along / Reached;
-		const double Width = Widest * FMath::Pow(Behind, 1.6f) * Fade;
-		const double Length = Radius * Sim.GetArc() / Segments * 1.15;
-		const FQuat Turn(FVector::UpVector, Sim.GetAngle(Along));
-		const FVector Out = Turn.GetForwardVector();
+		const float Along = static_cast<float>(Index) / Segments;
+		const float Angle = Sim.GetAngle(Along);
+		const FVector Out(FMath::Cos(Angle), FMath::Sin(Angle), 0.0);
 		const FVector Lift(0.0, 0.0, Sim.IsHeavy() ? HeavyTilt * (1.f - 2.f * Along) : 0.f);
-		Parts.Add(FTransform(Turn, Base + Lift + Out * (Radius - Width * 0.5), FVector(Width, Length, 5.0) / 100.0));
-		Parts.Add(FTransform(Turn, Base + Lift + Out * Radius + FVector(0.0, 0.0, 4.0), FVector(12.0 * Fade * Behind, Length, 8.0) / 100.0));
+		Vertices.Add(Base + Lift + Out * (Radius * InnerShare));
+		Vertices.Add(Base + Lift + Out * Radius);
+		Coordinates.Add(FVector2D(Along, 0.0));
+		Coordinates.Add(FVector2D(Along, 1.0));
+		if (Index == 0 || bBuilt) { continue; }
+		const int32 Last = Index * 2;
+		Triangles.Append({ Last - 2, Last - 1, Last, Last, Last - 1, Last + 1 });
 	}
-	Trail->BatchUpdateInstancesTransforms(0, Parts, false, false, true);
-	Trail->SetCustomData(0, Segments * Rows - 1, TConstArrayView<float>(Data), false);
+	TArray<FVector> Normals;
+	Normals.Init(FVector::UpVector, Vertices.Num());
+	TArray<FColor> Colors;
+	Colors.Init(Tint, Vertices.Num());
+	if (bBuilt) { Trail->UpdateMeshSection(0, Vertices, Normals, Coordinates, Colors, {}); return; }
+	bBuilt = true;
+	Trail->CreateMeshSection(0, Vertices, Triangles, Normals, Coordinates, Colors, {}, false);
+	Trail->SetMaterial(0, Paint);
 }

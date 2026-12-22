@@ -6,7 +6,8 @@
 #include "SlashManager.generated.h"
 
 class AIldriPawn;
-class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UProceduralMeshComponent;
 
 /** Radiant Arc, armsveipet til Aurora, og Reap, det store sveipet til Juniper. Treffer alt i buen foran henne. */
 UCLASS()
@@ -28,10 +29,11 @@ private:
 	void Draw(const AIldriPawn* Ildri);
 
 	/** Lysbuen etter haanden. */
-	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Trail;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Trail;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Paint;
 
 	FSlashSim Sim;
 	FLinearColor Color = FLinearColor::White;
-	bool bHidden = true;
+	bool bBuilt = false;
 	bool bLinked = false;
 };
