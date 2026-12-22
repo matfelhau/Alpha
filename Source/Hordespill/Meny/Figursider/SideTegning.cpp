@@ -147,10 +147,10 @@ void SideTegning::DrawBar(const FPen& Pen, const FVector2f& Place, const FVector
 	if (Full > 0.f) { DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Place, FVector2f(Size.X * Full, Size.Y), Tint.CopyWithNewOpacity(Pen.Fade)); }
 }
 
-int32 SideTegning::PutLines(const FPen& Pen, const FString& Text, const FSlateFontInfo& Font, float X, float Y, float Width, float Step, EAlign Align, const FLinearColor& Tint)
+int32 SideTegning::PutLines(const FPen& Pen, const FString& Text, const FSlateFontInfo& Font, float X, float Y, float Width, float Step, EAlign Align, const FLinearColor& Tint, bool bShadow)
 {
 	const TArray<FString> Lines = Wrap(Text, Font, Width);
-	for (int32 Index = 0; Index < Lines.Num(); ++Index) { Put(Pen, Lines[Index], Font, X, Y + Step * Index, Align, Tint); }
+	for (int32 Index = 0; Index < Lines.Num(); ++Index) { Put(Pen, Lines[Index], Font, X, Y + Step * Index, Align, Tint, bShadow); }
 	return Lines.Num();
 }
 
@@ -358,4 +358,5 @@ const FSlateBrush* SideBilder::FindPortrait(FName Figure, bool bLarge)
 
 const FSlateBrush* SideBilder::FindWeapon(FName Weapon) { return FindPicture(FString(TEXT("Vaapen/")) + Weapon.ToString()); }
 const FSlateBrush* SideBilder::FindPose(FName Figure, int32 Pose) { return FindPicture(FString::Printf(TEXT("Positur/%s_%d"), *Figure.ToString(), Pose)); }
+const FSlateBrush* SideBilder::FindTrophy(FName Boss) { return FindPicture(FString(TEXT("Trofe/")) + Boss.ToString()); }
 const FSlateBrush* SideBilder::FindFilm(FName Ability, const FString& Element) { return FindPicture(FString::Printf(TEXT("Film/%s_%s"), *Ability.ToString(), *Element)); }

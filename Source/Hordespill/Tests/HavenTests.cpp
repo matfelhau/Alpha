@@ -1,5 +1,8 @@
 #include "../Haven/HavenBoard.h"
 #include "../Haven/HavenLife.h"
+#include "../Haven/HavenPlan.h"
+#include "../Haven/HavenHub.h"
+#include "../Haven/HavenSides.h"
 #include "../Haven/HavenSim.h"
 #include "../Haven/HavenStore.h"
 #include "../Haven/HavenTalk.h"
@@ -192,6 +195,122 @@ bool FHavenBoardTest::RunTest(const FString&)
 	TestTrue(TEXT("Hun har et til"), Notes.Num() == 1 && FName(Notes[0].Status.Goal->Id) == FName(TEXT("WishJuniper2")) && !Notes[0].bAccepted);
 	for (const FGoal& Goal : GoalRules::GetGoals()) { Book.Claimed.AddUnique(FName(Goal.Id)); }
 	TestEqual(TEXT("Tom tavle naar alt er gjort"), HavenBoard::GetNotes(Facts, Book, Everyone).Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHavenPlanTest, "Hordespill.Haven.Hagen", HavenTest::Flags)
+bool FHavenPlanTest::RunTest(const FString&)
+{
+	FHavenBook Book;
+	int32 Before = 0;
+	for (int32 Level = 1; Level <= HavenRules::MaxLevel; ++Level)
+	{
+		const int32 Num = HavenPlan::GetProps(Level, Book).Num();
+		TestTrue(TEXT("Frodigere for hvert nivaa"), Num > Before);
+		Before = Num;
+	}
+	for (const EHavenPlace Place : HavenRules::GetChoices())
+	{
+		Book.Built.Add(HavenRules::GetKey(Place));
+		const int32 Num = HavenPlan::GetProps(HavenRules::MaxLevel, Book).Num();
+		TestTrue(TEXT("Hvert sted synes i hagen"), Num > Before);
+		Before = Num;
+	}
+	TestTrue(TEXT("Ikke for mye aa tegne"), Before < 200);
+	for (const FHavenProp& Prop : HavenPlan::GetProps(HavenRules::MaxLevel, Book))
+	{
+		TestTrue(TEXT("Bak alle som er hjemme, saa ingen staar inni noe"), Prop.Place.X > 240.f && Prop.Scale > 0.f);
+	}
+	for (int32 Left = 0; Left < HavenPlan::NumSpots; ++Left)
+	{
+		for (int32 Right = Left + 1; Right < HavenPlan::NumSpots; ++Right) { TestTrue(TEXT("Plass mellom dem"), FVector2f::Distance(HavenPlan::GetSpot(Left), HavenPlan::GetSpot(Right)) > 70.f); }
+	}
+	TestTrue(TEXT("Plass til alle som er hjemme"), HavenPlan::NumSpots >= HavenLife::MaxHome);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHavenHubTest, "Hordespill.Haven.Forsiden", HavenTest::Flags)
+bool FHavenHubTest::RunTest(const FString&)
+{
+	FHavenHub::FView View;
+	FName Person;
+	EHavenPlace Place = EHavenPlace::Count;
+	auto Open = [&Place](EHavenPlace Pressed) { Place = Pressed; };
+	auto Visit = [&Person](FName Pressed) { Person = Pressed; };
+	FHavenHub Alone(View, Open, Visit);
+	TestTrue(TEXT("Uten noen hjemme blir man ved stedene"), Alone.Key(ESidetast::Right) && !Alone.IsAtPeople());
+	Alone.Key(ESidetast::Up);
+	TestEqual(TEXT("Rundt"), Alone.GetMarked(), HavenRules::NumPlaces - 1);
+	Alone.Key(ESidetast::Confirm);
+	TestTrue(TEXT("Et laast sted aapnes ikke"), Place == EHavenPlace::Count);
+	Alone.Key(ESidetast::Down);
+	Alone.Key(ESidetast::Confirm);
+	TestTrue(TEXT("Tavlen aapnes"), Place == EHavenPlace::Board);
+	TestFalse(TEXT("Esc gaar tilbake av seg selv"), Alone.Key(ESidetast::Back));
+
+	for (const TCHAR* Id : { TEXT("aurora"), TEXT("lyric") }) { View.Home.AddDefaulted_GetRef().Figure.Id = Id; }
+	View.Runs = HavenRules::Runs[HavenRules::FirstChoice - 1];
+	FHavenHub Full(View, Open, Visit);
+	for (int32 Step = 0; Step < 4; ++Step) { Full.Key(ESidetast::Down); }
+	Full.Key(ESidetast::Confirm);
+	TestTrue(TEXT("Et sted som kan velges, aapner valget"), Place == EHavenPlace::Stage);
+	Full.Key(ESidetast::Right);
+	TestTrue(TEXT("Listen er kortere"), Full.IsAtPeople() && Full.GetMarked() == 1);
+	Full.Key(ESidetast::Confirm);
+	TestTrue(TEXT("Gaar bort til henne"), Person == FName(TEXT("lyric")));
+	const TArray<FSidefelt> Fields = Full.GetFields();
+	TestEqual(TEXT("Alt kan klikkes"), Fields.Num(), HavenRules::NumPlaces + 2);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHavenPagesTest, "Hordespill.Haven.Sidene", HavenTest::Flags)
+bool FHavenPagesTest::RunTest(const FString&)
+{
+	const int32 Runs = HavenRules::Runs[HavenRules::MaxLevel - 1];
+	FHavenBook Book;
+	Book.Built = { HavenRules::GetKey(EHavenPlace::Library) };
+	int32 Built = 0;
+	bool bDone = false;
+	bool bSaves = false;
+	FHavenBuild Build(Runs, Book, EHavenPlace::Library, [&](EHavenPlace Place) { ++Built; TestTrue(TEXT("Aldri det som staar der"), Place != EHavenPlace::Library); return bSaves; }, [&] { bDone = true; });
+	for (int32 Step = 0; Step < 5; ++Step) { Build.Key(ESidetast::Right); TestTrue(TEXT("Hopper over det som er bygget"), HavenRules::GetChoices()[Build.GetMarked()] != EHavenPlace::Library); }
+	Build.Press({ FVector2f(0.f, 0.f), FVector2f(0.f, 0.f), 0, 0 });
+	TestEqual(TEXT("Et trykk paa kortet bygger ikke"), Built, 0);
+	Build.Key(ESidetast::Confirm);
+	TestTrue(TEXT("Siden staar naar det ikke kunne lagres"), Built == 1 && !bDone);
+	bSaves = true;
+	Build.Key(ESidetast::Confirm);
+	TestTrue(TEXT("Bygget"), bDone);
+
+	int32 Reply = INDEX_NONE;
+	int32 Replies = 0;
+	bool bClosed = false;
+	const FHavenTalk* Hello = HavenTalk::GetNew(TEXT("juniper"), FHavenFacts(), FHavenBook());
+	FHavenTalkside Talk(FSidefigur(), Hello, FString(), [&](int32 Choice) { Reply = Choice; ++Replies; }, [&] { bClosed = true; });
+	Talk.Key(ESidetast::Down);
+	Talk.Key(ESidetast::Confirm);
+	TestTrue(TEXT("Svaret er mitt"), Reply == 1 && Talk.GetChosen() == 1 && !bClosed);
+	Talk.Key(ESidetast::Confirm);
+	TestTrue(TEXT("Bare ett svar, og saa videre"), Replies == 1 && bClosed);
+	bClosed = false;
+	FHavenTalkside Quiet(FSidefigur(), nullptr, TEXT("Tuning. Again."), nullptr, [&] { bClosed = true; });
+	Quiet.Key(ESidetast::Confirm);
+	TestTrue(TEXT("Uten noe nytt kan man bare gaa"), bClosed && Quiet.GetFields().Num() == 1);
+
+	FHavenStageside Empty({}, 0);
+	Empty.Key(ESidetast::Right);
+	TestTrue(TEXT("Tom scene"), Empty.GetPerformer().IsNone());
+	TArray<FSidefigur> Figures;
+	for (const FName& Id : HavenTest::GetEveryone()) { Figures.AddDefaulted_GetRef().Id = Id; }
+	FHavenStageside Stage(Figures, 0);
+	Stage.Key(ESidetast::Left);
+	TestTrue(TEXT("Rundt"), Stage.GetPerformer() == Figures.Last().Id);
+
+	FHavenLibrary Library({ { Figures[0], 0 }, { Figures[1], 30 } });
+	Library.Key(ESidetast::Next);
+	TestEqual(TEXT("Neste figur"), Library.GetShown(), 1);
+	Library.Key(ESidetast::Next);
+	TestEqual(TEXT("Rundt"), Library.GetShown(), 0);
 	return true;
 }
 

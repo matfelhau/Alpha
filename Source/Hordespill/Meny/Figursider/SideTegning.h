@@ -24,7 +24,7 @@ namespace SideTegning
 	void DrawButton(const FPen& Pen, const FString& Label, const FVector2f& Place, const FVector2f& Size, float FontSize, bool bHot);
 	void DrawBar(const FPen& Pen, const FVector2f& Place, const FVector2f& Size, float Share, const FLinearColor& Tint);
 	/** Tekst over flere linjer. Y er midten av den foerste. Gir antall linjer. */
-	int32 PutLines(const FPen& Pen, const FString& Text, const FSlateFontInfo& Font, float X, float Y, float Width, float Step, EAlign Align, const FLinearColor& Tint);
+	int32 PutLines(const FPen& Pen, const FString& Text, const FSlateFontInfo& Font, float X, float Y, float Width, float Step, EAlign Align, const FLinearColor& Tint, bool bShadow = true);
 	/** Taster og hva de gjoer, nederst til venstre: { "Esc", "Back", ... }. */
 	void DrawKeys(const FPen& Pen, const TArray<FString>& KeysAndMeanings);
 
@@ -59,6 +59,8 @@ namespace SideBilder
 	const FSlateBrush* FindPortrait(FName Figure, bool bLarge = false);
 	const FSlateBrush* FindWeapon(FName Weapon);
 	const FSlateBrush* FindPose(FName Figure, int32 Pose);
+	/** Bossen i Trophy Hall, uten bakgrunn. Boss er navnet den er lagret under. */
+	const FSlateBrush* FindTrophy(FName Boss);
 	/** Filmen av en evne, som et ark med ruter. */
 	const FSlateBrush* FindFilm(FName Ability, const FString& Element);
 }
