@@ -43,11 +43,11 @@ namespace MenyFigurer
 	HORDESPILL_API FString GetElementName(EHordeElement Element);
 	HORDESPILL_API FLinearColor GetTint(EHordeElement Element);
 
-	// Elementet og vaapenet til hver figur. Siden viser et valg naar det er mer enn ett aa velge i.
-	HORDESPILL_API EHordeElement GetElement(const UObject* WorldContext, int32 Figure);
-	HORDESPILL_API TArray<EHordeElement> GetElements(const UObject* WorldContext, int32 Figure);
-	HORDESPILL_API bool SetElement(const UObject* WorldContext, int32 Figure, EHordeElement Element);
+	// Elementet og vaapenet til hver figur. Uten Selection vises det figurlisten sier, og ingenting kan byttes. Siden viser et valg naar det er mer enn ett aa velge i.
+	HORDESPILL_API EHordeElement GetElement(UHordeSelection* Selection, int32 Figure);
+	HORDESPILL_API TArray<EHordeElement> GetElements(UHordeSelection* Selection, int32 Figure);
+	HORDESPILL_API bool SetElement(UHordeSelection* Selection, int32 Figure, EHordeElement Element);
 	/** Tom naar figuren ikke har noe vaapen aa bruke. */
-	HORDESPILL_API TArray<FMenyVaapen> GetWeapons(const UObject* WorldContext, int32 Figure);
-	HORDESPILL_API bool EquipWeapon(const UObject* WorldContext, int32 Figure, FName Weapon);
+	HORDESPILL_API TArray<FMenyVaapen> GetWeapons(UHordeSelection* Selection, int32 Figure);
+	HORDESPILL_API bool EquipWeapon(UHordeSelection* Selection, int32 Figure, FName Weapon);
 }

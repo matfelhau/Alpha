@@ -121,9 +121,12 @@ float AIldriPawn::GetMaxHealth() const
 void AIldriPawn::ShowSelected()
 {
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
-	if (!Selection || (ShownId == Selection->GetSelected().Id && (Figure || FigureRoot))) { return; }
+	if (!Selection) { return; }
 	const FHordeCharacter& Character = Selection->GetSelected();
+	const EHordeElement Chosen = Selection->GetElement(Character.Id);
+	if (ShownId == Character.Id && Element == Chosen && (Figure || FigureRoot)) { return; }
 	ShownId = Character.Id;
+	Element = Chosen;
 	if (Figure)
 	{
 		// Kropp, haar og vaapen er egne komponenter og forsvinner ikke av seg selv.

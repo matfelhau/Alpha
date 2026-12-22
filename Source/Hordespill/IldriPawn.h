@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "HordeRoster.h"
 #include "IldriPawn.generated.h"
 
 class UCameraComponent;
@@ -29,6 +30,8 @@ public:
 	bool IsAlive() const { return Health > 0.f; }
 	float GetHealth() const { return Health; }
 	float GetMaxHealth() const;
+	/** Elementet i denne runden. Et bytte i menyen gjelder fra neste. */
+	EHordeElement GetElement() const { return Element; }
 	/** Haandflaten, der ildkulene starter. */
 	FVector GetMuzzleLocation() const;
 	/** Kalles naar en ildkule skytes, retning i XY. */
@@ -100,6 +103,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Paints;
 
 	FName ShownId;
+	EHordeElement Element = EHordeElement::Fire;
 	float Health = 100.f;
 	bool bAutopilot = false;
 	bool bInvulnerable = false;

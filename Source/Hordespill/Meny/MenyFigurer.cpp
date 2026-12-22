@@ -37,10 +37,10 @@ namespace
 		return Texts;
 	}
 
-	FString GetWeaponKind(const FString& Name)
+	FString GetWeaponKind(FName Id)
 	{
-		if (Name == TEXT("Heartbreaker")) { return TEXT("Guitar axe"); }
-		if (Name == TEXT("Last Harvest")) { return TEXT("Scythe"); }
+		if (Id == TEXT("heartbreaker")) { return TEXT("Guitar axe"); }
+		if (Id == TEXT("last-harvest")) { return TEXT("Scythe"); }
 		return FString();
 	}
 
@@ -59,7 +59,8 @@ namespace
 			Figure.Id = Character.Id;
 			Figure.Name = Character.Name;
 			Figure.bPlayable = UHordeRoster::IsPlayable(Character);
-			if (UHordeRoster::HasWeaponModel(Character)) { Figure.WeaponMesh = Character.Weapon.Model; }
+			const FHordeWeapon* Weapon = UHordeRoster::Get().FindWeapon(Character.DefaultWeapon);
+			if (Weapon && UHordeRoster::HasWeaponModel(*Weapon)) { Figure.WeaponMesh = Weapon->Model; }
 			const FFigureText* Words = GetTexts().FindByPredicate([&Character](const FFigureText& Entry) { return Character.Id == Entry.Id; });
 			if (!Words)
 			{
@@ -109,36 +110,42 @@ FLinearColor MenyFigurer::GetTint(EHordeElement Element)
 	}
 }
 
-// Figurlisten har ett fast element og ett fast vaapen. Valgene kobles til UHordeSelection her naar den kan bytte dem.
-
-EHordeElement MenyFigurer::GetElement(const UObject* WorldContext, int32 Figure)
+EHordeElement MenyFigurer::GetElement(UHordeSelection* Selection, int32 Figure)
 {
 	const FHordeCharacter* Character = FindCharacter(Figure);
-	return Character ? Character->Element : EHordeElement::Fire;
+	if (!Character) { return EHordeElement::Fire; }
+	return Selection ? Selection->GetElement(Character->Id) : Character->Element;
 }
 
-TArray<EHordeElement> MenyFigurer::GetElements(const UObject* WorldContext, int32 Figure)
+TArray<EHordeElement> MenyFigurer::GetElements(UHordeSelection* Selection, int32 Figure)
 {
-	return { GetElement(WorldContext, Figure) };
-}
-
-bool MenyFigurer::SetElement(const UObject* WorldContext, int32 Figure, EHordeElement Element)
-{
-	return FindCharacter(Figure) && GetElement(WorldContext, Figure) == Element;
-}
-
-TArray<FMenyVaapen> MenyFigurer::GetWeapons(const UObject* WorldContext, int32 Figure)
-{
-	TArray<FMenyVaapen> Weapons;
 	const FHordeCharacter* Character = FindCharacter(Figure);
-	if (Character && !Character->Weapon.Name.IsEmpty())
-	{
-		Weapons.Add({ FName(*Character->Weapon.Name), Character->Weapon.Name, GetWeaponKind(Character->Weapon.Name), true });
-	}
-	return Weapons;
+	if (!Character) { return {}; }
+	return Selection ? Selection->GetElementsFor(Character->Id) : TArray<EHordeElement>{ Character->Element };
 }
 
-bool MenyFigurer::EquipWeapon(const UObject* WorldContext, int32 Figure, FName Weapon)
+bool MenyFigurer::SetElement(UHordeSelection* Selection, int32 Figure, EHordeElement Element)
 {
-	return GetWeapons(WorldContext, Figure).ContainsByPredicate([Weapon](const FMenyVaapen& Entry) { return Entry.Id == Weapon && Entry.bEquipped; });
+	const FHordeCharacter* Character = FindCharacter(Figure);
+	return Character && Selection && Selection->SetElement(Character->Id, Element);
+}
+
+TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Figure)
+{
+	TArray<FMenyVaapen> List;
+	const FHordeCharacter* Character = FindCharacter(Figure);
+	if (!Character) { return List; }
+	const FHordeWeapon* InHand = Selection ? Selection->GetWeapon(Character->Id) : UHordeRoster::Get().FindWeapon(Character->DefaultWeapon);
+	TArray<const FHordeWeapon*> Usable;
+	if (Selection) { Usable = Selection->GetWeaponsFor(Character->Id); }
+	else if (InHand) { Usable.Add(InHand); }
+	for (const FHordeWeapon* Weapon : Usable) { List.Add({ Weapon->Id, Weapon->Name, GetWeaponKind(Weapon->Id), Weapon == InHand }); }
+	return List;
+}
+
+bool MenyFigurer::EquipWeapon(UHordeSelection* Selection, int32 Figure, FName Weapon)
+{
+	// Et ukjent vaapen ville ellers tatt vaapenet ut av haanden.
+	const bool bUsable = GetWeapons(Selection, Figure).ContainsByPredicate([Weapon](const FMenyVaapen& Entry) { return Entry.Id == Weapon; });
+	return Selection && bUsable && Selection->EquipWeapon(MenyFigurer::All()[Figure].Id, Weapon);
 }

@@ -66,7 +66,9 @@ namespace MenyActorPriv
 			{ TEXT("04_characters_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); return true; } },
 			{ TEXT("05_characters_3"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
 			{ TEXT("05_tab_weapon"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); Menu.ShowTab(EMenyfane::Weapon); return true; } },
-			{ TEXT("05_tab_talents"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowTab(EMenyfane::Talents); return true; } },
+			{ TEXT("05_element_sound"), 1.5f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowTab(EMenyfane::Overview); Menu.MoveOption(1); return true; } },
+			{ TEXT("05_element_bloom"), 1.5f, [](AMenyActor& Menu) { Menu.MoveOption(1); return true; } },
+			{ TEXT("05_tab_talents"), 3.f, [](AMenyActor& Menu) { Menu.MoveOption(1); Menu.ShowTab(EMenyfane::Talents); return true; } },
 			{ TEXT("05_tab_awakening"), 1.5f, [](AMenyActor& Menu) { Menu.ShowTab(EMenyfane::Awakening); return true; } },
 			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Play); return true; } },
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
@@ -242,8 +244,8 @@ int32 AMenyActor::GetNumOptions() const
 	if (Flow.GetSide() != EMenyside::Characters) { return 0; }
 	switch (Flow.GetTab())
 	{
-	case EMenyfane::Overview: return MenyFigurer::GetElements(this, ShownFigure).Num();
-	case EMenyfane::Weapon: return MenyFigurer::GetWeapons(this, ShownFigure).Num();
+	case EMenyfane::Overview: return MenyFigurer::GetElements(UHordeSelection::Get(this), ShownFigure).Num();
+	case EMenyfane::Weapon: return MenyFigurer::GetWeapons(UHordeSelection::Get(this), ShownFigure).Num();
 	default: return 0;
 	}
 }
@@ -255,16 +257,16 @@ void AMenyActor::MoveOption(int32 Step)
 	const int32 Direction = Step > 0 ? 1 : -1;
 	if (Flow.GetTab() == EMenyfane::Overview)
 	{
-		const TArray<EHordeElement> Elements = MenyFigurer::GetElements(this, ShownFigure);
-		const int32 Now = FMath::Max(Elements.IndexOfByKey(MenyFigurer::GetElement(this, ShownFigure)), 0);
-		MenyFigurer::SetElement(this, ShownFigure, Elements[(Now + Direction + Count) % Count]);
+		const TArray<EHordeElement> Elements = MenyFigurer::GetElements(UHordeSelection::Get(this), ShownFigure);
+		const int32 Now = FMath::Max(Elements.IndexOfByKey(MenyFigurer::GetElement(UHordeSelection::Get(this), ShownFigure)), 0);
+		MenyFigurer::SetElement(UHordeSelection::Get(this), ShownFigure, Elements[(Now + Direction + Count) % Count]);
 		return;
 	}
-	const TArray<FMenyVaapen> Weapons = MenyFigurer::GetWeapons(this, ShownFigure);
+	const TArray<FMenyVaapen> Weapons = MenyFigurer::GetWeapons(UHordeSelection::Get(this), ShownFigure);
 	const int32 Now = Weapons.IndexOfByPredicate([](const FMenyVaapen& Weapon) { return Weapon.bEquipped; });
 	// Uten vaapen i haanden gir begge retninger et gyldig valg.
 	const int32 Next = Now == INDEX_NONE ? (Direction > 0 ? 0 : Count - 1) : (Now + Direction + Count) % Count;
-	MenyFigurer::EquipWeapon(this, ShownFigure, Weapons[Next].Id);
+	MenyFigurer::EquipWeapon(UHordeSelection::Get(this), ShownFigure, Weapons[Next].Id);
 }
 
 void AMenyActor::NotifyPlayerDied()

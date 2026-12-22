@@ -1,6 +1,8 @@
 #include "../HordeRoster.h"
 #include "../Meny/MenyFigurer.h"
 #include "../Meny/MenyFlyt.h"
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -113,21 +115,36 @@ bool FMenyFaneTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyUtstyrTest, "Hordespill.Meny.ElementOgVaapen", MenyTest::Flags)
 bool FMenyUtstyrTest::RunTest(const FString&)
 {
+	UHordeSelection* Selection = NewObject<UHordeSelection>(NewObject<UGameInstance>(GEngine));
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
+	auto Equipped = [Selection](int32 Figure)
+	{
+		TArray<FName> Ids;
+		for (const FMenyVaapen& Weapon : MenyFigurer::GetWeapons(Selection, Figure)) { if (Weapon.bEquipped) { Ids.Add(Weapon.Id); } }
+		return Ids;
+	};
 	for (int32 Index = 0; Index < Figures.Num(); ++Index)
 	{
-		TestTrue(TEXT("Elementet figuren har, er et av valgene"), MenyFigurer::GetElements(nullptr, Index).Contains(MenyFigurer::GetElement(nullptr, Index)));
-		int32 Equipped = 0;
-		for (const FMenyVaapen& Weapon : MenyFigurer::GetWeapons(nullptr, Index))
+		TestTrue(TEXT("Uten valg gjelder figurlisten"), MenyFigurer::GetElements(nullptr, Index).Contains(MenyFigurer::GetElement(nullptr, Index)));
+		for (const EHordeElement Element : MenyFigurer::GetElements(Selection, Index))
+		{
+			TestTrue(TEXT("Hvert element som vises, kan velges"), MenyFigurer::SetElement(Selection, Index, Element));
+			TestTrue(TEXT("Siden viser det valgte elementet"), MenyFigurer::GetElement(Selection, Index) == Element);
+		}
+		for (const FMenyVaapen& Weapon : MenyFigurer::GetWeapons(Selection, Index))
 		{
 			TestFalse(TEXT("Vaapenet har navn"), Weapon.Name.IsEmpty());
-			Equipped += Weapon.bEquipped ? 1 : 0;
+			TestTrue(TEXT("Hvert vaapen som vises, kan tas i bruk"), MenyFigurer::EquipWeapon(Selection, Index, Weapon.Id));
+			TestTrue(TEXT("Bare det nye er i haanden"), Equipped(Index) == TArray<FName>{ Weapon.Id });
 		}
-		TestTrue(TEXT("Hoeyst ett vaapen i haanden"), Equipped <= 1);
-		TestFalse(TEXT("Et ukjent vaapen kan ikke tas i bruk"), MenyFigurer::EquipWeapon(nullptr, Index, TEXT("finnes-ikke")));
+		const TArray<FName> Before = Equipped(Index);
+		TestFalse(TEXT("Et ukjent vaapen kan ikke tas i bruk"), MenyFigurer::EquipWeapon(Selection, Index, TEXT("finnes-ikke")));
+		TestTrue(TEXT("Vaapenet i haanden blir der"), Equipped(Index) == Before);
 	}
-	TestFalse(TEXT("En ukjent figur faar ikke element"), MenyFigurer::SetElement(nullptr, Figures.Num(), EHordeElement::Fire));
-	TestEqual(TEXT("En ukjent figur har ingen vaapen"), MenyFigurer::GetWeapons(nullptr, INDEX_NONE).Num(), 0);
+	const int32 Aurora = Figures.IndexOfByPredicate([](const FMenyFigur& Figure) { return Figure.Id == TEXT("aurora"); });
+	TestEqual(TEXT("Aurora viser tre elementer"), MenyFigurer::GetElements(Selection, Aurora).Num(), 3);
+	TestFalse(TEXT("En ukjent figur faar ikke element"), MenyFigurer::SetElement(Selection, Figures.Num(), EHordeElement::Fire));
+	TestEqual(TEXT("En ukjent figur har ingen vaapen"), MenyFigurer::GetWeapons(Selection, INDEX_NONE).Num(), 0);
 	return true;
 }
 

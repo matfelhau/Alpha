@@ -17,6 +17,7 @@
 #include "Misc/Parse.h"
 #include "ProceduralMeshComponent.h"
 #include "ReferenceSkeleton.h"
+#include "Vaapengrep.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogIldri, Log, All);
 
@@ -66,8 +67,18 @@ namespace
 bool UIldriFigure::Build(const FHordeCharacter& Character)
 {
 	if (!BuildModel(Character) && !BuildMannequin()) { return false; }
-	if (Character.Element == EHordeElement::Fire) { BuildFlame(); }
-	AddWeapon(Character.Weapon);
+	CharacterId = Character.Id;
+	SetUpHand(Character.Hand);
+	UHordeSelection* Selection = UHordeSelection::Get(this);
+	if ((Selection ? Selection->GetElement(CharacterId) : Character.Element) == EHordeElement::Fire) { BuildFlame(); }
+	SetWeapon(Selection ? Selection->GetWeapon(CharacterId) : UHordeRoster::Get().FindWeapon(Character.DefaultWeapon));
+	if (Selection)
+	{
+		Selection->OnWeaponChanged.AddWeakLambda(this, [this](FName Who, FName WeaponId)
+		{
+			if (Who == CharacterId) { SetWeapon(UHordeRoster::Get().FindWeapon(WeaponId)); }
+		});
+	}
 	bSnap = true;
 	return true;
 }
@@ -366,31 +377,71 @@ void UIldriFigure::BuildSleeves()
 	}
 }
 
-void UIldriFigure::AddWeapon(const FHordeWeapon& Choice)
+void UIldriFigure::SetUpHand(const FHordeHandMount& Mount)
 {
-	// -HordeUtenVaapen viser bare figuren.
-	if (FParse::Param(FCommandLine::Get(), TEXT("HordeUtenVaapen"))) { return; }
-	UStaticMesh* Mesh = LoadAsset<UStaticMesh>(Choice.Model);
-	const FName Bone = bMannequin ? FName(TEXT("hand_r")) : Choice.HandBone;
-	if (!Mesh || Body->GetBoneIndex(Bone) == INDEX_NONE) { return; }
+	const FReferenceSkeleton& Skeleton = Body->GetSkeletalMeshAsset()->GetRefSkeleton();
+	MountBone = bMannequin ? FName(TEXT("hand_r")) : Mount.Bone;
+	const int32 Bone = Skeleton.FindBoneIndex(MountBone);
+	const bool bAligned = Mount.bAligned && !bMannequin;
+	const int32 Hand = bAligned && Bone != INDEX_NONE ? Skeleton.GetParentIndex(Bone) : Bone;
+	const int32 Lower = Hand != INDEX_NONE ? Skeleton.GetParentIndex(Hand) : INDEX_NONE;
+	const int32 Upper = Lower != INDEX_NONE ? Skeleton.GetParentIndex(Lower) : INDEX_NONE;
+	if (Upper == INDEX_NONE)
+	{
+		UE_LOG(LogIldri, Warning, TEXT("Modellen har ikke haandfestet '%s'"), *MountBone.ToString());
+		MountBone = NAME_None;
+		return;
+	}
+	Palm = FTransform::Identity;
+	if (!bAligned)
+	{
+		const FTransform Wrist = GetRest(MountBone);
+		const FQuat Axes = Vaapengrep::HandAxes(Wrist.GetLocation(), GetRest(Skeleton.GetBoneName(Lower)).GetLocation());
+		Palm.SetRotation((Wrist.GetRotation().Inverse() * Axes).GetNormalized());
+		Palm.SetLocation(Palm.GetRotation().RotateVector(Mount.Offset));
+	}
+	const FQuat BoneInHand = Hand == Bone ? FQuat::Identity : Skeleton.GetRefBonePose()[Bone].GetRotation();
+	Anim->HoldHand = Skeleton.GetBoneName(Hand);
+	Anim->HoldLowerArm = Skeleton.GetBoneName(Lower);
+	Anim->HoldUpperArm = Skeleton.GetBoneName(Upper);
+	Anim->HandToWeapon = BoneInHand * Palm.GetRotation();
+	Anim->bPoseHold = Mount.bPoseArm;
+}
+
+void UIldriFigure::SetWeapon(const FHordeWeapon* Choice)
+{
+	if (Weapon) { Weapon->DestroyComponent(); }
+	Weapon = nullptr;
+	if (!Body || !Anim) { return; }
+	Anim->bHolding = false;
+	// -HordeVaapen=last-harvest proever et vaapen paa figuren, -HordeUtenVaapen viser bare figuren.
+	FString Forced;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeVaapen="), Forced)) { Choice = UHordeRoster::Get().FindWeapon(FName(*Forced)); }
+	if (!Choice || MountBone.IsNone() || !UHordeRoster::HasWeaponModel(*Choice) || FParse::Param(FCommandLine::Get(), TEXT("HordeUtenVaapen"))) { return; }
+	UStaticMesh* Mesh = LoadAsset<UStaticMesh>(Choice->Model);
+	if (!Mesh) { return; }
 	Weapon = NewObject<UStaticMeshComponent>(this);
-	Weapon->SetupAttachment(Body, Bone);
+	Weapon->SetupAttachment(Body, MountBone);
 	Weapon->SetStaticMesh(Mesh);
 	Weapon->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
 	Weapon->SetGenerateOverlapEvents(false);
 	Weapon->SetCanEverAffectNavigation(false);
+	// Et vaapen som byttes inn senere, skal ha samme strek og lys som kroppen.
+	Weapon->SetRenderCustomDepth(Body->bRenderCustomDepth);
+	Weapon->SetCustomDepthStencilValue(Body->CustomDepthStencilValue);
+	Weapon->SetLightingChannels(Body->LightingChannels.bChannel0, Body->LightingChannels.bChannel1, Body->LightingChannels.bChannel2);
 	const FBoxSphereBounds MeshBounds = Mesh->GetBounds();
 	const double Longest = FMath::Max(MeshBounds.BoxExtent.GetMax() * 2.0, 0.01);
 	// Lengden gjelder i spillet, uansett hvor mye kroppen er skalert.
-	const double Scale = (Choice.Length > 0.f ? Choice.Length / Longest : 1.0) / Body->GetRelativeScale3D().X;
-	const FVector Grip = MeshBounds.Origin + Choice.Grip * MeshBounds.BoxExtent * 2.0;
-	// Haanden fortsetter i underarmens retning.
-	const FTransform HandPose = Body->GetSkeletalMeshAsset()->GetRefSkeleton().GetRefBonePose()[Body->GetBoneIndex(Bone)];
-	const FVector AlongHand = HandPose.GetRotation().UnrotateVector(HandPose.GetTranslation().GetSafeNormal());
+	const double Scale = (Choice->Length > 0.f ? Choice->Length / Longest : 1.0) / Body->GetRelativeScale3D().X;
+	const FVector Grip = Choice->bGripAtOrigin ? FVector::ZeroVector : MeshBounds.Origin + Choice->Grip * MeshBounds.BoxExtent * 2.0;
+	const FQuat Rotation = Palm.GetRotation() * FQuat(Choice->Rotation);
 	Weapon->SetRelativeScale3D(FVector(Scale));
-	Weapon->SetRelativeRotation(Choice.Rotation);
-	Weapon->SetRelativeLocation(AlongHand * Choice.Palm - Choice.Rotation.RotateVector(Grip * Scale));
+	Weapon->SetRelativeRotation(Rotation);
+	Weapon->SetRelativeLocation(Palm.GetLocation() - Rotation.RotateVector(Grip * Scale));
 	Weapon->RegisterComponent();
+	Anim->bHolding = true;
+	Anim->Hold = Choice->Hold;
 }
 
 void UIldriFigure::BuildFlame()

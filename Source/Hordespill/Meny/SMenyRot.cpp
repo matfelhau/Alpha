@@ -88,7 +88,7 @@ namespace
 
 	FName GetEquipped(const UObject* WorldContext, int32 Figure)
 	{
-		for (const FMenyVaapen& Weapon : MenyFigurer::GetWeapons(WorldContext, Figure))
+		for (const FMenyVaapen& Weapon : MenyFigurer::GetWeapons(UHordeSelection::Get(WorldContext), Figure))
 		{
 			if (Weapon.bEquipped) { return Weapon.Id; }
 		}
@@ -173,7 +173,7 @@ void SMenyRot::Tick(const FGeometry& Geometry, const double Time, const float De
 	}
 	const int32 Figure = Owner->GetShownFigure();
 	const EMenyfane Tab = Owner->GetFlow().GetTab();
-	const EHordeElement Element = MenyFigurer::GetElement(Owner.Get(), Figure);
+	const EHordeElement Element = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Figure);
 	const FName Weapon = GetEquipped(Owner.Get(), Figure);
 	const bool bNewFigure = DetailsFigure != Figure;
 	if (bNewFigure)
@@ -365,7 +365,7 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 			[
 				SNew(SMenyTegning).Size(FVector2D(76.0, 76.0)).Draw([this, Index, &Figure](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
 				{
-					const EHordeElement Element = MenyFigurer::GetElement(Owner.Get(), Index);
+					const EHordeElement Element = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index);
 					DrawElement(Out, Layer, Geometry, Geometry.GetLocalSize() * 0.5f, 35.f, MenyFigurer::GetElementName(Element), MenyFigurer::GetTint(Element).CopyWithNewOpacity((Figure.bPlayable ? 1.f : 0.75f) * Fade));
 				})
 			]
@@ -461,7 +461,7 @@ TSharedRef<SWidget> SMenyRot::BuildTab(int32 Index, EMenyfane Tab)
 TSharedRef<SWidget> SMenyRot::BuildOverview(int32 Index)
 {
 	const FMenyFigur& Figure = MenyFigurer::All()[Index];
-	const EHordeElement Element = MenyFigurer::GetElement(Owner.Get(), Index);
+	const EHordeElement Element = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index);
 	const FLinearColor Tint = MenyFigurer::GetTint(Element);
 	const TSharedRef<SVerticalBox> Column = SNew(SVerticalBox);
 	auto AddFact = [&Column](const TCHAR* Label, const FString& Value, const FLinearColor& Color)
@@ -473,7 +473,7 @@ TSharedRef<SWidget> SMenyRot::BuildOverview(int32 Index)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Text(Value, Body(20.f, EWeight::SemiBold), Color) ]
 		];
 	};
-	if (MenyFigurer::GetElements(Owner.Get(), Index).Num() > 1)
+	if (MenyFigurer::GetElements(UHordeSelection::Get(Owner.Get()), Index).Num() > 1)
 	{
 		Column->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f) [ Text(GameText::Element, Body(17.f), Cream(0.65f)) ];
 		Column->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f) [ BuildElements(Index) ];
@@ -483,7 +483,7 @@ TSharedRef<SWidget> SMenyRot::BuildOverview(int32 Index)
 		AddFact(GameText::Element, MenyFigurer::GetElementName(Element), Tint);
 	}
 	FString Weapon = GameText::NoWeapon;
-	for (const FMenyVaapen& Entry : MenyFigurer::GetWeapons(Owner.Get(), Index))
+	for (const FMenyVaapen& Entry : MenyFigurer::GetWeapons(UHordeSelection::Get(Owner.Get()), Index))
 	{
 		if (Entry.bEquipped) { Weapon = Entry.Name; }
 	}
@@ -517,8 +517,8 @@ TSharedRef<SWidget> SMenyRot::BuildOverview(int32 Index)
 TSharedRef<SWidget> SMenyRot::BuildElements(int32 Index)
 {
 	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
-	const EHordeElement Current = MenyFigurer::GetElement(Owner.Get(), Index);
-	for (const EHordeElement Element : MenyFigurer::GetElements(Owner.Get(), Index))
+	const EHordeElement Current = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index);
+	for (const EHordeElement Element : MenyFigurer::GetElements(UHordeSelection::Get(Owner.Get()), Index))
 	{
 		const bool bCurrent = Element == Current;
 		const FString Name = MenyFigurer::GetElementName(Element);
@@ -542,7 +542,7 @@ TSharedRef<SWidget> SMenyRot::BuildElements(int32 Index)
 						Text(Name, Body(17.f, bCurrent ? EWeight::SemiBold : EWeight::Regular), bCurrent ? Gold() : Cream(0.7f))
 					]
 				],
-				[Index, Element](AMenyActor& Menu) { MenyFigurer::SetElement(&Menu, Index, Element); })
+				[Index, Element](AMenyActor& Menu) { MenyFigurer::SetElement(UHordeSelection::Get(&Menu), Index, Element); })
 		];
 	}
 	return Row;
@@ -550,7 +550,7 @@ TSharedRef<SWidget> SMenyRot::BuildElements(int32 Index)
 
 TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 {
-	const TArray<FMenyVaapen> Weapons = MenyFigurer::GetWeapons(Owner.Get(), Index);
+	const TArray<FMenyVaapen> Weapons = MenyFigurer::GetWeapons(UHordeSelection::Get(Owner.Get()), Index);
 	if (Weapons.Num() == 0) { return Text(GameText::NoWeapon, Body(20.f), Cream(0.78f)); }
 	const TSharedRef<SVerticalBox> Column = SNew(SVerticalBox);
 	for (const FMenyVaapen& Weapon : Weapons)
@@ -566,7 +566,7 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 					.Text(T(Weapon.Name))
 					.Note(T(Weapon.bEquipped ? GameText::Equipped : GameText::Select))
 					.Marked(Weapon.bEquipped)
-					.OnPress_Lambda([this, Index, Id = Weapon.Id] { if (Owner.IsValid()) { MenyFigurer::EquipWeapon(Owner.Get(), Index, Id); } })
+					.OnPress_Lambda([this, Index, Id = Weapon.Id] { if (Owner.IsValid()) { MenyFigurer::EquipWeapon(UHordeSelection::Get(Owner.Get()), Index, Id); } })
 				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 4.f, 0.f, 0.f) [ Text(Weapon.Kind, Body(17.f), Cream(0.7f)) ]
@@ -578,7 +578,7 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 TSharedRef<SWidget> SMenyRot::BuildTalents(int32 Index)
 {
 	const FMenyFigur& Figure = MenyFigurer::All()[Index];
-	const FLinearColor Tint = MenyFigurer::GetTint(MenyFigurer::GetElement(Owner.Get(), Index));
+	const FLinearColor Tint = MenyFigurer::GetTint(MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index));
 	const TSharedRef<SVerticalBox> Column = SNew(SVerticalBox);
 	for (const FMenyEvne& Ability : Figure.Abilities)
 	{
@@ -616,7 +616,7 @@ TSharedRef<SWidget> SMenyRot::BuildTalents(int32 Index)
 
 TSharedRef<SWidget> SMenyRot::BuildAwakening(int32 Index)
 {
-	const FLinearColor Tint = MenyFigurer::GetTint(MenyFigurer::GetElement(Owner.Get(), Index));
+	const FLinearColor Tint = MenyFigurer::GetTint(MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index));
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 10.f, 0.f, 26.f)
 		[
