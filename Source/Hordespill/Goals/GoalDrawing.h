@@ -1,0 +1,24 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "../Meny/RundeTegning.h"
+
+struct FSlateBrush;
+
+/** Tegningene som listen over maal, hovedmenyen og maalet under runden deler. */
+namespace GoalDrawing
+{
+	/** Clock, Flag, Star, Flower og Pin. Andre navn gaar videre til RundeTegning::DrawIcon. Radius er halve hoeyden. */
+	void DrawSign(const RundeTegning::FPen& Pen, FName Icon, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness);
+	/** Tegnet i en ruter. Et ferdig maal er fylt med gull. */
+	void DrawBadge(const RundeTegning::FPen& Pen, FName Icon, const FVector2f& Center, float Radius, const FLinearColor& Tint, bool bFilled);
+	/** Progress er 0..1. */
+	void DrawProgress(const RundeTegning::FPen& Pen, const FVector2f& Offset, const FVector2f& Size, float Progress, const FLinearColor& Tint);
+	/** Skriften, gjort mindre hvis linja er bredere enn Width. */
+	FSlateFontInfo Fit(const FString& Line, FSlateFontInfo Font, float Width);
+
+	/** Bildet av Starlight. Eieren maa beholde det saa lenge det tegnes. */
+	TSharedRef<FSlateBrush> MakeStarlight();
+	/** Bildet og «+100». X er venstre kant. */
+	void DrawReward(const RundeTegning::FPen& Pen, const FSlateBrush& Starlight, int32 Amount, float X, float Y, float Size, float Strong);
+}
