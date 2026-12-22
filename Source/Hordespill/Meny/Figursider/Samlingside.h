@@ -28,7 +28,7 @@ private:
 	void ShowRow(int32 Row) { FirstRow = FMath::Clamp(Row, 0, FMath::Max(0, GetNumRows() - RowsShown)); }
 	FVector2f GetPlace(int32 Index) const;
 	bool IsShown(int32 Index) const { return Index / Columns >= FirstRow && Index / Columns < FirstRow + RowsShown; }
-	void Open(int32 Index);
+	void OpenFigure(int32 Index);
 
 	TArray<FSidefigur> Figures;
 	TFunction<void(int32)> OnOpen;
