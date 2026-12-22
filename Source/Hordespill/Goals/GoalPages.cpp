@@ -218,7 +218,7 @@ namespace
 		bool bStarted = false;
 	};
 
-	const TMeldt<FMenySide> GoalsPage(FMenySide{ .Id = News::Milestones, .Title = GoalText::Milestones, .In = { EMenyside::Main }, .Order = 22, .Build = BuildGoals,
+	const TMeldt<FMenySide> GoalsPage(FMenySide{ .Id = News::Milestones, .Title = GoalText::Milestones, .In = { EMenyside::Main }, .Order = 21, .Build = BuildGoals,
 		.View = [](AMenyActor&) { FMenyUtsnitt View; View.bEmpty = true; return View; } });
 	const TMeldt<FMenySide> SecretsPage(FMenySide{ .Id = News::Secrets, .Title = SecretGoals::Title, .Build = BuildSecrets, .View = [](AMenyActor&) { FMenyUtsnitt View; View.bEmpty = true; return View; } });
 	const TMeldt<FMenyTillegg> NextPart(FMenyTillegg{ .Id = TEXT("next-goals"), .Side = EMenyside::Main, .Build = BuildNext });

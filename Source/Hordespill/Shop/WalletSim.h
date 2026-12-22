@@ -27,6 +27,8 @@ struct FShopItem
 	int32 Price = 0;
 	/** false = vises, men kan ikke kjoepes, fordi det ikke kan brukes til noe ennaa. */
 	bool bReady = false;
+	/** Kan ikke betales med Starlight som er vekslet fra Moonglass. */
+	bool bEarnedOnly = false;
 };
 
 /** Det spilleren eier. Navnene paa feltene er lagret paa disk, saa de kan ikke byttes. */
@@ -35,8 +37,10 @@ struct HORDESPILL_API FWallet
 {
 	GENERATED_BODY()
 
-	/** Tjenes i runder. */
+	/** Hele saldoen, baade tjent i runder og vekslet. */
 	UPROPERTY() int32 Starlight = 0;
+	/** Den delen av Starlight som er vekslet fra Moonglass. Kan ikke brukes til trekk eller Shards. */
+	UPROPERTY() int32 Exchanged = 0;
 	/** Premium. Kan bare veksles til Starlight. */
 	UPROPERTY() int32 Moonglass = 0;
 	UPROPERTY() int32 Embers = 0;
@@ -49,9 +53,12 @@ struct HORDESPILL_API FWallet
 	static int32 GetReward(float Seconds);
 
 	int32 GetOwned(EShopItem Item) const;
+	/** Starlight som er tjent i runder. Det eneste som kan brukes til trekk. */
+	int32 GetEarned() const { return Starlight - Exchanged; }
+	int32 GetSpendable(const FShopItem& Item) const { return Item.bEarnedOnly ? GetEarned() : Starlight; }
 	void Earn(int32 Amount);
 	bool CanBuy(EShopItem Item) const;
-	/** false uten aa endre noe hvis varen ikke kan kjoepes. */
+	/** Bruker det vekslede foerst der det er lov, saa det tjente spares til trekk. false uten aa endre noe hvis varen ikke kan kjoepes. */
 	bool Buy(EShopItem Item);
 	/** Moonglass til Starlight, en til en. false uten aa endre noe hvis det ikke gaar. */
 	bool Exchange(int32 Amount);

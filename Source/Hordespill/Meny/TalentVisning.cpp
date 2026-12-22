@@ -15,14 +15,14 @@ namespace
 
 	/** Hva nivaa 3 og 5 gjoer. Rekkefoelgen er grunnangrepet, Q og E. */
 	const FTalentText Texts[] = {
-		{ TEXT("aurora"), 0, TEXT(""), TEXT("Goes through the first enemy."), TEXT("Throws two at a time.") },
+		{ TEXT("aurora"), 0, TEXT(""), TEXT("The sweep reaches farther."), TEXT("Every third sweep is a full circle.") },
 		{ TEXT("aurora"), 1, TEXT("Trail"), TEXT("The trail lasts twice as long."), TEXT("The trail follows enemies.") },
 		{ TEXT("aurora"), 2, TEXT("Burst"), TEXT("Pushes enemies farther away."), TEXT("Bursts again after one second.") },
 		{ TEXT("lyric"), 0, TEXT(""), TEXT("The ring reaches farther."), TEXT("Every fourth beat sends a double ring.") },
 		{ TEXT("lyric"), 1, TEXT(""), TEXT("One miss doesn't break the chain."), TEXT("A full chain stops enemies.") },
 		{ TEXT("lyric"), 2, TEXT(""), TEXT("Repeats two more rings."), TEXT("Can be used twice in a row.") },
 		{ TEXT("juniper"), 0, TEXT(""), TEXT("The sweep is wider."), TEXT("Every fifth sweep is a full circle.") },
-		{ TEXT("juniper"), 1, TEXT(""), TEXT("The garden grows faster."), TEXT("Rooted enemies take more damage.") },
+		{ TEXT("juniper"), 1, TEXT(""), TEXT("Plants five more flowers."), TEXT("Rooted enemies take more damage.") },
 		{ TEXT("juniper"), 2, TEXT(""), TEXT("The explosions reach farther."), TEXT("Some flowers grow back.") },
 	};
 }

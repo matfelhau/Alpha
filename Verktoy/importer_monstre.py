@@ -24,10 +24,10 @@ MASKE = "saturate((A - 0.2) * 1.25)"
 VARSEL = {"Bellwether": "saturate((T.r - 0.06) * 14.0) * saturate((T.g - T.b * 1.6) * 25.0)"}
 # Fargen det lyser i da. Bjella er mørk bronse og blir aldri lys av seg selv.
 VARSELFARGE = {"Bellwether": "float3(1.0, 0.45, 0.05)"}
-# Lengden i spillet, i cm. De ser mot +Y når de er importert.
-LENGDE = {"Gloamling": 86.0, "Skitter": 88.0, "Thornback": 215.0, "Lancer": 290.0, "Lampwisp": 95.0, "Bellwether": 440.0}
+# Lengden i spillet, i cm. De ser mot +Y når de er importert. Gjelder andre utgave av bossene, Lancer og Thornback, som har lengre hale og horn på like stor kropp.
+LENGDE = {"Gloamling": 86.0, "Skitter": 88.0, "Thornback": 231.0, "Lancer": 333.0, "Lampwisp": 95.0, "Bellwether": 479.0}
 # Mother Lantern er flat med utslåtte vinger, så hun måles på tvers.
-BREDDE = {"MotherLantern": 540.0}
+BREDDE = {"MotherLantern": 580.0}
 # Først importeres de bare for å måles.
 MAALESKALA = 100.0
 
