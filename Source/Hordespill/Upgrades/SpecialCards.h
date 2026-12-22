@@ -21,6 +21,10 @@ enum class ESpecialEffect : uint8
 {
 	/** Annenhver gang spilleren bruker evnen, gaar den av en gang til. */
 	Twice,
+	/** Det samme for Encore, der det bare blir en ring til. */
+	ExtraRing,
+	/** Annenhver bruk er raskere klar igjen. For evner som bruker opp det de virker paa. */
+	Sooner,
 	/** Hjelperen er raskere klar igjen. */
 	HelperSooner,
 	/** Hvert tredje besoek bruker hjelperen evnen to ganger. */
@@ -55,6 +59,8 @@ namespace SpecialRules
 	inline constexpr int32 TwiceEvery = 2;
 	inline constexpr float TwiceDelay = 0.5f;
 	inline constexpr float TwiceDamage = 0.5f;
+	/** Ganges med ventetiden etter annenhver bruk. */
+	inline constexpr float SoonerWait = 0.75f;
 
 	/** Ganges med ventetiden til hjelperen. */
 	inline constexpr float HelperWait = 0.8f;

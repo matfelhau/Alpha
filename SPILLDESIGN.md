@@ -48,7 +48,7 @@
 
 ## Forslag, ikke endelig bestemt
 - Fusion er bestemt: en powerup på maks nivå og signaturvåpenet gir et eget 5★-kort. Navn, krav og virkning er forslag: Daybreak (Aurora, Power), hvert sveip sender en bølge i alle retninger. Wall of Sound (Lyric, Tempo), hver ring får to ekko. Wild Garden (Juniper, Reach), Reap går hele veien rundt og når lenger
-- Navnene, virkningene og tallene på disse kortene er forslag og står i `Upgrades/SpecialCards.*`. Signature: annenhver bruk av én evne går av en gang til med halv skade. Helper: 20 % kortere ventetid, eller evnen to ganger hvert tredje besøk. Boss: en klokke som dytter bort fiender hvert 12. sekund, og et lys som skader dem tett på. Reaction: Wildfire når 40 % lenger
+- Navnene, virkningene og tallene på disse kortene er forslag og står i `Upgrades/SpecialCards.*`. Signature: annenhver bruk av én evne går av en gang til med halv skade, eller er 25 % raskere klar når evnen bruker opp det den virker på. Helper: 20 % kortere ventetid, eller evnen to ganger hvert tredje besøk. Boss: en klokke som dytter bort fiender hvert 12. sekund, og et lys som skader dem tett på. Reaction: Wildfire når 40 % lenger
 - Settene: Power, Reach og Potency er Attack (+10 % skade). Tempo og Swift er Speed (+8 % angrepsfart). Magnet, Vitality og Mend er Life (+15 % maks liv). Kort fra kister teller. Tallene står i `SetRules`
 - Antallet per runde: to Reroll, ett Banish og ett Hold. Hvilke evner hvert kort passer til, står i `UpgradeRules::GetGoodWith`
 - Ronja (id tamsin) er Fire: Flare Kick, Wildfire Dash (Q) og Flashpoint (E). Maya (id clementine) er Bloom: Petal Ring, Safe Garden (Q) og Golden Hour (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt

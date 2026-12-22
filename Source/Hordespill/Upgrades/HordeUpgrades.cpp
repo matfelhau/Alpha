@@ -275,6 +275,8 @@ FMenyKort UHordeUpgrades::MakeSpecialCard(int32 Index)
 	switch (Row.Effect)
 	{
 	case ESpecialEffect::Twice: Card.Text = GameText::TwiceText(*Ability); break;
+	case ESpecialEffect::ExtraRing: Card.Text = GameText::ExtraRingText(*Ability); break;
+	case ESpecialEffect::Sooner: Card.Text = GameText::SoonerText(*Ability, FMath::RoundToInt32((1.f - SpecialRules::SoonerWait) * 100.f)); break;
 	case ESpecialEffect::HelperSooner: Card.Text = GameText::HelperSoonerText(*Who, FMath::RoundToInt32((1.f - SpecialRules::HelperWait) * 100.f)); break;
 	case ESpecialEffect::HelperTwice: Card.Text = GameText::HelperTwiceText(*Who, *Ability); break;
 	case ESpecialEffect::Toll: Card.Text = GameText::TollText(FMath::RoundToInt32(SpecialRules::TollEvery)); break;

@@ -297,7 +297,9 @@ namespace GameText
 	inline FString MendText(int32 Percent) { return FString::Printf(TEXT("Restore %d%% of your health."), Percent); }
 
 	// Spesialkortene. Navnene staar i Upgrades/SpecialCards.cpp.
-	inline FString TwiceText(const TCHAR* Ability) { return FString::Printf(TEXT("Every second %s goes off again at half strength"), Ability); }
+	inline FString TwiceText(const TCHAR* Ability) { return FString::Printf(TEXT("Every other %s goes off again at half strength"), Ability); }
+	inline FString ExtraRingText(const TCHAR* Ability) { return FString::Printf(TEXT("Every other %s plays one more ring"), Ability); }
+	inline FString SoonerText(const TCHAR* Ability, int32 Percent) { return FString::Printf(TEXT("Every other %s is ready %d%% sooner"), Ability, Percent); }
 	inline FString HelperSoonerText(const TCHAR* Helper, int32 Percent) { return FString::Printf(TEXT("%s is ready to help %d%% sooner"), Helper, Percent); }
 	inline FString HelperTwiceText(const TCHAR* Helper, const TCHAR* Ability) { return FString::Printf(TEXT("Every third visit, %s uses %s twice"), Helper, Ability); }
 	inline FString TollText(int32 Seconds) { return FString::Printf(TEXT("Every %d seconds a bell tolls and pushes enemies away from you"), Seconds); }

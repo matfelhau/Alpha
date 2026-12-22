@@ -35,6 +35,8 @@ bool FSpecialTableTest::RunTest(const FString&)
 		// Helper-kortet maa gjelde evnen hun faktisk hjelper med.
 		if (Cards[Index].Kind == ESpecialKind::Helper) { TestTrue(TEXT("Hjelpeevnen"), TeamRules::GetAssist({ FName(Cards[Index].Ability) }) == FName(Cards[Index].Ability)); }
 	}
+	// Flashpoint tar de brennende fiendene med seg, saa en gang til ville ikke gjort noe.
+	TestTrue(TEXT("Ronja kommer oftere, ikke to ganger"), Cards[SpecialRules::Find(ESpecialKind::Helper, TEXT("tamsin"))].Effect == ESpecialEffect::HelperSooner);
 	const TArray<int32> Start = SpecialRules::GetStarting(TEXT("aurora"), { FName(TEXT("lyric")), FName(TEXT("juniper")) });
 	TestTrue(TEXT("Eget kort og ett per hjelper"), Start.Num() == 3 && Cards[Start[0]].Kind == ESpecialKind::Signature && Cards[Start[1]].Kind == ESpecialKind::Helper);
 	TestEqual(TEXT("Ukjent figur uten hjelpere"), SpecialRules::GetStarting(TEXT("ingen"), {}).Num(), 0);
@@ -115,6 +117,9 @@ bool FSpecialApplyTest::RunTest(const FString&)
 	FUpgradeFactors Factors;
 	for (const TCHAR* Id : { TEXT("SecondDawn"), TEXT("EarlyLight"), TEXT("CurtainCall"), TEXT("LanternDust"), TEXT("DrySummer") }) { SpecialRules::Apply(SpecialRules::FindById(Id), Factors); }
 	TestTrue(TEXT("Evnen"), Factors.TwiceAbility == TEXT("Burst"));
+	FUpgradeFactors Ronja;
+	SpecialRules::Apply(SpecialRules::FindById(TEXT("SlowBurn")), Ronja);
+	TestTrue(TEXT("Evner som bruker opp noe, blir raskere klare i stedet"), Ronja.SoonerAbility == TEXT("Flashpoint") && Ronja.TwiceAbility.IsNone());
 	TestTrue(TEXT("Foerste hjelper"), Factors.Helpers[0].Id == TEXT("aurora") && Factors.Helpers[0].Wait == SpecialRules::HelperWait && Factors.Helpers[0].TwiceEvery == 0);
 	TestTrue(TEXT("Andre hjelper"), Factors.Helpers[1].Id == TEXT("lyric") && Factors.Helpers[1].Wait == 1.f && Factors.Helpers[1].TwiceEvery == SpecialRules::HelperTwiceEvery);
 	TestTrue(TEXT("Lyset og reaksjonen"), Factors.bLanternDust && !Factors.bToll && Factors.ReactionReach == SpecialRules::ReactionReach);

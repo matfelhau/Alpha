@@ -65,6 +65,8 @@ struct FUpgradeFactors
 	// Spesialkortene. Tallene bak staar i SpecialRules.
 	/** Annenhver gang spilleren bruker denne evnen, gaar den av en gang til. Tom = ingen. */
 	FName TwiceAbility;
+	/** Annenhver bruk av denne er raskere klar igjen. Tom = ingen. */
+	FName SoonerAbility;
 	FHelperBoost Helpers[2];
 	/** Ganges med hvor langt en reaksjon naar. */
 	float ReactionReach = 1.f;
