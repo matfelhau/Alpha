@@ -20,6 +20,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "InnstillingLagring.h"
 #include "MenyFigurer.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -84,7 +85,10 @@ namespace MenyActorPriv
 			{ TEXT("05_characters_3"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
 			{ TEXT("05_tab_weapon"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); Menu.ShowTab(EMenyfane::Weapon); return true; } },
 			{ TEXT("05_tab_weapon_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
-			{ TEXT("05_element_sound"), 1.5f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowTab(EMenyfane::Overview); Menu.MoveOption(1); return true; } },
+			{ TEXT("05_element_before"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowTab(EMenyfane::Overview); return true; } },
+			// Uten ventetid: samme bilde som byttet skjer i.
+			{ TEXT("05_element_switch"), 0.f, [](AMenyActor& Menu) { Menu.MoveOption(1); return true; } },
+			{ TEXT("05_element_sound"), 1.5f, [](AMenyActor&) { return true; } },
 			{ TEXT("05_element_bloom"), 1.5f, [](AMenyActor& Menu) { Menu.MoveOption(1); return true; } },
 			{ TEXT("05_tab_talents"), 3.f, [](AMenyActor& Menu) { Menu.MoveOption(1); Menu.ShowTab(EMenyfane::Talents); return true; } },
 			{ TEXT("05_tab_awakening"), 1.5f, [](AMenyActor& Menu) { Menu.ShowTab(EMenyfane::Awakening); return true; } },
@@ -108,6 +112,7 @@ namespace MenyActorPriv
 					return Player && !Player->IsAlive();
 				} },
 			{ TEXT("10_back_in_main"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::MainMenu); return true; } },
+			{ TEXT("11_settings"), 2.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Settings); return Menu.GetFlow().GetSide() == EMenyside::Settings; } },
 		};
 		return Photos;
 	}
@@ -237,6 +242,7 @@ void AMenyActor::Confirm()
 	if (IsLocked()) { return; }
 	if (Flow.GetSide() == EMenyside::Characters) { SelectShownFigure(); return; }
 	if (Flow.GetSide() == EMenyside::Upgrade) { PickCard(Flow.GetMarked()); return; }
+	if (Flow.GetSide() == EMenyside::Settings) { ApplyVideo(); return; }
 	Handle(Flow.Confirm());
 	SyncSide();
 }
@@ -296,6 +302,57 @@ void AMenyActor::MoveOption(int32 Step)
 	MenyFigurer::EquipWeapon(UHordeSelection::Get(this), ShownFigure, Weapons[Next].Id);
 }
 
+void AMenyActor::OpenSettings()
+{
+	if (const UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Settings = Storage->Read(); }
+	InUse = Settings;
+	bVolumeChanged = false;
+	TArray<FIntPoint> Windowed;
+	UKismetSystemLibrary::GetSupportedFullscreenResolutions(Resolutions);
+	UKismetSystemLibrary::GetConvenientWindowedResolutions(Windowed);
+	for (const FIntPoint& Size : Windowed) { Resolutions.AddUnique(Size); }
+	// Menyene trenger minst 720 linjer for aa kunne leses.
+	Resolutions.RemoveAll([](const FIntPoint& Size) { return Size.X < 1280 || Size.Y < 720; });
+	Resolutions.Sort([](const FIntPoint& A, const FIntPoint& B) { return A.X != B.X ? A.X < B.X : A.Y < B.Y; });
+}
+
+void AMenyActor::CloseSettings()
+{
+	if (!bVolumeChanged) { return; }
+	bVolumeChanged = false;
+	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SaveSettings(); }
+}
+
+void AMenyActor::ChangeSetting(EMenyinnstilling Row, int32 Step)
+{
+	if (FMenyInnstillinger::IsVolume(Row))
+	{
+		SetVolume(Row, Settings.GetVolume(Row) + (Step > 0 ? 1 : -1) * FMenyInnstillinger::VolumeStep);
+		return;
+	}
+	Settings.Change(Row, Step, Resolutions);
+}
+
+void AMenyActor::SetVolume(EMenyinnstilling Row, int32 Percent)
+{
+	const int32 Before = Settings.GetVolume(Row);
+	Settings.SetVolume(Row, Percent);
+	if (Settings.GetVolume(Row) == Before) { return; }
+	bVolumeChanged = true;
+	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SetVolumes(Settings); }
+}
+
+void AMenyActor::ApplyVideo()
+{
+	if (!HasPendingVideo()) { return; }
+	if (UInnstillingLagring* Storage = UInnstillingLagring::Get())
+	{
+		Storage->ApplyVideo(Settings);
+		bVolumeChanged = false;
+	}
+	InUse = Settings;
+}
+
 void AMenyActor::NotifyPlayerDied()
 {
 	const bool bHeld = Flow.IsHoldingRun();
@@ -330,7 +387,9 @@ void AMenyActor::SyncSide()
 {
 	// Med en gang, saa ingen skjerm rekker aa se tiden fra den forrige.
 	if (Flow.GetSide() == LastSide) { return; }
+	if (LastSide == EMenyside::Settings) { CloseSettings(); }
 	LastSide = Flow.GetSide();
+	if (LastSide == EMenyside::Settings) { OpenSettings(); }
 	SideTime = 0.f;
 	if (LastSide == EMenyside::Characters) { ShownFigure = MenyFigurer::GetSelected(this); }
 	ApplyInput();
@@ -451,6 +510,8 @@ void AMenyActor::Tick(float DeltaSeconds)
 	TickCamera(Delta);
 	TickPodium(Delta);
 	if (IsPhotographing()) { TickPhotos(Delta); }
+	// Sist, saa alt som er byttet i denne ruten, er med.
+	if (Widget) { Widget->Refresh(); }
 }
 
 void AMenyActor::TickCamera(float DeltaSeconds)
@@ -500,8 +561,6 @@ void AMenyActor::BuildPodium(const FString& WeaponModel)
 		Preview->SetWorldLocation(FVector::ZeroVector);
 		if (Preview->Build(*Character))
 		{
-			// Vaapen vises bare alene paa Weapon.
-			Preview->SetWeapon(nullptr);
 			// Tegneseriestilen med en gang, landskapet merker nye deler bare to ganger i sekundet.
 			ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part) { Part->SetRenderCustomDepth(true); });
 			return;

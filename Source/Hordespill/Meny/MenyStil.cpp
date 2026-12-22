@@ -184,6 +184,11 @@ void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeo
 		}
 		Stroke(Heart);
 	}
+	else if (Icon == TEXT("Mend"))
+	{
+		// Kors i omriss.
+		Stroke({ P(-0.35f, -1.f), P(0.35f, -1.f), P(0.35f, -0.35f), P(1.f, -0.35f), P(1.f, 0.35f), P(0.35f, 0.35f), P(0.35f, 1.f), P(-0.35f, 1.f), P(-0.35f, 0.35f), P(-1.f, 0.35f), P(-1.f, -0.35f), P(-0.35f, -0.35f), P(-0.35f, -1.f) });
+	}
 	else if (Icon == TEXT("Potency"))
 	{
 		// Draape med et pluss i.

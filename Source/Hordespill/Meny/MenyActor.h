@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "MenyFlyt.h"
+#include "MenyInnstillinger.h"
 #include "MenyActor.generated.h"
 
 class AHordeGameMode;
@@ -69,6 +70,13 @@ public:
 	void SelectShownFigure();
 	void MoveTab(int32 Step) { Flow.MoveTab(Step); }
 	void ShowTab(EMenyfane Tab) { Flow.ShowTab(Tab); }
+	const FMenyInnstillinger& GetSettings() const { return Settings; }
+	/** Skjerm og grafikk som er endret, men ikke tatt i bruk. */
+	bool HasPendingVideo() const { return !Settings.HasSameVideo(InUse); }
+	void ChangeSetting(EMenyinnstilling Row, int32 Step);
+	/** Volum gjelder med en gang. */
+	void SetVolume(EMenyinnstilling Row, int32 Percent);
+	void ApplyVideo();
 	/** Neste element paa Overview og neste vaapen paa Weapon. */
 	void MoveOption(int32 Step);
 	/** Hvor mange det er aa velge mellom paa fanen som vises. */
@@ -107,6 +115,8 @@ private:
 	void ClearPodium();
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
+	void OpenSettings();
+	void CloseSettings();
 
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Podium;
@@ -123,6 +133,11 @@ private:
 	float CurtainTime = 0.f;
 	bool bLeavePending = false;
 	int32 ShownFigure = 0;
+	FMenyInnstillinger Settings;
+	/** Slik det var sist det ble tatt i bruk. */
+	FMenyInnstillinger InUse;
+	TArray<FIntPoint> Resolutions;
+	bool bVolumeChanged = false;
 	TArray<FMenyKort> Offer;
 	int32 OfferNumber = 0;
 	int32 PodiumFigure = INDEX_NONE;

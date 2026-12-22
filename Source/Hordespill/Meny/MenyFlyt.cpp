@@ -1,5 +1,7 @@
 #include "MenyFlyt.h"
 
+#include "MenyInnstillinger.h"
+
 TConstArrayView<EMenyvalg> FMenyFlyt::GetChoices(EMenyside Side)
 {
 	static const EMenyvalg Main[] = { EMenyvalg::Play, EMenyvalg::Characters, EMenyvalg::Settings, EMenyvalg::Quit };
@@ -21,28 +23,26 @@ void FMenyFlyt::Show(EMenyside NewSide)
 	Tab = EMenyfane::Overview;
 }
 
+int32 FMenyFlyt::GetNumRows() const
+{
+	switch (Side)
+	{
+	case EMenyside::Upgrade: return NumCards;
+	case EMenyside::Settings: return FMenyInnstillinger::NumRows;
+	default: return GetChoices(Side).Num();
+	}
+}
+
 void FMenyFlyt::Move(int32 Step)
 {
-	const TConstArrayView<EMenyvalg> Choices = GetChoices(Side);
-	const int32 Direction = Step > 0 ? 1 : -1;
-	if (Side == EMenyside::Upgrade && Step != 0)
-	{
-		Marked = (Marked + Direction + NumCards) % NumCards;
-		return;
-	}
-	if (Choices.Num() == 0 || Step == 0) { return; }
-	for (int32 Tries = 0; Tries < Choices.Num(); ++Tries)
-	{
-		Marked = (Marked + Direction + Choices.Num()) % Choices.Num();
-		if (IsEnabled(Choices[Marked])) { return; }
-	}
+	const int32 Count = GetNumRows();
+	if (Count == 0 || Step == 0) { return; }
+	Marked = (Marked + (Step > 0 ? 1 : -1) + Count) % Count;
 }
 
 void FMenyFlyt::Mark(int32 Index)
 {
-	if (Side == EMenyside::Upgrade && Index >= 0 && Index < NumCards) { Marked = Index; }
-	const TConstArrayView<EMenyvalg> Choices = GetChoices(Side);
-	if (Choices.IsValidIndex(Index) && IsEnabled(Choices[Index])) { Marked = Index; }
+	if (Index >= 0 && Index < GetNumRows()) { Marked = Index; }
 }
 
 EMenyhandling FMenyFlyt::Confirm()
@@ -55,11 +55,15 @@ EMenyhandling FMenyFlyt::Confirm()
 EMenyhandling FMenyFlyt::Choose(EMenyvalg Choice)
 {
 	// Et valg som ikke staar paa skjermen, kan ikke utloeses av et sent klikk.
-	if (!IsEnabled(Choice) || !GetChoices(Side).Contains(Choice)) { return EMenyhandling::None; }
+	if (!GetChoices(Side).Contains(Choice)) { return EMenyhandling::None; }
 	switch (Choice)
 	{
 	case EMenyvalg::Play: Show(EMenyside::Entering); return EMenyhandling::EnterRun;
 	case EMenyvalg::Characters: Show(EMenyside::Characters); return EMenyhandling::None;
+	case EMenyvalg::Settings:
+		SettingsFrom = Side;
+		Show(EMenyside::Settings);
+		return EMenyhandling::None;
 	case EMenyvalg::Resume: return Back();
 	case EMenyvalg::Restart:
 		NumCards = 0;
@@ -81,6 +85,10 @@ EMenyhandling FMenyFlyt::Back()
 	case EMenyside::Characters:
 		Show(EMenyside::Main);
 		Marked = 1;
+		return EMenyhandling::None;
+	case EMenyside::Settings:
+		Show(SettingsFrom);
+		Marked = GetChoices(Side).Find(EMenyvalg::Settings);
 		return EMenyhandling::None;
 	case EMenyside::Playing: Show(EMenyside::Paused); return EMenyhandling::Pause;
 	case EMenyside::Upgrade: Show(EMenyside::Paused); return EMenyhandling::Pause;
@@ -120,7 +128,7 @@ void FMenyFlyt::OfferUpgrade(int32 Count)
 {
 	if (Count <= 0 || (Side != EMenyside::Playing && !IsHoldingRun())) { return; }
 	NumCards = Count;
-	if (Side != EMenyside::Paused) { Show(EMenyside::Upgrade); }
+	if (Side == EMenyside::Playing || Side == EMenyside::Upgrade) { Show(EMenyside::Upgrade); }
 }
 
 void FMenyFlyt::EndUpgrade()
