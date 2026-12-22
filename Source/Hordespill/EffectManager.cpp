@@ -176,7 +176,7 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 				const FQuat Lean = LeanOut(Clock * 3.0 + Phase + Flame, 0.16);
 				Push(Cones, Foot + FVector(0.0, 0.0, Tall * 0.5), FVector(34.0 * Strength, 34.0 * Strength, Tall), Lean, FlameOuter, 1.4f);
 				// Gul kjerne med samme form, foran den oransje sett fra kameraet.
-				if (!bMany) { Push(Cones, Foot + FVector(-13.0 * Strength, 0.0, Tall * 0.27), FVector(20.0 * Strength, 20.0 * Strength, Tall * 0.55), Lean, FlameInner, 2.0f); }
+				if (!bMany) { Push(Cones, Foot + FVector(-9.0 * Strength, 0.0, Tall * 0.3), FVector(20.0 * Strength, 20.0 * Strength, Tall * 0.55), Lean, FlameInner, 2.0f); }
 			}
 		}
 		if (On.Charges > 0)
@@ -186,7 +186,7 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 			{
 				const double Angle = Clock * 4.0 + UE_DOUBLE_TWO_PI * Charge / (ElementEffects::MaxCharges - 1);
 				const double Beat = 1.0 + 0.2 * FMath::Sin(Clock * 14.0 + Charge);
-				Push(Balls, Ground + Around(Angle, 21.0 * Size, 98.0 * Size), FVector(25.0 * Size * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
+				Push(Balls, Ground + Around(Angle, 21.0 * Size, 88.0 * Size), FVector(25.0 * Size * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
 			}
 		}
 		if (On.Root > 0.f)
