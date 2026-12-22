@@ -60,12 +60,12 @@ void AHordeHUD::DrawHUD()
 	const AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	if (!Canvas || !Ildri || !View) { return; }
 	const AMenyActor* Menu = GameMode->GetMenu();
-	const bool bHidden = Menu && Menu->IsHidingMeters();
+	const bool bMenuHides = Menu && Menu->IsHidingMeters();
 	// Rundens egen tid staar stille bak menyene, saa toningen bruker den ekte.
 	const float Step = 6.f * static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1));
-	View->Shown = bHidden || GameMode->IsRunOver() ? FMath::Max(0.f, View->Shown - Step) : FMath::Min(1.f, View->Shown + Step);
+	View->Shown = bMenuHides || GameMode->IsRunOver() ? FMath::Max(0.f, View->Shown - Step) : FMath::Min(1.f, View->Shown + Step);
 	CountFps();
-	if (bHidden) { return; }
+	if (bMenuHides) { return; }
 
 	if (!HudFont)
 	{
