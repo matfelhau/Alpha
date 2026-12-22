@@ -91,6 +91,9 @@ namespace GameText
 	inline const TCHAR* const Callouts = TEXT("Character callouts");
 	inline const TCHAR* const Rings = TEXT("Ability rings");
 	inline const TCHAR* const QuietHud = TEXT("Quiet HUD");
+	inline const TCHAR* const Reactions = TEXT("Reaction names");
+	inline const TCHAR* const BigPull = TEXT("Big EXP number");
+	inline const TCHAR* const Wildfire = TEXT("Wildfire");
 
 	// Resultatet
 	inline const TCHAR* const WhatGotYou = TEXT("What got you");
@@ -372,6 +375,15 @@ namespace GameText
 	inline const TCHAR* const NotEnoughEmbers = TEXT("Not enough Embers. Get more in the Shop.");
 	inline FString EmbersCount(int32 Count) { return FString::FormatAsNumber(Count) + TEXT(" Embers"); }
 	inline FString MoreDamage(int32 Percent) { return FString::Printf(TEXT("+%d%% damage"), Percent); }
+	inline const TCHAR* const AwakenAurora = TEXT("Complete runs with each element to awaken Aurora.");
+	inline const TCHAR* const Awakened = TEXT("Awakened");
+	inline FString RunsOf(int32 Done, int32 Needed) { return FString::Printf(TEXT("%d / %d runs"), Done, Needed); }
+	inline const TCHAR* const KindredFlame = TEXT("Kindred Flame");
+	inline const TCHAR* const KindredFlameText = TEXT("Enemies that die while Burning ignite the nearest one.");
+	inline const TCHAR* const FourthBeat = TEXT("Fourth Beat");
+	inline const TCHAR* const FourthBeatText = TEXT("Resonance triggers on every fourth hit.");
+	inline const TCHAR* const BurstBloom = TEXT("Burst Bloom");
+	inline const TCHAR* const BurstBloomText = TEXT("Rooted enemies burst when they die.");
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");
 	inline const TCHAR* const KeysTabs = TEXT("A / D");
 	inline const TCHAR* const HintTabs = TEXT("Tabs");
@@ -447,7 +459,7 @@ namespace GameText
 	inline const TCHAR* const HudKills = TEXT("Kills");
 	inline const TCHAR* const HudStreak = TEXT("Streak and pickups");
 	inline const TCHAR* const HudHelpers = TEXT("Your team");
-	inline const TCHAR* const HudQuest = TEXT("Pinned goal");
+	inline const TCHAR* const HudQuest = TEXT("Quests");
 	inline const TCHAR* const HudSize = TEXT("Size");
 	inline const TCHAR* const HudOpacity = TEXT("Opacity");
 	inline const TCHAR* const HudReset = TEXT("Reset all");
@@ -672,5 +684,6 @@ namespace GameText
 	inline const TCHAR* const HintFavourite = TEXT("Favourite / switch");
 	inline const TCHAR* const HintReorder = TEXT("Move card up / down");
 
+	inline const TCHAR* const SkipEntrance = TEXT("Press any key to skip");
 	inline const TCHAR* const Survive = TEXT("Survive the horde");
 }

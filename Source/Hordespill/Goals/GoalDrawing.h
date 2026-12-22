@@ -5,6 +5,8 @@
 
 struct FSlateBrush;
 class FGoalQuest;
+class FRunQuests;
+struct FSecretFacts;
 
 /** Tegningene som listen over maal, hovedmenyen og maalet under runden deler. */
 namespace GoalDrawing
@@ -28,6 +30,14 @@ namespace GoalDrawing
 	/** Hoeyden og bredden til DrawQuest. */
 	inline constexpr float QuestWidth = 560.f;
 	inline constexpr float QuestHeight = 150.f;
-	/** Det festede maalet som en quest ved venstre kant, med overkanten i Top. Tegner ingenting uten et maal. Bruker seks lag. */
-	void DrawQuest(const RundeTegning::FPen& Pen, const FGoalQuest& Quest, const FSlateBrush& Starlight, float Top);
+	/** Det festede maalet som en quest ved venstre kant, med overkanten i Top. Tegner ingenting uten et maal. Bruker seks lag. Sender er navnet paa figuren som ba om det, eller tom. */
+	void DrawQuest(const RundeTegning::FPen& Pen, const FGoalQuest& Quest, const FSlateBrush& Starlight, float Top, const FString& Sender = FString());
+	inline constexpr float RunQuestsHeight = 300.f;
+	/** De tre oppdragene i runden, like bredt som DrawQuest. Bruker seks lag. */
+	void DrawRunQuests(const RundeTegning::FPen& Pen, const FRunQuests& Quests, const FSlateBrush& Starlight, float Top);
+
+	inline constexpr float SecretsWidth = 1640.f;
+	inline constexpr float SecretsHeight = 720.f;
+	/** Alle de hemmelige maalene, to i bredden. De som ikke er funnet, viser bare hintet. */
+	void DrawSecrets(const RundeTegning::FPen& Pen, const FSecretFacts& Facts);
 }

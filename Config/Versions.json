@@ -4,10 +4,16 @@
 		"date": "2026-12-22",
 		"title": "Beat your best",
 		"changes": [
+			"Haven: a home that grows as you play, with friends to talk to, wishes to grant and a hall for your trophies",
+			"Your character makes an entrance before every run, with their name and element",
+			"Ability names flash in your element's color when you use them",
+			"A close-up of your character when you unleash your strongest ability",
 			"See how far you were from your best time, and get told the moment you beat it",
 			"Characters: the scene around your character follows the element, with embers, notes, petals or rain in the air",
 			"Showcase: a full-screen page for every character, and three pictures that show how to play each one",
-			"Inspect a weapon up close: turn it, zoom in and read about its details"
+			"Inspect a weapon up close: turn it, zoom in and read about its details",
+			"The result screen puts your time first, with larger powerups and damage",
+			"Aurora can awaken: finish ten runs with Fire, Sound or Bloom to unlock a new effect for it"
 		]
 	},
 	{
@@ -15,6 +21,7 @@
 		"date": "2026-12-22",
 		"title": "Shop, Talents and goals",
 		"changes": [
+			"Music: a dreamy theme in the menus, a driving one in the run that grows with the horde, and its own battle song for bosses",
 			"New look for Trail and Burst: a crown of flames for Fire, woven vines and petals for Bloom, and bars that beat in a ring for Sound",
 			"The Bellwether, Mother Lantern, Lancer and Thornback have clearer faces, horns and wings",
 			"Shop: earn Starlight in runs and spend it on boons and Shards",

@@ -148,10 +148,10 @@ void SideTegning::DrawBar(const FPen& Pen, const FVector2f& Place, const FVector
 	if (Full > 0.f) { DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Place, FVector2f(Size.X * Full, Size.Y), Tint.CopyWithNewOpacity(Pen.Fade)); }
 }
 
-int32 SideTegning::PutLines(const FPen& Pen, const FString& Text, const FSlateFontInfo& Font, float X, float Y, float Width, float Step, EAlign Align, const FLinearColor& Tint)
+int32 SideTegning::PutLines(const FPen& Pen, const FString& Text, const FSlateFontInfo& Font, float X, float Y, float Width, float Step, EAlign Align, const FLinearColor& Tint, bool bShadow)
 {
 	const TArray<FString> Lines = Wrap(Text, Font, Width);
-	for (int32 Index = 0; Index < Lines.Num(); ++Index) { Put(Pen, Lines[Index], Font, X, Y + Step * Index, Align, Tint); }
+	for (int32 Index = 0; Index < Lines.Num(); ++Index) { Put(Pen, Lines[Index], Font, X, Y + Step * Index, Align, Tint, bShadow); }
 	return Lines.Num();
 }
 
@@ -368,6 +368,19 @@ void SideTegning::DrawWhole(const FPen& Pen, const FSlateBrush& Picture, const F
 	DrawQuad(Pen, Picture, Center - Size * 0.5f, Size, FVector2f(0.f, 0.f), FVector2f(1.f, 1.f), Dim, Alpha);
 }
 
+void SideTegning::DrawSlice(const FPen& Pen, const FSlateBrush* Picture, const FVector2f& Place, const FVector2f& Size, const TArray<FVector2f>& Corners, const TArray<FLinearColor>& Tints)
+{
+	TArray<FCorner> Placed;
+	TArray<FLinearColor> Faded;
+	for (int32 Index = 0; Index < Corners.Num(); ++Index)
+	{
+		const FVector2f Image = Picture ? (Corners[Index] - Place) / Size : FVector2f(0.5f, 0.5f);
+		Placed.Add({ Corners[Index], FVector2f(FMath::Clamp(Image.X, 0.f, 1.f), FMath::Clamp(Image.Y, 0.f, 1.f)) });
+		Faded.Add(Tints[Index].CopyWithNewOpacity(Tints[Index].A * Pen.Fade));
+	}
+	DrawFan(Pen, Picture ? *Picture : *FCoreStyle::Get().GetBrush("GenericWhiteBox"), Placed, Faded);
+}
+
 void SideTegning::DrawPlaced(const FPen& Pen, const FSlateBrush& Picture, const TArray<FVector2f>& Corners)
 {
 	const FLinearColor Tint = FLinearColor::White.CopyWithNewOpacity(Pen.Fade);
@@ -407,4 +420,5 @@ const FSlateBrush* SideBilder::FindCutout(FName Figure) { return FindPicture(FSt
 const FSlateBrush* SideBilder::FindPlay(FName Ability, const FString& Element) { return FindPicture(FString::Printf(TEXT("Spillestil/%s_%s"), *Ability.ToString(), *Element)); }
 const FSlateBrush* SideBilder::FindWeapon(FName Weapon) { return FindPicture(FString(TEXT("Vaapen/")) + Weapon.ToString()); }
 const FSlateBrush* SideBilder::FindPose(FName Figure, int32 Pose) { return FindPicture(FString::Printf(TEXT("Positur/%s_%d"), *Figure.ToString(), Pose)); }
+const FSlateBrush* SideBilder::FindTrophy(FName Boss) { return FindPicture(FString(TEXT("Trofe/")) + Boss.ToString()); }
 const FSlateBrush* SideBilder::FindFilm(FName Ability, const FString& Element) { return FindPicture(FString::Printf(TEXT("Film/%s_%s"), *Ability.ToString(), *Element)); }

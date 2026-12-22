@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "AbilitySim.h"
 #include "ElementEffects.h"
+#include "Evner/AbilityMoments.h"
 #include "Evner/EffektForm.h"
 #include "Evner/EffektMesh.h"
 #include "GameFramework/Actor.h"
@@ -49,6 +50,8 @@ public:
 	/** Talentet til grunnangrepet i denne runden. */
 	int32 GetBasicLevel() const { return BasicLevel; }
 	const FSlot& GetSlot(int32 Slot) const { return Slots[Slot]; }
+	/** Navnet paa evnen som ble brukt, og naerbildet. Farten i spillet styres av ABossManager, som leser den herfra. */
+	const FAbilityMoments& GetMoments() const { return Moments; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -75,6 +78,8 @@ private:
 	};
 
 	void SetUpSlots();
+	/** Bruker evnen i plassen og viser det paa skjermen. */
+	void UseSlot(int32 Slot, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, float Crit = 1.f);
 	/** Gir evnene tallene fra talentene. */
 	void SetUpTalents();
 	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, float Crit = 1.f);
@@ -103,6 +108,7 @@ private:
 	FEffektMesh TrailForm = FEffektMesh(EffektForm::TrailRows);
 	FEffektMesh BurstForm = FEffektMesh(EffektForm::BurstRows);
 	FSlot Slots[NumSlots];
+	FAbilityMoments Moments;
 	FTrailSim Trail;
 	FBurstSettings Burst;
 	TArray<FBurstLook> Bursts;

@@ -96,19 +96,42 @@ void AHomeTeam::UpdateTeam(int32 Selected, bool bShown, bool bCalled, float Delt
 	{
 		if (!Figures[Index]) { continue; }
 		const int32 Spot = Spots.Find(Index);
-		if (Spot != Before.Find(Index))
-		{
-			Figures[Index]->SetWorldLocation(Spot == INDEX_NONE ? Away : FVector(FVector2D(TeamSpots::GetPlace(Spot)), 0.0));
-			Figures[Index]->SnapFigure();
-		}
-		if (!bShown || Spot == INDEX_NONE) { continue; }
-		FIldriFigureState State;
-		State.FacingYaw = TeamSpots::GetYaw(Spot, Look);
-		State.FlameLit = 0.f;
-		State.bLively = true;
-		Figures[Index]->UpdateFigure(State, DeltaSeconds);
+		if (bCast || Spot != Before.Find(Index)) { MoveFigure(Index, Spot == INDEX_NONE ? Away : FVector(FVector2D(TeamSpots::GetPlace(Spot)), 0.0)); }
+		if (bShown && Spot != INDEX_NONE) { PoseFigure(Index, TeamSpots::GetYaw(Spot, Look), DeltaSeconds); }
 	}
+	bCast = false;
 	SetShown(bShown);
+}
+
+void AHomeTeam::UpdateCast(TConstArrayView<FTeamPlace> People, float DeltaSeconds)
+{
+	BuildNext();
+	bCast = true;
+	for (int32 Index = 0; Index < Figures.Num(); ++Index)
+	{
+		if (!Figures[Index]) { continue; }
+		const FTeamPlace* Place = nullptr;
+		for (const FTeamPlace& Each : People) { if (Each.Figure == Index) { Place = &Each; } }
+		const FVector Wanted = Place ? FVector(FVector2D(Place->Place), 0.0) : Away;
+		if (!Figures[Index]->GetComponentLocation().Equals(Wanted, 0.1)) { MoveFigure(Index, Wanted); }
+		if (Place) { PoseFigure(Index, Place->Yaw, DeltaSeconds); }
+	}
+	SetShown(true);
+}
+
+void AHomeTeam::MoveFigure(int32 Index, const FVector& Place)
+{
+	Figures[Index]->SetWorldLocation(Place);
+	Figures[Index]->SnapFigure();
+}
+
+void AHomeTeam::PoseFigure(int32 Index, float Yaw, float DeltaSeconds)
+{
+	FIldriFigureState State;
+	State.FacingYaw = Yaw;
+	State.FlameLit = 0.f;
+	State.bLively = true;
+	Figures[Index]->UpdateFigure(State, DeltaSeconds);
 }
 
 void AHomeTeam::SetShown(bool bShow)

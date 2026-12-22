@@ -24,6 +24,8 @@
   - Magnetism, Magnetized: fiender som dør, etterlater skrap, og levende magnetiserte fiender trekker til seg skrapet og prosjektilene til spilleren. Tallene, og at Aurora kan velge Magnetism, er valgt av Claude
   - Ink, Inked: merkede fiender deler smerten. En del av skaden én av dem tar, treffer også de andre, men går aldri videre derfra. Hører til Frida. Tallene, og taket på hvor mye som deles, er valgt av Claude
 - Spilleren kan få et element til senere i runden, som et kort ved nytt nivå, og elementene reagerer med hverandre. Første reaksjon: Burning og Rooted får hagen til å brenne. At kortet kommer på det femte valget, at det gir Fire, Sound eller Bloom, og tallene for brannen, er valgt av Claude
+- Når to elementer møtes, spretter navnet på reaksjonen ut av fienden, i sin egen farge. Navnet blir større jo flere som reagerer samtidig. Hvor nær og hvor tett i tid de må være for å dele navn, er valgt av Claude. Styrken til hver reaksjon settes ett sted, i `FReactionStrength`
+- Big Pull: når all EXP på bakken suges inn på en gang, telles den opp i ett stort tall ved siden av figuren, og kortene for nytt nivå venter til tallet er ferdig. At det er kisten fra en boss som gjør det, er bare et forslag. Mye vanlig EXP på en gang gir også tallet. Grensene er valgt av Claude og står i `FStortDrag`
 - Living Meadow: gresset svarer på elementet. Fire kommer først: gresset tar fyr, brannen sprer seg og gir fiender Burning, og brent gress er borte en stund. Tallene ligger i Meadow/MeadowSim.h
 - Angrepene kommer fra kroppen, aldri fra våpenet. Våpen er passive og vises bare på Weapon-fanen
 - Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
@@ -35,12 +37,22 @@
 - Spilleren kan merke opptil tre favoritter og la spillet velge kort etter en liste (Auto Pick). Det endrer ikke sjansene
 - Våpen vises ikke på figurene. Hvert våpen gir én passiv effekt: Heartbreaker, hvert fjerde angrep treffer dobbelt så bredt. Dawnless, hvert femte går hele veien rundt. Wayside, litt liv når ett sveip dreper mange. First Light, første treff på hver fiende gjør dobbel skade. Last Harvest, dreper fiender under 15 % liv, men ikke bosser. Garage Days, lydringene dytter fiender bort. 5★-våpen gir også litt ekstra til sin egen figur. Hva det er, er valgt av Claude og ikke bekreftet: med Aurora sender First Light ut en bølge hvert tredje sveip. Med Lyric når annenhver ring dobbelt så langt når kjeden til Drop er full. Med Juniper når hver blomst i Harvest 25 % lenger
 - Talents: hver av de tre evnene til en figur går fra nivå 1 til 5 og betales med Embers. Nivå 2 og 4 gir 15 % mer skade hver, nivå 3 og 5 endrer evnen
+<<<<<<< HEAD
+- Awakening: fullførte runder med et element vekker en ekstra virkning for figuren, høyst tre per figur. Aurora først. Fire, Kindred Flame: flammen hopper videre når en brennende fiende dør. Sound, Fourth Beat: sjokkbølgen kommer på det fjerde treffet. Bloom, Burst Bloom: en rotfestet fiende sprekker når den dør. Virkningene, ti runder per element og resten av tallene er valgt av Claude
+||||||| b87196c
+=======
+- Musikk: rolig og drømmende i menyene, energisk i runden og hos bossen, med samme melodi. Runden får en tettere utgave når det er mange fiender. Når den bytter, er valgt av Claude. Se docs/MUSIKK.md
+>>>>>>> origin/claude/versjon-11
 - Summon: et trekk koster 100 Starlight, og 5 stjerner gir alltid den spilleren går for. Karakterer 3 %, senest på trekk 40. Våpen 4 %, senest på trekk 30. 4 stjerner eller bedre senest på trekk 10. Ti gratis trekk etter første runde
 - Resultatet viser hva som drepte spilleren, med de siste treffene. Under 25 % liv varsler runden med røde kanter, og en bue viser hvor treff kom fra
 - Skadetall over fiendene (alle, bare store eller av), piler mot boss og kiste utenfor skjermen, og beskjed når rekorden slås midt i runden
 - Skjermen under runden viser rekken av drap uten pause, det spilleren plukker opp, et lite kart over horden, og korte setninger fra figuren. Etter pause og kortvalg telles det ned fra tre før runden går videre. Alle fem kan slås av
 - Valutaer: Starlight tjenes i runder. Moonglass er premium og veksles én til én til Starlight, bare den veien. Trekk og Shards tar bare Starlight som er tjent i runder. Embers er til Talents og Shards til våpen
 - Shop i hovedmenyen. Moonglass vises, men kan ikke kjøpes ennå, og ingen betaling er koblet til. Priser og belønninger er forslag og står i Source/Hordespill/Shop/WalletSim.h
+- Milestones i hovedmenyen gir Starlight. Ett mål kan festes og vises som en quest til venstre under runden
+- Run Quests: tre små oppdrag på samme sted, nye i hver runde, som gir Starlight når de løses. Oppdragene, målene og beløpene er forslag og står i Source/Hordespill/Goals/
+- Haven er et hjem man går inn i fra hovedmenyen. Haven Level øker når man spiller, uansett hvordan runden går, og hvert nivå åpner et sted. Spilleren velger selv om Workshop, Library eller Stage kommer først, og får alle til slutt. Man ser hvem som er hjemme og hva de gjør, kan snakke med dem og velge svar, se slåtte bosser i Trophy Hall og ta imot ønsker på Notice Board som løses i vanlige runder. Antall runder per nivå, tekstene, ønskene og beløpene er forslag og står i Source/Hordespill/Haven/ og Goals/
+- Secret Goals: skjulte mål med bare et hint, til spilleren har klart dem. Målene er forslag
 - Records i hovedmenyen: rekordene, en detaljert statistikk med nisjetall, og Field Guide over fiendene
 - Cards i hovedmenyen: alle kortene, med hvor mange ganger de er valgt og hva de gir. Kort som ikke er funnet, er skjult
 - Figurene har egne tall for liv, fart og krit. De vises på Stats-fanen og side om side på Compare.

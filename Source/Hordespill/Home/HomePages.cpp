@@ -292,6 +292,7 @@ namespace
 	}
 
 	const TMeldt<FMenyBilde> VersionPhoto(MakePhoto(TEXT("30_whats_new"), FString(), HomePages::WhatsNew));
+	const TMeldt<FMenyBilde> SecretsPhoto(MakePhoto(TEXT("34_secrets"), FString(), News::Secrets));
 	const TMeldt<FMenyBilde> DayPhoto(MakePhoto(TEXT("31_scene_day"), FString(), HomePages::Scene, [](AMenyActor& Menu) { ChooseScene(FOwner(&Menu), EMenuScene::Day); }));
 	const TMeldt<FMenyBilde> EveningPhoto(MakePhoto(TEXT("32_scene_evening"), FString(), HomePages::Scene, [](AMenyActor& Menu) { ChooseScene(FOwner(&Menu), EMenuScene::Evening); }));
 	const TMeldt<FMenyBilde> NightPhoto(MakePhoto(TEXT("33_scene_night"), FString(), HomePages::Scene, [](AMenyActor& Menu) { ChooseScene(FOwner(&Menu), EMenuScene::Night); }));

@@ -1,5 +1,6 @@
 #include "BossManager.h"
 
+#include "AbilityManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "EffectManager.h"
@@ -7,6 +8,7 @@
 #include "Fiender/TrainingSim.h"
 #include "GameText.h"
 #include "HAL/PlatformTime.h"
+#include "HordeGameMode.h"
 #include "HordeSim.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
@@ -177,7 +179,9 @@ void ABossManager::StepMoments(bool bWasAlive)
 	if (bAlive && !bWasAlive) { Moments.Arrive(Shown.Kind, RunTimeNow); }
 	else if (bWasAlive && !bAlive) { Moments.Defeat(Shown.Kind, RunTimeNow); }
 	else { Moments.Step(static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1))); }
-	SetTimeScale(Moments.GetTimeScale());
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const AAbilityManager* Abilities = GameMode ? GameMode->GetAbilities() : nullptr;
+	SetTimeScale(FMath::Min(Moments.GetTimeScale(), Abilities ? Abilities->GetMoments().GetTimeScale() : 1.f));
 }
 
 void ABossManager::BeforeStep(float DeltaSeconds, float RunTime, const FVector2f& Player, bool bChase, FHordeSim& Sim, FEnemyShotSim& Shots, AIldriPawn* Ildri)

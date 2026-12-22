@@ -1,5 +1,6 @@
 #include "SMenyRot.h"
 
+#include "AwakeningSide.h"
 #include "../ChestSim.h"
 #include "../GameText.h"
 #include "InnstillingLagring.h"
@@ -316,7 +317,7 @@ void SMenyRot::Tick(const FGeometry& Geometry, const double Time, const float De
 		// Resultatet venter til hun har falt.
 		if (Side == EMenyside::Result && !Owner->IsResultReady()) { bShow = false; }
 		// «Survive» toner ut foer kameraet er framme.
-		if (Side == EMenyside::Entering && Owner->GetSideTime() > AMenyActor::GetEnterSeconds() - 0.4f) { bShow = false; }
+		if (Side == EMenyside::Entering && Owner->GetTravelProgress() > 0.76f) { bShow = false; }
 		Page.Shown = FMath::FInterpConstantTo(Page.Shown, bShow ? 1.f : 0.f, FMath::Min(DeltaSeconds, 0.05f), bShow ? 3.2f : 6.f);
 		const float Soft = FMath::InterpEaseOut(0.f, 1.f, Page.Shown, 2.5f);
 		Page.Widget->SetRenderOpacity(Soft);
@@ -424,7 +425,8 @@ FReply SMenyRot::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 	if (Event.IsAltDown()) { return FReply::Unhandled(); }
 	// Foerst, for den kan vente paa en hvilken som helst tast.
 	if (GetSide() == EMenyside::Settings && Settings->HandleKey(Event)) { return FReply::Handled(); }
-	if (GetSide() == EMenyside::Title && Key != EKeys::Escape)
+	// Paa vei inn i runden hopper alle taster over inngangen, ogsaa Esc.
+	if (GetSide() == EMenyside::Entering || (GetSide() == EMenyside::Title && Key != EKeys::Escape))
 	{
 		if (!Event.IsRepeat()) { Owner->Confirm(); }
 		return FReply::Handled();
@@ -495,7 +497,7 @@ void SMenyRot::OnFocusLost(const FFocusEvent& Event)
 
 FReply SMenyRot::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
 {
-	if (Owner.IsValid() && GetSide() == EMenyside::Title) { Owner->Confirm(); }
+	if (Owner.IsValid() && (GetSide() == EMenyside::Title || GetSide() == EMenyside::Entering)) { Owner->Confirm(); }
 	// Et klikk utenfor knappene skal ikke ta tastaturet fra menyen.
 	return FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse);
 }
@@ -943,6 +945,7 @@ TSharedRef<SWidget> SMenyRot::BuildTalents(int32 Index)
 
 TSharedRef<SWidget> SMenyRot::BuildAwakening(int32 Index)
 {
+	if (const TSharedPtr<SWidget> Page = AwakeningSide::Build(Owner.Get(), MenyFigurer::All()[Index].Id)) { return Page.ToSharedRef(); }
 	const FLinearColor Tint = MenyFigurer::GetTint(MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index));
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 10.f, 0.f, 26.f)
@@ -972,9 +975,16 @@ TSharedRef<SWidget> SMenyRot::BuildEntering()
 	return SNew(SOverlay)
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.f, 0.f, 0.f, 420.f)
 		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::Survive, Heading(56.f, 100), Cream()) ]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f) [ Rule(620.f, true) ]
+			// Foerst naar navnet paa figuren er borte.
+			SNew(SBorder)
+			.BorderImage(FCoreStyle::Get().GetBrush("NoBorder"))
+			.Padding(0.f)
+			.ColorAndOpacity_Lambda([this] { return FLinearColor(1.f, 1.f, 1.f, Owner.IsValid() ? FMath::Clamp(Owner->GetTravelProgress() * 6.f - 1.f, 0.f, 1.f) : 0.f); })
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::Survive, Heading(56.f, 100), Cream()) ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f) [ Rule(620.f, true) ]
+			]
 		];
 }
 

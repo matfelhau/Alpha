@@ -10,6 +10,7 @@
 #include "HordeSim.h"
 #include "ScrapSim.h"
 #include "WildfireSim.h"
+#include "Meny/Lag/ReaksjonNavn.h"
 #include "Meny/Skadetall.h"
 #include "HordeManager.generated.h"
 
@@ -69,6 +70,8 @@ public:
 	int32 GetKillCount(EHordeKind Kind) const;
 	/** Fiender som ble til blomster i runden. */
 	int32 GetFlowerCount() const;
+	/** Moensteret horden kommer i naa, se FPatternSim. */
+	const FPatternView& GetPattern() const { return Patterns.GetView(); }
 	/** For ytelsestest: hold bestanden paa Count (etterfyll straks). -1 = vanlig, voksende horde. */
 	void SetFixedPopulation(int32 Count);
 
@@ -79,6 +82,8 @@ public:
 	void SetHitBonus(const FHordeHitBonus& Bonus) { Sim.SetHitBonus(Bonus); }
 	/** Element nummer to. Se FHordeSim::SetSecondEffect. */
 	void SetSecondEffect(EHordeEffect Effect) { Sim.SetSecondEffect(Effect); }
+	/** Se FHordeSim::SetAwakening. */
+	void SetAwakening(const FHordeAwakening& Awakening) { Sim.SetAwakening(Awakening); }
 	/** Hvor mye av den vanlige stroemmen som slipper inn, f.eks. mindre under en bosskamp. ResetForRun setter 1. */
 	void SetSpawnScale(float Scale) { Sim.SetSpawnScale(Scale); }
 	/** Til bossene. Styr dem foer horden tikker, og ikke hold paa indekser fra en rute til den neste. */
@@ -92,6 +97,8 @@ public:
 	AEffectManager* GetEffects() const { return Effects; }
 	/** Tallene over fiendene, etter valget i Settings. */
 	const TArray<FSkadetall>& GetNumbers() const { return Numbers.GetNumbers(); }
+	/** Navnene paa reaksjonene som skjer naa. */
+	const TArray<FReaksjonsnavn>& GetReactionNames() const { return ReactionNames.GetNames(); }
 	/** Skaden per sekund paa Training Ground. */
 	float GetDamagePerSecond() const { return Training.GetDamagePerSecond(); }
 	ABossManager* GetBosses() const { return Bosses; }
@@ -202,6 +209,7 @@ private:
 	int32 Flowers = 0;
 	FHordeSim Sim;
 	FSkadetallListe Numbers;
+	FReaksjonsliste ReactionNames;
 	FMonsterSim Brain;
 	FPatternSim Patterns;
 	FTrainingSim Training;

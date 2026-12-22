@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Inngang.h"
 #include "KortOeyeblikk.h"
 #include "MenyFlyt.h"
 #include "MenyInnstillinger.h"
@@ -94,10 +95,12 @@ public:
 	bool IsPaused() const { return Flow.IsHoldingRun(); }
 	/** Sekunder paa denne skjermen. */
 	float GetSideTime() const { return SideTime; }
-	/** Saa lenge veien inn i runden tar. Lengre naar noe er meldt inn paa Entering, saa det kan leses. */
-	static float GetEnterSeconds();
-	/** 0..1 paa vei inn i runden. */
-	float GetEnterProgress() const { return Flow.GetSide() == EMenyside::Entering ? FMath::Clamp(SideTime / GetEnterSeconds(), 0.f, 1.f) : 0.f; }
+	/** Figuren vises foer kameraet reiser inn i runden. */
+	const FInngang& GetEntrance() const { return Entrance; }
+	/** 0..1 paa vei inn i runden, fra Play til den begynner. */
+	float GetEnterProgress() const { return Flow.GetSide() == EMenyside::Entering ? Entrance.GetProgress() : 0.f; }
+	/** 0..1 for reisen til kameraet. 0 mens figuren vises. */
+	float GetTravelProgress() const { return Flow.GetSide() == EMenyside::Entering ? Entrance.GetTravel() : 0.f; }
 	/** 0..1, svart over alt. */
 	float GetCurtain() const;
 	int32 GetShownFigure() const { return ShownFigure; }
@@ -245,6 +248,7 @@ private:
 	/** Slik Unreal hadde det, settes tilbake naar menyen er borte. */
 	TSharedPtr<FNavigationConfig> OldNavigation;
 	FMenyFlyt Flow;
+	FInngang Entrance;
 	EMenyside LastSide = EMenyside::Title;
 	int32 LastDepth = 0;
 	bool bReady = false;

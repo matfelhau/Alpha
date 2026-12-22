@@ -24,7 +24,7 @@ namespace SideTegning
 	void DrawButton(const FPen& Pen, const FString& Label, const FVector2f& Place, const FVector2f& Size, float FontSize, bool bHot);
 	void DrawBar(const FPen& Pen, const FVector2f& Place, const FVector2f& Size, float Share, const FLinearColor& Tint);
 	/** Tekst over flere linjer. Y er midten av den foerste. Gir antall linjer. */
-	int32 PutLines(const FPen& Pen, const FString& Text, const FSlateFontInfo& Font, float X, float Y, float Width, float Step, EAlign Align, const FLinearColor& Tint);
+	int32 PutLines(const FPen& Pen, const FString& Text, const FSlateFontInfo& Font, float X, float Y, float Width, float Step, EAlign Align, const FLinearColor& Tint, bool bShadow = true);
 	/** Taster og hva de gjoer, nederst til venstre: { "Esc", "Back", ... }. */
 	void DrawKeys(const FPen& Pen, const TArray<FString>& KeysAndMeanings);
 
@@ -50,6 +50,8 @@ namespace SideTegning
 	void DrawPicture(const FPen& Pen, const FSlateBrush& Picture, const FVector2f& Place, const FVector2f& Size, const FVector2f& Focus, float Dim = 1.f, float Alpha = 1.f);
 	/** Hele bildet, saa stort det kan bli uten aa beskjaeres. */
 	void DrawWhole(const FPen& Pen, const FSlateBrush& Picture, const FVector2f& Center, const FVector2f& Most, float Dim = 1.f, float Alpha = 1.f);
+	/** Den delen av bildet som ligger innenfor de fire hjoernene, gitt med klokka. Bildet staar i Place med stoerrelsen Size. Uten Picture blir det en ren flate. */
+	void DrawSlice(const FPen& Pen, const FSlateBrush* Picture, const FVector2f& Place, const FVector2f& Size, const TArray<FVector2f>& Corners, const TArray<FLinearColor>& Tints);
 	/** Hele bildet strukket mellom fire hjoerner: oeverst til venstre, og saa med klokka. */
 	void DrawPlaced(const FPen& Pen, const FSlateBrush& Picture, const TArray<FVector2f>& Corners);
 	void DrawPictureDiamond(const FPen& Pen, const FSlateBrush& Picture, const FVector2f& Center, float Radius, const FVector2f& Focus, float Zoom);
@@ -67,6 +69,8 @@ namespace SideBilder
 	const FSlateBrush* FindPortrait(FName Figure, bool bLarge = false);
 	const FSlateBrush* FindWeapon(FName Weapon);
 	const FSlateBrush* FindPose(FName Figure, int32 Pose);
+	/** Bossen i Trophy Hall, uten bakgrunn. Boss er navnet den er lagret under. */
+	const FSlateBrush* FindTrophy(FName Boss);
 	/** Hele figuren uten bakgrunn, til forsiden. */
 	const FSlateBrush* FindCutout(FName Figure);
 	/** Evnen i bruk i spillet, som et kvadrat. */
