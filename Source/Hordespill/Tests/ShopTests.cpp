@@ -243,6 +243,15 @@ bool FShopFlowTest::RunTest(const FString&)
 	TestEqual(TEXT("En vare som ikke finnes, kan ikke markeres"), Flow.GetMarked(), FWallet::GetItems().Num() - 1);
 	Flow.MoveTab(1);
 	Flow.Move(1);
+	TestTrue(TEXT("Uten vaapen er det ingenting aa markere"), Flow.GetTab() == EShopTab::Weapons && Flow.GetMarked() == 0);
+	Flow.SetNumWeapons(3);
+	Flow.Turn(30.f);
+	Flow.Mark(0);
+	TestEqual(TEXT("Vaapenet er dreid"), Flow.GetYaw(), 30.f);
+	Flow.Move(-1);
+	TestTrue(TEXT("Rundt til det siste vaapenet, sett forfra"), Flow.GetMarked() == 2 && Flow.GetYaw() == 0.f);
+	Flow.MoveTab(1);
+	Flow.Move(1);
 	TestTrue(TEXT("Moonglass har ingen varer aa markere"), Flow.GetTab() == EShopTab::Moonglass && Flow.GetMarked() == 0);
 	Flow.MoveTab(1);
 	TestTrue(TEXT("Rundt til Supplies"), Flow.GetTab() == EShopTab::Supplies);

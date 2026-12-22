@@ -29,8 +29,13 @@ namespace SummonRules
 	inline constexpr float CharacterBoon = 0.5f;
 	inline constexpr float WeaponBoon = 0.4f;
 	inline constexpr int32 ShardsPerPrize = 1;
-	/** Den foerste og tre til. */
+	/** Den foerste og tre til. For et vaapen er hver kopi etter den foerste et steg med Temper. */
 	inline constexpr int32 MaxCopies = 4;
+	/** Shards for ett steg med Temper, og hvor mye skade det gir. */
+	inline constexpr int32 TemperShards = 10;
+	inline constexpr float TemperDamage = 0.05f;
+	/** Saving For regner med runder paa saa mange minutter. */
+	inline constexpr int32 RunMinutes = 10;
 	/** I stedet for en kopi som ikke lenger gir noe. */
 	inline constexpr int32 ShardsForSpareFive = 20;
 	inline constexpr int32 ShardsForSpareFour = 5;
@@ -79,6 +84,16 @@ struct FSummonResult
 	UPROPERTY() bool bNew = false;
 };
 
+/** Hvor langt det er til den spilleren sparer til, helt sikkert. Den kan komme foer. */
+struct FSummonSaving
+{
+	FName Target;
+	int32 Starlight = 0;
+	/** Starlight for alle trekkene fram til garantien. */
+	int32 Goal = 0;
+	int32 Runs = 0;
+};
+
 /** Det spilleren har trukket, og hvor langt det er til garantiene. Navnene paa feltene er lagret paa disk, saa de kan ikke byttes. */
 USTRUCT()
 struct HORDESPILL_API FSummonBook
@@ -96,6 +111,8 @@ struct HORDESPILL_API FSummonBook
 	/** Det spilleren gaar for. */
 	UPROPERTY() FName ChosenCharacter;
 	UPROPERTY() FName ChosenWeapon;
+	/** Det sist valgte var et vaapen, saa det er det spilleren sparer til. */
+	UPROPERTY() bool bSavingForWeapon = false;
 	/** Nyeste foerst. */
 	UPROPERTY() TArray<FSummonResult> History;
 	/** Alle trekk som er gjort. */
@@ -119,8 +136,17 @@ struct HORDESPILL_API FSummonBook
 	int32 GetPullsToFour(ESummonBanner Banner) const;
 	/** Hvilken Awakening kopien paa denne plassen gir. Results er de siste trekkene, og kan ha flere kopier. */
 	int32 GetAwakening(const TArray<FSummonResult>& Results, int32 Index) const;
-	/** Et vaapen med 4 stjerner etter eget valg, for Shards. false uten aa endre noe hvis det ikke gaar. */
+	/** Et vaapen med 4 stjerner etter eget valg, for Shards. Bare et spilleren ikke har. false uten aa endre noe hvis det ikke gaar. */
 	bool BuyFourStar(FWallet& Wallet, const FSummonPool& Pool, FName Weapon);
+	bool CanBuyFourStar(const FWallet& Wallet, const FSummonPool& Pool, FName Weapon) const;
+	/** Steg med Temper, 0 til 3. Kommer fra Shards og fra kopier som trekkes. */
+	int32 GetTemper(FName Weapon) const;
+	/** Det skaden ganges med. */
+	static float GetTemperDamage(int32 Steps) { return 1.f + SummonRules::TemperDamage * Steps; }
+	bool CanTemper(const FWallet& Wallet, FName Weapon) const;
+	/** Ett steg, bare paa et vaapen spilleren har. */
+	bool Temper(FWallet& Wallet, FName Weapon);
+	FSummonSaving GetSaving(const FWallet& Wallet, const FSummonPool& Pool) const;
 
 	/** Oedelagte tall fra disk skal ikke gi noe som ikke finnes. */
 	void Limit();

@@ -38,6 +38,7 @@ bool FSummonBook::SetTarget(const FSummonPool& Pool, ESummonBanner Banner, FName
 {
 	if (!Pool.GetTargets(Banner).Contains(Target)) { return false; }
 	(Banner == ESummonBanner::Characters ? ChosenCharacter : ChosenWeapon) = Target;
+	bSavingForWeapon = Banner == ESummonBanner::Weapons;
 	return true;
 }
 
@@ -147,13 +148,48 @@ int32 FSummonBook::GetAwakening(const TArray<FSummonResult>& Results, int32 Inde
 	return FMath::Max(Number, 0);
 }
 
+bool FSummonBook::CanBuyFourStar(const FWallet& Wallet, const FSummonPool& Pool, FName Weapon) const
+{
+	return Pool.FourStars.Contains(Weapon) && !Weapons.Contains(Weapon) && Wallet.Shards >= SummonRules::ChosenWeaponShards;
+}
+
 bool FSummonBook::BuyFourStar(FWallet& Wallet, const FSummonPool& Pool, FName Weapon)
 {
-	const int32* Owned = Weapons.Find(Weapon);
-	if (!Pool.FourStars.Contains(Weapon) || Wallet.Shards < SummonRules::ChosenWeaponShards || (Owned && *Owned >= SummonRules::MaxCopies)) { return false; }
+	if (!CanBuyFourStar(Wallet, Pool, Weapon)) { return false; }
 	Wallet.Shards -= SummonRules::ChosenWeaponShards;
-	++Weapons.FindOrAdd(Weapon);
+	Weapons.Add(Weapon, 1);
 	return true;
+}
+
+int32 FSummonBook::GetTemper(FName Weapon) const
+{
+	const int32* Owned = Weapons.Find(Weapon);
+	return Owned ? *Owned - 1 : 0;
+}
+
+bool FSummonBook::CanTemper(const FWallet& Wallet, FName Weapon) const
+{
+	const int32* Owned = Weapons.Find(Weapon);
+	return Owned && *Owned < SummonRules::MaxCopies && Wallet.Shards >= SummonRules::TemperShards;
+}
+
+bool FSummonBook::Temper(FWallet& Wallet, FName Weapon)
+{
+	if (!CanTemper(Wallet, Weapon)) { return false; }
+	Wallet.Shards -= SummonRules::TemperShards;
+	++Weapons[Weapon];
+	return true;
+}
+
+FSummonSaving FSummonBook::GetSaving(const FWallet& Wallet, const FSummonPool& Pool) const
+{
+	const ESummonBanner Banner = bSavingForWeapon ? ESummonBanner::Weapons : ESummonBanner::Characters;
+	FSummonSaving Saving;
+	Saving.Target = GetTarget(Pool, Banner);
+	Saving.Starlight = Wallet.Starlight;
+	Saving.Goal = GetPrice(Banner, GetPullsToFive(Banner));
+	Saving.Runs = FMath::DivideAndRoundUp(FMath::Max(0, Saving.Goal - Wallet.Starlight), SummonRules::RunMinutes * ShopRules::StarlightPerMinute);
+	return Saving;
 }
 
 void FSummonBook::Limit()

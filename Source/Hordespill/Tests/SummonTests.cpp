@@ -156,7 +156,24 @@ bool FSummonPrizeTest::RunTest(const FString&)
 	Wallet.Shards = 39;
 	TestFalse(TEXT("5 stjerner kan ikke kjoepes"), Fresh.BuyFourStar(Wallet, Pool, Signature));
 	TestTrue(TEXT("20 Shards gir et valgt vaapen"), Fresh.BuyFourStar(Wallet, Pool, Four) && Fresh.Weapons[Four] == 1 && Wallet.Shards == 19);
-	TestFalse(TEXT("19 er for lite"), Fresh.BuyFourStar(Wallet, Pool, Four));
+	Wallet.Shards = 45;
+	TestFalse(TEXT("Et vaapen man har, kjoepes ikke en gang til"), Fresh.BuyFourStar(Wallet, Pool, Four));
+	TestFalse(TEXT("Temper krever at man har vaapenet"), Fresh.Temper(Wallet, Signature));
+	TestTrue(TEXT("Foerste steg"), Fresh.GetTemper(Four) == 0 && Fresh.Temper(Wallet, Four) && Fresh.GetTemper(Four) == 1 && Wallet.Shards == 35);
+	Fresh.Temper(Wallet, Four);
+	TestTrue(TEXT("Tredje steg er det siste"), Fresh.Temper(Wallet, Four) && !Fresh.Temper(Wallet, Four) && Fresh.GetTemper(Four) == 3 && Wallet.Shards == 15);
+	TestEqual(TEXT("Hvert steg gir like mye"), FSummonBook::GetTemperDamage(3), 1.f + 3.f * SummonRules::TemperDamage);
+	Fresh.Weapons.Add(Signature, 1);
+	Wallet.Shards = 9;
+	TestFalse(TEXT("For faa Shards"), Fresh.Temper(Wallet, Signature));
+
+	Wallet.Starlight = 700;
+	FSummonSaving Saving = Fresh.GetSaving(Wallet, Pool);
+	TestTrue(TEXT("Sparer til karakteren, helt til garantien"), Saving.Target == Fresh.GetTarget(Pool, ESummonBanner::Characters) && Saving.Goal == 4000 && Saving.Runs == 17);
+	Fresh.SetTarget(Pool, ESummonBanner::Weapons, Signature);
+	Wallet.Starlight = 3000;
+	Saving = Fresh.GetSaving(Wallet, Pool);
+	TestTrue(TEXT("Det sist valgte er det man sparer til"), Saving.Target == Signature && Saving.Goal == 3000 && Saving.Runs == 0);
 
 	Fresh.CharactersWithoutFive = 4000;
 	Fresh.WeaponsWithoutFour = -3;

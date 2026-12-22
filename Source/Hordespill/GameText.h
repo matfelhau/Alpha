@@ -307,6 +307,18 @@ namespace GameText
 	inline const TCHAR* const EitherBoon = TEXT("Boon of Power or Vitality, equal chance");
 	inline const TCHAR* const Boon = TEXT("Boon");
 	inline FString ShardCount(int32 Count) { return FString::Printf(TEXT("%d %s"), Count, Count == 1 ? TEXT("Shard") : TEXT("Shards")); }
+	inline FString SavingFor(const FString& Name) { return TEXT("Saving for ") + Name; }
+	inline FString SavedOf(int32 Have, int32 Goal) { return FString::Printf(TEXT("%s / %s"), *FString::FormatAsNumber(Have), *FString::FormatAsNumber(Goal)); }
+	/** Goal er garantien, saa det kan gaa fortere. */
+	inline FString RunsLeft(int32 Runs, int32 Minutes) { return Runs == 0 ? FString(TEXT("Enough to be certain")) : FString::Printf(TEXT("At most %d more %d-minute %s"), Runs, Minutes, Runs == 1 ? TEXT("run") : TEXT("runs")); }
+	inline const TCHAR* const Temper = TEXT("Temper");
+	inline const TCHAR* const Turn = TEXT("Turn");
+	inline const TCHAR* const FullyTempered = TEXT("Fully tempered");
+	inline FString YourShards(int32 Count) { return TEXT("You have ") + ShardCount(Count); }
+	inline FString GetFor(int32 Count) { return TEXT("Get for ") + ShardCount(Count); }
+	inline FString TemperFor(int32 Count) { return TEXT("Temper for ") + ShardCount(Count); }
+	inline FString TemperDamage(int32 Percent) { return FString::Printf(TEXT("Temper: +%d%% damage"), Percent); }
+	inline FString TemperChange(int32 Now, int32 Next) { return FString::Printf(TEXT("Damage +%d%% \u2192 +%d%%"), Now, Next); }
 	inline FString PercentExact(float Number) { return FString::Printf(TEXT("%.1f%%"), Number); }
 	inline const TCHAR* const Guarantees = TEXT("Guarantees");
 	inline FString NeverWithoutFour(int32 Count) { return FString::Printf(TEXT("%d summons never pass without a 4-star or better."), Count); }

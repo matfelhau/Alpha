@@ -73,6 +73,11 @@ TArray<FSummonResult> UHordeProgress::Summon(ESummonBanner Banner, int32 Count)
 	return Results;
 }
 
+FSummonSaving UHordeProgress::GetSaving() const
+{
+	return Progress.Summons.GetSaving(Progress.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()));
+}
+
 bool UHordeProgress::SetSummonTarget(ESummonBanner Banner, FName Target)
 {
 	FProgress Next = Progress;
@@ -83,6 +88,12 @@ bool UHordeProgress::BuyFourStar(FName Weapon)
 {
 	FProgress Next = Progress;
 	return Next.Summons.BuyFourStar(Next.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()), Weapon) && Commit(Next);
+}
+
+bool UHordeProgress::Temper(FName Weapon)
+{
+	FProgress Next = Progress;
+	return Next.Summons.Temper(Next.Wallet, Weapon) && Commit(Next);
 }
 
 const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
@@ -112,4 +123,5 @@ void UHordeProgress::ShowSample()
 	Progress.Wallet.Starlight = 1240;
 	Progress.Wallet.Moonglass = 300;
 	Progress.Wallet.VitalityBoons = 1;
+	Progress.Wallet.Shards = 26;
 }

@@ -153,7 +153,9 @@ void SSummonSide::PickTarget(int32 Index)
 {
 	const TArray<FName>& Targets = Pool.GetTargets(Flow.GetBanner());
 	UHordeProgress* Progress = UHordeProgress::Get(Owner.Get());
-	if (!Progress || !Targets.IsValidIndex(Index) || Targets[Index] == GetBook().GetTarget(Pool, Flow.GetBanner())) { return; }
+	const bool bWeapon = Flow.GetBanner() == ESummonBanner::Weapons;
+	// Et klikk paa den som alt er valgt, gjoer den til det spilleren sparer til.
+	if (!Progress || !Targets.IsValidIndex(Index) || (Targets[Index] == GetBook().GetTarget(Pool, Flow.GetBanner()) && GetBook().bSavingForWeapon == bWeapon)) { return; }
 	Progress->SetSummonTarget(Flow.GetBanner(), Targets[Index]);
 }
 
@@ -393,10 +395,10 @@ void SSummonSide::DrawPage(const FPen& Pen) const
 
 	Put(Pen, GameText::Summon, Heading(51.f, 40), Left - 2.f, 92.f, EAlign::Left, Cream());
 	Line(Pen, Left, 156.f, Column);
-	const float Wide = Put(Pen, FString::FormatAsNumber(GetWallet().Starlight), Body(21.f, EWeight::SemiBold), Pen.W - 206.f, 80.f, EAlign::End, Cream());
+	const float Wide = Put(Pen, FString::FormatAsNumber(GetWallet().Starlight), Body(21.f, EWeight::SemiBold), Pen.W - 206.f, 80.f, EAlign::Right, Cream());
 	Put(Pen, GameText::Starlight, Body(16.f), Pen.W - 194.f, 80.f, EAlign::Left, Cream(0.85f));
 	DrawPicture(Pen, TEXT("starlight_80"), FVector2f(Pen.W - 240.f - Wide, 80.f), 44.f);
-	if (HasSaveFailed()) { Put(Pen, GameText::SaveFailed, Body(18.f, EWeight::SemiBold), Pen.W - 100.f, 128.f, EAlign::End, Gold()); }
+	if (HasSaveFailed()) { Put(Pen, GameText::SaveFailed, Body(18.f, EWeight::SemiBold), Pen.W - 100.f, 128.f, EAlign::Right, Gold()); }
 
 	// Stjerner, navn og det han eller hun er kjent for.
 	Stars(Pen, 5, Left, 292.f, 17.f, Gold(Pen.Fade));
@@ -425,12 +427,14 @@ void SSummonSide::DrawPage(const FPen& Pen) const
 	auto Gauge = [&](const TCHAR* Label, int32 Rest, int32 Most, const FLinearColor& Tint, float At)
 	{
 		Put(Pen, Label, Body(17.25f), Left, At, EAlign::Left, Cream());
-		Put(Pen, FString::FromInt(Rest), Heading(28.5f, 0), Left + Column, At - 4.f, EAlign::End, Tint);
+		Put(Pen, FString::FromInt(Rest), Heading(28.5f, 0), Left + Column, At - 4.f, EAlign::Right, Tint);
 		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(Left, At + 24.f), FVector2f(Column, 4.f), Cream(0.17f * Pen.Fade));
 		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left, At + 24.f), FVector2f(Column * (Most - Rest) / Most, 4.f), Tint.CopyWithNewOpacity(Pen.Fade));
 	};
 	Gauge(GameText::FourStarWithin, Book.GetPullsToFour(Banner), SummonRules::FourBy, Rarity(4), Pen.H - 402.f);
 	Gauge(bCharacters ? GameText::FiveStarWithin : GameText::PickWithin, Book.GetPullsToFive(Banner), bCharacters ? SummonRules::CharacterFiveBy : SummonRules::WeaponFiveBy, Gold(), Pen.H - 324.f);
+
+	ValutaDeler::DrawSaving(Pen, Owner.Get(), Pen.W * FigureX - 230.f, Pen.H - 200.f, 460.f);
 
 	Put(Pen, GameText::YourPick, Heading(18.f, 20), Pen.W - 175.f, 222.f, EAlign::Center, Gold());
 	for (const FButton& Button : GetButtons(FVector2f(Pen.W, Pen.H)))
@@ -503,9 +507,9 @@ void SSummonSide::DrawPull(const FPen& Pen, const FButton& Button) const
 	Frame(Pen, Button.Place, Button.Size, Gold((bMarked ? (bEnough ? 1.f : 0.6f) : 0.35f) * Pen.Fade), 1.5f);
 	if (bMarked) { DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Button.Place.X, Middle), 9.f, Gold(Pen.Fade)); }
 	Put(Pen, GameText::SummonTimes(Count), Heading(25.5f, 20), Button.Place.X + 32.f, Middle, EAlign::Left, !bEnough ? Cream(0.42f) : bMarked ? Gold() : Cream());
-	if (!bEnough) { Put(Pen, GameText::GetStarlight, Body(16.5f, EWeight::SemiBold), End, Middle, EAlign::End, Gold()); return; }
-	if (Price == 0) { Put(Pen, GameText::Free, Body(19.5f, EWeight::SemiBold), End, Middle, EAlign::End, Gold()); return; }
-	const float Wide = Put(Pen, FString::FormatAsNumber(Price), Body(19.5f, EWeight::SemiBold), End, Middle, EAlign::End, Cream());
+	if (!bEnough) { Put(Pen, GameText::GetStarlight, Body(16.5f, EWeight::SemiBold), End, Middle, EAlign::Right, Gold()); return; }
+	if (Price == 0) { Put(Pen, GameText::Free, Body(19.5f, EWeight::SemiBold), End, Middle, EAlign::Right, Gold()); return; }
+	const float Wide = Put(Pen, FString::FormatAsNumber(Price), Body(19.5f, EWeight::SemiBold), End, Middle, EAlign::Right, Cream());
 	DrawPicture(Pen, TEXT("starlight_80"), FVector2f(End - Wide - 28.f, Middle), 34.f);
 }
 
@@ -532,7 +536,7 @@ void SSummonSide::DrawPanel(const FPen& Pen) const
 		if (Rank >= 4) { DrawDiamond(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X + 9.f, Y), 9.f, Rarity(Rank, Pen.Fade)); }
 		else if (Rank == 3) { DrawDiamondLine(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X + 9.f, Y), 9.f, Gold(0.6f * Pen.Fade), 1.5f); }
 		Put(Pen, Name, Body(16.5f), X + 34.f, Y, EAlign::Left, Tint);
-		Put(Pen, Value, Body(16.5f, EWeight::SemiBold), End, Y, EAlign::End, Cream());
+		Put(Pen, Value, Body(16.5f, EWeight::SemiBold), End, Y, EAlign::Right, Cream());
 		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X, Y + 25.f), FVector2f(End - X, 1.f), Gold(0.2f * Pen.Fade));
 	};
 	auto Percent = [](float Share) { return GameText::Percent(FMath::RoundToInt32(Share * 100.f)); };
@@ -555,7 +559,7 @@ void SSummonSide::DrawPanel(const FPen& Pen) const
 		{
 			Y += 40.f;
 			Put(Pen, GetName(Weapon), Body(15.f), X + 60.f, Y, EAlign::Left, Cream(0.85f));
-			Put(Pen, GameText::PercentExact(100.f * Four / Pool.FourStars.Num()), Body(15.f), End, Y, EAlign::End, Cream(0.85f));
+			Put(Pen, GameText::PercentExact(100.f * Four / Pool.FourStars.Num()), Body(15.f), End, Y, EAlign::Right, Cream(0.85f));
 		}
 		Row(Y += 52.f, GameText::EitherBoon, Percent(Boon), Cream(), 3);
 		Row(Y += 52.f, GameText::ShardCount(SummonRules::ShardsPerPrize), Percent(1.f - Five - Four - Boon), Cream(), 3);
@@ -580,7 +584,7 @@ void SSummonSide::DrawPanel(const FPen& Pen) const
 			if (Result.Stars >= 4) { DrawDiamond(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(At + 9.f, Y), 9.f, Rarity(Result.Stars, Pen.Fade)); }
 			else { DrawDiamondLine(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(At + 9.f, Y), 9.f, Gold(0.6f * Pen.Fade), 1.5f); }
 			Put(Pen, GetPrizeName(Result), Body(15.f, Result.Stars == 5 ? EWeight::SemiBold : EWeight::Regular), At + 32.f, Y, EAlign::Left, Result.Stars == 5 ? Gold() : Result.Stars == 4 ? Rarity(4) : Cream());
-			Put(Pen, FString::FromInt(Book.Pulls - Index), Body(13.5f), At + Half, Y, EAlign::End, Cream(0.7f));
+			Put(Pen, FString::FromInt(Book.Pulls - Index), Body(13.5f), At + Half, Y, EAlign::Right, Cream(0.7f));
 			DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(At, Y + 28.f), FVector2f(Half, 1.f), Gold(0.2f * Pen.Fade));
 		}
 		break;
@@ -736,6 +740,8 @@ void SSummonSide::DrawReveal(const FPen& Pen) const
 			Text = Result.Shards > 0 ? GameText::ShardsInstead(Result.Shards) : GameText::AwakeningNumber(Number) + TEXT(". ") + GameText::AwakeningSoon;
 		}
 		else if (Result.Prize == ESummonPrize::Weapon && Result.Shards > 0) { Text = GameText::ShardsInstead(Result.Shards); }
+		// En kopi av et vaapen er et steg med Temper.
+		else if (Result.Prize == ESummonPrize::Weapon && !Result.bNew) { Text = GameText::TemperDamage(FMath::RoundToInt32(100.f * SummonRules::TemperDamage * GetBook().GetTemper(Result.Id))); }
 		Put(Pen, Text, Body(22.f), Left + 2.f, Y, EAlign::Left, Cream(0.92f));
 	}
 	else { DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Pen.W, Pen.H), Ink(0.9f * Pen.Fade)); }
@@ -768,7 +774,7 @@ void SSummonSide::DrawReveal(const FPen& Pen) const
 	const bool bAll = Flow.GetShown() >= Results.Num();
 	const float Next = Hint(Pen, GameText::KeyEnter, bAll ? GameText::Continue : GameText::NextLabel, Left, Pen.H - 58.f);
 	if (!bAll) { Hint(Pen, GameText::KeyEscape, GameText::SkipLabel, Next, Pen.H - 58.f); }
-	Put(Pen, GameText::ShownOf(Flow.GetShown(), Results.Num()), Body(16.f, EWeight::SemiBold), Pen.W - Left, Pen.H - 58.f, EAlign::End, Cream());
+	Put(Pen, GameText::ShownOf(Flow.GetShown(), Results.Num()), Body(16.f, EWeight::SemiBold), Pen.W - Left, Pen.H - 58.f, EAlign::Right, Cream());
 }
 
 // --- Innmelding ---

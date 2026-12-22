@@ -24,10 +24,12 @@ public:
 	bool Buy(EShopItem Item);
 	bool Exchange(int32 Amount);
 	const FSummonBook& GetSummons() const { return Progress.Summons; }
+	FSummonSaving GetSaving() const;
 	/** Tom uten aa betale noe hvis det ikke gaar, eller ikke kan lagres. */
 	TArray<FSummonResult> Summon(ESummonBanner Banner, int32 Count);
 	bool SetSummonTarget(ESummonBanner Banner, FName Target);
 	bool BuyFourStar(FName Weapon);
+	bool Temper(FName Weapon);
 	/** Siste forsoek paa aa lagre gikk ikke. Spilleren skal faa vite det. */
 	bool HasSaveFailed() const { return bSaveFailed; }
 
