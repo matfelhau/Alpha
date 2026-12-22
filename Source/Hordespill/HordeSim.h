@@ -158,6 +158,10 @@ public:
 	/** Sjokkboelgene som har slaatt siden forrige ClearWaves. Bare til tegning, skaden er alt gjort. */
 	const TArray<FHordeWave>& GetWaves() const { return StruckWaves; }
 	void ClearWaves() { StruckWaves.Reset(); }
+	/** Ekkoene som har slaatt siden forrige ClearEchoes, hoeyst MaxEchoes. Bare til tegning. */
+	const TArray<FHordeEcho>& GetEchoes() const { return StruckEchoes; }
+	void ClearEchoes() { StruckEchoes.Reset(); }
+	static constexpr int32 MaxEchoes = 64;
 	/** Hvor sterke effektene er denne runden: brannskade, skaden fra sjokkboelger og hvor lenge roettene holder. Reset setter 1. */
 	void SetEffectStrength(float Strength) { EffectStrength = FMath::Max(0.f, Strength); }
 	float GetEffectStrength() const { return EffectStrength; }
@@ -218,6 +222,7 @@ private:
 	TArray<FHordeDying> Dying;
 	TArray<FHordeDeath> Deaths;
 	TArray<FHordeWave> StruckWaves;
+	TArray<FHordeEcho> StruckEchoes;
 	/** Slaar i neste steg, saa et angrep er ferdig med aa telle treff foerst. */
 	TArray<FHordeWave> PendingWaves;
 	TArray<int32> FreeSlots[EnemyKinds::Num];

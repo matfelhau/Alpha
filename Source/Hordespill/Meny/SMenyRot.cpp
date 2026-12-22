@@ -710,23 +710,28 @@ TSharedRef<SWidget> SMenyRot::BuildElements(int32 Index)
 {
 	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 	const EHordeElement Current = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index);
-	for (const EHordeElement Element : MenyFigurer::GetElements(UHordeSelection::Get(Owner.Get()), Index))
+	const TArray<EHordeElement> Elements = MenyFigurer::GetElements(UHordeSelection::Get(Owner.Get()), Index);
+	// Tegnene krymper naar det blir mange, saa alle faar plass paa en linje.
+	const float Cell = FMath::Min(130.f, 560.f / FMath::Max(1, Elements.Num()));
+	const float Gap = Cell * 0.14f;
+	const float Scale = FMath::Min(1.f, (Cell - Gap) / 92.f);
+	for (const EHordeElement Element : Elements)
 	{
 		const bool bCurrent = Element == Current;
 		const FString Name = MenyFigurer::GetElementName(Element);
-		Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 18.f, 0.f)
+		Row->AddSlot().AutoWidth().Padding(0.f, 0.f, Gap, 0.f)
 		[
 			Clickable(
-				SNew(SBox).WidthOverride(112.f)
+				SNew(SBox).WidthOverride(Cell - Gap)
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 					[
-						SNew(SMenyTegning).Size(FVector2D(92.0, 92.0)).Draw([Name, bCurrent, Tint = MenyFigurer::GetTint(Element)](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+						SNew(SMenyTegning).Size(FVector2D(92.0 * Scale, 92.0 * Scale)).Draw([Name, bCurrent, Scale, Tint = MenyFigurer::GetTint(Element)](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
 						{
 							const FVector2f Middle = Geometry.GetLocalSize() * 0.5f;
-							if (bCurrent) { DrawDiamondLine(Out, Layer, Geometry, Middle, 44.f, Gold(Fade), 1.6f); }
-							DrawElement(Out, Layer + 1, Geometry, Middle, 35.f, Name, Tint.CopyWithNewOpacity((bCurrent ? 1.f : 0.5f) * Fade));
+							if (bCurrent) { DrawDiamondLine(Out, Layer, Geometry, Middle, 44.f * Scale, Gold(Fade), 1.6f); }
+							DrawElement(Out, Layer + 1, Geometry, Middle, 35.f * Scale, Name, Tint.CopyWithNewOpacity((bCurrent ? 1.f : 0.5f) * Fade));
 						})
 					]
 					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 2.f, 0.f, 0.f)

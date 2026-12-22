@@ -112,7 +112,7 @@ void AHordeManager::BeginPlay()
 	// -HordeBlanding: den faste bestanden fra -HordeBench faar med alle monstrene.
 	bMixedPopulation = FParse::Param(FCommandLine::Get(), TEXT("HordeBlanding"));
 
-	// -HordeEffekt=Burning, Resonance, Rooted eller Soaked gir alle treff den effekten. -HordeEffektAlle legger den paa hele horden, til ytelsestest.
+	// -HordeEffekt=Burning, Resonance, Rooted, Soaked eller Echo gir alle treff den effekten. -HordeEffektAlle legger den paa hele horden, til ytelsestest.
 	FString Forced;
 	if (FParse::Value(FCommandLine::Get(), TEXT("HordeEffekt="), Forced))
 	{
@@ -120,6 +120,7 @@ void AHordeManager::BeginPlay()
 		else if (Forced == TEXT("Resonance")) { ForcedEffect = EHordeEffect::Resonance; }
 		else if (Forced == TEXT("Rooted")) { ForcedEffect = EHordeEffect::Rooted; }
 		else if (Forced == TEXT("Soaked")) { ForcedEffect = EHordeEffect::Soaked; }
+		else if (Forced == TEXT("Echo")) { ForcedEffect = EHordeEffect::Echo; }
 	}
 	bEffectOnAll = FParse::Param(FCommandLine::Get(), TEXT("HordeEffektAlle"));
 	Effects = GetWorld()->SpawnActor<AEffectManager>();
@@ -384,9 +385,11 @@ void AHordeManager::Tick(float DeltaSeconds)
 	if (Effects)
 	{
 		for (const FHordeWave& Wave : Sim.GetWaves()) { Effects->AddWave(Wave); }
+		for (const FHordeEcho& Echo : Sim.GetEchoes()) { Effects->AddEcho(Echo); }
 		Effects->Update(DeltaSeconds, Sim);
 	}
 	Sim.ClearWaves();
+	Sim.ClearEchoes();
 	if (Bosses) { Bosses->Update(DeltaSeconds, Sim); }
 	// Sist, for kisten kan stoppe runden.
 	if (Chests && GameMode) { Chests->Update(DeltaSeconds, PlayerPosition, bChase && FixedPopulation < 0, *GameMode); }

@@ -2,6 +2,7 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "EchoRules.h"
 #include "Engine/StaticMesh.h"
 #include "HordespillTypes.h"
 #include "Materials/MaterialInterface.h"
@@ -17,10 +18,15 @@ namespace EffectLook
 	const FColor Coral(0xFF, 0x6F, 0x7D);
 	const FColor Water(0x1E, 0x8C, 0xFF);
 	const FColor Foam(0xD2, 0xF6, 0xFF);
+	const FColor Violet(0x8A, 0x4D, 0xFF);
+	const FColor PaleGold(0xFF, 0xEE, 0xA8);
 
 	constexpr int32 MaxWaves = 16;
 	constexpr int32 WaveParts = 36;
 	constexpr float WaveTime = 0.38f;
+	constexpr int32 MaxEchoes = 96;
+	constexpr int32 EchoParts = 12;
+	constexpr float EchoTime = 0.3f;
 	constexpr int32 Petals = 5;
 
 	// Med full horde faar hver fiende faerre deler. Fargen paa kroppen viser fortsatt effekten.
@@ -71,6 +77,7 @@ void AEffectManager::BeginPlay()
 	SetUp(Balls, BallMesh, TEXT("/Engine/BasicShapes/Sphere.Sphere"), EffectLook::MaxBalls);
 	SetUp(Cones, ConeMesh, TEXT("/Engine/BasicShapes/Cone.Cone"), EffectLook::MaxCones);
 	Waves.Reserve(EffectLook::MaxWaves);
+	Echoes.Reserve(EffectLook::MaxEchoes);
 }
 
 void AEffectManager::SetUp(FPool& Pool, UInstancedStaticMeshComponent* Mesh, const TCHAR* MeshPath, int32 Count)
@@ -88,6 +95,7 @@ void AEffectManager::ResetForRun()
 {
 	Flowers.Reset();
 	Waves.Reset();
+	Echoes.Reset();
 }
 
 void AEffectManager::AddWave(const FHordeWave& Wave)
@@ -95,6 +103,12 @@ void AEffectManager::AddWave(const FHordeWave& Wave)
 	// Fullt: den eldste er nesten borte uansett.
 	if (Waves.Num() >= EffectLook::MaxWaves) { Waves.RemoveAt(0, EAllowShrinking::No); }
 	Waves.Add({ Wave, 0.f });
+}
+
+void AEffectManager::AddEcho(const FHordeEcho& Echo)
+{
+	// Fullt: resten synes paa blinket i kroppen.
+	if (Echoes.Num() < EffectLook::MaxEchoes) { Echoes.Add({ Echo, 0.f }); }
 }
 
 void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde)
@@ -106,6 +120,7 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde)
 	Balls.Used = 0;
 	Cones.Used = 0;
 	DrawWaves();
+	DrawEchoes();
 	DrawFlowers();
 	DrawEnemies(Horde);
 	Flush(Balls);
@@ -117,12 +132,22 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde)
 		Waves[Index].Age += DeltaSeconds;
 		if (Waves[Index].Age >= EffectLook::WaveTime) { Waves.RemoveAt(Index, EAllowShrinking::No); }
 	}
+	for (int32 Index = Echoes.Num() - 1; Index >= 0; --Index)
+	{
+		Echoes[Index].Age += DeltaSeconds;
+		if (Echoes[Index].Age >= EffectLook::EchoTime) { Echoes.RemoveAtSwap(Index, EAllowShrinking::No); }
+	}
 }
 
 FLinearColor AEffectManager::TintBody(const FLinearColor& Base, const FShownEffects& On, float& OutGlow)
 {
 	FLinearColor Color = Base;
 	OutGlow = 0.f;
+	if (On.bEcho)
+	{
+		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Violet), 0.45f);
+		OutGlow = 0.25f;
+	}
 	if (On.bSoaked)
 	{
 		// Vaat glans, ikke heldekkende, saa man fortsatt ser hvilken fiende det er.
@@ -162,10 +187,13 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 	const FLinearColor LemonColor(Lemon);
 	const FLinearColor WaterColor(Water);
 	const FLinearColor FoamColor(Foam);
+	const FLinearColor VioletColor(Violet);
+	const FLinearColor GoldColor(PaleGold);
 	const bool bMany = Horde.GetAliveCount() > ManyEnemies;
 	const int32 Flames = bMany ? 1 : 3;
 	const int32 Vines = bMany ? 3 : 6;
 	const int32 Drops = bMany ? 2 : 5;
+	const int32 Hours = bMany ? 4 : 8;
 
 	for (int32 Index = 0; Index < Horde.Num(); ++Index)
 	{
@@ -208,6 +236,19 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 				const double Angle = Clock * 4.0 + UE_DOUBLE_TWO_PI * Charge / (ElementEffects::MaxCharges - 1);
 				const double Beat = 1.0 + 0.2 * FMath::Sin(Clock * 14.0 + Charge);
 				Push(Balls, Ground + Around(Angle, 21.0 * PartSize, 88.0 * Height), FVector(25.0 * PartSize * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
+			}
+		}
+		if (On.Echo > 0.f)
+		{
+			// En ring av lys som snurrer fortere og trekker seg sammen til ekkoet slaar.
+			const double Closing = EchoRules::GetProgress(On.Echo);
+			const int32 AllHours = Hours * More;
+			const double Reach = (66.0 - 30.0 * Closing) * Size;
+			for (int32 Hour = 0; Hour < AllHours; ++Hour)
+			{
+				const double Angle = Phase + Closing * Closing * 9.0 + UE_DOUBLE_TWO_PI * Hour / AllHours;
+				const bool bHand = Hour == 0;
+				Push(Balls, Ground + Around(Angle, Reach, 46.0 * Height), FVector((bHand ? 24.0 : 14.0) * PartSize), FQuat::Identity, bHand ? GoldColor : VioletColor, 1.2f + 1.2f * static_cast<float>(Closing));
 			}
 		}
 		if (On.Soak > 0.f)
@@ -270,6 +311,28 @@ void AEffectManager::DrawWaves()
 			Push(Balls, Center + Around(Angle, Radius, 0.0), FVector(Thick, Length, Thick), Turn, RingColor, 1.8f);
 			// Taggete krone, saa den skiller seg fra den jevne lydringen.
 			if (Part % 4 == 0) { Push(Cones, Center + Around(Angle, Radius, Thick), FVector(Thick, Thick, Thick * 2.6), LeanOut(Angle, 0.5), PinkColor, 1.8f); }
+		}
+	}
+}
+
+void AEffectManager::DrawEchoes()
+{
+	using namespace EffectLook;
+	const FLinearColor VioletColor(Violet);
+	const FLinearColor GoldColor(PaleGold);
+	for (const FEchoLook& Look : Echoes)
+	{
+		const double Time = Look.Age / EchoTime;
+		const double Out = 1.0 - FMath::Square(1.0 - Time);
+		const double Radius = Look.Echo.Radius * (0.8 + 1.5 * Out);
+		const double Fade = 1.0 - Time;
+		const FVector Center(Look.Echo.Position.X, Look.Echo.Position.Y, 45.0);
+		for (int32 Part = 0; Part < EchoParts; ++Part)
+		{
+			// Streker som timene paa en urskive.
+			const double Angle = UE_DOUBLE_TWO_PI * Part / EchoParts;
+			const bool bLong = Part % 3 == 0;
+			Push(Balls, Center + Around(Angle, Radius, 0.0), FVector((bLong ? 52.0 : 30.0) * Fade, 11.0 * Fade, 11.0 * Fade), FQuat(FVector::UpVector, Angle), bLong ? GoldColor : VioletColor, 2.0f);
 		}
 	}
 }

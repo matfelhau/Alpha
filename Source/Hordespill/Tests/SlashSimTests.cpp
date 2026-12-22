@@ -133,7 +133,7 @@ bool FSlashComboTest::RunTest(const FString&)
 		TestTrue(TEXT("Tungt er bredere og kraftigere"), !Slash.IsHeavy() || (Slash.GetSwing().Damage > Sword.Damage && Slash.GetSwing().Arc > Sword.Arc && Slash.GetSwing().Radius > Sword.Radius));
 	}
 	// Den stoerste fienden skader henne paa under 90 cm.
-	for (const EHordeElement Element : { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom, EHordeElement::Water })
+	for (const EHordeElement Element : { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom, EHordeElement::Water, EHordeElement::Time })
 	{
 		TestTrue(TEXT("Naar klart lenger enn fiendene"), SlashNumbers::GetArc(Element).Radius > 2.f * (Hordespill::PlayerRadius + Hordespill::EnemyRadius * 1.16f));
 	}
