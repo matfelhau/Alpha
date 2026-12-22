@@ -24,15 +24,20 @@
 #include "Elementside.h"
 #include "FigurPositur.h"
 #include "Filmside.h"
+#include "Forside.h"
 #include "HjelperScene.h"
 #include "Historieside.h"
 #include "Positurside.h"
 #include "Prepareside.h"
+#include "RomScene.h"
 #include "Samlingside.h"
 #include "SFigurrad.h"
 #include "SFigurside.h"
 #include "SideTekst.h"
+#include "Spillestil.h"
+#include "VaapenScene.h"
 #include "Vaapenside.h"
+#include "Vaapensyn.h"
 
 // Her moeter sidene spillet: de faar tallene fra figurlisten og valgene, og svarene gaar tilbake. Ingen andre filer i mappen kjenner menyen.
 
@@ -302,6 +307,9 @@ namespace
 	/** Sidene som styrer kameraet eller verden mens de er oppe. Svake, for widgeten eier dem. */
 	TWeakPtr<FPositurside> OpenPoses;
 	TWeakPtr<FEktePreparespill> OpenPrepare;
+	TWeakPtr<FVaapensyn> OpenInspection;
+	/** Vaapenet som ble valgt paa stativet, saa Inspect vet hva den skal vise, og stativet hvor man var. */
+	FStativvaapen Inspected;
 
 	TSharedRef<SWidget> Show(const TSharedRef<FFigurside>& Page) { return SNew(SFigurside, Page); }
 
@@ -409,11 +417,57 @@ namespace
 		}
 		// Teksten har en linje til for signaturen. Her staar de etter hverandre.
 		for (FStativvaapen& Weapon : Rack) { Weapon.Passive.ReplaceInline(TEXT("\n"), TEXT(" ")); }
-		return Show(MakeShared<FVaapenside>(ReadFigure(Selection, Shown).GetShortName(), Rack,
+		const TSharedRef<FVaapenside> Page = MakeShared<FVaapenside>(ReadFigure(Selection, Shown).GetShortName(), Rack,
 			[Owner = TWeakObjectPtr<AMenyActor>(&Menu), Shown](FName Weapon)
 			{
 				return Owner.IsValid() && MenyFigurer::EquipWeapon(UHordeSelection::Get(Owner.Get()), Shown, Weapon);
-			}));
+			},
+			[Owner = TWeakObjectPtr<AMenyActor>(&Menu)](const FStativvaapen& Weapon)
+			{
+				if (!Owner.IsValid()) { return; }
+				Inspected = Weapon;
+				Owner->OpenPage(FigurSider::Inspect);
+			});
+		// Tilbake fra Inspect staar man paa det samme vaapenet. Ellers begynner man paa det som er i bruk.
+		Page->MarkWeapon(Inspected.Id);
+		Inspected = FStativvaapen();
+		return Show(Page);
+	}
+
+	TSharedRef<SWidget> BuildInspect(AMenyActor& Menu)
+	{
+		const TSharedRef<FVaapensyn> Page = MakeShared<FVaapensyn>(Inspected);
+		OpenInspection = Page;
+		UVaapenScene::Get(Menu);
+		return Show(Page);
+	}
+
+	TSharedRef<SWidget> BuildShowcase(AMenyActor& Menu)
+	{
+		TArray<FSidefigur> Figures;
+		for (int32 Index = 0; Index < MenyFigurer::All().Num(); ++Index) { Figures.Add(ReadFigure(UHordeSelection::Get(&Menu), Index)); }
+		const TWeakObjectPtr<AMenyActor> Owner(&Menu);
+		return Show(MakeShared<FForside>(Figures, GetFigure(Menu),
+			[Owner](int32 Index) { if (Owner.IsValid()) { Owner->ShowFigure(Index); } },
+			[Owner] { if (Owner.IsValid()) { Owner->OpenPage(FigurSider::PlayStyle); } }));
+	}
+
+	TSharedRef<SWidget> BuildPlayStyle(AMenyActor& Menu)
+	{
+		const int32 Shown = GetFigure(Menu);
+		UHordeSelection* Selection = UHordeSelection::Get(&Menu);
+		const FSidefigur Figure = ReadFigure(Selection, Shown);
+		const TArray<FName> Ids = GetAbilityIds(Shown);
+		const TArray<FMenyEvne> Texts = MenyFigurer::GetAbilities(Selection, Shown);
+		TArray<FSpilletrinn> Steps = Spillestil::Find(Figure.Id);
+		// En ny figur uten egen tekst viser evnene sine i rekkefoelge.
+		for (int32 Index = 0; Steps.Num() < Spillestil::NumSteps && Index < FMath::Min(Ids.Num(), Texts.Num()); ++Index) { Steps.Add({ Ids[Index], Texts[Index].Name }); }
+		for (FSpilletrinn& Step : Steps)
+		{
+			const int32 Index = Ids.Find(Step.Ability);
+			if (Texts.IsValidIndex(Index) && Texts[Index].Name != Step.Text) { Step.AbilityName = Texts[Index].Name; }
+		}
+		return Show(MakeShared<FSpillestilside>(Figure, Steps));
 	}
 
 	TSharedRef<SWidget> BuildCollection(AMenyActor& Menu)
@@ -423,15 +477,16 @@ namespace
 		return Show(MakeShared<FSamlingside>(Figures, GetFigure(Menu), [Owner = TWeakObjectPtr<AMenyActor>(&Menu)](int32 Index)
 			{
 				if (!Owner.IsValid()) { return; }
-				// Tilbake til Characters med figuren framme.
+				// Forsiden ligger over Characters, saa Esc derfra viser figuren der.
 				Owner->Back();
 				Owner->ShowFigure(Index);
+				Owner->OpenPage(FigurSider::Showcase);
 			}));
 	}
 
 	TArray<FFigurradvalg> GetRow(AMenyActor* Menu)
 	{
-		TArray<FFigurradvalg> Row = { { FigurSider::Poses, SideTekst::RowPoses, TEXT("Turn") } };
+		TArray<FFigurradvalg> Row = { { FigurSider::Showcase, SideTekst::RowShow, TEXT("Show") }, { FigurSider::Poses, SideTekst::RowPoses, TEXT("Turn") } };
 		const TArray<FMenyFigur>& Figures = MenyFigurer::All();
 		if (Menu && Figures.IsValidIndex(Menu->GetShownFigure()) && !Figures[Menu->GetShownFigure()].bUndecided)
 		{
@@ -447,6 +502,8 @@ namespace
 
 	TSharedRef<SWidget> BuildRow(AMenyActor& Menu)
 	{
+		// Raden bygges hver gang Characters aapnes, saa her tennes ogsaa rommet.
+		URomScene::Get(Menu);
 		const TWeakObjectPtr<AMenyActor> Owner(&Menu);
 		return SNew(SFigurrad, MakeShared<FFigurrad>([Owner] { return GetRow(Owner.Get()); }, [Owner](FName Page) { if (Owner.IsValid()) { Owner->OpenPage(Page); } }));
 	}
@@ -468,6 +525,10 @@ namespace
 			} };
 	}
 }
+
+FSidefigur FigurSider::GetShown(const AMenyActor& Menu) { return ReadFigure(UHordeSelection::Get(&Menu), GetFigure(Menu)); }
+
+TSharedPtr<FVaapensyn> FigurSider::GetInspection() { return OpenInspection.Pin(); }
 
 FName FigurSider::GetHelper(const AMenyActor& Menu, int32 Slot)
 {
@@ -495,6 +556,14 @@ static const TMeldt<FMenySide> MeldtBond(FMenySide{ .Id = FigurSider::Bond, .Tit
 static const TMeldt<FMenySide> MeldtElement(FMenySide{ .Id = FigurSider::Element, .Title = SideTekst::Element, .Build = &BuildElement, .View = &LookAway });
 static const TMeldt<FMenySide> MeldtWeapons(FMenySide{ .Id = FigurSider::Weapons, .Title = SideTekst::Weapons, .Build = &BuildWeapons, .View = &LookAway });
 static const TMeldt<FMenySide> MeldtCollection(FMenySide{ .Id = FigurSider::Collection, .Title = SideTekst::Collection, .Build = &BuildCollection, .View = &LookAway });
+static const TMeldt<FMenySide> MeldtShowcase(FMenySide{ .Id = FigurSider::Showcase, .Title = SideTekst::RowShow, .Build = &BuildShowcase, .View = &LookAway });
+static const TMeldt<FMenySide> MeldtPlayStyle(FMenySide{ .Id = FigurSider::PlayStyle, .Title = SideTekst::PlayStyle, .Build = &BuildPlayStyle, .View = &LookAway });
+static const TMeldt<FMenySide> MeldtInspect(FMenySide{ .Id = FigurSider::Inspect, .Title = SideTekst::Inspect, .Build = &BuildInspect,
+	.View = [](AMenyActor&)
+	{
+		const TSharedPtr<FVaapensyn> Page = OpenInspection.Pin();
+		return FMenyUtsnitt{ FVector(Page ? Page->GetDistance() : FVaapensyn::FarAway, 0.0, UVaapenScene::Height), 0.f };
+	} });
 static const TMeldt<FMenyTillegg> MeldtRow(FMenyTillegg{ .Id = TEXT("figure-row"), .Side = EMenyside::Characters, .Build = &BuildRow });
 
 static const TMeldt<FMenyBilde> PhotoRow(Photo(TEXT("22_figure_row"), FName(), 0));
@@ -505,6 +574,28 @@ static const TMeldt<FMenyBilde> PhotoBond(Photo(TEXT("22_bond"), FigurSider::Bon
 static const TMeldt<FMenyBilde> PhotoElement(Photo(TEXT("22_element"), FigurSider::Element, 0));
 static const TMeldt<FMenyBilde> PhotoWeapons(Photo(TEXT("22_weapons"), FigurSider::Weapons, 0));
 static const TMeldt<FMenyBilde> PhotoCollection(Photo(TEXT("22_collection"), FigurSider::Collection, 0));
+static const TMeldt<FMenyBilde> PhotoRoomFire(Photo(TEXT("24_room_aurora"), FName(), 0, 3.f));
+static const TMeldt<FMenyBilde> PhotoRoomSound(Photo(TEXT("24_room_lyric"), FName(), 1, 3.f));
+static const TMeldt<FMenyBilde> PhotoRoomBloom(Photo(TEXT("24_room_juniper"), FName(), 2, 3.f));
+static const TMeldt<FMenyBilde> PhotoShowcase(Photo(TEXT("24_showcase"), FigurSider::Showcase, 1));
+static const TMeldt<FMenyBilde> PhotoPlayStyle(Photo(TEXT("24_playstyle"), FigurSider::PlayStyle, 0));
+/** Kameraet skal rekke fram til vaapenet. */
+static FMenyBilde InspectPhoto(const TCHAR* Name, const TCHAR* Weapon, int32 Figure)
+{
+	FMenyBilde Taken = Photo(Name, FigurSider::Inspect, Figure, 3.5f);
+	Taken.Before = [Open = Taken.Before, Weapon](AMenyActor& Menu)
+	{
+		const FHordeWeapon* Known = UHordeRoster::Get().FindWeapon(FName(Weapon));
+		Inspected = FStativvaapen();
+		Inspected.Id = FName(Weapon);
+		Inspected.Name = Known ? Known->Name : FString();
+		Inspected.Stars = Known ? Known->Rarity : 5;
+		return Open(Menu);
+	};
+	return Taken;
+}
+static const TMeldt<FMenyBilde> PhotoInspectGuitar(InspectPhoto(TEXT("24_inspect_heartbreaker"), TEXT("heartbreaker"), 1));
+static const TMeldt<FMenyBilde> PhotoInspectSword(InspectPhoto(TEXT("24_inspect_first_light"), TEXT("first-light"), 0));
 static const TMeldt<FMenyBilde> PhotoPrepare(FMenyBilde{ .Id = TEXT("23_prepare"), .Wait = 4.f, .Before = [](AMenyActor& Menu)
 	{
 		if (Menu.GetFlow().GetSide() != EMenyside::Main)

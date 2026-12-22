@@ -24,6 +24,8 @@ namespace LandskapPriv
 	const TCHAR* const GrassMaterial = TEXT("/Game/Materialer/M_Gress.M_Gress");
 	constexpr float Edge = Hordespill::ArenaHalfSize;
 	constexpr float AmbientStrength = 2.4f;
+	/** Styrken er PI som i arenaen, saa eksponeringen kan staa fast paa 1. */
+	constexpr float SunStrength = UE_PI * 1.25f;
 
 	/** Avstand utenfor slagfeltet, 0 inne. */
 	float Outside(float X, float Y)
@@ -60,19 +62,26 @@ bool ALandskapActor::IsAvailable()
 		&& FPackageName::DoesPackageExist(TEXT("/Game/Materialer/M_Gress"));
 }
 
+const FName ALandskapActor::NatureTag(TEXT("Natur"));
+
+UStaticMesh* ALandskapActor::LoadModel(const TCHAR* Path)
+{
+	return LoadObject<UStaticMesh>(nullptr, *(LandskapPriv::Pack + TEXT("Meshes/") + Path));
+}
+
 ALandskapActor::ALandskapActor()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Rot"));
 	SetRootComponent(Root);
 
-	// Styrken er PI som i arenaen, saa eksponeringen kan staa fast paa 1.
-	UDirectionalLightComponent* Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sol"));
+	Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sol"));
 	Sun->SetupAttachment(Root);
 	Sun->SetMobility(EComponentMobility::Movable);
-	Sun->SetRelativeRotation(FRotator(-46.f, -40.f, 0.f));
-	Sun->SetIntensity(UE_PI * 1.25f);
-	Sun->SetLightColor(FLinearColor(1.f, 0.93f, 0.80f));
+	const FSceneLight Day;
+	Sun->SetRelativeRotation(FRotator(Day.Pitch, Day.Yaw, 0.f));
+	Sun->SetIntensity(LandskapPriv::SunStrength * Day.Strength);
+	Sun->SetLightColor(Day.Color);
 	Sun->SetLightSourceAngle(1.2f);
 	Sun->SetDynamicShadowDistanceMovableLight(9000.f);
 	Sun->SetDynamicShadowCascades(3);
@@ -135,13 +144,28 @@ void ALandskapActor::SetMenuSky(float Amount)
 	Amount = FMath::Clamp(Amount, 0.f, 1.f);
 	if (Amount == MenuSky) { return; }
 	MenuSky = Amount;
+	UpdateSky();
+}
+
+void ALandskapActor::SetMenuScene(const FSceneLight& Light)
+{
+	MenuLight = Light;
+	if (MenuSky > 0.f) { UpdateSky(); }
+}
+
+void ALandskapActor::UpdateSky()
+{
+	const FSceneLight Light = MenuScene::Blend(FSceneLight(), MenuLight, MenuSky);
+	Sun->SetRelativeRotation(FRotator(Light.Pitch, Light.Yaw, 0.f));
+	Sun->SetIntensity(LandskapPriv::SunStrength * Light.Strength);
+	Sun->SetLightColor(Light.Color);
 	// Eksponeringen staar fast, saa himmelen loeftes for seg selv. Loeftet deles bort igjen i himmellyset og taaken, saa bakken er som foer.
-	const float Lift = FMath::Lerp(1.f, 4.f, Amount);
-	Sky->SetSkyLuminanceFactor(FLinearColor(Lift, Lift, Lift));
-	Ambient->SetIntensity(LandskapPriv::AmbientStrength / Lift);
+	const float Lift = FMath::Lerp(1.f, 4.f, MenuSky);
+	Sky->SetSkyLuminanceFactor(Light.Sky * Lift);
+	Ambient->SetIntensity(LandskapPriv::AmbientStrength * Light.Ambient / Lift);
 	Fog->SetSkyAtmosphereAmbientContributionColorScale(FLinearColor(1.f / Lift, 1.f / Lift, 1.f / Lift));
 	// Taaken ligger foran skogen, ikke foran himmelen. 0 = ingen grense, som i runden.
-	Fog->SetFogCutoffDistance(Amount > 0.f ? 100000.f : 0.f);
+	Fog->SetFogCutoffDistance(MenuSky > 0.f ? 100000.f : 0.f);
 }
 
 void ALandskapActor::SetMeadowTexture(UTexture* Burn)
@@ -189,7 +213,7 @@ void ALandskapActor::MarkToonActors()
 {
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
-		if (*It == this) { continue; }
+		if (*It == this || It->ActorHasTag(NatureTag)) { continue; }
 		It->ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part)
 		{
 			if (!Part->bRenderCustomDepth) { Part->SetRenderCustomDepth(true); }
@@ -202,7 +226,7 @@ UInstancedStaticMeshComponent* ALandskapActor::AddModel(const TCHAR* Path, bool 
 	UInstancedStaticMeshComponent* Mesh = bTree ? NewObject<UHierarchicalInstancedStaticMeshComponent>(this) : NewObject<UInstancedStaticMeshComponent>(this);
 	Mesh->SetupAttachment(RootComponent);
 	Mesh->SetMobility(EComponentMobility::Movable);
-	Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *(LandskapPriv::Pack + TEXT("Meshes/") + Path)));
+	Mesh->SetStaticMesh(LoadModel(Path));
 	Mesh->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
 	Mesh->SetCanEverAffectNavigation(false);
 	Mesh->SetCastShadow(bShadow);

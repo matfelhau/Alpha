@@ -42,13 +42,15 @@ public:
 		FVector2f Along = FVector2f(0.f, 0.f);
 		float Radius = 0.f;
 		float Age = 0.f;
+		/** Hoeyere enn 1 naar slaget er kritisk. */
+		float Strength = 1.f;
 		TBitArray<> Struck;
 	};
 
 	void Reset() { Strokes.Reset(); Cooldown = 0.f; }
 	/** true naar et nytt stroek skal males. Kall Paint da. */
 	bool TickTrigger(float DeltaSeconds, bool bHasTarget, float AttackSpeed);
-	void Paint(const FVector2f& Start, const FVector2f& Direction, float Area);
+	void Paint(const FVector2f& Start, const FVector2f& Direction, float Area, float Strength = 1.f);
 	/** Painted er den delen som er malt til naa. */
 	void Step(float DeltaSeconds, TFunctionRef<void(FStroke& Stroke, const FVector2f& Painted)> Strike);
 	float GetShare(const FStroke& Stroke) const { return FMath::Min(1.f, Stroke.Age / Settings.Time); }

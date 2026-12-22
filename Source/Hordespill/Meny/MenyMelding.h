@@ -5,6 +5,7 @@
 
 class AMenyActor;
 class SWidget;
+namespace RundeTegning { struct FPen; }
 
 /**
  * Her meldes nye deler av menyene inn, hver fra sin egen fil. Ingen andre filer trenger aa endres. Se docs/UI-DELER.md.
@@ -66,6 +67,18 @@ struct FMenyTillegg
 	TFunction<TSharedRef<SWidget>(AMenyActor&)> Build;
 };
 
+/** En prikk med en kort linje ved siden av et valg i hovedmenyen, naar det er noe nytt der. */
+struct FMenyPrikk
+{
+	FName Id;
+	/** Id til siden, eller play, characters, settings, updates eller quit. */
+	FName Choice;
+	/** Leses hver rute. Tom gir ingen prikk. */
+	TFunction<FString(AMenyActor&)> Line;
+	/** Center er rett til hoeyre for navnet paa valget. */
+	TFunction<void(const RundeTegning::FPen& Pen, const FVector2f& Center, const FString& Line)> Draw;
+};
+
 /** Et bilde til -MenyBilder. Sider i hovedmenyen og faner tas bilde av uten dette. */
 struct FMenyBilde
 {
@@ -123,9 +136,14 @@ namespace MenyMelding
 	/** Siden et valg aapner. */
 	const FMenySide* FindSide(EMenyvalg Choice);
 	const FMenyFane* FindTab(EMenyfane Tab);
-	/** Uten verdi naar ingen har meldt inn siden. */
 	/** Siden Play gaar innom, eller null. */
 	const FMenySide* FindBeforeRun();
+	/** Navnet FMenyPrikk bruker. None for valgene i pausen. */
+	FName GetName(EMenyvalg Choice);
+	/** Hoeyden paa hver rad i en liste med saa mange valg, uten RowGap. Lavere fra elleve, saa listen staar over bunnlinjen. */
+	float GetRowHeight(int32 Choices);
+	/** Luften mellom to rader. */
+	constexpr float RowGap = 6.f;
 	TOptional<EMenyside> GetSide(FName Id);
 	TOptional<EMenyfane> GetTab(FName Id);
 }

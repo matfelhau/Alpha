@@ -17,13 +17,14 @@ bool FNightfallSim::TickTrigger(float DeltaSeconds, bool bHasTarget, float Attac
 	return true;
 }
 
-void FNightfallSim::Launch(const FVector2f& Center, const FVector2f& Direction, float Area)
+void FNightfallSim::Launch(const FVector2f& Center, const FVector2f& Direction, float Area, float Strength)
 {
 	FFan& Fan = Fans.AddDefaulted_GetRef();
 	Fan.Center = Center;
 	Fan.Facing = FMath::Atan2(Direction.Y, Direction.X);
 	Fan.Arc = FMath::DegreesToRadians(Settings.Arc);
 	Fan.Radius = Settings.Radius * Area;
+	Fan.Strength = Strength;
 	Fan.Struck.Init(false, FHordeSim::MaxSlots);
 }
 

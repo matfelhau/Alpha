@@ -10,7 +10,7 @@ bool FBossLagMeldtTest::RunTest(const FString&)
 	const FRundeLag* Moment = Find(TEXT("boss-moment"));
 	if (!TestNotNull(TEXT("Ankomsten er meldt inn"), Moment)) { return false; }
 	TestFalse(TEXT("Ankomsten ligger over maalerne"), Moment->bUnder);
-	for (const TCHAR* Id : { TEXT("tough"), TEXT("boss-effects"), TEXT("chest-odds"), TEXT("new-enemy") })
+	for (const TCHAR* Id : { TEXT("tough"), TEXT("boss-effects"), TEXT("boss-break"), TEXT("boss-second"), TEXT("danger"), TEXT("stages"), TEXT("chest-odds"), TEXT("new-enemy") })
 	{
 		const FRundeLag* Part = Find(Id);
 		if (!TestNotNull(Id, Part)) { continue; }

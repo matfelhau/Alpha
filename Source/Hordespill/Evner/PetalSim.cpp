@@ -33,11 +33,12 @@ bool FPetalRingSim::TickTrigger(float DeltaSeconds, bool bHasTarget, float Attac
 	return true;
 }
 
-void FPetalRingSim::Launch(float Area)
+void FPetalRingSim::Launch(float Area, float Power)
 {
 	if (Waves.Num() >= MaxWaves) { Waves.RemoveAt(0, EAllowShrinking::No); }
 	FWave& Wave = Waves.AddDefaulted_GetRef();
 	Wave.Area = Area;
+	Wave.Power = Power;
 	// Annenhver starter mellom bladene i den forrige.
 	Wave.Angle = (Count++ % 2) * UE_PI / Settings.Petals;
 	Wave.Struck.Init(false, FHordeSim::MaxSlots);

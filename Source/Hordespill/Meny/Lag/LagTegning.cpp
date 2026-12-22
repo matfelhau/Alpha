@@ -11,6 +11,7 @@
 #include "Rendering/DrawElements.h"
 #include "Rendering/RenderingCommon.h"
 #include "Rendering/SlateRenderer.h"
+#include "RundeLagLagring.h"
 #include "RundeLagSystem.h"
 
 namespace RundeLagPriv
@@ -204,19 +205,49 @@ namespace RundeLagPriv
 		Put(Pen, GameText::GetReady, Heading(26.f, 30), Center.X, Center.Y + Radius + 40.f, EAlign::Center, Cream());
 	}
 
+	/** Eksempeltall til forhaandsvisningen i Settings. */
+	TSharedPtr<const FRundeLagVisning> MakeSample(const UObject* World)
+	{
+		const TSharedRef<FRundeLagVisning> View = MakeShared<FRundeLagVisning>();
+		View->Streak = 47;
+		View->StreakShown = 1.f;
+		View->StreakLeft = 0.6f;
+		View->Rows = { FPlukkrad{ EPlukk::Exp, 12, 1.f }, FPlukkrad{ EPlukk::Health, 18, 1.f } };
+		View->Speaker = MenyFigurer::All()[0].Name;
+		View->Line = RundeReplikker::Get(*MenyFigurer::All()[0].Id.ToString(), EReplikk::BossComes, 0);
+		View->LineShown = 1.f;
+		const URundeLagSystem* System = URundeLagSystem::Get(World);
+		if (System && System->GetView())
+		{
+			View->White = System->GetView()->White;
+			View->bMap = View->White.GetResourceObject() != nullptr;
+		}
+		View->Map.Begin(FVector2f(0.f, 0.f), 0.f);
+		for (const FVector2f& Crowd : { FVector2f(-900.f, 500.f), FVector2f(-1100.f, 900.f), FVector2f(-500.f, 1100.f), FVector2f(700.f, -1300.f), FVector2f(1000.f, -900.f) }) { View->Map.Add(Crowd, 14); }
+		return View;
+	}
+
 	/** En del av laget. Alle deler de samme tallene. */
 	class FDel : public IRundeLag
 	{
 	public:
 		using FDraw = void (*)(const FPen&, const FRundeLagVisning&);
-		explicit FDel(FDraw InPaint) : Paint(InPaint) {}
+		FDel(FDraw InPaint, ERundedel InPart) : Paint(InPaint), Part(InPart) {}
 		virtual void Read(const FRundeLagKilde& Source) override
 		{
 			if (const URundeLagSystem* System = URundeLagSystem::Get(&Source.GameMode)) { Shown = System->GetView(); }
 		}
+		virtual bool ShowSample(const UObject* World) override
+		{
+			// Nedtellingen ville dekket hele bildet.
+			if (Part == ERundedel::Countdown) { return false; }
+			Shown = MakeSample(World);
+			bSample = true;
+			return true;
+		}
 		virtual void Draw(const FPen& Pen, const FRundeVisning& View) const override
 		{
-			if (!Shown) { return; }
+			if (!Shown || (bSample && !URundeLagLagring::Get().IsOn(Part))) { return; }
 			FPen Faded = Pen;
 			if (Paint != &DrawCountdown) { Faded.Fade *= Shown->Quiet; }
 			if (Faded.Fade > 0.f) { Paint(Faded, *Shown); }
@@ -224,18 +255,20 @@ namespace RundeLagPriv
 
 	private:
 		FDraw Paint;
+		ERundedel Part;
+		bool bSample = false;
 		TSharedPtr<const FRundeLagVisning> Shown;
 	};
 
-	FRundeLag Make(const TCHAR* Id, int32 Order, FDel::FDraw Paint)
+	FRundeLag Make(const TCHAR* Id, int32 Order, FDel::FDraw Paint, ERundedel Part, EHudDel Place, bool bQuiet = false)
 	{
-		return FRundeLag{ .Id = Id, .Order = Order, .Make = [Paint]() -> TSharedRef<IRundeLag> { return MakeShared<FDel>(Paint); } };
+		return FRundeLag{ .Id = Id, .Order = Order, .bQuiet = bQuiet, .Place = Place, .Make = [Paint, Part]() -> TSharedRef<IRundeLag> { return MakeShared<FDel>(Paint, Part); } };
 	}
 
-	const TMeldt<FRundeLag> MapPart(Make(TEXT("minimap"), 110, &DrawMap));
-	const TMeldt<FRundeLag> StreakPart(Make(TEXT("kill-streak"), 120, &DrawStreak));
-	const TMeldt<FRundeLag> PullPart(Make(TEXT("big-pull"), 125, &DrawPull));
-	const TMeldt<FRundeLag> RowsPart(Make(TEXT("pickup-feed"), 130, &DrawRows));
-	const TMeldt<FRundeLag> LinePart(Make(TEXT("callouts"), 140, &DrawLine));
-	const TMeldt<FRundeLag> CountdownPart(Make(TEXT("countdown"), 950, &DrawCountdown));
+	const TMeldt<FRundeLag> MapPart(Make(TEXT("minimap"), 110, &DrawMap, ERundedel::Minimap, EHudDel::Map, true));
+	const TMeldt<FRundeLag> StreakPart(Make(TEXT("kill-streak"), 120, &DrawStreak, ERundedel::KillStreak, EHudDel::Streak));
+	const TMeldt<FRundeLag> PullPart(Make(TEXT("big-pull"), 125, &DrawPull, ERundedel::BigPull, EHudDel::Streak));
+	const TMeldt<FRundeLag> RowsPart(Make(TEXT("pickup-feed"), 130, &DrawRows, ERundedel::PickupFeed, EHudDel::Streak));
+	const TMeldt<FRundeLag> LinePart(Make(TEXT("callouts"), 140, &DrawLine, ERundedel::Callouts, EHudDel::Callouts));
+	const TMeldt<FRundeLag> CountdownPart(Make(TEXT("countdown"), 950, &DrawCountdown, ERundedel::Countdown, EHudDel::Count));
 }

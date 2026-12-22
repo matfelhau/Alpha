@@ -149,7 +149,7 @@ bool AInkManager::TurnPage(const FVector2f& Center)
 void AInkManager::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	if (!Ildri || !Horde) { return; }
@@ -179,7 +179,7 @@ void AInkManager::Tick(float DeltaSeconds)
 		{
 			const FVector Direction = (Target - Body).GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector);
 			const FVector2f Place = FVector2f(FVector2D(Body));
-			Strokes.Paint(Place, FVector2f(FVector2D(Direction)), Factors.Area * GameMode->GetUpgrades()->GetWeapon().NextAttack().Area);
+			Strokes.Paint(Place, FVector2f(FVector2D(Direction)), Factors.Area * GameMode->GetUpgrades()->GetWeapon().NextAttack().Area, GameMode->RollCrit());
 			Ildri->NotifyCast(Direction);
 		}
 	}
@@ -189,7 +189,7 @@ void AInkManager::Tick(float DeltaSeconds)
 		const FVector2f Half = Painted * 0.5f;
 		const FVector2f Middle = Stroke.Start + Half;
 		const float Reach = FMath::Sqrt(Half.SizeSquared()) + Stroke.Radius;
-		Horde->HitInCircle(FVector(Middle.X, Middle.Y, 0.0), Reach, Settings.Damage * Factors.Damage, Settings.Knockback * GameMode->GetUpgrades()->GetWeapon().GetKnockback(), EHordeEffect::Inked, Stroke.Struck,
+		Horde->HitInCircle(FVector(Middle.X, Middle.Y, 0.0), Reach, Settings.Damage * Factors.Damage * Stroke.Strength, Settings.Knockback * GameMode->GetUpgrades()->GetWeapon().GetKnockback(), EHordeEffect::Inked, Stroke.Struck,
 			[&](const FVector2f& Offset, float EnemyRadius) { return IsNearSegment(Offset + Half, Painted, Stroke.Radius + EnemyRadius); }, [&bHit](const FHordeHit&) { bHit = true; });
 	});
 	if (bHit) { Ildri->AddCameraKick(InkLook::HitKick); }
@@ -316,7 +316,7 @@ void AInkManager::DrawPage()
 	int32 Shown = 0;
 	for (int32 Index = 0; Index < Sim.Num() && Shown < InkLook::MaxFrozen; ++Index)
 	{
-		if (!Held[Sim.GetState(Index).Slot] || !Sim.IsAlive(Index) || !Sim.HasEffect(Index, EHordeEffect::Inked)) { continue; }
+		if (!Sim.IsAlive(Index) || !Held[Sim.GetState(Index).Slot] || !Sim.HasEffect(Index, EHordeEffect::Inked)) { continue; }
 		++Shown;
 		const FVector2f& Place = Sim.GetPosition(Index);
 		const FVector Ground(Place.X, Place.Y, 0.0);

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "Meny/HudLag.h"
+#include "Meny/RundeRo.h"
 #include "HordeHUD.generated.h"
 
 class AHordeGameMode;
@@ -24,6 +25,8 @@ public:
 	virtual void DrawHUD() override;
 	/** Evnene med egen tast, i rekkefoelgen de skal staa. Settes hver rute av den som eier dem. Tom liste viser ingen. */
 	void SetAbilities(const TArray<FRundeEvne>& Abilities);
+	/** Et lag bruker plassen under klokken. Ropet ved nytt nivaa gaar da ned og blir mindre. */
+	void SetHeadline(bool bNow) { bHeadline = bNow; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -33,6 +36,8 @@ private:
 	/** Y er midten av linja. Size er punktstoerrelse ved 1080p. */
 	void PutText(const FString& Line, float X, float Y, float Size, const FLinearColor& Tint, bool bCentre, bool bBold);
 	void ReadPlayer(const AHordeGameMode& GameMode, const AIldriPawn& Ildri, float DeltaSeconds);
+	/** Er noen i naerheten, eller skjer det noe hun maa se? */
+	void ReadCalm(const AHordeGameMode& GameMode, const AIldriPawn& Ildri, float DeltaSeconds);
 	/** Buene og tallet for de siste treffene. */
 	void ReadHits(const AIldriPawn& Ildri, float RunTime);
 	void ReadNumbers(const AHordeGameMode& GameMode);
@@ -63,7 +68,13 @@ private:
 
 	float LastHealth = -1.f;
 	float HurtFlash = 0.f;
+	FRundeHeling Healing;
+	FRundeRo Quiet;
+	/** Lest noen ganger i sekundet, ikke hver rute. */
+	bool bEnemyNear = true;
+	float NearAge = 0.f;
 	float DeathTime = 0.f;
+	bool bHeadline = false;
 	/** Det powerupene sist ble lest med, saa listen bare bygges naar noe er nytt. */
 	int32 PowerupsTaken = INDEX_NONE;
 
