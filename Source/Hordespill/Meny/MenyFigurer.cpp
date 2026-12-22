@@ -22,6 +22,7 @@ namespace
 	const TArray<FFigureText>& GetTexts()
 	{
 		// Sett bReady naar evnen virker i spillet.
+		const FAbilityText Borrowed = { TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true };
 		static const TArray<FFigureText> Texts = {
 			{ TEXT("aurora"), TEXT("Many elements, one will."), {
 				{ TEXT("RadiantArc"), TEXT("Radiant Arc"), TEXT("Sweeps an arc of her element through nearby enemies. Every third sweep is wider and stronger."), true },
@@ -53,6 +54,9 @@ namespace
 				{ TEXT("Midnight"), TEXT("Midnight"), TEXT("All saved damage lands at once."), true } } },
 			// Teksten er et forslag. Evnene kommer med #116.
 			{ TEXT("odette"), TEXT("Every line leaves a mark."), {} },
+			// Tekstene er forslag. Evnene er ikke bestemt, og angrepet er laant.
+			{ TEXT("luna"), TEXT("Never stands still."), { Borrowed } },
+			{ TEXT("vesper"), TEXT("Everything falls, given time."), { Borrowed } },
 		};
 		return Texts;
 	}

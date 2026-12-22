@@ -81,6 +81,13 @@ bool FRosterListTest::RunTest(const FString&)
 	}
 	const FHordeCharacter* Odette = Roster.Find(TEXT("odette"));
 	TestTrue(TEXT("Odette vises, men kan ikke spilles ennaa"), Odette && Odette->bUndecided && !UHordeRoster::IsPlayable(*Odette));
+	for (const TCHAR* Id : { TEXT("luna"), TEXT("vesper") })
+	{
+		const FHordeCharacter* New = Roster.Find(Id);
+		if (!TestNotNull(FString(Id) + TEXT(" finnes"), New)) { continue; }
+		TestTrue(FString(Id) + TEXT(" proeves med laant angrep"), New->bUndecided && New->bTrial && New->Abilities.Num() > 0);
+		TestEqual(FString(Id) + TEXT(" spilles bare naar modellen er importert"), UHordeRoster::IsPlayable(*New), UHordeRoster::HasModel(*New));
+	}
 	TestNull(TEXT("ukjent id"), Roster.Find(TEXT("finnes-ikke")));
 	return true;
 }
