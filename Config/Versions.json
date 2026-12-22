@@ -1,5 +1,26 @@
 [
 	{
+		"version": "v4",
+		"date": "2026-12-22",
+		"title": "Radiant Arc",
+		"changes": [
+			"Aurora now fights up close with Radiant Arc, a sweeping arc of her element",
+			"Every third sweep is wider and stronger",
+			"Updates page in the main menu"
+		]
+	},
+	{
+		"version": "v3",
+		"date": "2026-12-22",
+		"title": "Elements in battle",
+		"changes": [
+			"Burning, Resonance and Rooted effects",
+			"Settings page",
+			"Four new weapons to view and equip",
+			"Element switching fixed"
+		]
+	},
+	{
 		"version": "v2",
 		"date": "2026-12-22",
 		"title": "Menus and characters",

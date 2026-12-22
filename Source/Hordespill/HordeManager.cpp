@@ -96,6 +96,8 @@ void AHordeManager::BeginPlay()
 	Effects = GetWorld()->SpawnActor<AEffectManager>();
 
 	RunSeed = static_cast<int32>(FPlatformTime::Cycles() & 0x7fffffff);
+	// -HordeFroe=7 gir samme horde hver gang, til maalinger.
+	FParse::Value(FCommandLine::Get(), TEXT("HordeFroe="), RunSeed);
 	Sim.Reset(RunSeed);
 }
 

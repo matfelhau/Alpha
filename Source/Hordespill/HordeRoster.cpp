@@ -137,6 +137,13 @@ FHordeWeaponStats UHordeSelection::GetWeaponStats(FName CharacterId) const
 
 EHordeElement UHordeSelection::GetElement(FName CharacterId) const
 {
+	// -HordeElement=Sound velger element uten menyen.
+	FString Forced;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeElement="), Forced))
+	{
+		const int64 Value = StaticEnum<EHordeElement>()->GetValueByNameString(Forced);
+		if (Value != INDEX_NONE) { return static_cast<EHordeElement>(Value); }
+	}
 	if (const EHordeElement* Chosen = ChosenElements.Find(CharacterId)) { return *Chosen; }
 	const FHordeCharacter* Character = GetRoster().Find(CharacterId);
 	return Character ? Character->Element : EHordeElement::Fire;

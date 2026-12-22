@@ -13,7 +13,7 @@
 namespace SlashLook
 {
 	constexpr int32 Segments = 40;
-	constexpr int32 Layers = 2;
+	constexpr int32 Rows = 2;
 	/** Det tunge sveipet gaar paa skraa, saa mye over og under midten. */
 	constexpr float HeavyTilt = 45.f;
 	constexpr float HitKick = 0.06f;
@@ -26,7 +26,7 @@ namespace SlashLook
 		switch (Element)
 		{
 		case EHordeElement::Sound: return FLinearColor(FColor(0xFF, 0x4F, 0xA8));
-		case EHordeElement::Bloom: return FLinearColor(FColor(0x7D, 0xF0, 0x6A));
+		case EHordeElement::Bloom: return FLinearColor(FColor(0xC6, 0xFF, 0x7A));
 		default: return FLinearColor(Hordespill::Orange);
 		}
 	}
@@ -55,7 +55,7 @@ void ASlashManager::BeginPlay()
 	if (UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"))) { Trail->SetStaticMesh(Cube); }
 	if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Hordespill::ToonInstancedMaterialPath)) { Trail->SetMaterial(0, Material); }
 	TArray<FTransform> Start;
-	Start.Init(SlashLook::Hidden, SlashLook::Segments * SlashLook::Layers);
+	Start.Init(SlashLook::Hidden, SlashLook::Segments * SlashLook::Rows);
 	Trail->SetNumCustomDataFloats(Hordespill::ToonCustomDataFloats);
 	Trail->ClearInstances();
 	Trail->AddInstances(Start, false, false, false);
@@ -138,7 +138,7 @@ void ASlashManager::Draw(const AIldriPawn* Ildri)
 	const float Reached = Sim.GetProgress();
 	const float Fade = Sim.GetFade();
 	const double Radius = Sim.GetSwing().Radius;
-	const double Widest = Sim.IsHeavy() ? 120.0 : 85.0;
+	const double Widest = Sim.IsHeavy() ? 165.0 : 125.0;
 	const FVector Base = Ildri ? FVector(FVector2D(Ildri->GetActorLocation()), Ildri->GetSweepHeight()) : FVector::ZeroVector;
 	const FLinearColor Edge = FMath::Lerp(Color, FLinearColor::White, 0.75f);
 	for (int32 Index = 0; Index < Segments; ++Index)
@@ -157,5 +157,5 @@ void ASlashManager::Draw(const AIldriPawn* Ildri)
 		Parts.Add(FTransform(Turn, Base + Lift + Out * Radius + FVector(0.0, 0.0, 4.0), FVector(12.0 * Fade * Behind, Length, 8.0) / 100.0));
 	}
 	Trail->BatchUpdateInstancesTransforms(0, Parts, false, false, true);
-	Trail->SetCustomData(0, Segments * Layers - 1, TConstArrayView<float>(Data), false);
+	Trail->SetCustomData(0, Segments * Rows - 1, TConstArrayView<float>(Data), false);
 }

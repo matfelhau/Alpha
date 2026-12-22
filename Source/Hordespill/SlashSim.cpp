@@ -10,8 +10,8 @@ FSlashSettings SlashNumbers::GetArc(EHordeElement Element)
 	{
 		Arc.Damage = 4.f;
 		Arc.Interval = 0.32f;
-		Arc.Radius = 290.f;
-		Arc.Knockback = 260.f;
+		Arc.Radius = 320.f;
+		Arc.Knockback = 400.f;
 	}
 	return Arc;
 }
