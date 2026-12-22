@@ -3,7 +3,6 @@
 Sett HORDE_IMPORT til aurora, lyric, juniper eller vaapen, og kjør:
 UnrealEditor-Cmd.exe <Hordespill.uproject> -run=pythonscript -script="<mappe>/Verktoy/importer_figur.py"
     -unattended -nosplash -AllowCommandletRendering
-Sett HORDE_KLIPP til en FBX i Import/ for å legge nye animasjoner til en figur som alt er importert.
 FBX-filen skal ha figuren og alle animasjonene. Slett målmappen i Content/Figur før ny kjøring.
 """
 import glob
@@ -148,7 +147,7 @@ def importer_figur():
 
 
 def importer_klipp(monster):
-    """Bare animasjonene. Klipp med samme navn byttes ut, resten av figuren røres ikke."""
+    """Nye animasjoner til en figur som alt er importert. Sett HORDE_KLIPP til FBX-filen i Import/. Klipp med samme navn byttes ut, resten av figuren røres ikke."""
     mesh = EAL.load_asset(MAPPE + "/Modell")
     if not mesh:
         feil("importer figuren først, fant ikke %s/Modell" % MAPPE)
