@@ -128,5 +128,5 @@ namespace
 	const TMeldt<FMenySide> GoalsPage(FMenySide{ .Id = News::Milestones, .Title = GoalText::Milestones, .In = { EMenyside::Main }, .Order = 22, .Build = BuildGoals,
 		.View = [](AMenyActor&) { FMenyUtsnitt View; View.bEmpty = true; return View; } });
 	const TMeldt<FMenyTillegg> NextPart(FMenyTillegg{ .Id = TEXT("next-goals"), .Side = EMenyside::Main, .Build = BuildNext });
-	const TMeldt<FRundeLag> QuestLayer(FRundeLag{ .Id = TEXT("quest"), .Order = 60, .Make = []() -> TSharedRef<IRundeLag> { return MakeShared<FQuestLag>(); } });
+	const TMeldt<FRundeLag> QuestLayer(FRundeLag{ .Id = TEXT("quest"), .Order = 60, .bQuiet = true, .Make = []() -> TSharedRef<IRundeLag> { return MakeShared<FQuestLag>(); } });
 }
