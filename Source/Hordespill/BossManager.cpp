@@ -43,7 +43,7 @@ namespace BossLook
 	constexpr int32 MaxOrbs = 80;
 	constexpr int32 RingParts = 96;
 	constexpr float FallDuration = 1.2f;
-	constexpr float HoverLift = 110.f;
+	constexpr float HoverLift = 80.f;
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 
 	FVector Around(double Angle, double Radius, double Z) { return FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, Z); }

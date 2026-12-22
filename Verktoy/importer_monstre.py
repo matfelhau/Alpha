@@ -26,12 +26,14 @@ LYSER = {
     "MotherLantern": ("saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0)", 2.5),
 }
 
+# Lyser bare når spillet ber om det, i tillegg til LYSER. Hos The Bellwether er det bjella og alt annet gull, mens den sikter.
+VARSEL = {"Bellwether": "saturate((T.r - 0.12) * 8.0) * saturate((T.g - T.b * 1.7) * 8.0)"}
 # Hvor mye den mørke fargen løftes. Skitter er liten og må synes midt i flokken.
 LOFT = {"Skitter": 2.4}
 # Lengden i spillet, i cm. Meshy lager modellene like store og med origo i midten, og de ser mot +Y når de er importert.
 LENGDE = {"Skitter": 88.0, "Thornback": 200.0, "Lancer": 240.0, "Lampwisp": 78.0, "Bellwether": 440.0}
 # Mother Lantern er flat med utslåtte vinger, så hun måles på tvers.
-BREDDE = {"MotherLantern": 640.0}
+BREDDE = {"MotherLantern": 540.0}
 # Fra Meshy er de bare et par cm lange, og så små blir de målt unøyaktig.
 MAALESKALA = 100.0
 
@@ -87,6 +89,7 @@ def lag_materiale(mappe, navn, tekstur):
         data.set_editor_property("const_default_value", 1.0 if i < 3 else 0.0)
         alt[felt] = (data, "")
     maske, styrke = LYSER[navn]
+    varsel = "max(M, saturate(Glow * 2.5) * %s)" % VARSEL[navn] if navn in VARSEL else "M"
     # Teksturen er malt mørk for et vanlig PBR-lys. Løftes, så formen synes ovenfra.
     # Elementfargen legges på kroppen. Elfenben og det som lyser, beholder sin egen farge, og det som lyser, blinker ikke.
     farge = custom("float M = %s;\n"
@@ -99,9 +102,9 @@ def lag_materiale(mappe, navn, tekstur):
                    "float3 Element = saturate((E - Lav * (Hoy - Lav) / max(Hoy, 0.01)) * (0.4 + 6.0 * L));\n"
                    "return lerp(lerp(C, Element, Farget * 0.7), 1.0.xxx, saturate(Blink) * (1.0 - M));" % (maske, LOFT.get(navn, 1.6)), F3,
                    {k: alt[k] for k in ("T", "R", "G", "B", "Blink")}, 0)
-    lys = custom("float M = %s;\nreturn saturate(max(0.35, max(max(M, Glow * 0.5), saturate(Blink))));" % maske, F1,
+    lys = custom("float M = %s;\nM = %s;\nreturn saturate(max(0.35, max(max(M, Glow * 0.5), saturate(Blink))));" % (maske, varsel), F1,
                  {k: alt[k] for k in ("T", "Glow", "Blink")}, 250)
-    ru = custom("float M = %s;\nreturn 1.0 - saturate(max(0.38, max(M * %.1f * (1.0 + 3.0 * Glow), Glow)) / 16.0);" % (maske, styrke), F1,
+    ru = custom("float M = %s;\nM = %s;\nreturn 1.0 - saturate(max(0.38, max(M * %.1f * (1.0 + 3.0 * Glow), Glow)) / 16.0);" % (maske, varsel, styrke), F1,
                 {k: alt[k] for k in ("T", "Glow")}, 500)
     null = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant, -350, 750)
     for fra, til in ((farge, MP.MP_BASE_COLOR), (lys, MP.MP_METALLIC), (ru, MP.MP_ROUGHNESS), (null, MP.MP_SPECULAR)):

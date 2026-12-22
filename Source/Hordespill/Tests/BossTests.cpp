@@ -380,6 +380,33 @@ bool FBossDodgeTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossLanternViewTest, "Hordespill.Boss.LanternHolderSegIBildet", BossTest::Flags)
+bool FBossLanternViewTest::RunTest(const FString& Parameters)
+{
+	using namespace BossTest;
+	// Kameraet er 2150 cm unna i 45 grader, og hun er rundt 500 cm hoey med svevet. Da synes toppen bare naar hun er mindre enn dette foran spilleren (+X).
+	constexpr float MostAhead = 220.f;
+	for (int32 Seed = 1; Seed <= 4; ++Seed)
+	{
+		FArena Arena(EHordeKind::MotherLantern, 0.f, Seed);
+		int32 Seen = 0;
+		int32 Total = 0;
+		for (int32 Index = 0; Index < 60 * 60; ++Index)
+		{
+			const float Time = static_cast<float>(Index) / 60.f;
+			Arena.PlayerVelocity = FVector2f(FMath::Cos(Time * 0.4f + Seed), FMath::Sin(Time * 0.4f + Seed)) * 150.f;
+			Arena.Step(1.f / 60.f);
+			const int32 Boss = Arena.FindBoss();
+			if (Time < 8.f || Boss == INDEX_NONE) { continue; }
+			const FVector2f Off = Arena.Sim.GetPosition(Boss) - Arena.Player;
+			++Total;
+			Seen += Off.X < MostAhead && Off.X > -650.f && FMath::Abs(Off.Y) < 720.f ? 1 : 0;
+		}
+		TestTrue(FString::Printf(TEXT("Hele henne synes det meste av tiden (%d av %d)"), Seen, Total), Total > 0 && Seen > Total * 3 / 5);
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossLanternTest, "Hordespill.Boss.LanternLanderInneIArenaen", BossTest::Flags)
 bool FBossLanternTest::RunTest(const FString& Parameters)
 {

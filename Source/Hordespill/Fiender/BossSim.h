@@ -192,7 +192,7 @@ private:
 	void StepCharge(const FContext& On);
 
 	void StepLantern(const FContext& On);
-	void Glide(const FContext& On);
+	void Glide(const FContext& On, float MostSpeed);
 	void StartPattern(const FContext& On);
 	void PickFanGap(const FContext& On);
 	void FinishPattern();
