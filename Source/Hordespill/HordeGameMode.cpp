@@ -14,6 +14,7 @@
 #include "LandskapActor.h"
 #include "Meny/MenyActor.h"
 #include "PickupManager.h"
+#include "SlashManager.h"
 #include "Upgrades/HordeUpgrades.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -46,6 +47,7 @@ TArray<AActor*> AHordeGameMode::GetRunActors() const
 	Actors.Add(Horde.Get());
 	Actors.Add(Fireballs.Get());
 	Actors.Add(Chords.Get());
+	Actors.Add(Slashes.Get());
 	Actors.Add(Abilities.Get());
 	Actors.Add(Pickups.Get());
 	return Actors;
@@ -61,6 +63,7 @@ void AHordeGameMode::StartPlay()
 	Horde = World->SpawnActor<AHordeManager>();
 	Fireballs = World->SpawnActor<AFireballManager>();
 	Chords = World->SpawnActor<AChordManager>();
+	Slashes = World->SpawnActor<ASlashManager>();
 	Abilities = World->SpawnActor<AAbilityManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
@@ -171,6 +174,7 @@ void AHordeGameMode::RestartRun()
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
 	Chords->ResetForRun();
+	Slashes->ResetForRun();
 	Abilities->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
@@ -215,7 +219,10 @@ void AHordeGameMode::TickScreenshots()
 {
 	ShotClock += FApp::GetDeltaTime();
 	if (ShotClock < ShotTimes[0]) { return; }
-	const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / FString::Printf(TEXT("Skjermbilder/bilde_%03d.png"), FMath::RoundToInt(ShotTimes[0])));
+	// Hele sekunder heter bilde_006, og hundredeler imellom bilde_006_25.
+	const int32 Hundredths = FMath::RoundToInt(ShotTimes[0] * 100.f);
+	const FString Part = Hundredths % 100 == 0 ? FString() : FString::Printf(TEXT("_%02d"), Hundredths % 100);
+	const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / FString::Printf(TEXT("Skjermbilder/bilde_%03d%s.png"), Hundredths / 100, *Part));
 	FScreenshotRequest::RequestScreenshot(File, true, false);
 	UE_LOG(LogHordespill, Display, TEXT("SKJERMBILDE %s levende=%d drept=%d liv=%.0f"), *File, Horde->GetAliveCount(), Horde->GetKillCount(), GetIldri()->GetHealth());
 	ShotTimes.RemoveAt(0);

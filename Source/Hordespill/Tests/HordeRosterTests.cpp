@@ -1,7 +1,10 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
 #include "HordeRoster.h"
+#include "IldriFigure.h"
+#include "IldriPawn.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -53,6 +56,7 @@ bool FRosterListTest::RunTest(const FString&)
 	TestTrue(TEXT("Juniper er Bloom"), Juniper->Element == EHordeElement::Bloom);
 	TestEqual(TEXT("Lyrics vaapen"), Lyric->DefaultWeapon, FName(TEXT("heartbreaker")));
 	TestEqual(TEXT("Junipers vaapen"), Juniper->DefaultWeapon, FName(TEXT("last-harvest")));
+	TestEqual(TEXT("Auroras vaapen"), Aurora->DefaultWeapon, FName(TEXT("first-light")));
 	TestTrue(TEXT("Aurora kan alltid spilles"), UHordeRoster::IsPlayable(*Aurora));
 	TestTrue(TEXT("Figuren paa forsiden er tom eller i listen"), Roster.GetCover().IsNone() || Roster.Find(Roster.GetCover()) != nullptr);
 	FHordeCharacter Undecided = *Aurora;
@@ -99,7 +103,9 @@ bool FRosterSelectTest::RunTest(const FString&)
 	TestTrue(TEXT("noen er valgt fra start"), UHordeRoster::IsPlayable(Selection->GetSelected()));
 	TestFalse(TEXT("ukjent figur"), Selection->SelectCharacter(TEXT("finnes-ikke")));
 	TestEqual(TEXT("ingen endring"), Changes, 0);
+	TestFalse(TEXT("spilleren har ikke valgt ennaa"), Selection->HasChosen());
 	TestTrue(TEXT("Aurora kan velges"), Selection->SelectCharacter(TEXT("aurora")));
+	TestTrue(TEXT("startfiguren teller ogsaa som et valg"), Selection->HasChosen());
 	TestTrue(TEXT("samme figur igjen"), Selection->SelectCharacter(TEXT("aurora")));
 	TestEqual(TEXT("ett varsel"), Changes, 1);
 	for (const FHordeCharacter& Character : UHordeRoster::Get().GetCharacters())
@@ -132,6 +138,7 @@ bool FWeaponListTest::RunTest(const FString&)
 		Ids.Add(Weapon.Id);
 	}
 	TestTrue(TEXT("Heartbreaker og Last Harvest finnes"), Ids.Contains(TEXT("heartbreaker")) && Ids.Contains(TEXT("last-harvest")));
+	TestTrue(TEXT("de tre firestjernersvaapnene finnes"), Ids.Contains(TEXT("dawnless")) && Ids.Contains(TEXT("garage-days")) && Ids.Contains(TEXT("wayside")));
 	for (const FHordeCharacter& Character : Roster.GetCharacters())
 	{
 		TestTrue(Character.Id.ToString() + TEXT(" har et vaapen som finnes, eller ikke noe"), Character.DefaultWeapon.IsNone() || (Roster.FindWeapon(Character.DefaultWeapon) && Roster.FindWeapon(Character.DefaultWeapon)->Hold == Character.WeaponType));
@@ -260,6 +267,40 @@ bool FElementChoiceTest::RunTest(const FString&)
 	TestTrue(TEXT("Juniper er Bloom"), Selection->GetElement(Juniper) == EHordeElement::Bloom && Selection->GetElementsFor(Juniper).Num() == 1);
 	TestFalse(TEXT("ukjent figur"), Selection->SetElement(TEXT("finnes-ikke"), EHordeElement::Fire));
 	TestEqual(TEXT("ingen flere varsler"), Changes, 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRosterMenuChoiceTest, "Hordespill.Figurer.ValgVisesUtenNyRunde", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FRosterMenuChoiceTest::RunTest(const FString&)
+{
+	UGameInstance* Game = NewObject<UGameInstance>(GEngine);
+	Game->InitializeStandalone();
+	UWorld* World = Game->GetWorld();
+	UHordeSelection* Selection = Game->GetSubsystem<UHordeSelection>();
+	AIldriPawn* Pawn = World->SpawnActor<AIldriPawn>();
+	if (TestNotNull(TEXT("valget"), Selection) && TestNotNull(TEXT("spilleren"), Pawn))
+	{
+		if (!Pawn->HasActorBegunPlay()) { Pawn->DispatchBeginPlay(); }
+		const float Health = Pawn->GetHealth();
+		for (const TCHAR* Id : { TEXT("lyric"), TEXT("juniper"), TEXT("aurora") })
+		{
+			// Uten modellene paa maskinen kan ikke alle velges.
+			if (!Selection->SelectCharacter(Id)) { AddInfo(FString(Id) + TEXT(" mangler modellen")); continue; }
+			TestEqual(TEXT("figuren som vises"), Pawn->GetShownId(), FName(Id));
+		}
+		for (const EHordeElement Element : { EHordeElement::Bloom, EHordeElement::Fire })
+		{
+			const USceneComponent* Before = Pawn->FindComponentByClass<UIldriFigure>();
+			TestTrue(TEXT("elementet kan velges"), Selection->SetElement(TEXT("aurora"), Element));
+			TestTrue(TEXT("figuren bygges ikke paa nytt for et nytt element"), Pawn->FindComponentByClass<UIldriFigure>() == Before);
+			Pawn->ResetForRun();
+			TestTrue(TEXT("elementet gjelder fra neste runde"), Pawn->GetElement() == Element);
+		}
+		TestEqual(TEXT("livet er uendret"), Pawn->GetHealth(), Health);
+	}
+	Game->Shutdown();
+	GEngine->DestroyWorldContext(World);
+	World->DestroyWorld(false);
 	return true;
 }
 

@@ -3,7 +3,7 @@
 Sett HORDE_IMPORT til navnet på en figur i FIGURER, eller vaapen, og kjør:
 UnrealEditor-Cmd.exe <Hordespill.uproject> -run=pythonscript -script="<mappe>/Verktoy/importer_figur.py"
     -unattended -nosplash -AllowCommandletRendering
-FBX-filen skal ha figuren og alle animasjonene. Slett målmappen i Content/Figur før ny kjøring.
+FBX-filen skal ha figuren og alle animasjonene. Slett målmappen i Content/Figur før ny kjøring av en figur. Våpen som finnes, hoppes over.
 """
 import glob
 import os
@@ -34,6 +34,10 @@ LYS = {"lyric": {"Glans": 0.0}, "juniper": {"Kant": 2.6, "Flat": 1.0},
 VAAPEN = {
     "Heartbreaker": ("vaapen/heartbreaker.fbx", "vaapen/heartbreaker_base_color.png"),
     "LastHarvest": ("vaapen/last-harvest.fbx", "vaapen/last-harvest_base_color.png"),
+    "FirstLight": ("vaapen/first-light.fbx", "vaapen/first-light_base_color.png"),
+    "Dawnless": ("vaapen/dawnless.fbx", "vaapen/dawnless_base_color.png"),
+    "GarageDays": ("vaapen/garage-days.fbx", "vaapen/garage-days_base_color.png"),
+    "Wayside": ("vaapen/wayside.fbx", "vaapen/wayside_base_color.png"),
 }
 HVA = os.environ.get("HORDE_IMPORT", "aurora")
 MAPPE = "/Game/Figur/" + ("Vaapen" if HVA == "vaapen" else FIGURER[HVA][0])
@@ -227,12 +231,21 @@ def importer_klipp(monster):
     mesh = EAL.load_asset(MAPPE + "/Modell")
     if not mesh:
         feil("importer figuren først, fant ikke %s/Modell" % MAPPE)
-    for a in importer(finn(monster), "Anim", fbx_valg(True, mesh.get_editor_property("skeleton"))):
+    fil = finn(monster)
+    for a in importer(fil, "Anim", fbx_valg(True, mesh.get_editor_property("skeleton"))):
+        if a.get_name() == "Anim":
+            # En fil med ett klipp mister navnet sitt. Juniper_Reap.fbx blir Anim_Armature_Reap.
+            sti = "%s/Anim_Armature_%s" % (MAPPE, os.path.splitext(os.path.basename(fil))[0].split("_", 1)[-1])
+            if EAL.does_asset_exist(sti):
+                feil("%s finnes fra før, slett det først" % sti)
+            EAL.rename_loaded_asset(a, sti)
         logg("klipp %s %.3f s" % (a.get_name(), a.get_play_length()))
 
 
 def importer_vaapen():
     for navn, (fil, farger) in VAAPEN.items():
+        if EAL.does_asset_exist(MAPPE + "/" + navn):
+            continue
         valg = unreal.FbxImportUI()
         for felt, verdi in (("automated_import_should_detect_type", False), ("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH),
                             ("import_materials", False), ("import_textures", False), ("import_as_skeletal", False)):
