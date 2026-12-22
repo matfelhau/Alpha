@@ -2,7 +2,7 @@
 
 UnrealEditor-Cmd.exe <Hordespill.uproject> -run=pythonscript -script="<mappe>/Verktoy/importer_monstre.py"
     -unattended -nosplash -AllowCommandletRendering
-Hver modell er <Navn>.fbx og <Navn>.png rett fra Meshy. Skriptet snur den mot +X, setter den på Z = 0 og gir den riktig lengde. Sett HORDE_MONSTRE til navn med
+Hver modell er <Navn>.fbx og <Navn>.png rett fra Meshy. Skriptet snur den mot +X, setter den på Z = 0 og gir den riktig størrelse. Sett HORDE_MONSTRE til navn med
 komma imellom for å ta bare noen. Finnes en modell, bruker spillet den i stedet for grunnformene.
 """
 import os
@@ -19,7 +19,7 @@ F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
 # Hvor i teksturen det lyser, 0..1, og hvor sterkt. T er lineær.
 LYSER = {
     "Skitter": ("saturate((T.r - 0.45) * 4.0) * saturate((T.r - T.g * 2.2) * 3.0)", 2.2),
-    "Thornback": ("saturate((T.r - 0.6) * 4.0) * saturate((T.r - T.b * 3.0) * 3.0)", 2.5),
+    "Thornback": ("saturate((T.r - 0.3) * 4.0) * saturate((T.r - T.b * 2.4) * 4.0)", 2.5),
     "Lancer": ("saturate((T.r - 0.5) * 4.0) * saturate((T.r - T.g * 2.5) * 3.0)", 2.5),
     "Lampwisp": ("saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0)", 2.2),
     "Bellwether": ("saturate((T.r - 0.5) * 5.0) * saturate((T.r - T.b * 4.0) * 3.0)", 3.0),
@@ -29,7 +29,9 @@ LYSER = {
 # Hvor mye den mørke fargen løftes. Skitter er liten og må synes midt i flokken.
 LOFT = {"Skitter": 2.4}
 # Lengden i spillet, i cm. Meshy lager modellene like store og med origo i midten, og de ser mot +Y når de er importert.
-LENGDE = {"Skitter": 88.0, "Thornback": 215.0, "Lancer": 190.0, "Lampwisp": 90.0, "Bellwether": 440.0, "MotherLantern": 300.0}
+LENGDE = {"Skitter": 88.0, "Thornback": 200.0, "Lancer": 240.0, "Lampwisp": 78.0, "Bellwether": 440.0}
+# Mother Lantern er flat med utslåtte vinger, så hun måles på tvers.
+BREDDE = {"MotherLantern": 640.0}
 # Fra Meshy er de bare et par cm lange, og så små blir de målt unøyaktig.
 MAALESKALA = 100.0
 
@@ -138,11 +140,15 @@ def importer_monster(navn):
     # Første gang bare for å måle, så målene ikke må føres inn for hånd.
     _, b = hent(-90.0, MAALESKALA, unreal.Vector(0, 0, 0))
     logg("%s målt i skala %.0f: fra (%.1f %.1f %.1f) til (%.1f %.1f %.1f)" % (navn, MAALESKALA, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z))
-    andel = LENGDE[navn] / (b.max.x - b.min.x)
+    def maal(b):
+        return b.max.y - b.min.y if navn in BREDDE else b.max.x - b.min.x
+
+    maalet = BREDDE.get(navn) or LENGDE[navn]
+    andel = maalet / maal(b)
     skala = MAALESKALA * andel
     flytt = unreal.Vector(-(b.min.x + b.max.x) / 2 * andel, -(b.min.y + b.max.y) / 2 * andel, -b.min.z * andel)
     mesh, b = hent(-90.0, skala, flytt)
-    if abs(b.min.z) > 1.0 or abs(b.max.x - b.min.x - LENGDE[navn]) > 1.0:
+    if abs(b.min.z) > 1.0 or abs(maal(b) - maalet) > 1.0:
         feil("%s står feil: fra (%.0f %.0f %.0f) til (%.0f %.0f %.0f)" % (navn, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z))
     for plass in range(len(mesh.static_materials)):
         mesh.set_material(plass, materiale)
