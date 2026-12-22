@@ -11,8 +11,9 @@ namespace EffectLook
 	/** Samme rosa og gult som lydringene til Lyric. */
 	const FColor Pink(0xFF, 0x2E, 0x9A);
 	const FColor Lemon(0xFF, 0xE8, 0x3C);
-	const FColor Leaf(0x3F, 0xB0, 0x4A);
-	const FColor LeafLight(0x9A, 0xDE, 0x58);
+	/** Lyst og gult, saa det skiller seg fra gresset. Knoppene i korall og krem er det som synes best. */
+	const FColor Leaf(0xA8, 0xE0, 0x3C);
+	const FColor LeafLight(0xE2, 0xF5, 0x7A);
 	const FColor Coral(0xFF, 0x6F, 0x7D);
 
 	constexpr int32 MaxWaves = 16;
@@ -141,6 +142,8 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 	const FLinearColor FlameInner(Hordespill::Yellow);
 	const FLinearColor LeafColor(Leaf);
 	const FLinearColor LeafLightColor(LeafLight);
+	const FLinearColor BudColor(Coral);
+	const FLinearColor CreamColor(Hordespill::Cream);
 	const FLinearColor PinkColor(Pink);
 	const FLinearColor LemonColor(Lemon);
 	const bool bMany = Horde.GetAliveCount() > ManyEnemies;
@@ -193,7 +196,8 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 			{
 				const double Angle = Phase + UE_DOUBLE_TWO_PI * Vine / Vines;
 				const double Tall = (Vine % 2 == 0 ? 74.0 : 56.0) * Size * Up;
-				Push(Cones, Ground + Around(Angle, 46.0 * Size, Tall * 0.45), FVector(20.0 * Size, 20.0 * Size, Tall), LeanOut(Angle, -0.38), Vine % 2 == 0 ? LeafColor : LeafLightColor, 0.35f);
+				Push(Cones, Ground + Around(Angle, 46.0 * Size, Tall * 0.45), FVector(20.0 * Size, 20.0 * Size, Tall), LeanOut(Angle, -0.38), Vine % 2 == 0 ? LeafColor : LeafLightColor, 0.8f);
+				Push(Balls, Ground + Around(Angle, 30.0 * Size, Tall * 0.92), FVector(20.0 * Size * Up), FQuat::Identity, Vine % 2 == 0 ? BudColor : CreamColor, 0.9f);
 			}
 		}
 	}
@@ -230,7 +234,7 @@ void AEffectManager::DrawFlowers()
 	const FLinearColor Center(Hordespill::Yellow);
 	for (const FFlower& Flower : Flowers.GetFlowers())
 	{
-		const double Size = FFlowerSim::GetSize(Flower) * (0.85 + 0.3 * Flower.Variation);
+		const double Size = FFlowerSim::GetSize(Flower) * (1.1 + 0.35 * Flower.Variation);
 		if (Size <= 0.01) { continue; }
 		const FLinearColor Petal = Flower.Variation < 0.5f ? FLinearColor(Coral) : FLinearColor(Hordespill::Cream);
 		const double Turn = Flower.Variation * UE_DOUBLE_TWO_PI + 0.12 * FMath::Sin(Clock * 1.6 + Flower.Variation * 9.0);
@@ -242,7 +246,7 @@ void AEffectManager::DrawFlowers()
 			const double Angle = Turn + UE_DOUBLE_TWO_PI * Index / Petals;
 			// Kronbladene er lange utover, flate, og loeftet litt i tuppen.
 			const FQuat Rotation = FQuat(FVector::UpVector, Angle) * FQuat(FVector::RightVector, -0.3);
-			Push(Balls, Head + Around(Angle, 17.0 * Size, 3.0 * Size), FVector(30.0, 20.0, 7.0) * Size, Rotation, Petal, 0.3f);
+			Push(Balls, Head + Around(Angle, 17.0 * Size, 3.0 * Size), FVector(30.0, 20.0, 7.0) * Size, Rotation, Petal, 0.6f);
 		}
 		Push(Balls, Head + FVector(0.0, 0.0, 5.0 * Size), FVector(15.0, 15.0, 10.0) * Size, FQuat::Identity, Center, 0.8f);
 	}
