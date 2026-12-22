@@ -6,6 +6,7 @@
 #include "../../HordeManager.h"
 #include "../../IldriPawn.h"
 #include "../../PickupManager.h"
+#include "../InnstillingLagring.h"
 #include "../MenyActor.h"
 #include "../MenyFigurer.h"
 #include "../RundeTreff.h"
@@ -61,6 +62,7 @@ void URundeLagSystem::SetUp()
 void URundeLagSystem::StartRun()
 {
 	Pickups.Reset();
+	Pull.Reset();
 	Voice.Reset();
 	LastLevel = 1;
 	LastExp = 0;
@@ -85,9 +87,9 @@ void URundeLagSystem::Tick(float DeltaSeconds)
 
 	const AMenyActor* Menu = GameMode->GetMenu();
 	const ABossManager* Bosses = GameMode->GetHorde() ? GameMode->GetHorde()->GetBosses() : nullptr;
-	const bool bHidden = (Menu && Menu->IsHidingMeters()) || GameMode->IsRunOver() || (Bosses && Bosses->GetMoments().IsArriving());
+	const bool bHidden = (Menu && Menu->IsHidingMeters()) || GameMode->IsRunOver() || (Bosses && Bosses->GetMoments().IsTakingOver());
 	// Ankomsten fyller hele skjermen. Replikken til bossen kommer rett etterpaa.
-	View->Quiet = Bosses ? 1.f - Bosses->GetMoments().GetArrival() : 1.f;
+	View->Quiet = Bosses ? 1.f - Bosses->GetMoments().GetTakeover() : 1.f;
 	const float RunTime = GameMode->GetRunTime();
 	const float Passed = RunTime - LastRunTime;
 	if (Passed < 0.f) { StartRun(); }
@@ -116,7 +118,7 @@ void URundeLagSystem::TickCountdown(const AHordeGameMode& GameMode, float DeltaS
 	const bool bWanted = Menu && !AMenyActor::IsPhotographing() && URundeLagLagring::Get().IsOn(ERundedel::Countdown);
 	const bool bBefore = Countdown.IsRunning();
 	// Uten fokus staar runden stille uansett. Da venter tallene ogsaa.
-	const float Step = FApp::HasFocus() ? DeltaSeconds : 0.f;
+	const float Step = UInnstillingLagring::IsAway() ? 0.f : DeltaSeconds;
 	Countdown.Update(Step, bWanted, Menu && Menu->IsPaused(), Menu && !Menu->IsBeforeRun() && !GameMode.IsRunOver(), GameMode.GetRunTime());
 	View->Countdown = Countdown.GetNumber();
 	View->CountdownLeft = Countdown.GetFraction();
@@ -132,7 +134,14 @@ void URundeLagSystem::ReadPickups(const AHordeGameMode& GameMode, float DeltaSec
 		for (int32 Level = LastLevel; Level < Now.GetLevel(); ++Level) { Gained += FExpProgress::ToNext(Level); }
 		LastLevel = Now.GetLevel();
 		LastExp = Now.GetExp();
-		if (Gained > 0) { Pickups.Add(EPlukk::Exp, Gained); }
+		const bool bWanted = URundeLagLagring::Get().IsOn(ERundedel::BigPull);
+		Pull.Update(DeltaSeconds, Gained, FExpProgress::ToNext(Now.GetLevel()), Items->IsPullingAll());
+		View->Pull = Pull.GetNumber();
+		View->PullShown = bWanted ? Pull.GetShown() : 0.f;
+		View->PullPop = Pull.GetPop();
+		View->PullSize = Pull.GetSize();
+		// Det store tallet sier det samme som raden.
+		if (Gained > 0 && View->PullShown <= 0.f) { Pickups.Add(EPlukk::Exp, Gained); }
 	}
 	const float Health = GameMode.GetIldri()->GetHealth();
 	if (LastHealth >= 0.f && Health > LastHealth) { Healed += Health - LastHealth; }
@@ -171,11 +180,19 @@ void URundeLagSystem::ReadMap(const AHordeGameMode& GameMode, float DeltaSeconds
 	EHordeKind Kind = EHordeKind::Count;
 	FVector2f Place(0.f, 0.f);
 	const ABossManager* Bosses = Horde->GetBosses();
-	if (Bosses && Bosses->GetBossPlace(Kind, Place))
+	for (const ABossManager* Boss : { Bosses, Bosses ? Bosses->GetSecond() : nullptr })
 	{
+		if (!Boss || !Boss->GetBossPlace(Kind, Place)) { continue; }
 		FKartmerke& Mark = View->Marks.AddDefaulted_GetRef();
 		Mark.Icon = Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern");
 		Mark.Tint = FLinearColor(FColor(0xC7, 0x9B, 0xFF));
+		Mark.Place = View->Map.GetPlace(Place);
+	}
+	if (const APickupManager* Items = GameMode.GetPickups(); Items && Items->GetLodestone(Place))
+	{
+		FKartmerke& Mark = View->Marks.AddDefaulted_GetRef();
+		Mark.Icon = TEXT("Lodestone");
+		Mark.Tint = FLinearColor(FColor(0xFF, 0x7A, 0x88));
 		Mark.Place = View->Map.GetPlace(Place);
 	}
 	if (const AChestManager* Chests = Horde->GetChests())

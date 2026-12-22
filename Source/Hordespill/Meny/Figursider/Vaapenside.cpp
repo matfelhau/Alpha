@@ -16,6 +16,7 @@ namespace
 	constexpr int32 MostShown = 7;
 	const FVector2f ButtonPlace(1540.f, 856.f);
 	const FVector2f ButtonSize(280.f, 74.f);
+	const FVector2f InspectPlace(1540.f, 944.f);
 }
 
 void FVaapenside::Sort(TArray<FStativvaapen>& Weapons)
@@ -29,8 +30,8 @@ void FVaapenside::Sort(TArray<FStativvaapen>& Weapons)
 	});
 }
 
-FVaapenside::FVaapenside(const FString& InFigure, const TArray<FStativvaapen>& InWeapons, TFunction<bool(FName)> InEquip)
-	: Figure(InFigure), Weapons(InWeapons), OnEquip(MoveTemp(InEquip))
+FVaapenside::FVaapenside(const FString& InFigure, const TArray<FStativvaapen>& InWeapons, TFunction<bool(FName)> InEquip, TFunction<void(const FStativvaapen&)> InInspect)
+	: Figure(InFigure), Weapons(InWeapons), OnEquip(MoveTemp(InEquip)), OnInspect(MoveTemp(InInspect))
 {
 	Sort(Weapons);
 	Grid = { Weapons.Num(), FMath::Max(1, Weapons.Num()), FMath::Max(0, Weapons.IndexOfByPredicate([](const FStativvaapen& Weapon) { return Weapon.bEquipped; })) };
@@ -54,6 +55,20 @@ bool FVaapenside::CanEquip() const
 {
 	const FStativvaapen* Weapon = GetMarked();
 	return Weapon && Weapon->bOwned && Weapon->bUsable && !Weapon->bEquipped;
+}
+
+bool FVaapenside::CanInspect() const
+{
+	const FStativvaapen* Weapon = GetMarked();
+	return Weapon && Weapon->bOwned && OnInspect;
+}
+
+void FVaapenside::MarkWeapon(FName Weapon)
+{
+	const int32 Index = Weapons.IndexOfByPredicate([Weapon](const FStativvaapen& Each) { return Each.Id == Weapon; });
+	if (Index == INDEX_NONE) { return; }
+	Grid.Marked = Index;
+	ShowMarked();
 }
 
 void FVaapenside::EquipMarked()
@@ -108,8 +123,10 @@ void FVaapenside::Draw(const RundeTegning::FPen& Pen) const
 		if (Weapon->bOwned) { PutLines(Pen, Weapon->Passive, Body(18.f), Left, 906.f, 1380.f, 32.f, EAlign::Left, Cream(0.85f)); }
 	}
 	if (CanEquip()) { DrawButton(Pen, SideTekst::Equip, ButtonPlace, ButtonSize, 27.f, IsHovered(Equip, 0)); }
+	if (CanInspect()) { DrawButton(Pen, SideTekst::Inspect, InspectPlace, ButtonSize, 27.f, IsHovered(Inspect, 0)); }
 	TArray<FString> Keys = { TEXT("A / D"), SideTekst::Select };
 	if (CanEquip()) { Keys.Append({ TEXT("Enter"), SideTekst::Equip }); }
+	if (CanInspect()) { Keys.Append({ TEXT("E"), SideTekst::Inspect }); }
 	Keys.Append({ TEXT("Esc"), SideTekst::Back });
 	DrawKeys(Pen, Keys);
 }
@@ -119,18 +136,21 @@ TArray<FSidefelt> FVaapenside::GetFields() const
 	TArray<FSidefelt> Fields;
 	for (int32 Index = 0; Index < Weapons.Num(); ++Index) { if (IsShown(Index)) { Fields.Add({ FVector2f(GetX(Index), Top), FVector2f(GetStep() - Gap, Height), Card, Index }); } }
 	if (CanEquip()) { Fields.Add({ ButtonPlace, ButtonSize, Equip, 0 }); }
+	if (CanInspect()) { Fields.Add({ InspectPlace, ButtonSize, Inspect, 0 }); }
 	return Fields;
 }
 
 void FVaapenside::Press(const FSidefelt& Field)
 {
 	if (Field.Action == Equip) { EquipMarked(); }
+	else if (Field.Action == Inspect) { OnInspect(Weapons[Grid.Marked]); }
 	else { Grid.Marked = Field.Index; }
 }
 
 bool FVaapenside::Key(ESidetast Pressed)
 {
 	if (Pressed == ESidetast::Confirm) { EquipMarked(); return true; }
+	if (Pressed == ESidetast::Next && CanInspect()) { OnInspect(Weapons[Grid.Marked]); return true; }
 	if (!Grid.Move(Pressed)) { return false; }
 	ShowMarked();
 	return true;

@@ -29,6 +29,7 @@ TConstArrayView<FSpecialCard> SpecialRules::GetCards()
 		{ TEXT("LanternDust"), EKind::Boss, EEffect::LanternDust, TEXT("MotherLantern"), nullptr, TEXT("Lantern Dust") },
 
 		{ TEXT("DrySummer"), EKind::Reaction, EEffect::WiderReaction, TEXT("Wildfire"), nullptr, TEXT("Dry Summer") },
+		{ TEXT("HotSpring"), EKind::Reaction, EEffect::WiderSteam, TEXT("Steam"), nullptr, TEXT("Hot Spring") },
 	};
 	return Cards;
 }
@@ -91,6 +92,7 @@ void SpecialRules::Apply(int32 Card, FUpgradeFactors& Factors)
 	case ESpecialEffect::Toll: Factors.bToll = true; break;
 	case ESpecialEffect::LanternDust: Factors.bLanternDust = true; break;
 	case ESpecialEffect::WiderReaction: Factors.ReactionReach = ReactionReach; break;
+	case ESpecialEffect::WiderSteam: Factors.SteamReach = SteamReach; break;
 	}
 }
 

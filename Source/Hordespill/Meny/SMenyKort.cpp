@@ -99,7 +99,7 @@ TSharedRef<SWidget> SMenyKort::BuildTag(const FString& Line, FName Icon, const F
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(Icon.IsNone() ? 0.f : 9.f, 0.f, 0.f, 0.f)
 			[
-				SNew(STextBlock).Text(FText::FromString(Line)).Font(Body(18.f, EWeight::SemiBold)).ColorAndOpacity(Tint)
+				SNew(STextBlock).Text(FText::FromString(Line)).Font(Scaled(Body(18.f, EWeight::SemiBold))).ColorAndOpacity(Tint)
 			]
 		];
 }
@@ -113,7 +113,7 @@ TSharedRef<SWidget> SMenyKort::BuildLevels() const
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ BuildIcon(84.f) ]
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(14.f, 0.f, 0.f, 0.f)
 			[
-				SNew(STextBlock).Text(FText::FromString(Card.Name)).Font(Heading(32.f, 20)).ColorAndOpacity(Cream())
+				SNew(STextBlock).Text(FText::FromString(Card.Name)).Font(Scaled(Heading(32.f, 20))).ColorAndOpacity(Cream())
 			]
 		];
 	for (int32 Index = 0; Index < Card.LevelTexts.Num(); ++Index)
@@ -136,8 +136,8 @@ TSharedRef<SWidget> SMenyKort::BuildLevels() const
 				+ SOverlay::Slot().VAlign(VAlign_Center).Padding(16.f, 0.f)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center) [ SNew(STextBlock).Text(FText::FromString(GameText::LevelNumber(Level))).Font(Body(21.f, EWeight::Medium)).ColorAndOpacity(Tint) ]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ SNew(STextBlock).Text(FText::FromString(Card.LevelTexts[Index])).Font(Body(23.f, EWeight::SemiBold)).ColorAndOpacity(Tint) ]
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center) [ SNew(STextBlock).Text(FText::FromString(GameText::LevelNumber(Level))).Font(Scaled(Body(21.f, EWeight::Medium))).ColorAndOpacity(Tint) ]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ SNew(STextBlock).Text(FText::FromString(Card.LevelTexts[Index])).Font(Scaled(Body(23.f, EWeight::SemiBold))).ColorAndOpacity(Tint) ]
 				]
 			]
 		];
@@ -156,7 +156,7 @@ TSharedRef<SWidget> SMenyKort::BuildFront(int32 Number) const
 		]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 24.f, 0.f, 0.f)
 		[
-			SNew(STextBlock).Text(FText::FromString(Card.Name)).Font(Heading(36.f, 20)).ColorAndOpacity(Cream())
+			SNew(STextBlock).Text(FText::FromString(Card.Name)).Font(Scaled(Heading(36.f, 20))).ColorAndOpacity(Cream())
 		]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 8.f, 0.f, 0.f)
 		[
@@ -167,11 +167,11 @@ TSharedRef<SWidget> SMenyKort::BuildFront(int32 Number) const
 		]
 		+ SVerticalBox::Slot().FillHeight(1.f).HAlign(HAlign_Center).Padding(0.f, 12.f, 0.f, 0.f)
 		[
-			SNew(STextBlock).Text(FText::FromString(Card.Text)).Font(Body(20.f)).ColorAndOpacity(Cream(0.85f)).Justification(ETextJustify::Center).WrapTextAt(290.f)
+			SNew(STextBlock).Text(FText::FromString(Card.Text)).Font(Scaled(Body(20.f))).ColorAndOpacity(Cream(0.85f)).Justification(ETextJustify::Center).WrapTextAt(290.f)
 		]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 		[
-			SNew(STextBlock).Text(FText::FromString(Card.MaxLevel <= 0 ? FString() : Card.Level > 0 || Card.Gain > 1 ? GameText::LevelNumber(Card.Level + Card.Gain) : FString(GameText::NewUpgrade))).Font(Body(18.f, EWeight::SemiBold)).ColorAndOpacity(Gold())
+			SNew(STextBlock).Text(FText::FromString(Card.MaxLevel <= 0 ? FString() : Card.Level > 0 || Card.Gain > 1 ? GameText::LevelNumber(Card.Level + Card.Gain) : FString(GameText::NewUpgrade))).Font(Scaled(Body(18.f, EWeight::SemiBold))).ColorAndOpacity(Gold())
 		]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f, 0.f, 0.f)
 		[
@@ -188,7 +188,7 @@ TSharedRef<SWidget> SMenyKort::BuildFront(int32 Number) const
 		]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 12.f, 0.f, 0.f)
 		[
-			SNew(STextBlock).Text(Number > 0 ? FText::AsNumber(Number) : FText::GetEmpty()).Font(Body(16.f, EWeight::Medium)).ColorAndOpacity(Cream(0.6f))
+			SNew(STextBlock).Text(Number > 0 ? FText::AsNumber(Number) : FText::GetEmpty()).Font(Scaled(Body(16.f, EWeight::Medium))).ColorAndOpacity(Cream(0.6f))
 		]
 	];
 }

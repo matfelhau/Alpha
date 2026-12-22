@@ -16,7 +16,7 @@
 
 using namespace MenyStil;
 
-TArray<FRundeByggrad> RundeBygg::GetRows(const FUpgradeFactors& Factors, TFunctionRef<int32(EHordeUpgrade)> GetTaken, EHordeElement Element)
+TArray<FRundeByggrad> RundeBygg::GetRows(const FUpgradeFactors& Factors, TFunctionRef<int32(EHordeUpgrade)> GetTaken, EHordeElement Element, const FHordeCharacterStats& Character)
 {
 	TArray<FRundeByggrad> Rows;
 	auto Add = [&](EHordeUpgrade Card, const TCHAR* Icon, const TCHAR* Name, float Factor) -> FRundeByggrad&
@@ -55,8 +55,8 @@ TArray<FRundeByggrad> RundeBygg::GetRows(const FUpgradeFactors& Factors, TFuncti
 	case EHordeElement::Magnetism: Measure(Potency, MagnetRules::ScrapDamage, 0, TEXT("")); break;
 	default: Measure(Potency, ElementEffects::BurnPerSecond, 1, GameText::UnitPerSecond); break;
 	}
-	Measure(Add(EHordeUpgrade::Swift, TEXT("Swift"), GameText::MoveSpeed, Factors.MoveSpeed), Hordespill::PlayerSpeed / 100.f, 1, GameText::UnitSpeed);
-	Measure(Add(EHordeUpgrade::Vitality, TEXT("Vitality"), GameText::Health, Factors.MaxHealth), Hordespill::PlayerMaxHealth, 0, TEXT(""));
+	Measure(Add(EHordeUpgrade::Swift, TEXT("Swift"), GameText::MoveSpeed, Factors.MoveSpeed / FMath::Max(Character.MoveSpeed, 0.01f)), Hordespill::PlayerSpeed / 100.f * Character.MoveSpeed, 1, GameText::UnitSpeed);
+	Measure(Add(EHordeUpgrade::Vitality, TEXT("Vitality"), GameText::Health, Factors.MaxHealth / FMath::Max(Character.Health, 0.01f)), Hordespill::PlayerMaxHealth * Character.Health, 0, TEXT(""));
 	Measure(Add(EHordeUpgrade::Magnet, TEXT("Magnet"), GameText::PickupRange, Factors.PickupRadius), FPickupRules().AttractRadius / 100.f, 1, GameText::UnitMeters);
 	Rows.StableSort([](const FRundeByggrad& A, const FRundeByggrad& B) { return A.IsChanged() && !B.IsChanged(); });
 	return Rows;
@@ -79,7 +79,8 @@ void RundeBygg::Draw(const RundeTegning::FPen& Pen, const FRundeResultat& Result
 	DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Left - 260.f, 0.f), FVector2f(220.f, Pen.H), Ink(0.f), Ink(0.93f * Pen.Fade), true);
 	DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Left - 40.f, 0.f), FVector2f(Pen.W - Left + 40.f, Pen.H), Ink(0.93f * Pen.Fade));
 
-	Put(Pen, GameText::YourBuild, Heading(37.f, 40), Left, 118.f, EAlign::Left, Cream());
+	Put(Pen, GameText::YourBuild, Body(16.f, EWeight::Medium), Left + 2.f, 74.f, EAlign::Left, Gold());
+	Put(Pen, Result.BuildName, Heading(37.f, 40), Left, 118.f, EAlign::Left, Cream());
 	const FString Status = FString::Printf(TEXT("%s   %s   %s %s"), *RundeTekst::Clock(Result.Time), *GameText::LevelNumber(Result.Level), *RundeTekst::Grouped(Result.Kills), GameText::KillsAfter);
 	Put(Pen, Status, Body(17.f), Right, 124.f, EAlign::Right, Cream(0.85f));
 	DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left + 6.f, 172.f), 6.f, Gold(Pen.Fade));

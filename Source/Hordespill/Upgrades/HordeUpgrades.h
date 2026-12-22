@@ -32,7 +32,7 @@ public:
 	/** Valgene som venter, forsvinner. Resultatet skal vises i stedet. */
 	void NotifyPlayerDied() { Sim.DropChoices(); }
 
-	/** Kortene og vaapenet samlet. */
+	/** Kortene, vaapenet og figuren samlet. */
 	const FUpgradeFactors& GetFactors() const { return Factors; }
 	/** Den passive effekten til vaapenet. Grunnangrepene teller her. */
 	FWeaponSim& GetWeapon() { return Weapon; }
@@ -85,14 +85,18 @@ private:
 	void Fuse();
 	void OnChoice(EKortvalg Choice, int32 Index);
 	void OnPicked(int32 Index);
-	/** Tar kortet og lar det virke. true naar det naadde toppen. */
-	bool Take(int32 Index);
+	/** Tar kortet og lar det virke. true naar det naadde toppen. bByPlayer er false naar Auto Pick valgte. */
+	bool Take(int32 Index, bool bByPlayer = true);
+	/** Forteller statistikken hvilke kort som ligger framme. */
+	void CountOffer();
 	void ShowOffer();
 	/** Tar kortene etter listen til spilleren, uten aa stoppe runden. */
 	void PickForPlayer();
 	/** Lar nivaaene virke. MendLevels er nivaaer paa Mend. */
 	void Apply(int32 MendLevels);
 	EHordeElement GetElement() const;
+	/** Navnet statistikken har paa kortet. */
+	FName GetKey(const FUpgradeOffer& Offer) const;
 	void UpdateFactors();
 	void SetSecond(int32 Choice);
 	/** Legger spesialkortet i bunken, hvis spilleren har det med. */
@@ -108,6 +112,8 @@ private:
 	FUpgradeFactors Factors;
 	FWeaponSim Weapon;
 	TArray<EHordeElement> SecondChoices;
+	/** Da tilbudet ble vist, i ekte tid. */
+	double OfferedAt = 0.0;
 	/** Plassen i SecondChoices, eller INDEX_NONE. */
 	int32 Second = INDEX_NONE;
 	TArray<const FFusionRecipe*> Recipes;

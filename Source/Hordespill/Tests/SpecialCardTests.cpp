@@ -126,6 +126,10 @@ bool FSpecialApplyTest::RunTest(const FString&)
 	TestTrue(TEXT("Foerste hjelper"), Factors.Helpers[0].Id == TEXT("clementine") && Factors.Helpers[0].Wait == SpecialRules::HelperWait && Factors.Helpers[0].TwiceEvery == 0);
 	TestTrue(TEXT("Andre hjelper"), Factors.Helpers[1].Id == TEXT("lyric") && Factors.Helpers[1].Wait == 1.f && Factors.Helpers[1].TwiceEvery == SpecialRules::HelperTwiceEvery);
 	TestTrue(TEXT("Lyset og reaksjonen"), Factors.bLanternDust && !Factors.bToll && Factors.ReactionReach == SpecialRules::ReactionReach);
+	TestEqual(TEXT("Kortet til Wildfire roerer ikke dampen"), Factors.SteamReach, 1.f);
+	FUpgradeFactors Steam;
+	SpecialRules::Apply(SpecialRules::Find(ESpecialKind::Reaction, TEXT("Steam")), Steam);
+	TestTrue(TEXT("Kortet til dampen"), Steam.SteamReach == SpecialRules::SteamReach && Steam.ReactionReach == 1.f);
 	TestTrue(TEXT("De vanlige tallene staar"), Factors.Damage == 1.f && Factors.AttackSpeed == 1.f && Factors.Area == 1.f && Factors.MaxHealth == 1.f);
 	return true;
 }

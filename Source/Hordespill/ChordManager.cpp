@@ -143,7 +143,7 @@ void AChordManager::Tick(float DeltaSeconds)
 		Rhythm.Advance(Beat, Factors.AttackSpeed, [&](int32 BeatsBack, float Age)
 		{
 			const FWeaponAttack Attack = GameMode->GetUpgrades()->GetWeapon().NextAttack(Drop.IsFull());
-			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area * Attack.Area * Drop.GetArea(), Drop.GetDamage() * Attack.Damage, Drop.GetStop());
+			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area * Attack.Area * Drop.GetArea(), Drop.GetDamage() * Attack.Damage * GameMode->RollCrit(), Drop.GetStop());
 			Sim.PlayEchoes(Attack.Echoes, FusionRules::EchoDelay, FusionRules::EchoDamage);
 			Sim.PlayDouble(Age);
 			Ildri->NotifyCast(FVector::ZeroVector);

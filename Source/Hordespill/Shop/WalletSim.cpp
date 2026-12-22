@@ -30,7 +30,8 @@ TConstArrayView<FShopItem> FWallet::GetItems()
 
 int32 FWallet::GetReward(float Seconds)
 {
-	return Seconds > 0.f ? FMath::FloorToInt32(FMath::Min(Seconds, 86400.f) * ShopRules::StarlightPerMinute / 60.f) : 0;
+	// Tillegget hindrer at en avrunding rett under et helt tall koster 1 Starlight.
+	return Seconds > 0.f ? FMath::FloorToInt32(FMath::Min(Seconds, 86400.f) * ShopRules::StarlightPerMinute / 60.f + 0.01f) : 0;
 }
 
 int32* FWallet::FindOwned(EShopItem Item)

@@ -7,6 +7,7 @@
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Materials/MaterialInterface.h"
+#include "Meny/Lag/RundeLagSystem.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -16,12 +17,15 @@ namespace PickupLook
 	struct FPickupLook { FColor Small, Large; float Glow; float Size; };
 	const FPickupLook PickupLooks[static_cast<int32>(EPickupType::Count)] = {
 		{ FColor(0x36, 0x7E, 0xFF), FColor(0xB0, 0x68, 0xFF), 1.0f, 36.f }, // Exp
+		{ FColor(0xE8, 0x2F, 0x4A), FColor(0xE8, 0x2F, 0x4A), 1.6f, 74.f }, // Lodestone
 	};
 
 	constexpr int32 PartsPerItem = 2;
 	constexpr int32 MaxDrawn = FPickupSim::MaxItems + 100;
 	constexpr int32 RingParts = 32;
 	constexpr float RingTime = 0.7f;
+	/** Fra den siste krystallen fra PullAll er framme, og til kortene kommer. */
+	constexpr float CountTime = 0.8f;
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 }
 
@@ -67,13 +71,22 @@ void APickupManager::BeginPlay()
 	const float Data[Hordespill::ToonCustomDataFloats] = { Gold.R, Gold.G, Gold.B, 0.f, 2.f };
 	for (int32 Index = 0; Index < PickupLook::RingParts; ++Index) { Ring->SetCustomData(Index, MakeArrayView(Data)); }
 	FParse::Value(FCommandLine::Get(), TEXT("HordeExp="), FixedCount);
+	FParse::Value(FCommandLine::Get(), TEXT("HordeDrag="), PullAt);
+	FParse::Value(FCommandLine::Get(), TEXT("HordeLodestone="), LodestoneAt);
+	Lodestones = FLodestoneDrop(FMath::Rand());
+	if (LodestoneAt >= 0.f) { Lodestones.SetWait(LodestoneAt); }
 	FixedCount = FMath::Clamp(FixedCount, 0, FPickupSim::MaxItems);
 }
 
 void APickupManager::ResetForRun()
 {
 	Sim.Reset();
+	Lodestones.Reset();
+	if (LodestoneAt >= 0.f) { Lodestones.SetWait(LodestoneAt); }
 	Progress.Reset();
+	WaitingLevels = 0;
+	LevelWait = 0.f;
+	bPulling = false;
 	LevelUpAge = 1000.f;
 	Draw();
 	DrawLevelUp();
@@ -87,6 +100,25 @@ void APickupManager::Drop(EPickupType Type, const FVector& Location, int32 Value
 void APickupManager::DropSplit(EPickupType Type, const FVector& Location, int32 Value, float Spread)
 {
 	Sim.DropSplit(Type, FVector2f(FVector2D(Location)), Value, Spread);
+}
+
+void APickupManager::OfferLodestone(const FVector& Location)
+{
+	if (Lodestones.TryDrop()) { Drop(EPickupType::Lodestone, Location); }
+}
+
+bool APickupManager::GetLodestone(FVector2f& OutPlace) const
+{
+	if (!Lodestones.IsOnGround()) { return false; }
+	const FPickup* Item = Sim.GetItems().FindByPredicate([](const FPickup& Each) { return Each.Type == EPickupType::Lodestone; });
+	if (Item) { OutPlace = Item->Position; }
+	return Item != nullptr;
+}
+
+void APickupManager::PullAll()
+{
+	const int32 Pieces = Sim.PullAll();
+	UE_LOG(LogTemp, Display, TEXT("EXP suges inn, biter=%d"), Pieces);
 }
 
 void APickupManager::Tick(float DeltaSeconds)
@@ -108,24 +140,49 @@ void APickupManager::Tick(float DeltaSeconds)
 
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
 	LevelUpAge += DeltaSeconds;
+	if (PullAt >= 0.f && GameMode->GetRunTime() >= PullAt)
+	{
+		PullAt = -1.f;
+		PullAll();
+	}
+	Lodestones.Step(DeltaSeconds);
 	Collected.Reset();
 	Sim.Step(DeltaSeconds, FVector2f(FVector2D(Ildri->GetActorLocation())), Ildri->IsAlive() && !GameMode->IsRunOver(), Collected, GameMode->GetFactors().PickupRadius);
 	int32 Exp = 0;
+	bool bTookLodestone = false;
+	bPulling = Sim.IsPullingAll();
 	for (const FPickup& Item : Collected)
 	{
+		bPulling |= Item.bCalled;
 		if (Item.Type == EPickupType::Exp) { Exp += Item.Value; }
+		bTookLodestone |= Item.Type == EPickupType::Lodestone;
+	}
+	if (bTookLodestone)
+	{
+		Lodestones.NotifyTaken();
+		PullAll();
+		bPulling |= Sim.IsPullingAll();
+		Ildri->AddCameraKick(0.25f);
+		if (URundeLagSystem* Layers = URundeLagSystem::Get(this)) { Layers->NotifyPickup(EPlukk::Lodestone, 0); }
 	}
 	const int32 Levels = Exp > 0 ? Progress.Add(Exp) : 0;
 	if (Levels > 0)
 	{
 		LevelUpAge = 0.f;
-		Ildri->AddCameraKick(0.35f);
+		WaitingLevels += Levels;
 		UE_LOG(LogTemp, Display, TEXT("NIVAA %d"), Progress.GetLevel());
 	}
 	Draw();
 	DrawLevelUp();
-	// Til slutt, for kortene stopper runden.
-	if (Levels > 0) { GameMode->NotifyLevelsGained(Levels); }
+	// Til slutt, for kortene stopper runden. Suges alt inn, skal tallet telles ferdig foerst.
+	LevelWait = bPulling ? PickupLook::CountTime : FMath::Max(0.f, LevelWait - DeltaSeconds);
+	if (WaitingLevels > 0 && LevelWait <= 0.f)
+	{
+		const int32 Ready = WaitingLevels;
+		WaitingLevels = 0;
+		Ildri->AddCameraKick(0.35f);
+		GameMode->NotifyLevelsGained(Ready);
+	}
 }
 
 void APickupManager::Draw()
@@ -137,6 +194,9 @@ void APickupManager::Draw()
 	LastDrawn = Count;
 	if (Touched == 0 || !Crystals->GetStaticMesh()) { return; }
 
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
+	const FVector2f Player = Ildri ? FVector2f(FVector2D(Ildri->GetActorLocation())) : FVector2f(0.f, 0.f);
 	CrystalTransforms.SetNumUninitialized(Touched * PartsPerItem, EAllowShrinking::No);
 	CrystalData.SetNumUninitialized(Touched * PartsPerItem * Hordespill::ToonCustomDataFloats, EAllowShrinking::No);
 	for (int32 Index = 0; Index < Touched; ++Index)
@@ -161,12 +221,19 @@ void APickupManager::Draw()
 		const FVector Scale(Size * 0.0075, Size * 0.0075, Size * 0.0105);
 		Pair[0] = FTransform(Spin, Center + FVector(0.0, 0.0, Size * 0.52), Scale);
 		Pair[1] = FTransform(Spin * FQuat(FVector::ForwardVector, UE_DOUBLE_PI), Center - FVector(0.0, 0.0, Size * 0.52), Scale);
+		if (Item.bCalled && Item.PullTime > 0.f)
+		{
+			// Nedre halvdel blir en tynn hale, saa krystallene leses som en stroem.
+			const FVector Away = FVector(Item.Position.X - Player.X, Item.Position.Y - Player.Y, 0.0).GetSafeNormal();
+			const double Tail = FMath::Min(260.0, 40.0 + 320.0 * Item.PullTime);
+			Pair[1] = FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Away), Center + Away * Tail * 0.5, FVector(Size * 0.0042, Size * 0.0042, Tail * 0.01));
+		}
 
 		const FLinearColor Color = FMath::Lerp(FLinearColor(Look.Small), FLinearColor(Look.Large), Rich);
 		for (int32 Part = 0; Part < PartsPerItem; ++Part)
 		{
 			// Oevre halvdel lysere, saa formen leses ovenfra.
-			const FLinearColor Shade = Part == 0 ? FMath::Lerp(Color, FLinearColor::White, 0.16f) : Color;
+			const FLinearColor Shade = Part == 0 ? FMath::Lerp(Color, FLinearColor::White, Item.Type == EPickupType::Lodestone ? 0.9f : 0.16f) : Color;
 			*Data++ = Shade.R;
 			*Data++ = Shade.G;
 			*Data++ = Shade.B;

@@ -1,6 +1,7 @@
 #include "../FlowerSim.h"
 #include "../HordeSim.h"
 #include "../ReactionRules.h"
+#include "../SteamSim.h"
 #include "../WildfireSim.h"
 
 #include "Misc/AutomationTest.h"
@@ -125,6 +126,108 @@ bool FWildfireHurtTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("En blomst"), Damage(1, true), WildfireRules::Damage, 0.001f);
 	TestEqual(TEXT("Fem blomster gir ikke mer"), Damage(5, true), WildfireRules::Damage, 0.001f);
 	TestEqual(TEXT("Runden er over: ingen skade"), Damage(5, false), 0.f, 0.001f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSteamTest, "Hordespill.Reaksjoner.DampenSkaderDemRundt", ReactionTest::Flags)
+bool FSteamTest::RunTest(const FString& Parameters)
+{
+	using namespace ReactionTest;
+	TestTrue(TEXT("Burning og Soaked"), ReactionRules::Find(EHordeEffect::Soaked, EHordeEffect::Burning) == EHordeReaction::Steam);
+	FHordeSim Wet(1);
+	Wet.AddEnemy(FVector2f(0.f, 0.f));
+	Wet.HitOne(0, FVector2f(1.f, 0.f), 1.f, 0.f, EHordeEffect::Soaked, EHordeDamage::Basic);
+	Wet.HitOne(0, FVector2f(1.f, 0.f), 1.f, 0.f, EHordeEffect::Burning, EHordeDamage::Basic);
+	TestTrue(TEXT("Meldes"), Wet.GetReactions().Num() == 1 && Wet.GetReactions()[0].Reaction == EHordeReaction::Steam);
+
+	auto Damage = [this](int32 Clouds, float Seconds, float Fps, bool bActive, float Strength)
+	{
+		FHordeSim Sim(1);
+		Sim.SetReactionStrength(EHordeReaction::Steam, Strength);
+		FSteamSim Steam;
+		Sim.AddEnemy(FVector2f(100.f, 0.f));
+		Sim.AddEnemy(FVector2f(1000.f, 0.f));
+		for (int32 Index = 0; Index < Clouds; ++Index) { Steam.Add(FVector2f(0.f, 120.f * Index)); }
+		for (int32 Step = 0; Step < FMath::RoundToInt(Seconds * Fps); ++Step) { Steam.Step(1.f / Fps, Sim, bActive); }
+		TestEqual(TEXT("Den langt unna gaar fri"), Sim.GetState(1).Health, Hordespill::EnemyHealth, 0.001f);
+		TestEqual(TEXT("Dampen lager ikke mer damp"), Sim.GetReactions().Num(), 0);
+		return Hordespill::EnemyHealth - Sim.GetState(0).Health;
+	};
+	TestEqual(TEXT("Ett slag"), Damage(1, 0.4f, 60.f, true, 1.f), SteamRules::Damage, 0.001f);
+	TestEqual(TEXT("To skyer gir ikke mer"), Damage(2, 0.4f, 60.f, true, 1.f), SteamRules::Damage, 0.001f);
+	TestEqual(TEXT("Styrken gjelder"), Damage(1, 0.4f, 60.f, true, 2.f), 2.f * SteamRules::Damage, 0.001f);
+	TestEqual(TEXT("Runden er over: ingen skade"), Damage(1, 0.4f, 60.f, false, 1.f), 0.f, 0.001f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSteamReachTest, "Hordespill.Reaksjoner.StoerreDampskyerNaarLenger", ReactionTest::Flags)
+bool FSteamReachTest::RunTest(const FString& Parameters)
+{
+	auto Damage = [](float Reach)
+	{
+		FHordeSim Sim(1);
+		FSteamSim Steam;
+		Steam.SetReach(Reach);
+		// Godt utenfor en vanlig sky, ogsaa naar kroppen til fienden regnes med.
+		Sim.AddEnemy(FVector2f(1.6f * SteamRules::Radius, 0.f));
+		Steam.Add(FVector2f(0.f, 0.f));
+		for (int32 Step = 0; Step < 20; ++Step) { Steam.Step(1.f / 60.f, Sim, true); }
+		return Hordespill::EnemyHealth - Sim.GetState(0).Health;
+	};
+	TestEqual(TEXT("En vanlig sky naar ikke fram"), Damage(1.f), 0.f, 0.001f);
+	TestEqual(TEXT("En stoerre gjoer, med samme skade"), Damage(1.6f), SteamRules::Damage, 0.001f);
+	FSteamSim Steam;
+	Steam.SetReach(1.5f);
+	Steam.Reset();
+	TestEqual(TEXT("Ny runde har vanlig stoerrelse"), Steam.GetRadius(), SteamRules::Radius);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSteamCloudTest, "Hordespill.Reaksjoner.DampskyeneSamlesOgForsvinner", ReactionTest::Flags)
+bool FSteamCloudTest::RunTest(const FString& Parameters)
+{
+	FHordeSim Sim(1);
+	FSteamSim Steam;
+	Steam.Add(FVector2f(0.f, 0.f));
+	for (int32 Step = 0; Step < 120; ++Step) { Steam.Step(1.f / 60.f, Sim, true); }
+	Steam.Add(FVector2f(50.f, 0.f));
+	TestEqual(TEXT("Naer en sky blir det ingen ny"), Steam.GetClouds().Num(), 1);
+	TestEqual(TEXT("Men den varer lenger"), Steam.GetClouds()[0].Left, SteamRules::Life, 0.001f);
+	for (int32 Index = 0; Index < 200; ++Index) { Steam.Add(FVector2f(300.f * (Index % 15), 300.f * (Index / 15))); }
+	TestEqual(TEXT("Taket holder"), Steam.GetClouds().Num(), FSteamSim::MaxClouds);
+	for (int32 Step = 0; Step < 160; ++Step) { Steam.Step(1.f / 60.f, Sim, true); }
+	TestEqual(TEXT("Alle blir borte"), Steam.GetClouds().Num(), 0);
+	Steam.Add(FVector2f(0.f, 0.f));
+	Steam.Reset();
+	TestEqual(TEXT("Ny runde"), Steam.GetClouds().Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FReactionStrengthTest, "Hordespill.Reaksjoner.StyrkenGjelderHverReaksjonOgNullstilles", ReactionTest::Flags)
+bool FReactionStrengthTest::RunTest(const FString& Parameters)
+{
+	using namespace ReactionTest;
+	auto Damage = [](float Strength, float Effects)
+	{
+		FHordeSim Sim(1);
+		FFlowerSim Flowers;
+		FWildfireSim Fire;
+		Sim.SetReactionStrength(EHordeReaction::Wildfire, Strength);
+		Sim.SetEffectStrength(Effects);
+		Sim.AddEnemy(FVector2f(0.f, 0.f));
+		Flowers.Plant(FVector2f(0.f, 0.f));
+		Fire.Ignite(FVector2f(0.f, 0.f), 300.f, Flowers);
+		Burn(Fire, Flowers, Sim, 0.4f);
+		return Hordespill::EnemyHealth - Sim.GetState(0).Health;
+	};
+	TestEqual(TEXT("Sterkere brann"), Damage(1.5f, 1.f), 1.5f * WildfireRules::Damage, 0.001f);
+	TestEqual(TEXT("Oppaa styrken til effektene"), Damage(1.5f, 1.2f), 1.8f * WildfireRules::Damage, 0.001f);
+	TestEqual(TEXT("Aldri under null"), Damage(-1.f, 1.f), 0.f, 0.001f);
+	FHordeSim Sim(1);
+	TestEqual(TEXT("Vanlig er 1"), Sim.GetReactionStrength(EHordeReaction::Wildfire), 1.f);
+	Sim.SetReactionStrength(EHordeReaction::Wildfire, 2.f);
+	Sim.Reset(2);
+	TestEqual(TEXT("Ny runde har vanlig styrke"), Sim.GetReactionStrength(EHordeReaction::Wildfire), 1.f);
 	return true;
 }
 

@@ -78,6 +78,37 @@ bool FMeldingRundeTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMeldingForlatTest, "Hordespill.Melding.SidenForlaterRunden", MeldingTest::Flags)
+bool FMeldingForlatTest::RunTest(const FString&)
+{
+	const TMeldt<FMenySide> End(MeldingTest::MakePage(TEXT("test-slutt"), {}, 0));
+	const TMeldt<FMenySide> Next(MeldingTest::MakePage(TEXT("test-neste"), {}, 0));
+	FMenyFlyt Flow;
+	TestTrue(TEXT("Ingenting aa forlate paa tittelen"), Flow.LeaveRun() == EMenyhandling::None && Flow.GetSide() == EMenyside::Title);
+	Flow.Confirm();
+	Flow.Open(TEXT("test-slutt"));
+	TestTrue(TEXT("Eller i hovedmenyen"), Flow.LeaveRun(TEXT("test-neste")) == EMenyhandling::None && Flow.GetDepth() == 1);
+	for (const EMenyside Root : { EMenyside::Playing, EMenyside::Paused, EMenyside::Result })
+	{
+		Flow.StartRun();
+		TestTrue(TEXT("Ikke paa vei inn"), Flow.LeaveRun() == EMenyhandling::None && Flow.GetSide() == EMenyside::Entering);
+		Flow.FinishEntering();
+		// Et kort som ventet, skal ikke dukke opp i neste runde.
+		if (Root == EMenyside::Paused) { Flow.Back(); Flow.OfferUpgrade(3); }
+		if (Root == EMenyside::Result) { Flow.PlayerDied(); }
+		Flow.Open(TEXT("test-slutt"));
+		TestTrue(TEXT("Siden ligger over runden"), Flow.GetRoot() == Root);
+		TestTrue(TEXT("Rett til neste side"), Flow.LeaveRun(TEXT("test-neste")) == EMenyhandling::LeaveRun && Flow.IsBeforeRun());
+		TestTrue(TEXT("Med hovedmenyen under"), Flow.Back() == EMenyhandling::None && Flow.GetSide() == EMenyside::Main && Flow.GetDepth() == 0);
+	}
+	Flow.StartRun();
+	Flow.FinishEntering();
+	Flow.Back();
+	TestTrue(TEXT("Kortet er glemt"), Flow.Back() == EMenyhandling::Resume && Flow.GetSide() == EMenyside::Playing);
+	TestTrue(TEXT("Uten side er det hovedmenyen"), Flow.LeaveRun() == EMenyhandling::LeaveRun && Flow.GetSide() == EMenyside::Main && Flow.GetDepth() == 0);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMeldingPlayTest, "Hordespill.Melding.SidenFoerRunden", MeldingTest::Flags)
 bool FMeldingPlayTest::RunTest(const FString&)
 {
@@ -131,6 +162,7 @@ bool FMeldingLagTest::RunTest(const FString&)
 		Layer.Id = Id;
 		Layer.Order = Order;
 		Layer.bUnder = bUnder;
+		Layer.bQuiet = bUnder;
 		Layer.Make = [&Made, Order]() -> TSharedRef<IRundeLag> { Made.Add(Order); return MakeShared<FTestLag>(); };
 		return Layer;
 	};
@@ -140,7 +172,23 @@ bool FMeldingLagTest::RunTest(const FString&)
 	const FRundeLagListe After = FRundeLagListe::Make();
 	TestEqual(TEXT("To over"), After.Over.Num(), Before.Over.Num() + 2);
 	TestEqual(TEXT("Ett under"), After.Under.Num(), Before.Under.Num() + 1);
+	auto CountQuiet = [](const TArray<FRundeLagListe::FDel>& Parts) { int32 Found = 0; for (const FRundeLagListe::FDel& Part : Parts) { Found += Part.bQuiet ? 1 : 0; } return Found; };
+	TestTrue(TEXT("Bare det ene toner ut i ro"), CountQuiet(After.Under) == CountQuiet(Before.Under) + 1 && CountQuiet(After.Over) == CountQuiet(Before.Over));
 	TestTrue(TEXT("Lavest foerst"), Made == TArray<int32>({ 5, 20, 50 }));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMeldingRaderTest, "Hordespill.Melding.MangeValgFaarPlass", MeldingTest::Flags)
+bool FMeldingRaderTest::RunTest(const FString&)
+{
+	TestEqual(TEXT("Ti valg er som foer"), MenyMelding::GetRowHeight(10), 64.f);
+	TestEqual(TEXT("Uten valg er som foer"), MenyMelding::GetRowHeight(0), 64.f);
+	for (int32 Choices = 11; Choices <= 16; ++Choices)
+	{
+		const float Row = MenyMelding::GetRowHeight(Choices);
+		TestTrue(TEXT("Lavere, men til aa treffe med pekeren"), Row < 64.f && Row >= 40.f);
+		TestTrue(TEXT("Hele listen har plass over bunnlinjen"), Choices * (Row + MenyMelding::RowGap) <= 736.f);
+	}
 	return true;
 }
 

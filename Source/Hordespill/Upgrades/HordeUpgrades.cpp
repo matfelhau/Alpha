@@ -1,5 +1,6 @@
 #include "HordeUpgrades.h"
 
+#include "../Awakening/AwakeningProgress.h"
 #include "../Fiender/EnemyText.h"
 #include "../GameText.h"
 #include "../HordeGameMode.h"
@@ -9,6 +10,8 @@
 #include "../Meny/MenyActor.h"
 #include "../Meny/MenyFigurer.h"
 #include "../ReactionRules.h"
+#include "../Records/CardList.h"
+#include "../Stats/CharacterStats.h"
 #include "BossCardManager.h"
 #include "CardPlanStore.h"
 #include "Misc/CommandLine.h"
@@ -37,6 +40,7 @@ AHordeGameMode* UHordeUpgrades::GetGameMode() const
 void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 {
 	Sim.Reset(FMath::Rand());
+	OfferedAt = 0.0;
 	for (const EHordeUpgrade Boon : Boons) { Sim.Grant(Boon); }
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const FHordeWeapon* Equipped = Selection ? Selection->GetWeapon(Selection->GetSelected().Id) : nullptr;
@@ -64,6 +68,7 @@ void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 	FString Special;
 	if (FParse::Value(FCommandLine::Get(), TEXT("HordeKort="), Special)) { Sim.AddSpecial(SpecialRules::FindById(FName(Special)), true); }
 	if (BossCards.IsValid()) { BossCards->ResetForRun(); }
+	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetAwakening(Selection ? AwakeningProgress::Get(this, Selection->GetSelected().Id) : FHordeAwakening()); }
 	SecondChoices = GetSecondChoices(Selection ? Selection->GetElement(Selection->GetSelected().Id) : EHordeElement::Fire);
 	Sim.SetElements(SecondChoices.Num());
 	SetSecond(INDEX_NONE);
@@ -84,7 +89,8 @@ void UHordeUpgrades::UpdateFactors()
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	if (!Selection) { return; }
 	// Vaapenet kan bare byttes mellom rundene, saa det holder aa lese det her.
-	Factors = WithWeapon(Factors, Selection->GetWeaponStats(Selection->GetSelected().Id));
+	const FHordeCharacter& Character = Selection->GetSelected();
+	Factors = CharacterStats::WithCharacter(WithWeapon(Factors, Selection->GetWeaponStats(Character.Id)), Character.Stats);
 }
 
 FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWeaponStats& Stats)
@@ -97,8 +103,8 @@ FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWe
 
 TArray<EHordeElement> UHordeUpgrades::GetSecondChoices(EHordeElement Own)
 {
-	// De tre foerste elementene. De andre kan legges til her naar de er proevd i spillet.
-	TArray<EHordeElement> Choices = { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom };
+	// Water er med for Steam. De andre kan legges til her naar de er proevd i spillet.
+	TArray<EHordeElement> Choices = { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom, EHordeElement::Water };
 	Choices.Remove(Own);
 	return Choices;
 }
@@ -132,7 +138,12 @@ void UHordeUpgrades::AddReactionCard()
 	if (!GetSecondElement(Element)) { return; }
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const EHordeElement Own = Selection ? Selection->GetElement(Selection->GetSelected().Id) : EHordeElement::Fire;
-	if (ReactionRules::Find(EffectFor(Own), EffectFor(Element)) == EHordeReaction::Wildfire) { AddSpecial(SpecialRules::Find(ESpecialKind::Reaction, TEXT("Wildfire"))); }
+	switch (ReactionRules::Find(EffectFor(Own), EffectFor(Element)))
+	{
+	case EHordeReaction::Wildfire: AddSpecial(SpecialRules::Find(ESpecialKind::Reaction, TEXT("Wildfire"))); break;
+	case EHordeReaction::Steam: AddSpecial(SpecialRules::Find(ESpecialKind::Reaction, TEXT("Steam"))); break;
+	default: break;
+	}
 }
 
 void UHordeUpgrades::AddBossCard(EHordeKind Boss)
@@ -174,7 +185,8 @@ void UHordeUpgrades::PickForPlayer()
 		const FUpgradeOffer& Offer = Sim.GetOffer()[Index];
 		*AutoPicked = MakeOfferCard(Offer, Sim.GetTaken(Offer.Card));
 		++AutoPicks;
-		Take(Index);
+		CountOffer();
+		Take(Index, false);
 	}
 }
 
@@ -200,6 +212,38 @@ EHordeElement UHordeUpgrades::GetElement() const
 	return Player ? Player->GetElement() : EHordeElement::Fire;
 }
 
+FName UHordeUpgrades::GetKey(const FUpgradeOffer& Offer) const
+{
+	FCardId Id{ Offer.Card, GetElement() };
+	if (Offer.IsElement())
+	{
+		Id.Type = ECardType::SecondElement;
+		Id.Element = SecondChoices[Offer.Element];
+	}
+	else if (Offer.IsSpecial())
+	{
+		Id.Type = ECardType::Special;
+		Id.Special = Offer.Special;
+	}
+	else if (Offer.bFusion && Recipe)
+	{
+		Id.Type = ECardType::Fusion;
+		Id.Fusion = Recipe->Fusion;
+	}
+	return CardList::GetKey(Id);
+}
+
+void UHordeUpgrades::CountOffer()
+{
+	AHordeGameMode* GameMode = GetGameMode();
+	if (!GameMode || !Sim.IsChoosing()) { return; }
+	TArray<FName> Keys;
+	for (const FUpgradeOffer& Offer : Sim.GetOffer()) { Keys.Add(GetKey(Offer)); }
+	GameMode->GetCounter().AddOffer(Keys);
+	// Reroll, Banish og Hold er en del av det samme valget.
+	if (OfferedAt <= 0.0) { OfferedAt = FPlatformTime::Seconds(); }
+}
+
 void UHordeUpgrades::ShowOffer()
 {
 	if (!Menu.IsValid()) { return; }
@@ -208,6 +252,7 @@ void UHordeUpgrades::ShowOffer()
 	{
 		Cards.Add(MakeOfferCard(Offer, Sim.GetTaken(Offer.Card)));
 	}
+	CountOffer();
 	FMenyKortvalg Choices;
 	Choices.Rerolls = Sim.GetRerolls();
 	Choices.Banishes = Sim.GetBanishes();
@@ -282,7 +327,7 @@ FMenyKort UHordeUpgrades::MakeSpecialCard(int32 Index)
 	}
 	case ESpecialKind::Reaction:
 		Card.Icon = TEXT("Reaction");
-		Card.Pair = { EHordeElement::Fire, EHordeElement::Bloom };
+		Card.Pair = { EHordeElement::Fire, Row.Effect == ESpecialEffect::WiderSteam ? EHordeElement::Water : EHordeElement::Bloom };
 		Card.Tag = GameText::ReactionCard;
 		break;
 	}
@@ -295,6 +340,7 @@ FMenyKort UHordeUpgrades::MakeSpecialCard(int32 Index)
 	case ESpecialEffect::HelperTwice: Card.Text = GameText::HelperTwiceText(*Who, *Ability); break;
 	case ESpecialEffect::Toll: Card.Text = GameText::TollText(FMath::RoundToInt32(SpecialRules::TollEvery)); break;
 	case ESpecialEffect::LanternDust: Card.Text = GameText::LanternDustText; break;
+	case ESpecialEffect::WiderSteam: Card.Text = GameText::HotSpringText(FMath::RoundToInt32((SpecialRules::SteamReach - 1.f) * 100.f)); break;
 	case ESpecialEffect::WiderReaction: Card.Text = GameText::DrySummerText(FMath::RoundToInt32((SpecialRules::ReactionReach - 1.f) * 100.f)); break;
 	}
 	return Card;
@@ -324,11 +370,17 @@ void UHordeUpgrades::Fuse()
 	UE_LOG(LogUpgrades, Display, TEXT("FUSION %s"), Recipe->Name);
 }
 
-bool UHordeUpgrades::Take(int32 Index)
+bool UHordeUpgrades::Take(int32 Index, bool bByPlayer)
 {
 	FUpgradeOffer Taken;
 	if (!Sim.Choose(Index, Taken)) { return false; }
-	if (AHordeGameMode* GameMode = GetGameMode()) { LogPick(GameMode->GetRunLog(), MakeOfferCard(Taken, 0)); }
+	if (AHordeGameMode* GameMode = GetGameMode())
+	{
+		LogPick(GameMode->GetRunLog(), MakeOfferCard(Taken, 0));
+		// Uten meny er ingenting tilbudt.
+		if (Menu.IsValid()) { GameMode->GetCounter().AddPick(GetKey(Taken), bByPlayer ? Index : INDEX_NONE, Taken.Stars, FPlatformTime::Seconds() - OfferedAt); }
+	}
+	OfferedAt = 0.0;
 	if (Taken.IsElement())
 	{
 		SetSecond(Taken.Element);
@@ -363,7 +415,11 @@ TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count, float FourStars, floa
 		if (Gift.bFusion) { Fuse(); }
 		Level += Gift.GetLevels();
 		MendLevels += Gift.Card == EHordeUpgrade::Mend ? Gift.GetLevels() : 0;
-		if (AHordeGameMode* GameMode = GetGameMode()) { LogPick(GameMode->GetRunLog(), Cards.Last()); }
+		if (AHordeGameMode* GameMode = GetGameMode())
+		{
+			LogPick(GameMode->GetRunLog(), Cards.Last());
+			GameMode->GetCounter().AddGranted(GetKey(Gift), Gift.Stars);
+		}
 	}
 	Apply(MendLevels);
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP utdelt=%d"), Cards.Num());

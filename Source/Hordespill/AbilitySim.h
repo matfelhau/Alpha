@@ -73,6 +73,8 @@ struct FTrailPoint
 	/** Der den flyter, naar Follow har funnet en fiende. */
 	FVector2f Goal = FVector2f(0.f, 0.f);
 	float LookLeft = 0.f;
+	/** Nummeret i rekken. Til tegning, for plassen i listen endrer seg naar de eldste forsvinner. */
+	int32 Number = 0;
 };
 
 /** Ren simulering av sporet bak spilleren. */
@@ -102,7 +104,7 @@ public:
 	const FTrailSettings& GetSettings() const { return Settings; }
 
 private:
-	void AddPoint(const FVector2f& Position, float Age, bool bEnd) { Points.Add({ Position, Age, bEnd, Position, Position, 0.f }); }
+	void AddPoint(const FVector2f& Position, float Age, bool bEnd) { Points.Add({ Position, Age, bEnd, Position, Position, 0.f, Next++ }); }
 
 	FTrailSettings Settings;
 	TArray<FTrailPoint> Points;
@@ -111,4 +113,5 @@ private:
 	float LayLeft = 0.f;
 	/** Tilbakelagt siden forrige punkt. */
 	float SincePoint = 0.f;
+	int32 Next = 0;
 };

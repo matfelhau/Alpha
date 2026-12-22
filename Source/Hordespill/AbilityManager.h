@@ -5,6 +5,8 @@
 #include "ElementEffects.h"
 #include "Evner/AbilityMoments.h"
 #include "Evner/AbilityRepeats.h"
+#include "Evner/EffektForm.h"
+#include "Evner/EffektMesh.h"
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
 #include "AbilityManager.generated.h"
@@ -15,6 +17,8 @@ enum class EHordeElement : uint8;
 struct FUpgradeFactors;
 class AIldriPawn;
 class UInstancedStaticMeshComponent;
+class UMaterialInterface;
+class UProceduralMeshComponent;
 
 /**
  * Evnene spilleren utloeser, i to plasser: Q er Abilities[1] i figurlisten, og E er Abilities[2].
@@ -72,6 +76,8 @@ private:
 		EHordeEffect Effect = EHordeEffect::None;
 		EHordeDamage Source;
 		float Left = 0.f;
+		/** Foelger det foerste smellet. */
+		float Crit = 1.f;
 	};
 
 	/** En evne som gaar av en gang til. */
@@ -83,32 +89,43 @@ private:
 		EHordeDamage Source;
 		/** Fra en hjelper, og da med full styrke. */
 		bool bAssist = false;
+		/** Foelger den foerste gangen. */
+		float Crit = 1.f;
 	};
 
 	void SetUpSlots();
+	/** Bruker evnen i plassen og viser det paa skjermen. */
+	void UseSlot(int32 Slot, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, float Crit = 1.f);
 	/** Gir evnene tallene fra talentene. */
 	void SetUpTalents();
 	/** Kortene som gjelder en bestemt evne, se Upgrades/SpecialCards.h. */
-	void ApplyCards(FSlot& Slot, const AIldriPawn& Ildri, const FUpgradeFactors& Factors);
+	void ApplyCards(FSlot& Slot, const AIldriPawn& Ildri, const FUpgradeFactors& Factors, float Crit);
 	void StepRepeats(float DeltaSeconds, bool bFighting, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
-	/** Bruker evnen i plassen og viser det paa skjermen. */
-	void UseSlot(int32 Slot, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
-	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
-	void UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, bool bAgain = false);
+	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, float Crit = 1.f);
+	void UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, float Crit = 1.f, bool bAgain = false);
 	/** false naar det ikke er noe aa bruke den paa, saa ventetiden ikke kastes bort. */
 	bool CanUse(FName Ability, bool bAuto) const;
 	/** Rutene for Q og E under spillet. Tom naar figuren ikke har noen. */
 	void ShowSlots(float Speed) const;
 	void DrawTrail();
 	void DrawBursts();
+	/** Trail og Burst for Fire, Sound og Bloom, med formene i Evner/EffektForm. */
+	void DrawForms();
+	void ShowForm(UProceduralMeshComponent* Mesh);
 	/** Det som staar opp av bakken i sporet og pulsen: flammer, lydstolper eller spirer. */
 	void PushGrowth(const FVector& Ground, double Tall, double Seed, EHordeEffect Effect);
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BallMesh;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ConeMesh;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> TrailMesh;
+	/** En per puls som kan vare samtidig. */
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> BurstMeshes;
+	UPROPERTY() TObjectPtr<UMaterialInterface> FormMaterial;
 
 	FInstancePool Balls;
 	FInstancePool Cones;
+	FEffektMesh TrailForm = FEffektMesh(EffektForm::TrailRows);
+	FEffektMesh BurstForm = FEffektMesh(EffektForm::BurstRows);
 	FSlot Slots[NumSlots];
 	FAbilityMoments Moments;
 	TAbilityRepeats<FRepeat> Repeats;

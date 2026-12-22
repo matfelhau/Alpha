@@ -37,7 +37,7 @@ struct FChordRing
 	int64 Beat = 0;
 	/** Faktor paa stoerrelsen, satt da ringen ble slaatt. */
 	float Area = 1.f;
-	/** Faktor paa skaden, fra kjeden til Drop. */
+	/** Faktor paa skaden, fra kjeden til Drop og fra kritiske slag. */
 	float Power = 1.f;
 	/** Stopper fiendene saa lenge, naar kjeden til Drop er full. */
 	float Stop = 0.f;

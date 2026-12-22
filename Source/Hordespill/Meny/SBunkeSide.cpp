@@ -125,9 +125,9 @@ public:
 	}
 
 private:
-	static constexpr int32 Columns = 6;
+	static constexpr int32 Columns = 7;
 	static constexpr float Gap = 26.f;
-	static constexpr float StepX = 278.f;
+	static constexpr float StepX = 238.f;
 	static constexpr float StepY = 222.f;
 	static constexpr float RefuseSeconds = 2.5f;
 

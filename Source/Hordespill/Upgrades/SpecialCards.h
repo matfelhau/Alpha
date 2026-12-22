@@ -31,7 +31,10 @@ enum class ESpecialEffect : uint8
 	HelperTwice,
 	Toll,
 	LanternDust,
-	WiderReaction
+	/** Wildfire tar blomster lenger unna. */
+	WiderReaction,
+	/** Dampskyene blir stoerre. */
+	WiderSteam
 };
 
 struct FSpecialCard
@@ -40,7 +43,7 @@ struct FSpecialCard
 	const TCHAR* Id;
 	ESpecialKind Kind;
 	ESpecialEffect Effect;
-	/** Figuren, bossen (Bellwether eller MotherLantern) eller reaksjonen (Wildfire) kortet hoerer til. */
+	/** Figuren, bossen (Bellwether eller MotherLantern) eller reaksjonen (Wildfire eller Steam) kortet hoerer til. */
 	const TCHAR* Owner;
 	/** Evnen til figuren eller hjelperen, ellers nullptr. */
 	const TCHAR* Ability;
@@ -67,6 +70,8 @@ namespace SpecialRules
 	inline constexpr int32 HelperTwiceEvery = 3;
 
 	inline constexpr float ReactionReach = 1.4f;
+	/** Mindre enn over, for her vokser flaten som skader. */
+	inline constexpr float SteamReach = 1.25f;
 
 	/** Klokken til The Bellwether: en ring ut fra spilleren. Dytter mer enn den skader. */
 	inline constexpr float TollEvery = 12.f;

@@ -52,6 +52,8 @@ namespace EnemyKinds
 
 	inline constexpr const FHordeKindStats& Get(EHordeKind Kind) { return Stats[static_cast<int32>(Kind)]; }
 	inline constexpr bool IsBoss(EHordeKind Kind) { return Kind == EHordeKind::Bellwether || Kind == EHordeKind::MotherLantern; }
+	/** Den av bossene som ikke er Kind. */
+	inline constexpr EHordeKind OtherBoss(EHordeKind Kind) { return Kind == EHordeKind::Bellwether ? EHordeKind::MotherLantern : EHordeKind::Bellwether; }
 	/** De som faar egen livlinje. */
 	inline constexpr bool IsTough(EHordeKind Kind) { return !IsBoss(Kind) && Get(Kind).Health >= 100.f; }
 	/** For store til rutenettet i FHordeSim. De faa som finnes, sjekkes en og en. */

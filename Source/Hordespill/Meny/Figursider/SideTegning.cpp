@@ -3,6 +3,7 @@
 #include "Brushes/SlateDynamicImageBrush.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/FileManager.h"
+#include "Layout/Clipping.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -147,10 +148,10 @@ void SideTegning::DrawBar(const FPen& Pen, const FVector2f& Place, const FVector
 	if (Full > 0.f) { DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Place, FVector2f(Size.X * Full, Size.Y), Tint.CopyWithNewOpacity(Pen.Fade)); }
 }
 
-int32 SideTegning::PutLines(const FPen& Pen, const FString& Text, const FSlateFontInfo& Font, float X, float Y, float Width, float Step, EAlign Align, const FLinearColor& Tint)
+int32 SideTegning::PutLines(const FPen& Pen, const FString& Text, const FSlateFontInfo& Font, float X, float Y, float Width, float Step, EAlign Align, const FLinearColor& Tint, bool bShadow)
 {
 	const TArray<FString> Lines = Wrap(Text, Font, Width);
-	for (int32 Index = 0; Index < Lines.Num(); ++Index) { Put(Pen, Lines[Index], Font, X, Y + Step * Index, Align, Tint); }
+	for (int32 Index = 0; Index < Lines.Num(); ++Index) { Put(Pen, Lines[Index], Font, X, Y + Step * Index, Align, Tint, bShadow); }
 	return Lines.Num();
 }
 
@@ -223,6 +224,15 @@ void SideTegning::DrawMark(const FPen& Pen, FName Icon, const FVector2f& Center,
 			for (const float Y : { -0.85f, 0.15f }) { Path({ P(X, Y), P(X + 0.7f, Y), P(X + 0.7f, Y + 0.7f), P(X, Y + 0.7f), P(X, Y) }); }
 		}
 	}
+	else if (Icon == TEXT("Show"))
+	{
+		// En figur paa en scene: hodet, kroppen og gulvet.
+		Arc(P(0.f, -0.62f), 0.34f, 0.f, 1.f);
+		Path({ P(-0.62f, 0.7f), P(-0.4f, -0.05f), P(0.4f, -0.05f), P(0.62f, 0.7f) });
+		Path({ P(-1.05f, 0.95f), P(1.05f, 0.95f) });
+	}
+	else if (Icon == TEXT("Previous")) { Path({ P(0.35f, -0.9f), P(-0.45f, 0.f), P(0.35f, 0.9f) }); }
+	else if (Icon == TEXT("Next")) { Path({ P(-0.35f, -0.9f), P(0.45f, 0.f), P(-0.35f, 0.9f) }); }
 	else if (Icon == TEXT("Turn"))
 	{
 		Arc(P(0.f, 0.f), 0.9f, 0.12f, 0.9f);
@@ -279,6 +289,25 @@ void SideTegning::DrawElementSign(const FPen& Pen, const FString& Element, const
 	if (bFilled) { DrawDiamond(Pen.Out, Pen.Layer + 1, Pen.Geometry, Center, Radius, Tint.CopyWithNewOpacity(0.24f * Pen.Fade)); }
 }
 
+void SideTegning::DrawInside(const FPen& Pen, const FVector2f& Place, const FVector2f& Size, TFunctionRef<void()> Draw)
+{
+	Pen.Out.PushClip(FSlateClippingZone(Pen.Geometry.MakeChild(Size, FSlateLayoutTransform(Place))));
+	Draw();
+	Pen.Out.PopClip();
+}
+
+void SideTegning::DrawWedges(const FPen& Pen, const FVector2f& Center, float Reach, float Turn, const FLinearColor& Tint)
+{
+	constexpr int32 Count = 14;
+	const FLinearColor Gone = Tint.CopyWithNewOpacity(0.f);
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const float Start = Turn + UE_TWO_PI * Index / Count;
+		const float End = Start + UE_TWO_PI * 0.36f / Count;
+		DrawShape(Pen, { Center, Center + FVector2f(FMath::Sin(Start), -FMath::Cos(Start)) * Reach, Center + FVector2f(FMath::Sin(End), -FMath::Cos(End)) * Reach }, { Tint, Gone, Gone });
+	}
+}
+
 void SideTegning::DrawGlow(const FPen& Pen, const FVector2f& Center, const FVector2f& Radius, const FLinearColor& Tint)
 {
 	// To vifter oppaa hverandre gir en mykere overgang enn en.
@@ -295,6 +324,18 @@ void SideTegning::DrawGlow(const FPen& Pen, const FVector2f& Center, const FVect
 		}
 		DrawFan(Pen, *FCoreStyle::Get().GetBrush("GenericWhiteBox"), Corners, Tints);
 	}
+}
+
+void SideTegning::DrawShape(const FPen& Pen, const TArray<FVector2f>& Corners, const TArray<FLinearColor>& Tints)
+{
+	TArray<FCorner> Placed;
+	TArray<FLinearColor> Faded;
+	for (int32 Index = 0; Index < Corners.Num(); ++Index)
+	{
+		Placed.Add({ Corners[Index], FVector2f(0.5f, 0.5f) });
+		Faded.Add(Tints[Index].CopyWithNewOpacity(Tints[Index].A * Pen.Fade));
+	}
+	DrawFan(Pen, *FCoreStyle::Get().GetBrush("GenericWhiteBox"), Placed, Faded);
 }
 
 void SideTegning::DrawEllipse(const FPen& Pen, const FVector2f& Center, const FVector2f& Radius, const FLinearColor& Tint, float Thickness)
@@ -340,6 +381,12 @@ void SideTegning::DrawSlice(const FPen& Pen, const FSlateBrush* Picture, const F
 	DrawFan(Pen, Picture ? *Picture : *FCoreStyle::Get().GetBrush("GenericWhiteBox"), Placed, Faded);
 }
 
+void SideTegning::DrawPlaced(const FPen& Pen, const FSlateBrush& Picture, const TArray<FVector2f>& Corners)
+{
+	const FLinearColor Tint = FLinearColor::White.CopyWithNewOpacity(Pen.Fade);
+	DrawFan(Pen, Picture, { { Corners[0], FVector2f(0.f, 0.f) }, { Corners[1], FVector2f(1.f, 0.f) }, { Corners[2], FVector2f(1.f, 1.f) }, { Corners[3], FVector2f(0.f, 1.f) } }, { Tint, Tint, Tint, Tint });
+}
+
 void SideTegning::DrawPictureDiamond(const FPen& Pen, const FSlateBrush& Picture, const FVector2f& Center, float Radius, const FVector2f& Focus, float Zoom)
 {
 	const FVector2f Whole(Picture.ImageSize.X, Picture.ImageSize.Y);
@@ -369,6 +416,10 @@ const FSlateBrush* SideBilder::FindPortrait(FName Figure, bool bLarge)
 	return Large ? Large : FindPicture(FString(TEXT("Figur/")) + Figure.ToString());
 }
 
+const FSlateBrush* SideBilder::FindCutout(FName Figure) { return FindPicture(FString(TEXT("Forside/")) + Figure.ToString()); }
+const FSlateBrush* SideBilder::FindPlay(FName Ability, const FString& Element) { return FindPicture(FString::Printf(TEXT("Spillestil/%s_%s"), *Ability.ToString(), *Element)); }
 const FSlateBrush* SideBilder::FindWeapon(FName Weapon) { return FindPicture(FString(TEXT("Vaapen/")) + Weapon.ToString()); }
+const FSlateBrush* SideBilder::FindEnemy(FName Enemy) { return FindPicture(FString(TEXT("Fiende/")) + Enemy.ToString()); }
 const FSlateBrush* SideBilder::FindPose(FName Figure, int32 Pose) { return FindPicture(FString::Printf(TEXT("Positur/%s_%d"), *Figure.ToString(), Pose)); }
+const FSlateBrush* SideBilder::FindTrophy(FName Boss) { return FindPicture(FString(TEXT("Trofe/")) + Boss.ToString()); }
 const FSlateBrush* SideBilder::FindFilm(FName Ability, const FString& Element) { return FindPicture(FString::Printf(TEXT("Film/%s_%s"), *Ability.ToString(), *Element)); }

@@ -37,6 +37,8 @@ public:
 	float GetMaxHealth() const;
 	/** Fyller paa liv, aldri over fullt og aldri etter doeden. */
 	void Heal(float Amount);
+	/** Flytter kameraet uten aa gli, ogsaa mens runden staar stille. */
+	void SnapCamera() { TickCamera(0.f, true); }
 	/** Elementet i denne runden. Et bytte i menyen gjelder fra neste. */
 	EHordeElement GetElement() const { return Element; }
 	/** Haandflaten, der ildkulene starter. */
@@ -56,6 +58,8 @@ public:
 	bool IsDashing() const { return DashMove.IsRunning(); }
 	/** Kort kameraristing, Strength 0..1. */
 	void AddCameraKick(float Strength);
+	/** Flytter kameraet inn mot et sted paa bakken. Amount 0 er vanlig, 1 er helt inne. Settes hver rute. */
+	void SetCloseUp(const FVector2f& Place, float Amount) { CloseUpPlace = Place; CloseUp = Amount; }
 	/** For autotest: styrer bevegelse uten tastatur. */
 	void SetAutopilot(bool bEnabled) { bAutopilot = bEnabled; }
 	bool IsAutopilot() const { return bAutopilot; }
@@ -78,13 +82,15 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
+	/** Knytter tastene fra Settings til handlingene. Kalles paa nytt naar de byttes. */
+	void MapKeys();
 	void OnRestartPressed();
 	void OnConfirmPressed();
 	void OnQuitPressed();
 	void OnTrainingPressed();
-	/** Q og E. Se AAbilityManager. */
+	/** Se AAbilityManager. */
 	void OnAbilityPressed(int32 Slot);
-	/** F og C. Se ATeamManager. */
+	/** Se ATeamManager. */
 	void OnHelperPressed(int32 Helper);
 	void TryRestartAfterDeath();
 
@@ -179,6 +185,8 @@ private:
 
 	// Kamera.
 	FVector CameraFocus = FVector::ZeroVector;
+	FVector2f CloseUpPlace = FVector2f(0.f, 0.f);
+	float CloseUp = 0.f;
 	float ShakeLevel = 0.f;
 	float ShakeTime = 0.f;
 };

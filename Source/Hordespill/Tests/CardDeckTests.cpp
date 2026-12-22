@@ -19,13 +19,13 @@ namespace CardDeckTest
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCardDeckListTest, "Hordespill.Bunke.AttenKortTilHver", CardDeckTest::Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCardDeckListTest, "Hordespill.Bunke.NittenKortTilHver", CardDeckTest::Flags)
 bool FCardDeckListTest::RunTest(const FString&)
 {
 	for (const TCHAR* Name : { TEXT("aurora"), TEXT("lyric"), TEXT("juniper"), TEXT("tamsin"), TEXT("odette"), TEXT("luna") })
 	{
 		const TArray<FDeckCard> Cards = FCardDeck::GetCards(Name);
-		TestEqual(TEXT("Antall"), Cards.Num(), 18);
+		TestEqual(TEXT("Antall"), Cards.Num(), 19);
 		for (const FDeckCard& Card : Cards)
 		{
 			if (Card.IsLeveled()) { TestTrue(TEXT("Mend er alltid med"), Card.Card != EHordeUpgrade::Mend); continue; }
@@ -42,11 +42,11 @@ bool FCardDeckLimitTest::RunTest(const FString&)
 {
 	using namespace CardDeckTest;
 	FCardDeck Deck;
-	TestEqual(TEXT("Alt er med fra start"), Deck.GetNumIn(Aurora), 18);
+	TestEqual(TEXT("Alt er med fra start"), Deck.GetNumIn(Aurora), 19);
 	TestEqual(TEXT("To med nivaaer kan ut"), TakeOut(Deck, true), FCardPlan::Num - FCardDeck::MinLeveled);
-	TestEqual(TEXT("Resten opp til grensen"), TakeOut(Deck, false), 4);
+	TestEqual(TEXT("Resten opp til grensen"), TakeOut(Deck, false), 5);
 	TestEqual(TEXT("Tolv igjen"), Deck.GetNumIn(Aurora), FCardDeck::MinCards);
-	TestEqual(TEXT("Andre figurer har sin egen bunke"), Deck.GetNumIn(Lyric), 18);
+	TestEqual(TEXT("Andre figurer har sin egen bunke"), Deck.GetNumIn(Lyric), 19);
 	const FDeckCard Power = FCardDeck::GetCards(Aurora)[0];
 	TestFalse(TEXT("Ute"), Deck.IsIn(Aurora, Power));
 	TestTrue(TEXT("Kan alltid inn igjen"), Deck.Toggle(Aurora, Power) && Deck.IsIn(Aurora, Power) && Deck.GetNumIn(Aurora) == 13);
@@ -65,16 +65,16 @@ bool FCardDeckSaveTest::RunTest(const FString&)
 	Deck.Toggle(Aurora, Cards.Last());
 	FCardDeck Again;
 	Again.Read(Deck.Write());
-	TestTrue(TEXT("Likt etter lagring"), !Again.IsIn(Aurora, Cards[4]) && !Again.IsIn(Aurora, Cards.Last()) && !Again.IsIn(Lyric, Cards[3]) && Again.GetNumIn(Aurora) == 16 && Again.GetNumIn(Lyric) == 17);
+	TestTrue(TEXT("Likt etter lagring"), !Again.IsIn(Aurora, Cards[4]) && !Again.IsIn(Aurora, Cards.Last()) && !Again.IsIn(Lyric, Cards[3]) && Again.GetNumIn(Aurora) == 17 && Again.GetNumIn(Lyric) == 18);
 
 	const TCHAR* const Newer = TEXT("aurora:Frost,Magnet;ny:Power");
 	Again.Read(Newer);
-	TestTrue(TEXT("Ukjente kort teller ikke"), Again.GetNumIn(Aurora) == 17);
+	TestTrue(TEXT("Ukjente kort teller ikke"), Again.GetNumIn(Aurora) == 18);
 	TestTrue(TEXT("men blir staaende i filen"), Again.Write() == Newer);
 	Again.Read(TEXT("aurora:Power,Tempo,Reach,Swift,Magnet,Vitality,Potency,Magnet"));
-	TestEqual(TEXT("For mange i filen toemmer ikke bunken"), Again.GetNumIn(Aurora), 16);
+	TestEqual(TEXT("For mange i filen toemmer ikke bunken"), Again.GetNumIn(Aurora), 17);
 	Again.Read(TEXT(";:;aurora;aurora:"));
-	TestEqual(TEXT("Rot i filen gir hele bunken"), Again.GetNumIn(Aurora), 18);
+	TestEqual(TEXT("Rot i filen gir hele bunken"), Again.GetNumIn(Aurora), 19);
 	return true;
 }
 

@@ -5,6 +5,9 @@
 #include "Fiender/TrainingSim.h"
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
+#include "Math/RandomStream.h"
+#include "Records/CardWorth.h"
+#include "Records/RunCounter.h"
 #include "Upgrades/UpgradeSim.h"
 #include "HordeGameMode.generated.h"
 
@@ -66,6 +69,8 @@ public:
 	UHordeUpgrades* GetUpgrades() const { return Upgrades; }
 	/** Det spillerens oppgraderinger gir. Fart, liv, plukking og alle angrep leser herfra. */
 	const FUpgradeFactors& GetFactors() const;
+	/** Kalles en gang naar et angrep slaar. Svaret er faktoren paa skaden, og over 1 naar det er kritisk. */
+	float RollCrit();
 	/** Spilleren gikk opp saa mange nivaaer, og faar like mange valg. */
 	void NotifyLevelsGained(int32 Levels);
 	/** Takten i spillet, felles for angrep og musikk. */
@@ -77,12 +82,20 @@ public:
 	/** Drapene over tid, bossene og kortene i runden. */
 	const FRundeLogg& GetRunLog() const { return RunLog; }
 	FRundeLogg& GetRunLog() { return RunLog; }
+	/** Teller til statistikken. */
+	FRunCounter& GetCounter() { return Counter; }
 	/** Null i automatiske kjoeringer. */
 	AMenyActor* GetMenu() const { return Menu; }
 	/** Esc under runden. */
 	void OpenPauseMenu();
 	/** Kalles av AIldriPawn naar livet naar 0. */
 	void NotifyPlayerDied();
+	/** Spilleren avslutter runden selv fra pausen. Alt som er tjent, beholdes, og resultatet vises som ellers. */
+	void EndRunEarly();
+	/** Runden ble avsluttet av spilleren, saa ingenting drepte figuren. */
+	bool HasEndedEarly() const { return bEndedEarly; }
+	/** Starlight runden gir hvis den slutter naa. */
+	int32 GetReward() const;
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
 	void RestartRun();
 	/** Gir figuren boons, vaapen og fullt liv. Kalles ogsaa naar runden startes fra menyen, for de kan vaere kjoept eller byttet der. */
@@ -99,6 +112,14 @@ public:
 private:
 	/** Gir Starlight for runden, en gang. Automatiske kjoeringer gir ingenting. */
 	void RewardRun();
+	/** Skaden spilleren har gjort i runden. Det horden faar av bossen, er ikke med. */
+	double GetPlayerDamage() const;
+	/** Skaden hvert kort har staatt for, foelges mens den gjoeres. */
+	void CountCards();
+	/** Hva spilleren og hjelperne bidro med. */
+	void CountTeam(struct FRunRecord& Run) const;
+	/** Skaden etter angrep og element. */
+	void CountDamage(struct FRunRecord& Run) const;
 	void TickBenchmark(float DeltaSeconds);
 	void TickScreenshots();
 	/** Pause til vinduet har fokus, saa runden aldri gaar uten at tastene virker. */
@@ -125,7 +146,10 @@ private:
 	FBeatClock Beat;
 	float RunTime = 0.f;
 	FRundeLogg RunLog;
+	FRunCounter Counter;
+	FCardWorth CardWorth;
 	bool bRunOver = false;
+	bool bEndedEarly = false;
 	bool bRewarded = false;
 	FTrainingSetup Training;
 	bool bTraining = false;
@@ -137,6 +161,7 @@ private:
 	float BenchTime = 0.f;
 	TArray<float> BenchFrames;
 
+	FRandomStream CritRandom;
 	TArray<float> ShotTimes;
 	float ShotClock = 0.f;
 	bool bQuitAfterShots = false;

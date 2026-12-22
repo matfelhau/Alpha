@@ -61,6 +61,9 @@ struct FUpgradeFactors
 	float PickupRadius = 1.f;
 	float MaxHealth = 1.f;
 	float EffectStrength = 1.f;
+	/** Kommer fra figuren. 0 = aldri kritisk. */
+	float CritChance = 0.f;
+	float CritDamage = 1.5f;
 
 	// Spesialkortene. Tallene bak staar i SpecialRules.
 	/** Annenhver gang spilleren bruker denne evnen, gaar den av en gang til. Tom = ingen. */
@@ -70,8 +73,9 @@ struct FUpgradeFactors
 	/** Ganges med ventetiden de gangene. */
 	float SoonerWait = 1.f;
 	FHelperBoost Helpers[2];
-	/** Ganges med hvor langt en reaksjon naar. */
+	/** Ganges med hvor langt Wildfire tar blomster, og med hvor store dampskyene er. */
 	float ReactionReach = 1.f;
+	float SteamReach = 1.f;
 	bool bToll = false;
 	bool bLanternDust = false;
 };

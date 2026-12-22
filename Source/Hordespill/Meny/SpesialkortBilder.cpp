@@ -34,4 +34,5 @@ namespace
 	const TMeldt<FMenyBilde> HelperPhoto(MakePhoto(TEXT("08_special_helper"), TEXT("08_special_signature"), TEXT("CurtainCall")));
 	const TMeldt<FMenyBilde> BossPhoto(MakePhoto(TEXT("08_special_boss"), TEXT("08_special_helper"), TEXT("LastToll")));
 	const TMeldt<FMenyBilde> ReactionPhoto(MakePhoto(TEXT("08_special_reaction"), TEXT("08_special_boss"), TEXT("DrySummer")));
+	const TMeldt<FMenyBilde> SteamPhoto(MakePhoto(TEXT("08_special_steam"), TEXT("08_special_reaction"), TEXT("HotSpring")));
 }
