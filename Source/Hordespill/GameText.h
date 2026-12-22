@@ -99,6 +99,8 @@ namespace GameText
 	inline const TCHAR* const KeysOption = TEXT("Q / E");
 	inline const TCHAR* const HintChange = TEXT("Change");
 	inline const TCHAR* const Undecided = TEXT("Element and abilities are still in the works.");
+	inline const TCHAR* const Preview = TEXT("Playable preview");
+	inline const TCHAR* const BorrowedAttack = TEXT("Borrows Fireball from Aurora for now.");
 	inline const TCHAR* const InDevelopment = TEXT("In development");
 	// Innstillingene
 	inline const TCHAR* const Audio = TEXT("Audio");

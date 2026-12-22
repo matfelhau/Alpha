@@ -20,6 +20,7 @@ namespace
 	const TArray<FFigureText>& GetTexts()
 	{
 		// Sett bReady naar evnen virker i spillet.
+		const FAbilityText Borrowed = { TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true };
 		static const TArray<FFigureText> Texts = {
 			{ TEXT("aurora"), TEXT("Three elements, one will."), {
 				{ TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true },
@@ -33,6 +34,11 @@ namespace
 				{ TEXT("Reap"), TEXT("Reap"), TEXT("Sweeps a wide crescent of Bloom. Enemies it kills turn into flowers."), false },
 				{ TEXT("Overgrowth"), TEXT("Overgrowth"), TEXT("Her garden spreads and roots enemies in place."), false },
 				{ TEXT("Harvest"), TEXT("Harvest"), TEXT("Every flower explodes in a chain reaction."), false } } },
+			// Element og evner er ikke bestemt. Tekstene er forslag, og angrepet er laant.
+			{ TEXT("tamsin"), TEXT("A spark in the ashes."), { Borrowed } },
+			{ TEXT("isolde"), TEXT("Calm as the first snow."), { Borrowed } },
+			{ TEXT("sable"), TEXT("Never seen, always near."), { Borrowed } },
+			{ TEXT("clementine"), TEXT("Sunlight follows her."), { Borrowed } },
 		};
 		return Texts;
 	}

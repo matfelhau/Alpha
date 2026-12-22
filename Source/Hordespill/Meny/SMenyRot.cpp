@@ -624,11 +624,18 @@ TSharedRef<SWidget> SMenyRot::BuildTabs()
 
 TSharedRef<SWidget> SMenyRot::BuildTab(int32 Index, EMenyfane Tab)
 {
-	if (MenyFigurer::All()[Index].bUndecided)
+	const FMenyFigur& Figure = MenyFigurer::All()[Index];
+	if (Figure.bUndecided)
 	{
-		return SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::ComingSoon, Heading(27.f, 30), Gold()) ]
+		const TSharedRef<SVerticalBox> Column = SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight() [ Text(Figure.bPlayable ? GameText::Preview : GameText::ComingSoon, Heading(27.f, 30), Gold()) ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f) [ Text(GameText::Undecided, Body(18.f), Cream(0.85f)) ];
+		if (Figure.bPlayable)
+		{
+			Column->AddSlot().AutoHeight() [ Text(GameText::BorrowedAttack, Body(18.f), Cream(0.85f)) ];
+			Column->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(4.f, 34.f, 0.f, 8.f) [ BuildSelect(Index) ];
+		}
+		return Column;
 	}
 	switch (Tab)
 	{
@@ -678,17 +685,23 @@ TSharedRef<SWidget> SMenyRot::BuildOverview(int32 Index)
 	}
 	Column->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(4.f, 34.f, 0.f, 8.f)
 	[
-		SNew(SBox).WidthOverride(320.f).HeightOverride(60.f)
-		[
-			SNew(SMenyKnapp)
-			.Centered(true)
-			.Size(20.f)
-			.Text_Lambda([this, Index, bPlayable = Figure.bPlayable] { return T(!bPlayable ? GameText::ComingSoon : IsSelected(Index) ? GameText::Selected : GameText::Select); })
-			.Usable_Lambda([this, Index, bPlayable = Figure.bPlayable] { return bPlayable && !IsSelected(Index); })
-			.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->SelectShownFigure(); } })
-		]
+		BuildSelect(Index)
 	];
 	return Column;
+}
+
+TSharedRef<SWidget> SMenyRot::BuildSelect(int32 Index)
+{
+	const bool bPlayable = MenyFigurer::All()[Index].bPlayable;
+	return SNew(SBox).WidthOverride(320.f).HeightOverride(60.f)
+	[
+		SNew(SMenyKnapp)
+		.Centered(true)
+		.Size(20.f)
+		.Text_Lambda([this, Index, bPlayable] { return T(!bPlayable ? GameText::ComingSoon : IsSelected(Index) ? GameText::Selected : GameText::Select); })
+		.Usable_Lambda([this, Index, bPlayable] { return bPlayable && !IsSelected(Index); })
+		.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->SelectShownFigure(); } })
+	];
 }
 
 TSharedRef<SWidget> SMenyRot::BuildElements(int32 Index)

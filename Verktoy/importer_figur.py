@@ -1,6 +1,6 @@
 """Importerer en figur eller våpnene fra Import/ til /Game/Figur. Begge mappene ligger utenfor git.
 
-Sett HORDE_IMPORT til aurora, lyric, juniper eller vaapen, og kjør:
+Sett HORDE_IMPORT til navnet på en figur i FIGURER, eller vaapen, og kjør:
 UnrealEditor-Cmd.exe <Hordespill.uproject> -run=pythonscript -script="<mappe>/Verktoy/importer_figur.py"
     -unattended -nosplash -AllowCommandletRendering
 FBX-filen skal ha figuren og alle animasjonene. Slett målmappen i Content/Figur før ny kjøring.
@@ -22,10 +22,15 @@ FIGURER = {
     "aurora": ("V9", "aurora_v9/Aurora_v9.fbx", "aurora_v9/Aurora_v9_farger.png", 90.0, "aurora_v9/Aurora_v9_maske.png"),
     "lyric": ("LyricV3", "lyric_v3/Lyric_v3.fbx", "lyric_v3/Lyric_v3_farger.png", 0.0, "lyric_v3/Lyric_v3_maske.png"),
     "juniper": ("JuniperV2", "juniper_v2/Juniper_v2.fbx", "juniper_v2/Juniper_v2_farger.png", 0.0, "juniper_v2/Juniper_v2_maske.png"),
+    "tamsin": ("Tamsin", "tamsin_v1/Tamsin_v1.fbx", "tamsin_v1/Tamsin_v1_farger.png", 0.0, "tamsin_v1/Tamsin_v1_maske.png"),
+    "isolde": ("Isolde", "isolde_v1/Isolde_v1.fbx", "isolde_v1/Isolde_v1_farger.png", 0.0, "isolde_v1/Isolde_v1_maske.png"),
+    "sable": ("Sable", "sable_v1/Sable_v1.fbx", "sable_v1/Sable_v1_farger.png", 0.0, "sable_v1/Sable_v1_maske.png"),
+    "clementine": ("Clementine", "clementine_v1/Clementine_v1.fbx", "clementine_v1/Clementine_v1_farger.png", 0.0, "clementine_v1/Clementine_v1_maske.png"),
 }
 # Avvik fra vanlig lys per figur. Kant er styrken på den lyse kanten mot sola; Juniper er grønn og trenger mer
 # for å synes mot gresset. Flat tar kanten bort fra flater som vender opp, som hattebremmen. Glans er glansen i håret.
-LYS = {"lyric": {"Glans": 0.0}, "juniper": {"Kant": 2.6, "Flat": 1.0}}
+LYS = {"lyric": {"Glans": 0.0}, "juniper": {"Kant": 2.6, "Flat": 1.0},
+       "tamsin": {"Glans": 0.0}, "isolde": {"Glans": 0.0}, "sable": {"Glans": 0.0}, "clementine": {"Glans": 0.0}}
 VAAPEN = {
     "Heartbreaker": ("vaapen/heartbreaker.fbx", "vaapen/heartbreaker_base_color.png"),
     "LastHarvest": ("vaapen/last-harvest.fbx", "vaapen/last-harvest_base_color.png"),
