@@ -23,8 +23,8 @@ namespace RundeTegning
 
 	/** Bredden, med hoeyden i OutHeight. */
 	float Measure(const FString& Line, const FSlateFontInfo& Font, float& OutHeight);
-	/** Y er midten av linja. Gir bredden, saa mer tekst kan foelge etter. */
-	float Put(const FPen& Pen, const FString& Line, const FSlateFontInfo& Font, float X, float Y, EAlign Align, const FLinearColor& Tint);
+	/** Y er midten av linja. Gir bredden, saa mer tekst kan foelge etter. Moerk tekst paa lys bunn blir uklar med skygge. */
+	float Put(const FPen& Pen, const FString& Line, const FSlateFontInfo& Font, float X, float Y, EAlign Align, const FLinearColor& Tint, bool bShadow = true);
 	void Stroke(const FPen& Pen, const TArray<FVector2f>& Points, const FLinearColor& Tint, float Thickness);
 	/** Trail, Burst, Skull og Check. Radius er halve hoeyden. Andre navn gir en ruter. */
 	void DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness);

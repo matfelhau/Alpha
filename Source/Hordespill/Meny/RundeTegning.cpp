@@ -14,14 +14,14 @@ float RundeTegning::Measure(const FString& Line, const FSlateFontInfo& Font, flo
 	return Size.X;
 }
 
-float RundeTegning::Put(const FPen& Pen, const FString& Line, const FSlateFontInfo& Font, float X, float Y, EAlign Align, const FLinearColor& Tint)
+float RundeTegning::Put(const FPen& Pen, const FString& Line, const FSlateFontInfo& Font, float X, float Y, EAlign Align, const FLinearColor& Tint, bool bShadow)
 {
 	float Height = 0.f;
 	const float Width = Measure(Line, Font, Height);
 	const float Left = Align == EAlign::Left ? X : Align == EAlign::Right ? X - Width : X - Width * 0.5f;
 	const FVector2f Size(Width, Height);
 	const FVector2f Place(Left, Y - Height * 0.5f);
-	FSlateDrawElement::MakeText(Pen.Out, Pen.Layer + 3, Pen.Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Place + FVector2f(0.f, 1.5f))), Line, Font, ESlateDrawEffect::None, Ink(0.6f * Tint.A * Pen.Fade));
+	if (bShadow) { FSlateDrawElement::MakeText(Pen.Out, Pen.Layer + 3, Pen.Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Place + FVector2f(0.f, 1.5f))), Line, Font, ESlateDrawEffect::None, Ink(0.6f * Tint.A * Pen.Fade)); }
 	FSlateDrawElement::MakeText(Pen.Out, Pen.Layer + 4, Pen.Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Place)), Line, Font, ESlateDrawEffect::None, Tint.CopyWithNewOpacity(Tint.A * Pen.Fade));
 	return Width;
 }

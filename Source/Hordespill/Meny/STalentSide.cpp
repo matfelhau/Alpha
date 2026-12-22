@@ -58,7 +58,7 @@ namespace
 			if (bBig)
 			{
 				if (bOwned) { DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, 24.f, Gold(Pen.Fade)); }
-				Put(Pen, FString::FromInt(Number), Body(18.f, EWeight::SemiBold), Center.X, PathY, EAlign::Center, bOwned ? Ink() : Cream(bNext ? 1.f : 0.6f));
+				Put(Pen, FString::FromInt(Number), Body(18.f, EWeight::SemiBold), Center.X, PathY, EAlign::Center, bOwned ? Ink() : Cream(bNext ? 1.f : 0.6f), !bOwned);
 				continue;
 			}
 			if (bOwned) { DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, 7.f, Gold(Pen.Fade)); }
