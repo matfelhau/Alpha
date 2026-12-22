@@ -1,27 +1,29 @@
 # Hordespill (arbeidstittel)
 
-3D-hordespill i samme sjanger som Vampire Survivors, med klasser, evner og roguelike-oppgraderinger.
+3D-hordespill i samme sjanger som Vampire Survivors, med spillbare figurer, evner og roguelike-oppgraderinger.
 
 ## Bestemt
 - Motor: Unreal Engine 5, Windows
 - Kamera skrått ovenfra
 - Stil: anime med cel-shading, inspirert av Genshin Impact og Wuthering Waves, men med egne figurer
-- Første figur: Ildri, Pyroman (se karakterer/ildri-pyroman.png)
+- Navn på figurer og evner, og all tekst i spillet, er på engelsk (Source/Hordespill/GameText.h)
+- Spillbare figurer, i Config/DefaultGame.ini:
+
+| Figur | Element | Våpen | Grunnangrep | Evner |
+|---|---|---|---|---|
+| Aurora | Fire | - | Fireball | ikke bestemt |
+| Lyric Valentine | Sound | Heartbreaker, gitarøks | Power Chord: lydring på hvert slag i en fast takt | Drop: trykk på takten bygger en kjede som gjør ringene sterkere. Encore: de siste ringene spilles om igjen samtidig |
+| Juniper Vale | Bloom | Last Harvest, ljå | Reap: bred ljåsveip, og fiender hun dreper, blir blomster | Overgrowth: hagen vokser og holder fiender fast. Harvest: sprenger alle blomstene i en kjedereaksjon |
+
+## Forkastet
+- Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk
 
 ## Forslag, ikke endelig bestemt
-- Grunnangrepet går av seg selv, og hver klasse har to evner spilleren utløser
-
-| Klasse | Grunnangrep | Evner | Spillestil |
-|---|---|---|---|
-| Pyroman | Ildkuler | Ildspor, eksplosjon | Sette fyr på alt, også seg selv |
-| Ridder | Sverdsving | Skjoldstøt, jordskjelv | Stå midt i horden |
-| Nekromant | Sjeleskudd | Vekke døde, ofre dem | Bygge sin egen horde |
-| Jeger | Piler | Rulle, felle | Rask og skjør |
-
+- Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Velg én av tre oppgraderinger ved nytt nivå. De skal endre hvordan angrep virker, ikke bare øke tall
 - To riktige oppgraderinger kan smelte sammen til en sterkere
 - Runder på 10-15 minutter med bølger, minibosser og sluttboss
-- Nye klasser og oppgraderinger låses opp mellom rundene
+- Nye figurer og oppgraderinger låses opp mellom rundene
 - Lykta i Ildris belte lyser sterkere jo mer som brenner
 
 ## Første versjon
