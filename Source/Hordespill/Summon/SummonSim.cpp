@@ -138,6 +138,19 @@ TArray<FSummonResult> FSummonBook::Summon(FWallet& Wallet, const FSummonPool& Po
 	return Results;
 }
 
+bool FSummonBook::Give(FWallet& Wallet, FName Character, FSummonResult& OutResult)
+{
+	if (Character.IsNone() || Gifts.Contains(Character)) { return false; }
+	Gifts.Add(Character);
+	OutResult = FSummonResult();
+	OutResult.Prize = ESummonPrize::Character;
+	OutResult.Stars = 5;
+	OutResult.Id = Character;
+	Collect(OutResult, Wallet);
+	Wallet.Limit();
+	return true;
+}
+
 int32 FSummonBook::GetAwakening(const TArray<FSummonResult>& Results, int32 Index) const
 {
 	const int32* Owned = Results.IsValidIndex(Index) ? Characters.Find(Results[Index].Id) : nullptr;

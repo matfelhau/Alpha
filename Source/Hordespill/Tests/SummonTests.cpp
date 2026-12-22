@@ -123,6 +123,18 @@ bool FSummonPayTest::RunTest(const FString&)
 	TestEqual(TEXT("Med nok tjent gaar det"), Fresh.Summon(Mixed, Pool, ESummonBanner::Characters, 1, Random).Num(), 1);
 	TestTrue(TEXT("Bare det tjente er brukt"), Mixed.Starlight == 3000 && Mixed.GetEarned() == 0);
 
+	FSummonBook Story;
+	FWallet Gifted;
+	FSummonResult Gift;
+	TestTrue(TEXT("En figur kan gis"), Story.Give(Gifted, Juniper, Gift) && Gift.bNew && Gift.Id == Juniper && Story.Characters.FindOrAdd(Juniper) == 1);
+	TestFalse(TEXT("men bare en gang"), Story.Give(Gifted, Juniper, Gift));
+	TestTrue(TEXT("Det er ikke et trekk"), Story.Pulls == 0 && Story.History.Num() == 0 && Story.CharactersWithoutFive == 0);
+	Story.Characters.Add(Lyric, 1);
+	TestTrue(TEXT("Har man henne, blir det en kopi"), Story.Give(Gifted, Lyric, Gift) && !Gift.bNew && Gift.Shards == 0 && Story.Characters.FindOrAdd(Lyric) == 2);
+	FSummonBook Full;
+	Full.Characters.Add(Lyric, SummonRules::MaxCopies);
+	TestTrue(TEXT("Har man alle, blir det Shards"), Full.Give(Gifted, Lyric, Gift) && Gift.Shards == SummonRules::ShardsForSpareFive && Gifted.Shards == SummonRules::ShardsForSpareFive);
+
 	TestTrue(TEXT("Gaven kommer etter foerste runde"), Book.Welcome());
 	TestFalse(TEXT("og bare en gang"), Book.Welcome());
 	TestEqual(TEXT("Gjelder ikke vaapen"), Book.GetPrice(ESummonBanner::Weapons, 10), 1000);
@@ -323,13 +335,18 @@ bool FSummonStoreTest::RunTest(const FString&)
 	Progress->EndRun(Run);
 	TestEqual(TEXT("Foerste runde gir ti gratis"), Progress->GetSummons().FreePulls, SummonRules::WelcomePulls);
 
-	AddExpectedMessage(TEXT("kunne ikke lagres"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	AddExpectedMessage(TEXT("kunne ikke lagres"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 	Disk->bWorks = false;
 	TestEqual(TEXT("Et trekk som ikke lagres, vises ikke"), Progress->Summon(ESummonBanner::Characters, 10).Num(), 0);
 	TestTrue(TEXT("og bruker ingenting"), Progress->GetSummons().FreePulls == SummonRules::WelcomePulls && Progress->GetSummons().Pulls == 0);
 	Disk->bWorks = true;
 	TestEqual(TEXT("Neste gang gaar det"), Progress->Summon(ESummonBanner::Characters, 10).Num(), 10);
 	const int32 Starlight = Progress->GetWallet().Starlight;
+	Disk->bWorks = false;
+	TestFalse(TEXT("En gave som ikke lagres, gis ikke"), Progress->GiveCharacter(Juniper).IsSet());
+	Disk->bWorks = true;
+	TestTrue(TEXT("og kan gis neste gang"), Progress->GiveCharacter(Juniper).IsSet());
+	TestFalse(TEXT("En ukjent figur kan ikke gis"), Progress->GiveCharacter(TEXT("finnesikke")).IsSet());
 
 	UHordeProgress* Again = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
 	Again->Open(Store);
@@ -338,6 +355,7 @@ bool FSummonStoreTest::RunTest(const FString&)
 	TestTrue(TEXT("Alt er der etter omstart"), After.Pulls == 10 && After.FreePulls == 0 && After.bWelcomed && After.History.Num() == 10 && Again->GetWallet().Starlight == Starlight);
 	TestTrue(TEXT("ogsaa det som er trukket"), After.Weapons.OrderIndependentCompareEqual(Before.Weapons) && After.Characters.OrderIndependentCompareEqual(Before.Characters) && After.History[0].Id == Before.History[0].Id);
 	TestEqual(TEXT("og hvor langt det er til garantien"), After.GetPullsToFive(ESummonBanner::Characters), Before.GetPullsToFive(ESummonBanner::Characters));
+	TestFalse(TEXT("Gaven kommer ikke igjen etter omstart"), Again->GiveCharacter(Juniper).IsSet());
 	Again->EndRun(Run);
 	TestEqual(TEXT("De gratis trekkene kommer bare en gang"), Again->GetSummons().FreePulls, 0);
 	return true;
