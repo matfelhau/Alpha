@@ -14,6 +14,7 @@
 #include "HordeManager.h"
 #include "IldriPawn.h"
 #include "LandskapActor.h"
+#include "Meny/Lag/RundeLagSystem.h"
 #include "Meny/MenyActor.h"
 #include "PickupManager.h"
 #include "SlashManager.h"
@@ -251,7 +252,9 @@ void AHordeGameMode::TickFocus()
 {
 	// I menyene staar runden stille uansett, og pausemenyen eier sin egen pause.
 	if (Menu && Menu->IsBeforeRun()) { return; }
-	const bool bShouldPause = !FApp::HasFocus() || (Menu && Menu->IsPaused());
+	const URundeLagSystem* Lag = URundeLagSystem::Get(this);
+	const bool bCountingDown = Lag && Lag->IsCountingDown();
+	const bool bShouldPause = !FApp::HasFocus() || (Menu && Menu->IsPaused()) || bCountingDown;
 	if (bShouldPause == GetWorld()->IsPaused()) { return; }
 	UGameplayStatics::SetGamePaused(this, bShouldPause);
 	UE_LOG(LogHordespill, Display, TEXT("%s"), bShouldPause ? TEXT("PAUSE uten fokus") : TEXT("FORTSETTER med fokus"));

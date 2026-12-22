@@ -24,7 +24,7 @@ static const TMeldt<FMenySide> Meldt(FMenySide{ .Id = TEXT("records"), .Title = 
 - Sider med valg i hovedmenyen, og faner, kommer med i `-MenyBilder` av seg selv.
 - `Meny/MenyDeler.h` har overskrift, strek, slør, tasthjelp og en ferdig side (`Frame`). Farger og skrift er i `Meny/MenyStil.h`.
 
-## Skjermen under runden: `Meny/RundeLag.h`
+## Skjermen under runden: `Meny/HudLag.h`
 
 Lag en klasse av `IRundeLag`. `Read` kalles hver rute og henter det laget trenger, og `Draw` tegner det.
 
