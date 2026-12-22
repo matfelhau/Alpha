@@ -246,13 +246,14 @@ bool FShopRunBonusTest::RunTest(const FString&)
 	TestEqual(TEXT("Ingenting utbetales midt i runden"), Progress->GetWallet().Starlight, 0);
 	FRunRecord Run;
 	Run.Seconds = 600.f;
+	const int32 Reward = FWallet::GetReward(Run.Seconds);
 	Progress->EndRun(Run);
-	TestTrue(TEXT("Tiden og oppdragene vises hver for seg"), Progress->GetLastReward() == 200 && Progress->GetLastBonus() == 18);
-	TestEqual(TEXT("Summen stemmer med saldoen"), Progress->GetWallet().Starlight, 218);
+	TestTrue(TEXT("Tiden og oppdragene vises hver for seg"), Progress->GetLastReward() == Reward && Progress->GetLastBonus() == 18);
+	TestEqual(TEXT("Summen stemmer med saldoen"), Progress->GetWallet().Starlight, Reward + 18);
 
 	Progress->BeginRun();
 	Progress->EndRun(Run);
-	TestTrue(TEXT("Oppdragene betales bare en gang"), Progress->GetLastBonus() == 0 && Progress->GetWallet().Starlight == 418);
+	TestTrue(TEXT("Oppdragene betales bare en gang"), Progress->GetLastBonus() == 0 && Progress->GetWallet().Starlight == 2 * Reward + 18);
 	return true;
 }
 
