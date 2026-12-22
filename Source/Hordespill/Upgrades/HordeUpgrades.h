@@ -36,6 +36,7 @@ public:
 	FWeaponSim& GetWeapon() { return Weapon; }
 	int32 GetTaken(EHordeUpgrade Card) const { return Sim.GetTaken(Card); }
 	int32 GetTotalTaken() const;
+	const FCardSets& GetSets() const { return Sim.GetSets(); }
 	/** Element nummer to i denne runden. false naar spilleren ikke har tatt noe. */
 	bool GetSecondElement(EHordeElement& OutElement) const;
 	/** De som kan bli nummer to for en med Own. */
