@@ -17,17 +17,23 @@ KILDE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
 F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
 # Hvor sterkt det lyser der alfa i teksturen er 1.
-LYSER = {"Gloamling": 1.6, "Skitter": 1.8, "Thornback": 2.2, "Lancer": 2.5, "Lampwisp": 2.2, "Bellwether": 3.0, "MotherLantern": 2.5}
+LYSER = {"Gloamling": 1.6, "Skitter": 1.8, "Thornback": 2.2, "Lancer": 2.5, "Lampwisp": 3.5, "Bellwether": 3.0, "MotherLantern": 2.5}
 MASKE = "saturate((A - 0.2) * 1.25)"
+# Høyere tall gjør det som bare delvis lyser, svakere. På Lampwisp har lykten alfa 1 og får glød rundt seg, mens øynene og fôret i kappen
+# (alfa 0.84) holder seg under grensen for bloom, som er 1.
+KURVE = {"Lampwisp": 6.0}
 
 # Lyser bare når spillet ber om det, i tillegg til LYSER. Hos The Bellwether er det bjella og alt annet gull, mens den sikter.
 VARSEL = {"Bellwether": "saturate((T.r - 0.06) * 14.0) * saturate((T.g - T.b * 1.6) * 25.0)"}
 # Fargen det lyser i da. Bjella er mørk bronse og blir aldri lys av seg selv.
 VARSELFARGE = {"Bellwether": "float3(1.0, 0.45, 0.05)"}
-# Lengden i spillet, i cm. De ser mot +Y når de er importert. Gjelder andre utgave av bossene, Lancer og Thornback, som har lengre hale og horn på like stor kropp.
-LENGDE = {"Gloamling": 86.0, "Skitter": 88.0, "Thornback": 231.0, "Lancer": 333.0, "Lampwisp": 95.0, "Bellwether": 479.0}
+# Lengden i spillet, i cm. De ser mot +Y når de er importert. Gjelder nyeste utgave: andre av bossene og Lancer, tredje av Thornback og femte av Lampwisp. Kroppen er like stor som før.
+LENGDE = {"Gloamling": 86.0, "Skitter": 88.0, "Thornback": 231.0, "Lancer": 333.0, "Lampwisp": 106.2, "Bellwether": 479.0}
 # Mother Lantern er flat med utslåtte vinger, så hun måles på tvers.
 BREDDE = {"MotherLantern": 580.0}
+# Hvor midten av hele modellen skal stå, i cm fram og mot høyre. Ellers står den i midten av fienden. Kroken på Lampwisp stikker ut bak til
+# siden, og kroppen skal stå der treffområdet er.
+MIDT = {"Lampwisp": (-4.6, -2.3)}
 # Først importeres de bare for å måles.
 MAALESKALA = 100.0
 
@@ -83,6 +89,7 @@ def lag_materiale(mappe, navn, tekstur):
         data.set_editor_property("const_default_value", 1.0 if i < 3 else 0.0)
         alt[felt] = (data, "")
     maske, styrke = MASKE, LYSER[navn]
+    kurve = "pow(M, %.1f)" % KURVE[navn] if navn in KURVE else "M"
     varsel = "max(M, 0.35 * saturate(Glow * 2.5) * %s)" % VARSEL[navn] if navn in VARSEL else "M"
     # Elementfargen legges på kroppen. Elfenben og det som lyser, beholder sin egen farge, og det som lyser, blinker ikke.
     gull = "C = lerp(C, %s, saturate(Glow * 2.5) * %s);\n" % (VARSELFARGE[navn], VARSEL[navn]) if navn in VARSEL else ""
@@ -99,7 +106,7 @@ def lag_materiale(mappe, navn, tekstur):
                    {k: alt[k] for k in ("T", "A", "R", "G", "B", "Blink", "Glow")}, 0)
     lys = custom("float M = %s;\nM = %s;\nreturn saturate(max(0.35, max(max(M, Glow * 0.5), saturate(Blink))));" % (maske, varsel), F1,
                  {k: alt[k] for k in ("T", "A", "Glow", "Blink")}, 250)
-    ru = custom("float M = %s;\nM = %s;\nreturn 1.0 - saturate(max(0.38, max(M * %.1f * (1.0 + 3.0 * Glow), Glow)) / 16.0);" % (maske, varsel, styrke), F1,
+    ru = custom("float M = %s;\nM = %s;\nreturn 1.0 - saturate(max(0.38, max(%s * %.1f * (1.0 + 3.0 * Glow), Glow)) / 16.0);" % (maske, varsel, kurve, styrke), F1,
                 {k: alt[k] for k in ("T", "A", "Glow")}, 500)
     null = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant, -350, 750)
     for fra, til in ((farge, MP.MP_BASE_COLOR), (lys, MP.MP_METALLIC), (ru, MP.MP_ROUGHNESS), (null, MP.MP_SPECULAR)):
@@ -146,7 +153,8 @@ def importer_monster(navn):
     maalet = BREDDE.get(navn) or LENGDE[navn]
     andel = maalet / maal(b)
     skala = MAALESKALA * andel
-    flytt = unreal.Vector(-(b.min.x + b.max.x) / 2 * andel, -(b.min.y + b.max.y) / 2 * andel, -b.min.z * andel)
+    fram, side = MIDT.get(navn, (0.0, 0.0))
+    flytt = unreal.Vector(fram - (b.min.x + b.max.x) / 2 * andel, side - (b.min.y + b.max.y) / 2 * andel, -b.min.z * andel)
     mesh, b = hent(-90.0, skala, flytt)
     if abs(b.min.z) > 1.0 or abs(maal(b) - maalet) > 1.0:
         feil("%s står feil: fra (%.0f %.0f %.0f) til (%.0f %.0f %.0f)" % (navn, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z))
