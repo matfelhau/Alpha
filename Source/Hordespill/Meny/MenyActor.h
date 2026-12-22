@@ -47,6 +47,8 @@ public:
 	const FMenyFlyt& GetFlow() const { return Flow; }
 	/** Tittel, hovedmeny, figurer eller paa vei inn: runden staar stille. */
 	bool IsBeforeRun() const;
+	/** Maalerne og hintene fra runden skal ikke skinne gjennom kortene og innstillingene. */
+	bool IsHidingMeters() const { return IsBeforeRun() || (Flow.IsHoldingRun() && Flow.GetSide() != EMenyside::Paused); }
 	/** Pausemenyen eller oppgraderingskortene er oppe: runden er i gang, men staar stille. */
 	bool IsPaused() const { return Flow.IsHoldingRun(); }
 	/** Sekunder paa denne skjermen. */
