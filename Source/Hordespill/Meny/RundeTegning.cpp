@@ -148,6 +148,70 @@ void RundeTegning::DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center
 		Path({ P(-0.2f, 0.6f), P(0.05f, 0.7f), P(0.28f, 0.6f) });
 		Path({ P(0.05f, 0.7f), P(0.f, 1.05f) });
 	}
+	else if (Icon == TEXT("Drizzle"))
+	{
+		// En draape og regn.
+		Path({ P(0.f, -0.9f), P(0.45f, 0.f), P(0.35f, 0.45f), P(0.f, 0.62f), P(-0.35f, 0.45f), P(-0.45f, 0.f), P(0.f, -0.9f) });
+		for (const float X : { -0.85f, 0.85f }) { Path({ P(X, -0.35f), P(X, 0.25f) }); }
+	}
+	else if (Icon == TEXT("Stillwater"))
+	{
+		// En ring med stille vann i.
+		Arc(P(0.f, 0.f), 1.f, 0.f, 1.f);
+		for (const float Y : { -0.22f, 0.22f }) { Path({ P(-0.6f, Y), P(-0.3f, Y - 0.14f), P(0.f, Y), P(0.3f, Y + 0.14f), P(0.6f, Y) }); }
+	}
+	else if (Icon == TEXT("FirstFrost"))
+	{
+		for (int32 Ray = 0; Ray < 6; ++Ray)
+		{
+			const float Angle = Ray * UE_PI / 3.f;
+			const P Out(FMath::Sin(Angle), -FMath::Cos(Angle));
+			const P Side(-Out.Y, Out.X);
+			Path({ P(0.f, 0.f), Out });
+			Path({ Out * 0.85f + Side * 0.25f, Out * 0.58f, Out * 0.85f - Side * 0.25f });
+		}
+	}
+	else if (Icon == TEXT("Nightfall"))
+	{
+		// En vifte.
+		Arc(P(0.f, 0.75f), 1.6f, -0.15f, 0.15f);
+		for (const float X : { -1.f, -0.5f, 0.f, 0.5f, 1.f }) { Path({ P(0.f, 0.75f), P(X * 1.28f, -0.85f + 0.65f * X * X) }); }
+	}
+	else if (Icon == TEXT("BorrowedTime"))
+	{
+		// Et timeglass.
+		Path({ P(-0.6f, -0.9f), P(0.6f, -0.9f), P(0.55f, -0.5f), P(0.08f, 0.f), P(0.55f, 0.5f), P(0.6f, 0.9f), P(-0.6f, 0.9f), P(-0.55f, 0.5f), P(-0.08f, 0.f), P(-0.55f, -0.5f), P(-0.6f, -0.9f) });
+		Path({ P(-0.25f, 0.7f), P(0.f, 0.45f), P(0.25f, 0.7f) });
+	}
+	else if (Icon == TEXT("Midnight"))
+	{
+		// En klokke med begge viserne paa tolv.
+		Arc(P(0.f, 0.f), 1.f, 0.f, 1.f);
+		Path({ P(0.f, 0.f), P(0.f, -0.72f) });
+		Path({ P(-0.16f, -0.45f), P(0.f, -0.72f), P(0.16f, -0.45f) });
+		for (const float Hour : { 0.25f, 0.5f, 0.75f }) { Arc(P(0.f, 0.f), 0.78f, Hour - 0.012f, Hour + 0.012f); }
+	}
+	else if (Icon == TEXT("LongStroke"))
+	{
+		// Et penselstroek.
+		Path({ P(-0.95f, 0.45f), P(-0.45f, -0.2f), P(0.1f, 0.05f), P(0.95f, -0.65f), P(0.35f, 0.4f), P(-0.3f, 0.3f), P(-0.95f, 0.45f) });
+		Path({ P(-0.7f, 0.85f), P(0.f, 0.65f), P(0.75f, 0.2f) });
+	}
+	else if (Icon == TEXT("SecondDraft"))
+	{
+		// Hun og kopien bak.
+		Arc(P(-0.3f, -0.5f), 0.32f, 0.f, 1.f);
+		Path({ P(-0.85f, 0.9f), P(-0.7f, 0.1f), P(-0.3f, -0.1f), P(0.1f, 0.1f), P(0.25f, 0.9f), P(-0.85f, 0.9f) });
+		Arc(P(0.4f, -0.5f), 0.32f, -0.1f, 0.6f);
+		Path({ P(0.45f, -0.1f), P(0.8f, 0.1f), P(0.95f, 0.9f), P(0.5f, 0.9f) });
+	}
+	else if (Icon == TEXT("FinalPage"))
+	{
+		// En side med en strek over.
+		Path({ P(-0.65f, -0.95f), P(0.3f, -0.95f), P(0.65f, -0.6f), P(0.65f, 0.95f), P(-0.65f, 0.95f), P(-0.65f, -0.95f) });
+		for (const float Y : { -0.4f, 0.45f }) { Path({ P(-0.35f, Y), P(0.35f, Y) }); }
+		Path({ P(-1.f, 0.35f), P(1.f, -0.3f) });
+	}
 	else if (Icon == TEXT("Skull"))
 	{
 		Arc(P(0.f, -0.15f), 0.85f, -0.36f, 0.36f);

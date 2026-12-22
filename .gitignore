@@ -22,3 +22,5 @@ Content/MeshyImports/
 Content/StyleHex_Studio/
 # Portrettene av figurene, til replikkene i runden
 Content/Meny/Portrett/
+# Bildene paa figursidene: naerbilder, vaapen, positurer og filmer
+Content/Meny/Bilder/

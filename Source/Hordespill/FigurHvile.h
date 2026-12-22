@@ -20,23 +20,30 @@ public:
 	double GetOldTime() const { return OldTime; }
 	float GetOldWeight() const { return FMath::SmoothStep(0.f, 1.f, OldWeight); }
 
-	/** bLively spiller klippene, og begynner med ett med en gang. Lengdene er i sekunder. */
-	void Step(float DeltaSeconds, bool bLively, double IdleLength, TConstArrayView<double> ClipLengths)
+	/**
+	 * bLively spiller klippene, og begynner med ett med en gang. Lengdene er i sekunder.
+	 * Med Pose spilles bare det klippet mellom rundene av Idle, og et ukjent klipp gir bare Idle. Uten gaar alle paa omgang.
+	 */
+	void Step(float DeltaSeconds, bool bLively, double IdleLength, TConstArrayView<double> ClipLengths, TOptional<int32> Pose = {})
 	{
-		const bool bStarted = bLively && !bWasLively;
+		// En ny positur skal synes med en gang.
+		const bool bStarted = bLively && (!bWasLively || Pose != LastPose);
 		bWasLively = bLively;
+		LastPose = Pose;
+		const bool bHasActs = Pose.IsSet() ? ClipLengths.IsValidIndex(Pose.GetValue()) : ClipLengths.Num() > 0;
+		auto Pick = [&]() { return Pose.IsSet() ? Pose.GetValue() : TakeNext(ClipLengths.Num()); };
 		Time += DeltaSeconds;
 		OldTime += DeltaSeconds;
 		OldWeight = FMath::Max(0.f, OldWeight - DeltaSeconds / BlendSeconds);
-		if (bStarted && ClipLengths.Num() > 0) { Blend(TakeNext(ClipLengths.Num())); }
-		else if (Clip != Idle && (!bLively || !ClipLengths.IsValidIndex(Clip))) { Blend(Idle); }
+		if (bStarted && bHasActs) { Blend(Pick()); }
+		else if (Clip != Idle && (!bLively || !bHasActs || !ClipLengths.IsValidIndex(Clip))) { Blend(Idle); }
 
 		const double Length = Clip == Idle ? IdleLength : ClipLengths[Clip];
 		if (Length <= 0.0) { Time = 0.0; return; }
 		if (Time < Length) { return; }
 		Time = FMath::Fmod(Time, Length);
 		if (Clip != Idle) { Clip = Idle; }
-		else if (bLively && ClipLengths.Num() > 0) { Clip = TakeNext(ClipLengths.Num()); }
+		else if (bLively && bHasActs) { Clip = Pick(); }
 	}
 
 private:
@@ -63,4 +70,5 @@ private:
 	double OldTime = 0.0;
 	float OldWeight = 0.f;
 	bool bWasLively = false;
+	TOptional<int32> LastPose;
 };
