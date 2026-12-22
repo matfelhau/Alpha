@@ -14,6 +14,8 @@ namespace RecordRules
 	HORDESPILL_API bool Counts(const FRunRecord& Run);
 	/** Skaden fra elementene i runder med to av dem, for den kan ikke deles mellom dem. */
 	inline const TCHAR* const CombinedKey = TEXT("Combined");
+	/** Skaden fra hjelperne i Team of Three. */
+	inline const TCHAR* const TeamKey = TEXT("Team");
 	/** Kortere runder er feiltrykk og teller ikke. */
 	inline constexpr float MinSeconds = 5.f;
 	/** Saa lenge maa en runde vare for aa telle som fullfoert med elementet. Forslag, kan endres fritt. */

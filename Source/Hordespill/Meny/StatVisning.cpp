@@ -114,7 +114,7 @@ namespace
 			Bar.Tint = MenyFigurer::GetTint(Element);
 			return Bar;
 		}
-		Bar.Name = Key == RecordRules::CombinedKey ? FString(Txt::CombinedElements) : MenyFigurer::GetAbilityName(Key);
+		Bar.Name = Key == RecordRules::CombinedKey ? FString(Txt::CombinedElements) : Key == RecordRules::TeamKey ? FString(Txt::TeamHelpers) : MenyFigurer::GetAbilityName(Key);
 		return Bar;
 	}
 

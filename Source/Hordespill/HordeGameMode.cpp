@@ -193,7 +193,7 @@ void AHordeGameMode::NotifyLevelsGained(int32 Levels)
 double AHordeGameMode::GetPlayerDamage() const
 {
 	double Sum = 0.0;
-	for (const EHordeDamage Source : { EHordeDamage::Basic, EHordeDamage::Trail, EHordeDamage::Burst, EHordeDamage::Effect }) { Sum += Horde->GetDamageDone(Source); }
+	for (const EHordeDamage Source : { EHordeDamage::Basic, EHordeDamage::Trail, EHordeDamage::Burst, EHordeDamage::Effect, EHordeDamage::AssistOne, EHordeDamage::AssistTwo }) { Sum += Horde->GetDamageDone(Source); }
 	return Sum;
 }
 
@@ -210,6 +210,7 @@ void AHordeGameMode::CountDamage(FRunRecord& Run) const
 	EHordeElement Second = Run.Element;
 	const bool bTwo = Upgrades && Upgrades->GetSecondElement(Second);
 	Run.Tally.Damage.FindOrAdd(bTwo ? FName(RecordRules::CombinedKey) : RecordRules::GetKey(Run.Element)) += Horde->GetDamageDone(EHordeDamage::Effect);
+	Run.Tally.Damage.FindOrAdd(RecordRules::TeamKey) += Horde->GetDamageDone(EHordeDamage::AssistOne) + Horde->GetDamageDone(EHordeDamage::AssistTwo);
 }
 
 void AHordeGameMode::RewardRun()

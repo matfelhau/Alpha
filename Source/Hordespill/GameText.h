@@ -162,6 +162,7 @@ namespace GameText
 		inline const TCHAR* const CardWhere = TEXT("It can show up when you level up.");
 		inline const TCHAR* const SecondWhere = TEXT("It can give your character a second element.");
 		inline const TCHAR* const FusionWhere = TEXT("A maxed card and a signature weapon make it.");
+		inline const TCHAR* const TeamHelpers = TEXT("Team of Three");
 		inline const TCHAR* const CombinedElements = TEXT("Combined elements");
 		inline const TCHAR* const Flowers = TEXT("Enemies turned into flowers");
 		inline const TCHAR* const MostBosses = TEXT("Different bosses in one run");
