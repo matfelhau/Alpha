@@ -26,6 +26,7 @@ public:
 	void Refresh();
 	virtual void Tick(const FGeometry& Geometry, const double Time, const float DeltaSeconds) override;
 	virtual bool SupportsKeyboardFocus() const override { return true; }
+	virtual const FSlateBrush* GetFocusBrush() const override { return nullptr; }
 	virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 
@@ -68,6 +69,11 @@ private:
 	TSharedRef<SWidget> BuildVersionNumber();
 	TSharedRef<SWidget> BuildUpgrade();
 	TSharedRef<SWidget> BuildCards();
+	TSharedRef<SWidget> BuildChest();
+	/** Kortene fra kisten. De kommer ett og ett, og det beste sist. */
+	TSharedRef<SWidget> BuildChestCards();
+	/** 0..1 for kortet paa denne plassen. */
+	float GetChestCardShown(int32 Place, int32 Num) const;
 	TSharedRef<SWidget> BuildList(EMenyside Side, float Width);
 	/** Ett valg, som markeres og velges med baade taster og mus. */
 	TSharedRef<SWidget> BuildChoice(EMenyside Side, int32 Index, float Width);
@@ -81,6 +87,10 @@ private:
 	EMenyside RefreshedSide = EMenyside::Title;
 	TSharedPtr<SBox> Cards;
 	int32 CardsNumber = INDEX_NONE;
+	TSharedPtr<SBox> ChestCards;
+	TArray<TSharedPtr<SBox>> ChestCardBoxes;
+	TSharedPtr<SBox> ChestButton;
+	int32 ChestNumber = 0;
 	TSharedPtr<SBox> Details;
 	int32 DetailsFigure = INDEX_NONE;
 	float DetailsShown = 0.f;

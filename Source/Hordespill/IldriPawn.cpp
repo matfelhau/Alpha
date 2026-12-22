@@ -138,30 +138,25 @@ void AIldriPawn::ShowSelected()
 	const FHordeCharacter& Character = Selection->GetSelected();
 	const EHordeElement Chosen = Selection->GetElement(Character.Id);
 	if (ShownId == Character.Id && Element == Chosen && (Figure || FigureRoot)) { return; }
-	ShownId = Character.Id;
 	Element = Chosen;
-	if (Figure)
-	{
-		// Kropp, haar og vaapen er egne komponenter og forsvinner ikke av seg selv.
-		TArray<USceneComponent*> Parts;
-		Figure->GetChildrenComponents(true, Parts);
-		for (USceneComponent* Part : Parts) { Part->DestroyComponent(); }
-		Figure->DestroyComponent();
-		Figure = nullptr;
-	}
-	if (FigureRoot) { return; }
+	ShowCharacter(Character, FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")));
+}
+
+void AIldriPawn::ShowCharacter(const FHordeCharacter& Character, bool bSimple)
+{
+	ShownId = Character.Id;
+	ClearFigure();
 	Figure = NewObject<UIldriFigure>(this);
 	Figure->SetupAttachment(Capsule);
 	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
 	Figure->RegisterComponent();
-	if (!FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")) && Figure->Build(Character))
+	if (!bSimple && Figure->Build(Character))
 	{
 		// Tegneseriestilen med en gang. Landskapet merker nye deler bare to ganger i sekundet, og til da er hun moerk.
 		ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part) { Part->SetRenderCustomDepth(true); });
 		return;
 	}
-	Figure->DestroyComponent();
-	Figure = nullptr;
+	ClearFigure();
 	BuildFigure();
 }
 
@@ -175,6 +170,24 @@ void AIldriPawn::ShowChoice()
 	if (Figure) { Figure->SnapFigure(); }
 	TickFigure(0.f);
 	TickPaint();
+}
+
+void AIldriPawn::ClearFigure()
+{
+	// Kropp, haar, vaapen og ledd er egne komponenter og forsvinner ikke av seg selv.
+	for (USceneComponent* Root : { static_cast<USceneComponent*>(Figure.Get()), FigureRoot.Get() })
+	{
+		if (!Root) { continue; }
+		TArray<USceneComponent*> Parts;
+		Root->GetChildrenComponents(true, Parts);
+		for (USceneComponent* Part : Parts) { Part->DestroyComponent(); }
+		Root->DestroyComponent();
+	}
+	Figure = nullptr;
+	FigureRoot = BodyPivot = HeadPivot = LeftLeg = RightLeg = LeftArm = RightArm = FlamePivot = LanternPivot = nullptr;
+	TailPivots.Reset();
+	CapePivots.Reset();
+	Paints.Reset();
 }
 
 void AIldriPawn::ResetForRun()

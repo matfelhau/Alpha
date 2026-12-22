@@ -5,10 +5,12 @@
 #include "Fiender/EnemyShotSim.h"
 #include "Fiender/MonsterLook.h"
 #include "Fiender/MonsterSim.h"
+#include "Fiender/PatternSim.h"
 #include "HordeSim.h"
 #include "HordeManager.generated.h"
 
 class ABossManager;
+class AChestManager;
 class AEffectManager;
 class UInstancedStaticMeshComponent;
 
@@ -60,6 +62,7 @@ public:
 	/** Effekter og blomster paa slagfeltet. */
 	AEffectManager* GetEffects() const { return Effects; }
 	ABossManager* GetBosses() const { return Bosses; }
+	AChestManager* GetChests() const { return Chests; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	/** Tar med effektene og blomstene, saa de ikke staar igjen bak menyene. */
@@ -125,6 +128,10 @@ private:
 	void DrawEnemies();
 	/** Strekene paa bakken foran en Lancer som sikter. */
 	void DrawWarnings();
+	/** Shifting Horde: merker rundt spilleren som viser hvor de kommer fra, og hvor ringen er aapen. */
+	void DrawPattern();
+	/** En vinkel paa bakken som peker langs Way. */
+	void PushArrow(const FVector& Tip, const FVector& Way, const FLinearColor& Color, float Glow);
 	void DrawShots();
 	void WriteSlot(EHordeKind Kind, int32 Slot, const FMonsterPose& Pose);
 	void SetFlash(EHordeKind Kind, int32 Slot, float Flash);
@@ -138,6 +145,7 @@ private:
 
 	UPROPERTY() TObjectPtr<AEffectManager> Effects;
 	UPROPERTY() TObjectPtr<ABossManager> Bosses;
+	UPROPERTY() TObjectPtr<AChestManager> Chests;
 	EHordeEffect ForcedEffect = EHordeEffect::None;
 	bool bEffectOnAll = false;
 
@@ -151,9 +159,12 @@ private:
 
 	FHordeSim Sim;
 	FMonsterSim Brain;
+	FPatternSim Patterns;
 	FEnemyShotSim Shots;
 	FVector2f PlayerPosition = FVector2f(0.f, 0.f);
 	int32 FixedPopulation = -1;
+	/** Til pulsen i varslene. */
+	float DrawClock = 0.f;
 	bool bMixedPopulation = false;
 	int32 RunSeed = 1;
 	bool bHasTickPrerequisite = false;

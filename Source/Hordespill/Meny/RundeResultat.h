@@ -11,6 +11,7 @@ struct FRundeAndel
 {
 	FString Name;
 	int32 Percent = 0;
+	double Amount = 0.0;
 };
 
 /** Det runden endte med. Leses en gang, saa det staar stille mens skjermen vises. */
