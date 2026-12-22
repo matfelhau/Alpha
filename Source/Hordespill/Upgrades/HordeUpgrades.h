@@ -40,13 +40,19 @@ public:
 	static FUpgradeFactors WithWeapon(FUpgradeFactors Cards, const FHordeWeaponStats& Stats);
 
 	/** Deler ut Count tilfeldige powerups med en gang, med stjerner som i valgene, f.eks. fra en kiste. Svaret er kortene i rekkefoelge, klare til aa vises. */
-	TArray<FMenyKort> GrantRandom(int32 Count);
+	TArray<FMenyKort> GrantRandom(int32 Count, float FourStars = UpgradeRules::FourStars, float FiveStars = UpgradeRules::FiveStars);
 
 	/** Navn, tekst og nivaa slik kortet skal vises. Level er nivaaet spilleren har fra foer, og Gain hvor mange kortet gir. */
 	static FMenyKort MakeElementCard(EHordeElement Element);
 	static FMenyKort MakeCard(EHordeUpgrade Card, EHordeElement Element, int32 Level, int32 Gain = 1);
+	static FMenyKort MakeFusionCard(const FFusionRecipe& InRecipe);
+	/** Fusion-en spilleren har tatt i denne runden, eller null. */
+	const FFusionRecipe* GetFusion() const { return Sim.IsFused() ? Recipe : nullptr; }
 
 private:
+	/** Kortet for et tilbud. Level er nivaaet spilleren har fra foer. */
+	FMenyKort MakeOfferCard(const FUpgradeOffer& Offer, int32 Level) const;
+	void Fuse();
 	void OnPicked(int32 Index);
 	/** Tar kortet og lar det virke. */
 	void Take(int32 Index);
@@ -65,4 +71,6 @@ private:
 	TArray<EHordeElement> SecondChoices;
 	/** Plassen i SecondChoices, eller INDEX_NONE. */
 	int32 Second = INDEX_NONE;
+	/** Oppskriften til figuren og vaapenet i denne runden, eller null. */
+	const FFusionRecipe* Recipe = nullptr;
 };

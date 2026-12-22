@@ -76,6 +76,10 @@ public:
 	const TArray<FSkadetall>& GetNumbers() const { return Numbers.GetNumbers(); }
 	ABossManager* GetBosses() const { return Bosses; }
 	AChestManager* GetChests() const { return Chests; }
+	/** Om det er noen av typen ute naa. Alltid nei i maalinger med fast bestand. */
+	bool IsOut(EHordeKind Kind) const { return FixedPopulation < 0 && !EnemyKinds::IsBoss(Kind) && Kinds[static_cast<int32>(Kind)].UsedSlots > 0; }
+	/** De toeffe fiendene i denne ruten, som indekser i GetSim(). */
+	const TArray<int32>& GetTough() const { return Tough; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	/** Tar med effektene og blomstene, saa de ikke staar igjen bak menyene. */
@@ -165,6 +169,7 @@ private:
 	bool bEffectOnAll = false;
 
 	FKindDraw Kinds[MonsterLook::NumKinds];
+	TArray<int32> Tough;
 	FPool Warnings;
 	FPool ShotBalls;
 	/** Sist opplastede treffblink per plass, saa custom data bare sendes ved endring. */

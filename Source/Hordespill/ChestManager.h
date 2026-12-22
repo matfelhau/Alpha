@@ -31,7 +31,7 @@ private:
 	static constexpr int32 NumShapes = 3;
 	static constexpr int32 PerChest = 16;
 
-	void Open(int32 Count, EHordeKind Boss, const AHordeGameMode& GameMode);
+	void Open(int32 Count, const FHordeChest& Chest, const AHordeGameMode& GameMode);
 	/** Alle kistene som kan aapnes, skal ogsaa synes. */
 	void MakeRoom(int32 Chests);
 	void Draw();
