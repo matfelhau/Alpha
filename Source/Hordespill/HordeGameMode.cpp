@@ -170,6 +170,8 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 			SetTraining(Setup);
 			RestartRun();
 		}
+		// Reglene leses naar runden starter, og en automatisk runde har alt startet.
+		if (!Menu && FString(FCommandLine::Get()).Contains(TEXT("HordeRegler="))) { RestartRun(); }
 		Ildri->SetInvulnerable(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeGod")));
 	}
 	Beat.Advance(DeltaSeconds);
@@ -293,7 +295,7 @@ void AHordeGameMode::RewardRun()
 		for (int32 Index = 0; Index < EnemyKinds::Num; ++Index) { Bosses += EnemyKinds::IsBoss(static_cast<EHordeKind>(Index)) && Run.KillsByKind[Index] > 0 ? 1 : 0; }
 		Run.Tally.Reach(ERunPeak::Bosses, Bosses);
 	}
-	Progress->EndRun(Run);
+	Progress->EndRun(Run, Challenges.GetReward());
 }
 
 void AHordeGameMode::EndPlay(const EEndPlayReason::Type Reason)
@@ -316,6 +318,11 @@ void AHordeGameMode::RestartRun()
 	RunTime = 0.f;
 	bRunOver = false;
 	bRewarded = false;
+	// Foer horden nullstilles, for reglene bestemmer hvordan den starter.
+	const UHordeProgress* Saved = Menu && !bTraining && bChallengesAllowed ? UHordeProgress::Get(this) : nullptr;
+	Challenges = Saved ? Saved->GetChallenges() : FChallenges();
+	// -HordeRegler=1,2,4,8 lagt sammen, til bilder og proeving uten meny.
+	if (!Menu && FParse::Value(FCommandLine::Get(), TEXT("HordeRegler="), Challenges.Chosen)) { Challenges.Limit(); }
 	RunLog.Reset();
 	Counter.Reset();
 	Horde->ResetForRun();

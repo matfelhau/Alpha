@@ -59,10 +59,11 @@ FProgress FProgressStore::Read()
 	if (Save && Save->Version > UProgressSaveGame::CurrentVersion) { Missing.Add({ Source, UProgressSaveGame::GetNewer(Slot, Save->Version) }); }
 	KeepCopies();
 	if (!Save) { return FProgress(); }
-	FProgress Progress{ Save->Wallet, Save->Summons, Save->Talents };
+	FProgress Progress{ Save->Wallet, Save->Summons, Save->Talents, Save->Challenges };
 	Progress.Wallet.Limit();
 	Progress.Summons.Limit();
 	Progress.Talents.Limit();
+	Progress.Challenges.Limit();
 	return Progress;
 }
 
@@ -78,6 +79,7 @@ bool FProgressStore::Write(const FProgress& Progress, int32 Version)
 	Save->Wallet = Progress.Wallet;
 	Save->Summons = Progress.Summons;
 	Save->Talents = Progress.Talents;
+	Save->Challenges = Progress.Challenges;
 	TArray<uint8> Bytes;
 	const bool bPacked = UGameplayStatics::SaveGameToMemory(Save, Bytes);
 	const uint32 Sum = FCrc::MemCrc32(Bytes.GetData(), Bytes.Num());

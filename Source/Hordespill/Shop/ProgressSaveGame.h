@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
+#include "../Challenges/ChallengeSim.h"
 #include "../Summon/SummonSim.h"
 #include "../Talents/TalentSim.h"
 #include "WalletSim.h"
@@ -23,6 +24,7 @@ struct FProgress
 	FWallet Wallet;
 	FSummonBook Summons;
 	FTalentBook Talents;
+	FChallenges Challenges;
 };
 
 /** Framgangen spilleren beholder mellom rundene, slik den ligger i filen. */
@@ -41,6 +43,8 @@ public:
 	UPROPERTY() FSummonBook Summons;
 	/** Fra versjon 2. Tom i eldre filer. */
 	UPROPERTY() FTalentBook Talents;
+	/** Reglene spilleren sist valgte. En eldre utgave glemmer dem bare, saa versjonen er den samme. */
+	UPROPERTY() FChallenges Challenges;
 
 	static FString GetBackup(const FString& Slot) { return Slot + TEXT("_Backup"); }
 	static FString GetUnreadable(const FString& Slot) { return Slot + TEXT("_Unreadable"); }

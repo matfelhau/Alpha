@@ -103,6 +103,13 @@ TOptional<FSummonResult> UHordeProgress::GiveCharacter(FName Character)
 	return Result;
 }
 
+bool UHordeProgress::SetChallenge(EChallenge Rule, bool bOn)
+{
+	FProgress Next = Progress;
+	Next.Challenges.Set(Rule, bOn);
+	return Next.Challenges.Chosen == Progress.Challenges.Chosen || Commit(Next);
+}
+
 FSummonSaving UHordeProgress::GetSaving() const
 {
 	return Progress.Summons.GetSaving(Progress.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()));
@@ -148,7 +155,7 @@ const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 	return RunBoons;
 }
 
-void UHordeProgress::EndRun(const FRunRecord& Run)
+void UHordeProgress::EndRun(const FRunRecord& Run, float Factor)
 {
 	const FDateTime Now = FDateTime::Now();
 	const bool bRecorded = History.Records.Add(Run, Now);
@@ -156,7 +163,7 @@ void UHordeProgress::EndRun(const FRunRecord& Run)
 	// Gaar det ikke naa, proeves det igjen foer neste runde.
 	if (bRecorded || bCounted || bHistoryFailed) { SaveHistory(); }
 
-	LastReward = FWallet::GetReward(Run.Seconds);
+	LastReward = FWallet::GetReward(Run.Seconds * Factor);
 	Progress.Wallet.Earn(LastReward);
 	if (LastReward > 0) { Progress.Summons.Welcome(); }
 	const bool bSpend = Run.Seconds >= ShopRules::BoonSeconds && RunBoons.Num() > 0;
