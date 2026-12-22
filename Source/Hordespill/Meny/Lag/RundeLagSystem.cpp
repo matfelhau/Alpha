@@ -96,7 +96,8 @@ void URundeLagSystem::Tick(float DeltaSeconds)
 	TickCountdown(*GameMode, Real);
 
 	const AMenyActor* Menu = GameMode->GetMenu();
-	const bool bHidden = (Menu && Menu->IsHidingMeters()) || GameMode->IsRunOver();
+	const ABossManager* Bosses = GameMode->GetHorde() ? GameMode->GetHorde()->GetBosses() : nullptr;
+	const bool bHidden = (Menu && Menu->IsHidingMeters()) || GameMode->IsRunOver() || (Bosses && Bosses->GetMoments().IsArriving());
 	View->Shown = bHidden ? FMath::Max(0.f, View->Shown - 6.f * Real) : FMath::Min(1.f, View->Shown + 6.f * Real);
 	const float RunTime = GameMode->GetRunTime();
 	const float Passed = RunTime - LastRunTime;

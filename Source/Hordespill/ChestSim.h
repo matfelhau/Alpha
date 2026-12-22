@@ -29,9 +29,9 @@ namespace ChestRules
 	/** Det samme i hele prosent, til skjermen. */
 	inline int32 GetPercent(int32 Round, int32 Stars)
 	{
-		const int32 Four = FMath::RoundToInt32(GetFourStars(Round) * 100.f);
-		const int32 Five = FMath::RoundToInt32(GetFiveStars(Round) * 100.f);
-		return Stars == 5 ? Five : Stars == 4 ? Four : 100 - Four - Five;
+		const int32 Middle = FMath::RoundToInt32(GetFourStars(Round) * 100.f);
+		const int32 Top = FMath::RoundToInt32(GetFiveStars(Round) * 100.f);
+		return Stars == 5 ? Top : Stars == 4 ? Middle : 100 - Middle - Top;
 	}
 
 	/** Tegneplassen vokser fire kister om gangen, og krymper aldri. */

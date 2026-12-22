@@ -11,7 +11,7 @@
 #include "MenyStil.h"
 #include "Misc/App.h"
 #include "Misc/PackageName.h"
-#include "RundeLag.h"
+#include "HudLag.h"
 #include "RundeTegning.h"
 #include "RundeVisning.h"
 #include "Styling/SlateBrush.h"
@@ -167,7 +167,8 @@ namespace BossLagPriv
 	void DrawNewEnemy(const FPen& Pen, EHordeKind Kind, const FSlateBrush& Picture)
 	{
 		const FVector2f Size(560.f, 220.f);
-		const FVector2f Place(Pen.W - Size.X - 48.f + 80.f * (1.f - Pen.Fade), 190.f);
+		// Til venstre, for kartet og rekken staar til hoeyre.
+		const FVector2f Place(48.f - 80.f * (1.f - Pen.Fade), 190.f);
 		DrawPanel(Pen, Place, Size);
 		DrawPicture(Pen, 2, Picture, Place + FVector2f(118.f, 110.f), 190.f, FLinearColor(1.f, 1.f, 1.f, Pen.Fade));
 		const float X = Place.X + 236.f;
@@ -180,7 +181,7 @@ namespace BossLagPriv
 	void DrawChestOdds(const FPen& Pen, int32 Round)
 	{
 		const FVector2f Size(400.f, 290.f);
-		const FVector2f Place(Pen.W - Size.X - 48.f, Pen.H * 0.5f - Size.Y * 0.5f + 20.f);
+		const FVector2f Place(48.f, 440.f);
 		DrawPanel(Pen, Place, Size);
 		Put(Pen, GameText::InsideChest, Heading(28.f, 20), Place.X + 30.f, Place.Y + 42.f, EAlign::Left, Gold());
 		for (int32 Stars = 3; Stars <= 5; ++Stars)

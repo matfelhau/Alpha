@@ -120,7 +120,7 @@ struct FRundeVisning
 {
 	/** Hvor synlig alt er, 0..1. */
 	float Shown = 0.f;
-	/** 1 mens en boss presenteres. Da viker maalerne, men ikke lagene i RundeLag.h. */
+	/** 1 mens en boss presenteres. Da viker maalerne, men ikke lagene i HudLag.h. */
 	float Quiet = 0.f;
 
 	float Health = 0.f;
