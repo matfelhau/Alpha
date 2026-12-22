@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "../HordeRoster.h"
 #include "MenyFlyt.h"
 #include "Widgets/SCompoundWidget.h"
 
@@ -38,8 +39,17 @@ private:
 	TSharedRef<SWidget> BuildMain();
 	TSharedRef<SWidget> BuildCharacters();
 	TSharedRef<SWidget> BuildDetails(int32 Index);
-	/** Plassen til vaapenet. Bytting kobles paa her naar vaapenlisten finnes. */
-	TSharedRef<SWidget> BuildWeapon(const struct FMenyFigur& Figure);
+	TSharedRef<SWidget> BuildTabs();
+	/** Innholdet i fanen som vises. */
+	TSharedRef<SWidget> BuildTab(int32 Index, EMenyfane Tab);
+	TSharedRef<SWidget> BuildOverview(int32 Index);
+	TSharedRef<SWidget> BuildWeapons(int32 Index);
+	TSharedRef<SWidget> BuildTalents(int32 Index);
+	TSharedRef<SWidget> BuildAwakening(int32 Index);
+	/** Ett tegn per element figuren kan ha. Det valgte lyser. */
+	TSharedRef<SWidget> BuildElements(int32 Index);
+	/** Innhold som kan klikkes uten at menyen mister tastaturet. */
+	TSharedRef<SWidget> Clickable(const TSharedRef<SWidget>& Content, TFunction<void(AMenyActor&)> OnPress);
 	TSharedRef<SWidget> BuildEntering();
 	TSharedRef<SWidget> BuildPaused();
 	TSharedRef<SWidget> BuildResult();
@@ -47,12 +57,18 @@ private:
 	TSharedRef<SWidget> BuildNumber(const TCHAR* Label, TFunction<FString(const AMenyActor&)> Value);
 	TSharedRef<SWidget> BuildHint(const TCHAR* Key, const TCHAR* Meaning);
 	/** Tasthjelpen nederst, lik paa alle skjermene. */
-	TSharedRef<SWidget> BuildHints(bool bCanGoBack);
+	TSharedRef<SWidget> BuildHints(bool bCanGoBack, bool bTabs = false);
 
 	TWeakObjectPtr<AMenyActor> Owner;
 	TArray<FPage> Pages;
 	TSharedPtr<SBox> Details;
 	int32 DetailsFigure = INDEX_NONE;
 	float DetailsShown = 0.f;
+	TSharedPtr<SBox> TabBody;
+	EMenyfane BodyTab = EMenyfane::Overview;
+	/** Det fanen ble bygget med, saa den bygges paa nytt naar noe er byttet. */
+	EHordeElement BodyElement = EHordeElement::Fire;
+	FName BodyWeapon;
+	float BodyShown = 0.f;
 	FVector2f LastSize = FVector2f(1920.f, 1080.f);
 };

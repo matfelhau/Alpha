@@ -18,6 +18,7 @@ void FMenyFlyt::Show(EMenyside NewSide)
 {
 	Side = NewSide;
 	Marked = 0;
+	Tab = EMenyfane::Overview;
 }
 
 void FMenyFlyt::Move(int32 Step)
@@ -74,6 +75,18 @@ EMenyhandling FMenyFlyt::Back()
 	case EMenyside::Paused: Show(EMenyside::Playing); return EMenyhandling::Resume;
 	default: return EMenyhandling::None;
 	}
+}
+
+void FMenyFlyt::MoveTab(int32 Step)
+{
+	if (Step == 0) { return; }
+	const int32 Direction = Step > 0 ? 1 : -1;
+	ShowTab(static_cast<EMenyfane>((static_cast<int32>(Tab) + Direction + NumTabs) % NumTabs));
+}
+
+void FMenyFlyt::ShowTab(EMenyfane NewTab)
+{
+	if (Side == EMenyside::Characters) { Tab = NewTab; }
 }
 
 void FMenyFlyt::FinishEntering()

@@ -7,6 +7,9 @@ enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Pause
 
 enum class EMenyvalg : uint8 { Play, Characters, Settings, Quit, Resume, Restart, MainMenu };
 
+/** Fanene paa hver figur, fra venstre. */
+enum class EMenyfane : uint8 { Overview, Weapon, Talents, Awakening };
+
 /** Det spillet maa gjoere etter et valg. Skjermbyttet er allerede gjort. */
 enum class EMenyhandling : uint8 { None, EnterRun, RestartRun, Pause, Resume, LeaveRun, Quit };
 
@@ -31,6 +34,13 @@ public:
 	/** Esc. */
 	EMenyhandling Back();
 
+	/** Fanen blir staaende naar man blar til en annen figur, og er Overview hver gang siden aapnes. */
+	EMenyfane GetTab() const { return Tab; }
+	static constexpr int32 NumTabs = 4;
+	/** Gaar rundt i endene. */
+	void MoveTab(int32 Step);
+	void ShowTab(EMenyfane NewTab);
+
 	/** Kamerareisen inn i runden er ferdig. */
 	void FinishEntering();
 	void PlayerDied();
@@ -39,5 +49,6 @@ private:
 	void Show(EMenyside NewSide);
 
 	EMenyside Side = EMenyside::Title;
+	EMenyfane Tab = EMenyfane::Overview;
 	int32 Marked = 0;
 };

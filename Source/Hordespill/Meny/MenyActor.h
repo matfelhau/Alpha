@@ -52,6 +52,12 @@ public:
 	void Back();
 	void ShowFigure(int32 Index);
 	void SelectShownFigure();
+	void MoveTab(int32 Step) { Flow.MoveTab(Step); }
+	void ShowTab(EMenyfane Tab) { Flow.ShowTab(Tab); }
+	/** Neste element paa Overview og neste vaapen paa Weapon. */
+	void MoveOption(int32 Step);
+	/** Hvor mange det er aa velge mellom paa fanen som vises. */
+	int32 GetNumOptions() const;
 
 	void NotifyPlayerDied();
 

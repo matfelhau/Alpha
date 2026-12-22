@@ -82,9 +82,52 @@ bool FMenyFigurTest::RunTest(const FString&)
 	{
 		TestEqual(TEXT("Samme rekkefoelge"), Figures[Index].Id, Characters[Index].Id);
 		TestEqual(TEXT("Bare spillbare figurer kan velges"), Figures[Index].bPlayable, UHordeRoster::IsPlayable(Characters[Index]));
-		TestTrue(TEXT("Navn, element og tekst er fylt ut"), !Figures[Index].Name.IsEmpty() && !Figures[Index].Element.IsEmpty() && !Figures[Index].Tagline.IsEmpty());
+		TestTrue(TEXT("Navn og tekst er fylt ut"), !Figures[Index].Name.IsEmpty() && !Figures[Index].Tagline.IsEmpty());
 		TestTrue(TEXT("Ingen evner i listen mangler paa siden"), Figures[Index].Abilities.Num() >= Characters[Index].Abilities.Num());
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyFaneTest, "Hordespill.Meny.Faner", MenyTest::Flags)
+bool FMenyFaneTest::RunTest(const FString&)
+{
+	FMenyFlyt Flow;
+	Flow.Confirm();
+	Flow.ShowTab(EMenyfane::Talents);
+	TestTrue(TEXT("Bare Characters har faner"), Flow.GetTab() == EMenyfane::Overview);
+	Flow.Choose(EMenyvalg::Characters);
+	TestTrue(TEXT("Starter paa Overview"), Flow.GetTab() == EMenyfane::Overview);
+	Flow.MoveTab(-1);
+	TestTrue(TEXT("Venstre fra den foerste gaar til den siste"), Flow.GetTab() == EMenyfane::Awakening);
+	Flow.MoveTab(1);
+	Flow.MoveTab(1);
+	TestTrue(TEXT("Hoeyre gaar en om gangen"), Flow.GetTab() == EMenyfane::Weapon);
+	Flow.MoveTab(0);
+	TestTrue(TEXT("Null flytter ikke"), Flow.GetTab() == EMenyfane::Weapon);
+	Flow.Back();
+	Flow.Choose(EMenyvalg::Characters);
+	TestTrue(TEXT("Overview igjen naar siden aapnes paa nytt"), Flow.GetTab() == EMenyfane::Overview);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyUtstyrTest, "Hordespill.Meny.ElementOgVaapen", MenyTest::Flags)
+bool FMenyUtstyrTest::RunTest(const FString&)
+{
+	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
+	for (int32 Index = 0; Index < Figures.Num(); ++Index)
+	{
+		TestTrue(TEXT("Elementet figuren har, er et av valgene"), MenyFigurer::GetElements(nullptr, Index).Contains(MenyFigurer::GetElement(nullptr, Index)));
+		int32 Equipped = 0;
+		for (const FMenyVaapen& Weapon : MenyFigurer::GetWeapons(nullptr, Index))
+		{
+			TestFalse(TEXT("Vaapenet har navn"), Weapon.Name.IsEmpty());
+			Equipped += Weapon.bEquipped ? 1 : 0;
+		}
+		TestTrue(TEXT("Hoeyst ett vaapen i haanden"), Equipped <= 1);
+		TestFalse(TEXT("Et ukjent vaapen kan ikke tas i bruk"), MenyFigurer::EquipWeapon(nullptr, Index, TEXT("finnes-ikke")));
+	}
+	TestFalse(TEXT("En ukjent figur faar ikke element"), MenyFigurer::SetElement(nullptr, Figures.Num(), EHordeElement::Fire));
+	TestEqual(TEXT("En ukjent figur har ingen vaapen"), MenyFigurer::GetWeapons(nullptr, INDEX_NONE).Num(), 0);
 	return true;
 }
 
