@@ -286,6 +286,7 @@ void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damag
 		Hit.bHit = true;
 		Hit.bKilled = SimHit.bKilled;
 		Hit.Location = HordeTo3D(SimHit.EnemyPosition, 0.f);
+		Hit.Index = SimHit.Index;
 		OnHit(Hit);
 	}, Source);
 	HandleDeaths();

@@ -137,6 +137,13 @@ bool FLydRundeTest::RunTest(const FString&)
 	Now.Element = EHordeElement::Magnetism;
 	TestTrue(TEXT("Magnetisme"), Only(Listen(Before, Now), ELyd::AttackMagnetism));
 
+	Now.Element = EHordeElement::Ink;
+	TestTrue(TEXT("Et element uten egne lyder laaner, og faar ikke lyden til noe annet"), Only(Listen(Before, Now), ELyd::AttackWater));
+	Now = Before;
+	Now.Element = EHordeElement::Ink;
+	Now.BasicDamage = 5.0;
+	TestTrue(TEXT("Treff uten egne lyder"), Only(Listen(Before, Now), ELyd::HitWater));
+
 	Now = Before;
 	Now.Health = 80.f;
 	TestTrue(TEXT("Skade"), Only(Listen(Before, Now), ELyd::PlayerHurt));

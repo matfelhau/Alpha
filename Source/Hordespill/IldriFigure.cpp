@@ -127,6 +127,8 @@ bool UIldriFigure::BuildModel(const FHordeCharacter& Character)
 			ActLengths.Add(Act->GetPlayLength());
 		}
 	}
+	const FString Reveal = UHordeRoster::GetRevealPath(Character);
+	if (!Reveal.IsEmpty() && FPackageName::DoesPackageExist(Reveal)) { Anim->Reveal = LoadAnimation(Reveal); }
 	Anim->Run = LoadAnimation(Character.Run);
 	Anim->Fall = LoadAnimation(Character.Death);
 	if (!Character.Cast.IsEmpty()) { Anim->Cast = LoadAnimation(Character.Cast); }
@@ -526,6 +528,14 @@ void UIldriFigure::UpdateFigure(const FIldriFigureState& State, float DeltaSecon
 		Anim->Leaving = GetSequence(Resting.GetOldClip());
 		Anim->LeavingTime = Resting.GetOldTime();
 		Anim->LeavingWeight = Resting.GetOldWeight();
+	}
+	RevealTime = State.bReveal ? RevealTime + DeltaSeconds : 0.0;
+	if (State.bReveal && Anim->Reveal)
+	{
+		// Klippet gaar rundt av seg selv, saa det stoppes rett foer slutten.
+		Anim->Standing = Anim->Reveal;
+		Anim->IdleTime = FMath::Clamp(RevealTime, 0.0, FMath::Max(0.0, Anim->Reveal->GetPlayLength() - 0.01));
+		Anim->LeavingWeight = 0.f;
 	}
 	if (Anim->Run) { Anim->RunTime = FMath::Fmod(Anim->RunTime + DeltaSeconds * RunRate, static_cast<double>(Anim->Run->GetPlayLength())); }
 
