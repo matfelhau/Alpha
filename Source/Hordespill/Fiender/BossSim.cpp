@@ -59,6 +59,7 @@ void FBossSim::Reset(int32 Seed)
 	Random.Initialize(Seed);
 	View = FBossView();
 	Rings.Reset();
+	Defeated.Reset();
 	Number = 0;
 	NextTime = FirstTime;
 	AnnounceAge = -1.f;
@@ -106,6 +107,14 @@ bool FBossSim::Observe(const FHordeSim& Sim)
 	View.Facing = State.Facing;
 	View.Health = FMath::Clamp(State.Health / FMath::Max(1.f, State.MaxHealth), 0.f, 1.f);
 	View.bAngry = View.Health < 0.5f;
+	return true;
+}
+
+bool FBossSim::GetNext(EHordeKind& OutKind, float& OutRunTime) const
+{
+	if (View.IsActive()) { return false; }
+	OutKind = GetKind(Number);
+	OutRunTime = NextTime;
 	return true;
 }
 
@@ -209,6 +218,7 @@ void FBossSim::Step(float DeltaSeconds, float RunTime, const FVector2f& Player, 
 	if (View.IsActive() && !Observe(Sim))
 	{
 		// Falt. Alt den har satt i gang, slukner med den.
+		Defeated.Add(View.Kind);
 		if (View.Kind == EHordeKind::MotherLantern) { Shots.Reset(); }
 		Rings.Reset();
 		View = FBossView();

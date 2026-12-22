@@ -160,6 +160,10 @@ public:
 	float GetSpawnScale() const { return View.IsActive() ? BossTuning::SpawnScale : 1.f; }
 	/** Styrken paa varselet, 0..1, og hvem det gjelder. */
 	float GetAnnouncement(EHordeKind& OutKind) const;
+	/** Hvem som kommer neste gang, og naar i runden. false mens en boss lever, for da er ikke tiden kjent. */
+	bool GetNext(EHordeKind& OutKind, float& OutRunTime) const;
+	/** De som er slaatt i denne runden, i rekkefoelge. */
+	const TArray<EHordeKind>& GetDefeated() const { return Defeated; }
 
 private:
 	struct FContext
@@ -204,6 +208,7 @@ private:
 	FVector2f LastPlayer = FVector2f(0.f, 0.f);
 	EHordeKind FirstKind = EHordeKind::Bellwether;
 	float FirstTime = BossTuning::Period;
+	TArray<EHordeKind> Defeated;
 	/** Hvor mange som har falt. */
 	int32 Number = 0;
 	float NextTime = 0.f;

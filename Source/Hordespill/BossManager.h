@@ -31,6 +31,10 @@ public:
 	bool GetBossBar(FString& OutName, float& OutFraction) const;
 	/** Styrken paa varselet, 0..1. */
 	float GetAnnouncement(FString& OutText) const;
+	/** Navnet paa neste boss og naar i runden den kommer. false mens en boss lever. */
+	bool GetNextBoss(FString& OutName, float& OutRunTime) const;
+	/** Navnene paa bossene som er slaatt i runden, i rekkefoelge. */
+	TArray<FString> GetDefeatedNames() const;
 
 protected:
 	virtual void BeginPlay() override;

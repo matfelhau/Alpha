@@ -186,6 +186,21 @@ float ABossManager::GetAnnouncement(FString& OutText) const
 	return Strength;
 }
 
+bool ABossManager::GetNextBoss(FString& OutName, float& OutRunTime) const
+{
+	EHordeKind Kind = EHordeKind::Count;
+	if (!Brain.GetNext(Kind, OutRunTime)) { return false; }
+	OutName = Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern;
+	return true;
+}
+
+TArray<FString> ABossManager::GetDefeatedNames() const
+{
+	TArray<FString> Names;
+	for (const EHordeKind Kind : Brain.GetDefeated()) { Names.Add(Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern); }
+	return Names;
+}
+
 // --- Per rute ---
 
 void ABossManager::Update(float DeltaSeconds, const FHordeSim& Sim)

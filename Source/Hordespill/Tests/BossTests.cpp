@@ -596,4 +596,41 @@ bool FBossShotCapTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossNextTest, "Hordespill.Boss.RundenVetHvemSomKommerOgErSlaatt", BossTest::Flags)
+bool FBossNextTest::RunTest(const FString& Parameters)
+{
+	const FVector2f Player(0.f, 0.f);
+	FHordeSim Sim(1);
+	FEnemyShotSim Shots;
+	FBossSim Boss(1);
+	EHordeKind Kind = EHordeKind::Count;
+	float Time = 0.f;
+	TestTrue(TEXT("Den foerste er kjent fra start"), Boss.GetNext(Kind, Time) && Kind == EHordeKind::Bellwether);
+	TestEqual(TEXT("Etter tre minutter"), Time, BossTuning::Period);
+
+	float RunTime = BossTuning::Period - 5.f;
+	auto Run = [&](float Seconds)
+	{
+		for (float Left = Seconds; Left > 0.f; Left -= 1.f / 60.f)
+		{
+			RunTime += 1.f / 60.f;
+			Boss.Step(1.f / 60.f, RunTime, Player, true, Sim, Shots, [](float, const FVector2f&) { return false; });
+			Sim.Step(1.f / 60.f, Player, true);
+		}
+	};
+	Run(6.f);
+	TestFalse(TEXT("Ingen neste mens bossen lever"), Boss.GetNext(Kind, Time));
+	const int32 Index = Sim.FindNearest(Player, 5000.f);
+	Sim.HitAlongSegment(Sim.GetPosition(Index), Sim.GetPosition(Index), 1.f, 100000.f, 0.f);
+	Run(0.1f);
+	TestEqual(TEXT("En er slaatt"), Boss.GetDefeated().Num(), 1);
+	TestTrue(TEXT("Saa kommer den andre"), Boss.GetNext(Kind, Time) && Kind == EHordeKind::MotherLantern);
+	TestEqual(TEXT("Til fast tid"), Time, 2.f * BossTuning::Period);
+
+	Boss.Reset(2);
+	TestEqual(TEXT("Ny runde begynner paa nytt"), Boss.GetDefeated().Num(), 0);
+	TestTrue(TEXT("Med den foerste igjen"), Boss.GetNext(Kind, Time) && Kind == EHordeKind::Bellwether);
+	return true;
+}
+
 #endif
