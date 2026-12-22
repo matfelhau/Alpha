@@ -316,9 +316,7 @@ void ABossManager::Animate(float DeltaSeconds, const FHordeSim& Sim)
 		BossEffects = On;
 		// Dempet, for den treffes nesten hele tiden.
 		Pose.Flash = 0.55f * Sim.GetState(Index).Flash;
-		Pose.bBurning = On.Burn > 0.f;
-		Pose.bRooted = On.Root > 0.f;
-		Pose.Charges = On.Charges;
+		Pose.On = FShownEffects(On);
 		break;
 	}
 
@@ -376,7 +374,7 @@ void ABossManager::Animate(float DeltaSeconds, const FHordeSim& Sim)
 			Side = 0.035 * Step;
 			break;
 		}
-		if (Pose.bRooted) { Up = 0.0; }
+		if (Pose.On.bRooted) { Up = 0.0; }
 		const float Soft = Approach(14.f, DeltaSeconds);
 		Pose.Head += (Head - Pose.Head) * Soft;
 		Pose.Bell = Bell;
@@ -422,7 +420,7 @@ void ABossManager::Animate(float DeltaSeconds, const FHordeSim& Sim)
 			break;
 		default: break;
 		}
-		if (Pose.bRooted) { Height *= 0.5f; }
+		if (Pose.On.bRooted) { Height *= 0.5f; }
 		const float Soft = Approach(10.f, DeltaSeconds);
 		Lift += (Height - Lift) * Soft;
 		// Egen fase, saa vingene ikke hopper naar takten skifter.
@@ -487,7 +485,7 @@ void ABossManager::DrawModel(int32 Which)
 {
 	// Modellen vender mot +X med foettene i origo, i full stoerrelse. Hvit er dens egne farger.
 	float Glow = 0.f;
-	const FLinearColor Tint = AEffectManager::TintBody(FLinearColor::White, Pose.bBurning, Pose.Charges, Pose.bRooted, Glow);
+	const FLinearColor Tint = AEffectManager::TintBody(FLinearColor::White, Pose.On, Glow);
 	// Bjella og de andre lysende delene blir sterkere mens bossen sikter, saa angrepet varsles paa selve figuren ogsaa.
 	Glow = FMath::Max(Glow, FMath::Clamp((Pose.Light - 1.f) * 0.2f, 0.f, 0.6f));
 	if (Which == 0)
@@ -508,7 +506,7 @@ void ABossManager::DrawBellwether()
 {
 	using namespace BossLook;
 	float Glow = 0.f;
-	auto Tinted = [this, &Glow](const FColor& Base) { return AEffectManager::TintBody(FLinearColor(Base), Pose.bBurning, Pose.Charges, Pose.bRooted, Glow); };
+	auto Tinted = [this, &Glow](const FColor& Base) { return AEffectManager::TintBody(FLinearColor(Base), Pose.On, Glow); };
 	const FLinearColor WoolColor = Tinted(Wool);
 	const FLinearColor WoolLightColor = Tinted(WoolLight);
 	const FLinearColor LegColor = Tinted(Leg);
@@ -533,7 +531,7 @@ void ABossManager::DrawBellwether()
 
 	// Beina. Diagonale par gaar sammen, og i galopp gaar for- og bakbein hver for seg.
 	const bool bGallop = Shown.Move == EBossMove::Charge;
-	const bool bMoving = Shown.Velocity.SizeSquared() > 900.f && !Pose.bRooted;
+	const bool bMoving = Shown.Velocity.SizeSquared() > 900.f && !Pose.On.bRooted;
 	for (int32 Index = 0; Index < 4; ++Index)
 	{
 		const bool bFront = Index < 2;
@@ -605,7 +603,7 @@ void ABossManager::DrawLantern()
 {
 	using namespace BossLook;
 	float Glow = 0.f;
-	auto Tinted = [this, &Glow](const FColor& Base) { return AEffectManager::TintBody(FLinearColor(Base), Pose.bBurning, Pose.Charges, Pose.bRooted, Glow); };
+	auto Tinted = [this, &Glow](const FColor& Base) { return AEffectManager::TintBody(FLinearColor(Base), Pose.On, Glow); };
 	const FLinearColor NightColor = Tinted(Night);
 	const FLinearColor BlueColor = Tinted(NightBlue);
 	const FLinearColor LilacColor = Tinted(Lilac);

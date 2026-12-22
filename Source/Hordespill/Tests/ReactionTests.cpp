@@ -1,0 +1,131 @@
+#include "../FlowerSim.h"
+#include "../HordeSim.h"
+#include "../ReactionRules.h"
+#include "../WildfireSim.h"
+
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace ReactionTest
+{
+	constexpr EAutomationTestFlags Flags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
+	const FVector2f FarAway(-2900.f, -2900.f);
+
+	/** En rekke blomster med like stor avstand. */
+	void PlantRow(FFlowerSim& Flowers, int32 Count, float Apart)
+	{
+		for (int32 Index = 0; Index < Count; ++Index) { Flowers.Plant(FVector2f(static_cast<float>(Index) * Apart, 0.f)); }
+	}
+
+	void Burn(FWildfireSim& Fire, FFlowerSim& Flowers, FHordeSim& Sim, float Seconds, float Fps = 60.f, bool bActive = true)
+	{
+		for (int32 Index = 0; Index < FMath::RoundToInt(Seconds * Fps); ++Index) { Fire.Step(1.f / Fps, Flowers, Sim, bActive); }
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FReactionTableTest, "Hordespill.Reaksjoner.TabellenGjelderBeggeVeier", ReactionTest::Flags)
+bool FReactionTableTest::RunTest(const FString& Parameters)
+{
+	TestTrue(TEXT("Burning og Rooted"), ReactionRules::Find(EHordeEffect::Burning, EHordeEffect::Rooted) == EHordeReaction::Wildfire);
+	for (const FReactionRow& Row : ReactionRules::GetTable())
+	{
+		TestTrue(TEXT("To ulike effekter"), Row.First != Row.Second && Row.First != EHordeEffect::None && Row.Second != EHordeEffect::None);
+		TestTrue(TEXT("Samme svar begge veier"), ReactionRules::Find(Row.First, Row.Second) == Row.Reaction && ReactionRules::Find(Row.Second, Row.First) == Row.Reaction);
+	}
+	TestTrue(TEXT("De andre reagerer ikke"), ReactionRules::Find(EHordeEffect::Burning, EHordeEffect::Resonance) == EHordeReaction::None);
+	TestTrue(TEXT("Heller ikke med seg selv"), ReactionRules::Find(EHordeEffect::Burning, EHordeEffect::Burning) == EHordeReaction::None);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSecondEffectTest, "Hordespill.Reaksjoner.ElementNummerToFoelgerBareAngrepene", ReactionTest::Flags)
+bool FSecondEffectTest::RunTest(const FString& Parameters)
+{
+	using namespace ReactionTest;
+	auto Hit = [](EHordeEffect Effect, EHordeDamage Source)
+	{
+		FHordeSim Sim(1);
+		Sim.SetSecondEffect(EHordeEffect::Rooted);
+		Sim.AddEnemy(FVector2f(0.f, 0.f));
+		Sim.HitOne(0, FVector2f(1.f, 0.f), 1.f, 0.f, Effect, Source);
+		return Sim.HasEffect(0, EHordeEffect::Rooted);
+	};
+	for (const EHordeDamage Source : { EHordeDamage::Basic, EHordeDamage::Trail, EHordeDamage::Burst }) { TestTrue(TEXT("Angrep gir begge"), Hit(EHordeEffect::Burning, Source)); }
+	TestFalse(TEXT("Brannen i hagen gir ikke roetter"), Hit(EHordeEffect::Burning, EHordeDamage::Effect));
+	TestFalse(TEXT("Skade uten element gir ingenting"), Hit(EHordeEffect::None, EHordeDamage::Basic));
+
+	FHordeSim Sim(1);
+	Sim.SetSecondEffect(EHordeEffect::Rooted);
+	Sim.AddEnemy(FVector2f(0.f, 0.f));
+	Sim.HitOne(0, FVector2f(1.f, 0.f), 1.f, 0.f, EHordeEffect::Burning, EHordeDamage::Basic);
+	TestTrue(TEXT("Reaksjonen meldes"), Sim.GetReactions().Num() == 1 && Sim.GetReactions()[0].Reaction == EHordeReaction::Wildfire);
+	Sim.HitOne(0, FVector2f(1.f, 0.f), 1.f, 0.f, EHordeEffect::Burning, EHordeDamage::Basic);
+	TestEqual(TEXT("Men ikke for hvert treff"), Sim.GetReactions().Num(), 1);
+	Sim.HitOne(0, FVector2f(1.f, 0.f), 1000.f, 0.f, EHordeEffect::Burning, EHordeDamage::Basic);
+	TestTrue(TEXT("Bloom som nummer to gir ogsaa blomster"), Sim.GetDeaths().Num() == 1 && Sim.GetDeaths()[0].bFlower);
+
+	FHordeSim One(1);
+	One.AddEnemy(FVector2f(0.f, 0.f));
+	One.HitOne(0, FVector2f(1.f, 0.f), 1.f, 0.f, EHordeEffect::Burning, EHordeDamage::Basic);
+	TestEqual(TEXT("Ett element reagerer ikke"), One.GetReactions().Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWildfireSpreadTest, "Hordespill.Reaksjoner.HagenBrennerOppOgBrannenSlukner", ReactionTest::Flags)
+bool FWildfireSpreadTest::RunTest(const FString& Parameters)
+{
+	using namespace ReactionTest;
+	for (const float Fps : { 30.f, 60.f, 144.f })
+	{
+		FHordeSim Sim(1);
+		FFlowerSim Flowers;
+		FWildfireSim Fire;
+		PlantRow(Flowers, 8, 120.f);
+		// Staar for langt unna til at brannen naar fram.
+		Flowers.Plant(FVector2f(1500.f, 0.f));
+		TestEqual(TEXT("Bare de naermeste tar fyr"), Fire.Ignite(FVector2f(0.f, 0.f), 100.f, Flowers), 1);
+		TestEqual(TEXT("Den samme tennes ikke to ganger"), Fire.Ignite(FVector2f(0.f, 0.f), 100.f, Flowers), 0);
+		Burn(Fire, Flowers, Sim, 1.f, Fps);
+		TestEqual(FString::Printf(TEXT("Spredt to ledd paa ett sekund ved %.0f FPS"), Fps), Fire.GetBurning().Num(), 3);
+		Burn(Fire, Flowers, Sim, 8.f, Fps);
+		TestEqual(TEXT("Brannen slukner"), Fire.GetBurning().Num(), 0);
+		TestEqual(TEXT("Bare den som sto alene, er igjen"), Flowers.GetStandingCount(), 1);
+	}
+	FHordeSim Sim(1);
+	FFlowerSim Flowers;
+	FWildfireSim Fire;
+	PlantRow(Flowers, FFlowerSim::MaxStanding, 60.f);
+	Fire.Ignite(FVector2f(0.f, 0.f), 100000.f, Flowers);
+	TestEqual(TEXT("Taket holder"), Fire.GetBurning().Num(), FWildfireSim::MaxBurning);
+	// En evne plukker blomsten mens den brenner.
+	const int32 Id = Fire.GetBurning()[0].Id;
+	TestTrue(TEXT("Plukkes"), Flowers.Pick(Id));
+	Burn(Fire, Flowers, Sim, WildfireRules::BurnTime + 0.1f);
+	TestFalse(TEXT("Og er borte"), Flowers.Pick(Id));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWildfireHurtTest, "Hordespill.Reaksjoner.BrannenSkaderEnGangPerSlag", ReactionTest::Flags)
+bool FWildfireHurtTest::RunTest(const FString& Parameters)
+{
+	using namespace ReactionTest;
+	auto Damage = [](int32 NumFlowers, bool bActive)
+	{
+		FHordeSim Sim(1);
+		FFlowerSim Flowers;
+		FWildfireSim Fire;
+		Sim.AddEnemy(FVector2f(0.f, 0.f));
+		Sim.AddEnemy(FVector2f(1000.f, 0.f));
+		for (int32 Index = 0; Index < NumFlowers; ++Index) { Flowers.Plant(FVector2f(0.f, 0.f)); }
+		Fire.Ignite(FVector2f(0.f, 0.f), 300.f, Flowers);
+		// Kortere enn to slag. Horden staar stille, saa Burning teller ikke med.
+		Burn(Fire, Flowers, Sim, 0.4f, 60.f, bActive);
+		return Hordespill::EnemyHealth - Sim.GetState(0).Health + 100.f * (Hordespill::EnemyHealth - Sim.GetState(1).Health);
+	};
+	TestEqual(TEXT("En blomst"), Damage(1, true), WildfireRules::Damage, 0.001f);
+	TestEqual(TEXT("Fem blomster gir ikke mer"), Damage(5, true), WildfireRules::Damage, 0.001f);
+	TestEqual(TEXT("Runden er over: ingen skade"), Damage(5, false), 0.f, 0.001f);
+	return true;
+}
+
+#endif

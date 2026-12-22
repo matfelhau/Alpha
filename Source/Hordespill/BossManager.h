@@ -77,9 +77,7 @@ private:
 		FVector Stretch = FVector::OneVector;
 		float Flash = 0.f;
 		/** Effektene paa fienden. */
-		bool bBurning = false;
-		bool bRooted = false;
-		int32 Charges = 0;
+		FShownEffects On;
 		/** The Bellwether: hodet ned, og svingen paa bjella. */
 		float Head = 0.f;
 		float Bell = 0.f;
