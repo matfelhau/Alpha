@@ -10,6 +10,8 @@ enum class EHordeReaction : uint8
 	None,
 	/** Hagen tar fyr. Se WildfireSim.h. */
 	Wildfire,
+	/** Vannet koker, og en dampsky skader dem rundt. Se SteamSim.h. */
+	Steam,
 	Count
 };
 

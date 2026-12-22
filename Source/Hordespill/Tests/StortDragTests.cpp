@@ -44,6 +44,31 @@ bool FSugAltTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSugDiagonalTest, "Hordespill.StortDrag.RekkerFristenOverHeleArenaen", StortDragTest::Flags)
+bool FSugDiagonalTest::RunTest(const FString&)
+{
+	for (const float Fps : { 20.f, 60.f, 144.f })
+	{
+		FPickupSim Sim;
+		TArray<FPickup> Collected;
+		const FVector2f Player(2800.f, 2800.f);
+		Sim.Drop(EPickupType::Exp, FVector2f(-2800.f, -2800.f), 1);
+		for (int32 Step = 0; Step < Fps; ++Step) { Sim.Step(1.f / Fps, Player, true, Collected); }
+		// En til midt i hoppet sitt.
+		Sim.Drop(EPickupType::Exp, FVector2f(-2800.f, -2800.f), 1);
+		Sim.PullAll();
+		int32 Steps = 0;
+		while (Sim.IsPullingAll() && Steps < 5.f * Fps)
+		{
+			Sim.Step(1.f / Fps, Player, true, Collected);
+			++Steps;
+		}
+		TestEqual(TEXT("Begge kom"), Collected.Num(), 2);
+		TestTrue(TEXT("Innen fristen"), Steps / Fps <= FPickupSim::PullAllSeconds + 2.f / Fps);
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSugAvbruttTest, "Hordespill.StortDrag.SlutterNaarHunDoer", StortDragTest::Flags)
 bool FSugAvbruttTest::RunTest(const FString&)
 {
@@ -61,6 +86,61 @@ bool FSugAvbruttTest::RunTest(const FString&)
 	Sim.PullAll();
 	Sim.Reset();
 	TestFalse(TEXT("Ny runde"), Sim.IsPullingAll());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLodestoneSjeldenTest, "Hordespill.StortDrag.LodestoneErLikeSjeldenIStorHorde", StortDragTest::Flags)
+bool FLodestoneSjeldenTest::RunTest(const FString&)
+{
+	// Ett drap i sekundet, og tretti.
+	for (const int32 Kills : { 1, 30 })
+	{
+		FLodestoneDrop Drops(7);
+		int32 Count = 0;
+		float First = 0.f;
+		float Taken = 0.f;
+		bool bTooSoon = false;
+		for (int32 Second = 0; Second < 900; ++Second)
+		{
+			Drops.Step(1.f);
+			for (int32 Kill = 0; Kill < Kills; ++Kill)
+			{
+				if (!Drops.TryDrop()) { continue; }
+				if (Count++ == 0) { First = Second; }
+				else { bTooSoon |= Second - Taken < FLodestoneDrop::NextMin - 2.f; }
+				TestFalse(TEXT("Aldri to samtidig"), Drops.TryDrop());
+				Drops.NotifyTaken();
+				Taken = Second;
+			}
+		}
+		TestTrue(TEXT("Den foerste kommer tidlig"), First >= FLodestoneDrop::FirstMin - 2.f && First <= FLodestoneDrop::FirstMax + 1.f);
+		TestFalse(TEXT("Tid mellom dem"), bTooSoon);
+		TestTrue(TEXT("Noen faa paa et kvarter"), Count >= 6 && Count <= 12);
+	}
+	FLodestoneDrop Left(3);
+	Left.SetWait(0.f);
+	TestTrue(TEXT("Faller"), Left.TryDrop());
+	for (int32 Second = 0; Second < 900; ++Second) { Left.Step(1.f); }
+	TestFalse(TEXT("Ingen ny mens den ligger der"), Left.TryDrop());
+	Left.Reset();
+	TestFalse(TEXT("Ny runde"), Left.IsOnGround());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLodestoneTasTest, "Hordespill.StortDrag.LodestoneMaaHentes", StortDragTest::Flags)
+bool FLodestoneTasTest::RunTest(const FString&)
+{
+	FPickupSim Sim;
+	TArray<FPickup> Collected;
+	for (int32 Index = 0; Index < FPickupSim::MaxItems; ++Index) { Sim.Drop(EPickupType::Exp, FVector2f(-2500.f, -2500.f), 1); }
+	Sim.Drop(EPickupType::Lodestone, FVector2f(900.f, 0.f), 1);
+	TestEqual(TEXT("Faar plass naar det er fullt"), Sim.Num(), FPickupSim::MaxItems + 1);
+	TestEqual(TEXT("Kaller bare paa EXP"), Sim.PullAll(), FPickupSim::MaxItems);
+	for (int32 Step = 0; Step < 180; ++Step) { Sim.Step(StortDragTest::Frame, FVector2f(0.f, 0.f), true, Collected); }
+	TestEqual(TEXT("Steinen ligger igjen"), Sim.Num(), 1);
+	Collected.Reset();
+	for (int32 Step = 0; Step < 60; ++Step) { Sim.Step(StortDragTest::Frame, FVector2f(850.f, 0.f), true, Collected); }
+	TestTrue(TEXT("Tas naar hun gaar bort til den"), Collected.Num() == 1 && Collected[0].Type == EPickupType::Lodestone);
 	return true;
 }
 
@@ -87,6 +167,24 @@ bool FStortTallTest::RunTest(const FString&)
 	TestTrue(TEXT("Vanlig plukking holder det ikke i live"), !Pull.IsBig() && Pull.GetShown() == 0.f);
 	Pull.Update(Frame, 30, 500, true);
 	TestEqual(TEXT("Det neste begynner paa nytt"), Pull.GetTotal(), 30);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEnRuteTest, "Hordespill.StortDrag.FoersteOgSisteTellerMed", StortDragTest::Flags)
+bool FEnRuteTest::RunTest(const FString&)
+{
+	using namespace StortDragTest;
+	FStortDrag Once;
+	Once.Update(Frame, 7, 500, true);
+	Once.Update(Frame, 0, 500, false);
+	TestTrue(TEXT("Alt i en eneste rute"), Once.IsBig() && Once.GetTotal() == 7);
+	FStortDrag Late;
+	Late.Update(Frame, 7, 500, true);
+	for (int32 Step = 0; Step < 90; ++Step) { Late.Update(Frame, 0, 500, true); }
+	Late.Update(Frame, 5, 500, true);
+	Late.Update(Frame, 0, 500, false);
+	TestEqual(TEXT("Den siste kom lenge etter"), Late.GetTotal(), 12);
+	TestEqual(TEXT("Og tallet staar"), Late.GetShown(), 1.f);
 	return true;
 }
 

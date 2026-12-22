@@ -85,8 +85,8 @@ FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWe
 
 TArray<EHordeElement> UHordeUpgrades::GetSecondChoices(EHordeElement Own)
 {
-	// De tre foerste elementene. De andre kan legges til her naar de er proevd i spillet.
-	TArray<EHordeElement> Choices = { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom };
+	// Water er med for Steam. De andre kan legges til her naar de er proevd i spillet.
+	TArray<EHordeElement> Choices = { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom, EHordeElement::Water };
 	Choices.Remove(Own);
 	return Choices;
 }

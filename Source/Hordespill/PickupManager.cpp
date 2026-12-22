@@ -7,6 +7,7 @@
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Materials/MaterialInterface.h"
+#include "Meny/Lag/RundeLagSystem.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -16,6 +17,7 @@ namespace PickupLook
 	struct FPickupLook { FColor Small, Large; float Glow; float Size; };
 	const FPickupLook PickupLooks[static_cast<int32>(EPickupType::Count)] = {
 		{ FColor(0x36, 0x7E, 0xFF), FColor(0xB0, 0x68, 0xFF), 1.0f, 36.f }, // Exp
+		{ FColor(0xE8, 0x2F, 0x4A), FColor(0xE8, 0x2F, 0x4A), 1.6f, 74.f }, // Lodestone
 	};
 
 	constexpr int32 PartsPerItem = 2;
@@ -70,15 +72,21 @@ void APickupManager::BeginPlay()
 	for (int32 Index = 0; Index < PickupLook::RingParts; ++Index) { Ring->SetCustomData(Index, MakeArrayView(Data)); }
 	FParse::Value(FCommandLine::Get(), TEXT("HordeExp="), FixedCount);
 	FParse::Value(FCommandLine::Get(), TEXT("HordeDrag="), PullAt);
+	FParse::Value(FCommandLine::Get(), TEXT("HordeLodestone="), LodestoneAt);
+	Lodestones = FLodestoneDrop(FMath::Rand());
+	if (LodestoneAt >= 0.f) { Lodestones.SetWait(LodestoneAt); }
 	FixedCount = FMath::Clamp(FixedCount, 0, FPickupSim::MaxItems);
 }
 
 void APickupManager::ResetForRun()
 {
 	Sim.Reset();
+	Lodestones.Reset();
+	if (LodestoneAt >= 0.f) { Lodestones.SetWait(LodestoneAt); }
 	Progress.Reset();
 	WaitingLevels = 0;
 	LevelWait = 0.f;
+	bPulling = false;
 	LevelUpAge = 1000.f;
 	Draw();
 	DrawLevelUp();
@@ -92,6 +100,19 @@ void APickupManager::Drop(EPickupType Type, const FVector& Location, int32 Value
 void APickupManager::DropSplit(EPickupType Type, const FVector& Location, int32 Value, float Spread)
 {
 	Sim.DropSplit(Type, FVector2f(FVector2D(Location)), Value, Spread);
+}
+
+void APickupManager::OfferLodestone(const FVector& Location)
+{
+	if (Lodestones.TryDrop()) { Drop(EPickupType::Lodestone, Location); }
+}
+
+bool APickupManager::GetLodestone(FVector2f& OutPlace) const
+{
+	if (!Lodestones.IsOnGround()) { return false; }
+	const FPickup* Item = Sim.GetItems().FindByPredicate([](const FPickup& Each) { return Each.Type == EPickupType::Lodestone; });
+	if (Item) { OutPlace = Item->Position; }
+	return Item != nullptr;
 }
 
 void APickupManager::PullAll()
@@ -124,12 +145,25 @@ void APickupManager::Tick(float DeltaSeconds)
 		PullAt = -1.f;
 		PullAll();
 	}
+	Lodestones.Step(DeltaSeconds);
 	Collected.Reset();
 	Sim.Step(DeltaSeconds, FVector2f(FVector2D(Ildri->GetActorLocation())), Ildri->IsAlive() && !GameMode->IsRunOver(), Collected, GameMode->GetFactors().PickupRadius);
 	int32 Exp = 0;
+	bool bTookLodestone = false;
+	bPulling = Sim.IsPullingAll();
 	for (const FPickup& Item : Collected)
 	{
+		bPulling |= Item.bCalled;
 		if (Item.Type == EPickupType::Exp) { Exp += Item.Value; }
+		bTookLodestone |= Item.Type == EPickupType::Lodestone;
+	}
+	if (bTookLodestone)
+	{
+		Lodestones.NotifyTaken();
+		PullAll();
+		bPulling |= Sim.IsPullingAll();
+		Ildri->AddCameraKick(0.25f);
+		if (URundeLagSystem* Layers = URundeLagSystem::Get(this)) { Layers->NotifyPickup(EPlukk::Lodestone, 0); }
 	}
 	const int32 Levels = Exp > 0 ? Progress.Add(Exp) : 0;
 	if (Levels > 0)
@@ -141,7 +175,7 @@ void APickupManager::Tick(float DeltaSeconds)
 	Draw();
 	DrawLevelUp();
 	// Til slutt, for kortene stopper runden. Suges alt inn, skal tallet telles ferdig foerst.
-	LevelWait = Sim.IsPullingAll() ? PickupLook::CountTime : FMath::Max(0.f, LevelWait - DeltaSeconds);
+	LevelWait = bPulling ? PickupLook::CountTime : FMath::Max(0.f, LevelWait - DeltaSeconds);
 	if (WaitingLevels > 0 && LevelWait <= 0.f)
 	{
 		const int32 Ready = WaitingLevels;
@@ -199,7 +233,7 @@ void APickupManager::Draw()
 		for (int32 Part = 0; Part < PartsPerItem; ++Part)
 		{
 			// Oevre halvdel lysere, saa formen leses ovenfra.
-			const FLinearColor Shade = Part == 0 ? FMath::Lerp(Color, FLinearColor::White, 0.16f) : Color;
+			const FLinearColor Shade = Part == 0 ? FMath::Lerp(Color, FLinearColor::White, Item.Type == EPickupType::Lodestone ? 0.9f : 0.16f) : Color;
 			*Data++ = Shade.R;
 			*Data++ = Shade.G;
 			*Data++ = Shade.B;
