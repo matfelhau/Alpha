@@ -8,6 +8,7 @@
 #include "MenyActor.generated.h"
 
 class AHordeGameMode;
+class FNavigationConfig;
 class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
@@ -140,6 +141,8 @@ private:
 	UPROPERTY() TObjectPtr<UIldriFigure> Preview;
 
 	TSharedPtr<SMenyRot> Widget;
+	/** Slik Unreal hadde det, settes tilbake naar menyen er borte. */
+	TSharedPtr<FNavigationConfig> OldNavigation;
 	FMenyFlyt Flow;
 	EMenyside LastSide = EMenyside::Title;
 	bool bReady = false;

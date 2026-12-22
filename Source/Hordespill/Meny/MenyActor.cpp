@@ -22,7 +22,9 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "InnstillingLagring.h"
+#include "Framework/Application/SlateApplication.h"
 #include "MenyFigurer.h"
+#include "MenyNavigasjon.h"
 #include "MenyPeker.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -206,6 +208,11 @@ void AMenyActor::BeginPlay()
 	Result = MakeShared<FRundeResultat>();
 	SAssignNew(Widget, SMenyRot, this);
 	if (GEngine && GEngine->GameViewport) { GEngine->GameViewport->AddViewportWidgetContent(Widget.ToSharedRef(), 50); }
+	if (FSlateApplication::IsInitialized())
+	{
+		OldNavigation = FSlateApplication::Get().GetNavigationConfig();
+		FSlateApplication::Get().SetNavigationConfig(MakeShared<FMenyNavigasjon>());
+	}
 	SetRunActive(false);
 }
 
@@ -213,6 +220,8 @@ void AMenyActor::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (Widget && GEngine && GEngine->GameViewport) { GEngine->GameViewport->RemoveViewportWidgetContent(Widget.ToSharedRef()); }
 	Widget.Reset();
+	if (OldNavigation && FSlateApplication::IsInitialized()) { FSlateApplication::Get().SetNavigationConfig(OldNavigation.ToSharedRef()); }
+	OldNavigation.Reset();
 	Super::EndPlay(Reason);
 }
 
