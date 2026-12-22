@@ -83,6 +83,7 @@ void FHordeSim::Reset(int32 Seed)
 	Marks.Reset();
 	EffectStrength = 1.f;
 	Strength = FHordeStrength();
+	Pace = 1.f;
 	PendingWaves.Reset();
 	Dying.Reset();
 	Deaths.Reset();
@@ -653,7 +654,8 @@ int32 FHordeSim::Trample(const FVector2f& Center, float Radius, float Damage, fl
 	const int32 Before = KillCount;
 	ForEachInCircle(Center, Radius, [&](int32 Index)
 	{
-		if (States[Index].Slot == IgnoreSlot) { return; }
+		// En boss tramper ikke ned den andre.
+		if (States[Index].Slot == IgnoreSlot || (IgnoreSlot != INDEX_NONE && EnemyKinds::IsBoss(States[Index].Kind))) { return; }
 		FVector2f Direction;
 		SimSplitLength(Positions[Index] - Center, States[Index].Facing * -1.f, Direction);
 		Hurt(Index, Direction, Damage, Knockback, EHordeEffect::None, EHordeDamage::Other);
@@ -991,7 +993,7 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 		FHordeEnemyState& State = States[Index];
 		const FVector2f Position = OldPositions[Index];
 		const float Radius = Radii[Index];
-		const float KindSpeed = EnemyKinds::Get(State.Kind).Speed;
+		const float KindSpeed = EnemyKinds::Get(State.Kind).Speed * (EnemyKinds::IsBoss(State.Kind) ? 1.f : Pace);
 
 		const bool bDriven = bChase && State.bDriven;
 		FVector2f DriveDirection;

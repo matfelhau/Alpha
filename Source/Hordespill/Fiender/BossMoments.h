@@ -25,7 +25,7 @@ class FBossMoments
 {
 public:
 	void Reset() { *this = FBossMoments(); }
-	void Arrive(EHordeKind Boss, float RunTime);
+	void Arrive(EHordeKind Boss, float RunTime, bool bInPair = false);
 	/** FinalDamage over 0 viser det siste treffet foerst, og seieren etterpaa. */
 	void Defeat(EHordeKind Boss, float RunTime, float FinalDamage = 0.f);
 	void Step(float RealSeconds);
@@ -47,6 +47,8 @@ public:
 	bool IsTakingOver() const { return IsArriving() || IsFinalHit(); }
 	float GetFinalDamage() const { return FinalDamage; }
 	EHordeKind GetKind() const { return Kind; }
+	/** Begge bossene kom samtidig. */
+	bool IsPair() const { return bPair; }
 	/** Kampen i sekunder av runden. */
 	float GetFightTime() const { return FightTime; }
 
@@ -54,6 +56,7 @@ private:
 	static float GetShown(float Age, float Length);
 
 	EHordeKind Kind = EHordeKind::Count;
+	bool bPair = false;
 	/** -1 naar det ikke vises. */
 	float ArriveAge = -1.f;
 	float FinalAge = -1.f;

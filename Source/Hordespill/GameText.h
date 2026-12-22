@@ -55,7 +55,16 @@ namespace GameText
 	inline FString BossPhase(int32 Phase, int32 Phases) { return FString::Printf(TEXT("Phase %d of %d"), Phase, Phases); }
 	inline FString BossArrives(const FString& Name) { return FString::Printf(TEXT("%s approaches"), *Name); }
 
+	inline FString BossesArrive(const FString& First, const FString& Second) { return FString::Printf(TEXT("%s and %s approach"), *First, *Second); }
 	inline const TCHAR* const Boss = TEXT("BOSS");
+	inline const TCHAR* const TwoBosses = TEXT("TWO BOSSES");
+	inline FString BossPartner(const FString& Name) { return FString::Printf(TEXT("and %s"), *Name); }
+
+	// Trinnene i Endless
+	inline FString Minutes(int32 Count) { return FString::Printf(TEXT("%d minutes"), Count); }
+	inline const TCHAR* const StageMoreEnemies = TEXT("The horde grows");
+	inline const TCHAR* const StageTwoBosses = TEXT("Bosses come in pairs");
+	inline const TCHAR* const StageFaster = TEXT("The horde gets faster");
 	inline const TCHAR* const BossDefeatedTitle = TEXT("Boss Defeated");
 	inline FString BossTime(const FString& Name, const FString& Taken) { return FString::Printf(TEXT("%s in %s"), *Name, *Taken); }
 	inline FString BossReward(int32 Amount) { return FString::Printf(TEXT("%d EXP and a chest"), Amount); }
