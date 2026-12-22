@@ -252,7 +252,7 @@ bool FElementChoiceTest::RunTest(const FString&)
 		TestTrue(TEXT("varselet sier hvem og hva"), Who == Aurora && What == Selection->GetElement(Aurora));
 	});
 	TestTrue(TEXT("Aurora starter med Fire"), Selection->GetElement(Aurora) == EHordeElement::Fire);
-	TestEqual(TEXT("Aurora kan velge mellom seks"), Selection->GetElementsFor(Aurora).Num(), 6);
+	TestEqual(TEXT("Aurora kan velge mellom sju"), Selection->GetElementsFor(Aurora).Num(), 7);
 	TestTrue(TEXT("Aurora velger Sound"), Selection->SetElement(Aurora, EHordeElement::Sound));
 	TestTrue(TEXT("samme igjen"), Selection->SetElement(Aurora, EHordeElement::Sound));
 	TestTrue(TEXT("Sound er valgt"), Selection->GetElement(Aurora) == EHordeElement::Sound);

@@ -12,6 +12,7 @@ EHordeEffect EffectFor(EHordeElement Element)
 	case EHordeElement::Water: return EHordeEffect::Soaked;
 	case EHordeElement::Time: return EHordeEffect::Echo;
 	case EHordeElement::Gravity: return EHordeEffect::Crushed;
+	case EHordeElement::Magnetism: return EHordeEffect::Magnetized;
 	}
 	return EHordeEffect::None;
 }

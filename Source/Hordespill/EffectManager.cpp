@@ -22,6 +22,8 @@ namespace EffectLook
 	const FColor PaleGold(0xFF, 0xEE, 0xA8);
 	const FColor Void(0x12, 0x0A, 0x2E);
 	const FColor Rim(0xE6, 0xD8, 0xFF);
+	const FColor Steel(0xB9, 0xC6, 0xD2);
+	const FColor Spark(0x1F, 0xE0, 0xC4);
 
 	constexpr int32 MaxWaves = 16;
 	constexpr int32 WaveParts = 36;
@@ -113,7 +115,7 @@ void AEffectManager::AddEcho(const FHordeEcho& Echo)
 	if (Echoes.Num() < EffectLook::MaxEchoes) { Echoes.Add({ Echo, 0.f }); }
 }
 
-void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde)
+void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FScrapSim& Scrap)
 {
 	if (!Balls.Mesh) { return; }
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
@@ -123,6 +125,7 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde)
 	Cones.Used = 0;
 	DrawWaves();
 	DrawEchoes();
+	DrawScrap(Scrap);
 	DrawFlowers();
 	DrawEnemies(Horde);
 	Flush(Balls);
@@ -145,6 +148,11 @@ FLinearColor AEffectManager::TintBody(const FLinearColor& Base, const FShownEffe
 {
 	FLinearColor Color = Base;
 	OutGlow = 0.f;
+	if (On.bMagnetized)
+	{
+		Color = FMath::Lerp(Color, FMath::Lerp(FLinearColor(EffectLook::Steel), FLinearColor(EffectLook::Spark), 0.35f), 0.6f);
+		OutGlow = 0.2f;
+	}
 	if (On.bCrushed) { Color = FMath::Lerp(Color, FLinearColor(EffectLook::Void), 0.6f); }
 	if (On.bEcho)
 	{
@@ -194,11 +202,14 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 	const FLinearColor GoldColor(PaleGold);
 	const FLinearColor VoidColor(Void);
 	const FLinearColor RimColor(Rim);
+	const FLinearColor SteelColor(Steel);
+	const FLinearColor SparkColor(Spark);
 	const bool bMany = Horde.GetAliveCount() > ManyEnemies;
 	const int32 Flames = bMany ? 1 : 3;
 	const int32 Vines = bMany ? 3 : 6;
 	const int32 Drops = bMany ? 2 : 5;
 	const int32 Hours = bMany ? 4 : 8;
+	const int32 Shards = bMany ? 2 : 4;
 
 	for (int32 Index = 0; Index < Horde.Num(); ++Index)
 	{
@@ -251,6 +262,18 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 			const FVector Place = Ground + FVector(0.0, 0.0, 112.0 * Height + 4.0 * FMath::Sin(Clock * 4.0 + Phase));
 			Push(Balls, Place, FVector(Wide), FQuat::Identity, VoidColor, 0.f);
 			Push(Balls, Place, FVector(Wide * 1.8, Wide * 1.8, 3.5), LeanOut(Clock * 2.0 + Phase, 0.3), RimColor, 1.2f + 1.2f * static_cast<float>(Heavy));
+		}
+		if (On.Magnet > 0.f)
+		{
+			// Spisser av staal som staar rett ut fra kroppen og dirrer, med gnister mellom.
+			const int32 AllShards = Shards * More;
+			const double Strength = PartSize * FMath::Min(1.f, On.Magnet / 0.5f);
+			for (int32 Shard = 0; Shard < AllShards; ++Shard)
+			{
+				const double Angle = Phase + UE_DOUBLE_TWO_PI * Shard / AllShards + 0.12 * FMath::Sin(Clock * 23.0 + Shard * 2.0);
+				Push(Cones, Ground + Around(Angle, 50.0 * Size, 62.0 * Height), FVector(13.0 * Strength, 13.0 * Strength, 40.0 * Strength), LeanOut(Angle, UE_DOUBLE_HALF_PI), SteelColor, 0.5f);
+				if (FMath::Sin(Clock * 19.0 + Shard * 2.7 + Phase) > 0.0) { Push(Balls, Ground + Around(Angle, 70.0 * Size, 62.0 * Height), FVector(13.0 * Strength), FQuat::Identity, SparkColor, 2.4f); }
+			}
 		}
 		if (On.Echo > 0.f)
 		{
@@ -348,6 +371,26 @@ void AEffectManager::DrawEchoes()
 			const bool bLong = Part % 3 == 0;
 			Push(Balls, Center + Around(Angle, Radius, 0.0), FVector((bLong ? 52.0 : 30.0) * Fade, 11.0 * Fade, 11.0 * Fade), FQuat(FVector::UpVector, Angle), bLong ? GoldColor : VioletColor, 2.0f);
 		}
+	}
+}
+
+void AEffectManager::DrawScrap(const FScrapSim& Scrap)
+{
+	using namespace EffectLook;
+	const FLinearColor SteelColor(Steel);
+	const FLinearColor SparkColor(Spark);
+	for (const FScrap& Piece : Scrap.GetPieces())
+	{
+		const double Hop = FMath::Clamp(Piece.Age / FScrapSim::HopTime, 0.f, 1.f);
+		const bool bFlying = Piece.Speed > 0.f;
+		// Ligger paa bakken til noen trekker i det. Krymper bort hvis ingen gjoer det.
+		const double High = 10.0 + 70.0 * FMath::Sin(Hop * UE_DOUBLE_PI) + (bFlying ? FMath::Min(40.0, Piece.Speed * 0.08) : 0.0);
+		const double Left = bFlying ? 1.0 : FMath::Clamp((MagnetRules::ScrapLife - Piece.Age) / 0.5f, 0.f, 1.f);
+		const double Yaw = bFlying ? FMath::Atan2(Piece.Velocity.Y, Piece.Velocity.X) : Piece.Variation * UE_DOUBLE_TWO_PI + Hop * 6.0;
+		const FVector Place(Piece.Position.X, Piece.Position.Y, High);
+		const FQuat Turn(FVector::UpVector, Yaw);
+		Push(Balls, Place, FVector(bFlying ? 46.0 : 30.0, 15.0, 9.0) * Left, Turn, SteelColor, 0.6f);
+		Push(Balls, Place, FVector(bFlying ? 70.0 : 13.0, 7.0, 13.0) * Left, Turn, SparkColor, 2.2f);
 	}
 }
 

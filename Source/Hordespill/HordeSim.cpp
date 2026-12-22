@@ -1,6 +1,7 @@
 #include "HordeSim.h"
 
 #include "EchoRules.h"
+#include "ScrapSim.h"
 #include "SoakedRules.h"
 
 namespace
@@ -395,7 +396,7 @@ int32 FHordeSim::CountCrushedBeyond(int32 Index) const
 	return Count;
 }
 
-int32 FHordeSim::FindNearest(const FVector2f& From, float Range) const
+int32 FHordeSim::FindNearest(const FVector2f& From, float Range, EHordeEffect Needs) const
 {
 	if (AliveCount == 0 || Range <= 0.f) { return INDEX_NONE; }
 	EnsureGrid();
@@ -409,7 +410,7 @@ int32 FHordeSim::FindNearest(const FVector2f& From, float Range) const
 	for (const int32 Index : LargeItems)
 	{
 		const float Squared = FVector2f::DistSquared(Positions[Index], From);
-		if (Squared <= BestSquared && IsAlive(Index))
+		if (Squared <= BestSquared && IsAlive(Index) && (Needs == EHordeEffect::None || HasEffect(Index, Needs)))
 		{
 			Best = Index;
 			BestSquared = Squared;
@@ -433,7 +434,7 @@ int32 FHordeSim::FindNearest(const FVector2f& From, float Range) const
 				for (int32 Place = CellStart[Cell]; Place < CellStart[Cell + 1]; ++Place)
 				{
 					const float Squared = FVector2f::DistSquared(CellPositions[Place], From);
-					if (Squared <= BestSquared && IsAlive(CellItems[Place]))
+					if (Squared <= BestSquared && IsAlive(CellItems[Place]) && (Needs == EHordeEffect::None || HasEffect(CellItems[Place], Needs)))
 					{
 						Best = CellItems[Place];
 						BestSquared = Squared;
@@ -600,6 +601,7 @@ bool FHordeSim::HasEffect(int32 Index, EHordeEffect Effect) const
 	case EHordeEffect::Soaked: return On.Soak > 0.f;
 	case EHordeEffect::Echo: return On.Echo > 0.f;
 	case EHordeEffect::Crushed: return On.Crush > 0.f;
+	case EHordeEffect::Magnetized: return On.Magnet > 0.f;
 	}
 	return false;
 }
@@ -684,6 +686,7 @@ void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 		}
 		break;
 	case EHordeEffect::Crushed: On.Crush = CrushedRules::Time; break;
+	case EHordeEffect::Magnetized: On.Magnet = MagnetRules::Time; break;
 	}
 }
 
@@ -744,7 +747,7 @@ void FHordeSim::Die(int32 Index, bool bFlower)
 	--AliveCount;
 	--AliveByKind[static_cast<int32>(State.Kind)];
 	++KillCount;
-	Deaths.Add({ Positions[Index], bFlower, State.Kind });
+	Deaths.Add({ Positions[Index], bFlower, State.Kind, Effects[Index].Magnet > 0.f });
 	if (Dying.Num() >= MaxDying)
 	{
 		ReleaseSlot(Dying[0].Slot, Dying[0].Kind);
@@ -794,6 +797,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 		On.WaveGuard = FMath::Max(0.f, On.WaveGuard - H);
 		On.RootGuard = FMath::Max(0.f, On.RootGuard - H);
 		On.Soak = FMath::Max(0.f, On.Soak - H);
+		On.Magnet = FMath::Max(0.f, On.Magnet - H);
 		if (On.Crush > 0.f)
 		{
 			On.Crush = FMath::Max(0.f, On.Crush - H);

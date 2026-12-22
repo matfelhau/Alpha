@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "FlowerSim.h"
 #include "HordeSim.h"
+#include "ScrapSim.h"
 #include "EffectManager.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -22,7 +23,7 @@ public:
 	void AddWave(const FHordeWave& Wave);
 	void AddEcho(const FHordeEcho& Echo);
 	/** En gang per rute, etter at fiendene er flyttet. */
-	void Update(float DeltaSeconds, const FHordeSim& Horde);
+	void Update(float DeltaSeconds, const FHordeSim& Horde, const FScrapSim& Scrap);
 
 	const FFlowerSim& GetFlowers() const { return Flowers; }
 	/** For evnene til Juniper, som planter og plukker. */
@@ -65,6 +66,7 @@ private:
 	void DrawEnemies(const FHordeSim& Horde);
 	void DrawWaves();
 	void DrawEchoes();
+	void DrawScrap(const FScrapSim& Scrap);
 	void DrawFlowers();
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BallMesh;
