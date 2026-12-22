@@ -12,6 +12,7 @@ namespace
 void FTrailSim::Reset()
 {
 	Points.Reset();
+	Embers.Reset();
 	LayLeft = 0.f;
 	SincePoint = 0.f;
 }
@@ -57,6 +58,7 @@ void FTrailSim::Step(float DeltaSeconds, const FVector2f& Player, FStrike Strike
 {
 	if (!(DeltaSeconds > 0.f)) { return; }
 	for (FTrailPoint& Point : Points) { Point.Age += DeltaSeconds; }
+	for (FTrailPoint& Point : Embers) { Point.Age += DeltaSeconds; }
 
 	if (LayLeft > 0.f)
 	{
@@ -83,7 +85,14 @@ void FTrailSim::Step(float DeltaSeconds, const FVector2f& Player, FStrike Strike
 
 	int32 Burned = 0;
 	while (Burned < Points.Num() && Points[Burned].Age >= Settings.Life) { ++Burned; }
-	if (Burned > 0) { Points.RemoveAt(0, Burned, EAllowShrinking::No); }
+	if (Burned > 0)
+	{
+		for (int32 Index = 0; Index < Burned; ++Index) { Embers.Add(Points[Index]); }
+		Points.RemoveAt(0, Burned, EAllowShrinking::No);
+	}
+	int32 Cold = 0;
+	while (Cold < Embers.Num() && Embers[Cold].Age >= Settings.Life + EmberTime) { ++Cold; }
+	if (Cold > 0) { Embers.RemoveAt(0, Cold, EAllowShrinking::No); }
 
 	for (int32 Index = 0; Index < Points.Num(); ++Index)
 	{

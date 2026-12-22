@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "FireballSim.h"
+#include "Evner/FormPool.h"
 #include "FireballManager.generated.h"
 
 class AHordeManager;
@@ -40,6 +41,8 @@ private:
 	void PushBall(const FVector& Location, float Radius, const FLinearColor& Color, float Glow, float Blink = 0.f);
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Blobs;
+	/** Kometen, ett bilde i hver. */
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> CometMeshes;
 	/** Ett samlet lys for alle kulene. */
 	UPROPERTY() TObjectPtr<UPointLightComponent> FireLight;
 
@@ -48,6 +51,7 @@ private:
 
 	FFireballSim Sim;
 
+	TArray<FFormPool> Comets;
 	TArray<FTransform> BlobTransforms;
 	TArray<float> BlobData;
 	int32 UsedBlobs = 0;
