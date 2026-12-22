@@ -34,6 +34,8 @@ public:
 	AHordeManager* GetHorde() const { return Horde; }
 	AFireballManager* GetFireballs() const { return Fireballs; }
 	APickupManager* GetPickups() const { return Pickups; }
+	/** Alt som hoerer til runden, bortsett fra spilleren. Menyene skjuler og stopper det. */
+	TArray<AActor*> GetRunActors() const;
 	/** Powerup-kortene i denne runden. Null foer StartPlay. */
 	UHordeUpgrades* GetUpgrades() const { return Upgrades; }
 	/** Det spillerens oppgraderinger gir. Fart, liv, plukking og alle angrep leser herfra. */
@@ -54,6 +56,8 @@ public:
 	void NotifyPlayerDied();
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
 	void RestartRun();
+	/** Gir figuren boons, vaapen og fullt liv. Kalles ogsaa naar runden startes fra menyen, for de kan vaere kjoept eller byttet der. */
+	void PreparePlayer();
 
 private:
 	/** Gir Starlight for runden, en gang. Automatiske kjoeringer gir ingenting. */

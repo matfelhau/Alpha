@@ -325,22 +325,30 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFlowerCapTest, "Hordespill.Effekter.EldsteBlom
 bool FFlowerCapTest::RunTest(const FString& Parameters)
 {
 	FFlowerSim Garden;
-	for (int32 Index = 0; Index < FFlowerSim::MaxStanding; ++Index) { Garden.Plant(FVector2f(static_cast<float>(Index), 0.f)); }
+	for (int32 Index = 0; Index < FFlowerSim::MaxStanding; ++Index) { Garden.Plant(FVector2f(Index * 60.f, 0.f)); }
 	Garden.Step(1.f);
 	TestFalse(TEXT("Alle staar"), Garden.GetFlowers()[0].IsWilting());
-	Garden.Plant(FVector2f(9999.f, 0.f));
+	Garden.Plant(FVector2f(-500.f, 0.f));
 	TestTrue(TEXT("Den eldste visner"), Garden.GetFlowers()[0].IsWilting());
 	TestFalse(TEXT("Den nest eldste staar"), Garden.GetFlowers()[1].IsWilting());
 	TestEqual(TEXT("Taket holdes"), Garden.GetStandingCount(), FFlowerSim::MaxStanding);
 	Garden.Step(FFlowerSim::WiltTime);
-	TestEqual(TEXT("Den eldste er borte"), Garden.GetFlowers()[0].Position.X, 1.f);
-	TestEqual(TEXT("Den nyeste er sist"), Garden.GetFlowers()[Garden.GetFlowers().Num() - 1].Position.X, 9999.f);
+	TestEqual(TEXT("Den eldste er borte"), Garden.GetFlowers()[0].Position.X, 60.f);
+	TestEqual(TEXT("Den nyeste er sist"), Garden.GetFlowers()[Garden.GetFlowers().Num() - 1].Position.X, -500.f);
 
 	for (int32 Index = 0; Index < 2000; ++Index) { Garden.Plant(FVector2f(0.f, 0.f)); }
 	TestTrue(TEXT("Aldri flere enn det er plass til aa tegne"), Garden.GetFlowers().Num() <= FFlowerSim::MaxFlowers);
 	TestEqual(TEXT("Taket holdes ogsaa ved mange drap"), Garden.GetStandingCount(), FFlowerSim::MaxStanding);
 	Garden.Reset();
 	TestEqual(TEXT("Ny runde er tom"), Garden.GetFlowers().Num(), 0);
+
+	for (int32 Index = 0; Index < 6; ++Index) { Garden.Plant(FVector2f(100.f, 100.f)); }
+	float Closest = 1000.f;
+	for (int32 A = 0; A < 6; ++A)
+	{
+		for (int32 B = 0; B < A; ++B) { Closest = FMath::Min(Closest, (Garden.GetFlowers()[A].Position - Garden.GetFlowers()[B].Position).Size()); }
+	}
+	TestTrue(FString::Printf(TEXT("Drap paa samme sted brer seg utover (%.0f cm)"), Closest), Closest >= FFlowerSim::Spacing - 0.1f);
 	return true;
 }
 

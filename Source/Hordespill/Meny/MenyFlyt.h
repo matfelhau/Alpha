@@ -23,8 +23,12 @@ public:
 	EMenyside GetSide() const { return Side; }
 	/** Tittel, hovedmeny, figurer, shoppen, versjonsloggen eller paa vei inn. */
 	bool IsBeforeRun() const { return Side < EMenyside::Playing || Side == EMenyside::Updates || Side == EMenyside::Shop || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Main); }
+	/** Skjermene der figuren paa forsiden staar bak menyen. */
+	bool IsShowingCover() const { return IsBeforeRun() && Side != EMenyside::Characters && Side != EMenyside::Shop && Side != EMenyside::Entering; }
 	/** Runden er i gang, men skal staa helt stille. */
 	bool IsHoldingRun() const { return Side == EMenyside::Paused || Side == EMenyside::Upgrade || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Paused); }
+	/** Maalerne og hintene fra runden skal ikke skinne gjennom menyene og kortene. */
+	bool IsHidingMeters() const { return IsBeforeRun() || IsHoldingRun(); }
 	/** Valgene paa skjermen, ovenfra og ned. Tom for skjermer uten liste. */
 	static TConstArrayView<EMenyvalg> GetChoices(EMenyside Side);
 	int32 GetMarked() const { return Marked; }

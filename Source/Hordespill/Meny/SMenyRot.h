@@ -81,7 +81,8 @@ private:
 	bool IsShopTab(EMenybutikk Tab) const;
 	TSharedRef<SWidget> BuildCards();
 	TSharedRef<SWidget> BuildList(EMenyside Side, float Width);
-	TSharedRef<SWidget> BuildNumber(const TCHAR* Label, TFunction<FString(const AMenyActor&)> Value);
+	/** Ett valg, som markeres og velges med baade taster og mus. */
+	TSharedRef<SWidget> BuildChoice(EMenyside Side, int32 Index, float Width);
 	TSharedRef<SWidget> BuildHint(const TCHAR* Key, const TCHAR* Meaning);
 	/** Tasthjelpen nederst, lik paa skjermene med liste. */
 	TSharedRef<SWidget> BuildHints(bool bCanGoBack, bool bTabs = false);

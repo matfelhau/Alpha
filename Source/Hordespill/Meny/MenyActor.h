@@ -11,6 +11,7 @@ class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
 class UStaticMeshComponent;
+struct FRundeResultat;
 
 /** Et kort i oppgraderingsvalget. All tekst paa engelsk. */
 struct FMenyKort
@@ -47,8 +48,7 @@ public:
 	const FMenyFlyt& GetFlow() const { return Flow; }
 	/** Tittel, hovedmeny, figurer eller paa vei inn: runden staar stille. */
 	bool IsBeforeRun() const;
-	/** Maalerne og hintene fra runden skal ikke skinne gjennom kortene og innstillingene. */
-	bool IsHidingMeters() const { return IsBeforeRun() || (Flow.IsHoldingRun() && Flow.GetSide() != EMenyside::Paused); }
+	bool IsHidingMeters() const { return Flow.IsHidingMeters() || bLeavePending; }
 	/** Pausemenyen eller oppgraderingskortene er oppe: runden er i gang, men staar stille. */
 	bool IsPaused() const { return Flow.IsHoldingRun(); }
 	/** Sekunder paa denne skjermen. */
@@ -57,10 +57,9 @@ public:
 	float GetCurtain() const;
 	int32 GetShownFigure() const { return ShownFigure; }
 	bool IsSelected(int32 Index) const;
-	/** Tallene paa resultatskjermen. */
-	float GetRunTime() const;
-	int32 GetKills() const;
-	int32 GetLevel() const;
+	/** Resultatet er lest, og skjermen kan vises. */
+	bool IsResultReady() const { return bResultReady; }
+	const FRundeResultat& GetResult() const { return *Result; }
 	/** Starlight fra runden som nettopp ble ferdig. */
 	int32 GetReward() const;
 	const struct FWallet& GetWallet() const;
@@ -129,8 +128,12 @@ private:
 	void TickPodium(float DeltaSeconds);
 	void BuildPodium(const FString& WeaponModel);
 	void ClearPodium();
+	/** Figuren paa forsiden, eller INDEX_NONE naar den valgte skal staa der. Blir med de foerste rutene inn i runden. */
+	int32 GetCoverNow() const;
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
+	/** Lar henne falle, og bytter saa til figuren i stort format bak et oeyeblikk med svart. */
+	void TickResult();
 	void OpenSettings();
 	void CloseSettings();
 
@@ -148,6 +151,10 @@ private:
 	/** Teller ned mens skjermen gaar til svart og tilbake. Byttet skjer midtveis. */
 	float CurtainTime = 0.f;
 	bool bLeavePending = false;
+	bool bResultReady = false;
+	/** Figuren staar paa den tomme enga bak resultatet, og kameraet er vaart. */
+	bool bResultStaged = false;
+	TSharedPtr<FRundeResultat> Result;
 	int32 ShownFigure = 0;
 	FMenyInnstillinger Settings;
 	/** Slik det var sist det ble tatt i bruk. */

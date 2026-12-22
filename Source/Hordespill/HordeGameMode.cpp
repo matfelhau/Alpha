@@ -40,6 +40,16 @@ AHordeGameMode::AHordeGameMode()
 	HUDClass = AHordeHUD::StaticClass();
 }
 
+TArray<AActor*> AHordeGameMode::GetRunActors() const
+{
+	TArray<AActor*> Actors;
+	Actors.Add(Horde.Get());
+	Actors.Add(Fireballs.Get());
+	Actors.Add(Chords.Get());
+	Actors.Add(Pickups.Get());
+	return Actors;
+}
+
 void AHordeGameMode::StartPlay()
 {
 	UWorld* World = GetWorld();
@@ -172,16 +182,23 @@ void AHordeGameMode::RestartRun()
 	RunTime = 0.f;
 	bRunOver = false;
 	bRewarded = false;
-	// Foerst, saa figuren starter med riktig liv.
-	UHordeProgress* Progress = Menu ? UHordeProgress::Get(this) : nullptr;
-	Upgrades->ResetForRun(Progress ? TConstArrayView<EHordeUpgrade>(Progress->BeginRun()) : TConstArrayView<EHordeUpgrade>());
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
 	Chords->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
-	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
+	PreparePlayer();
 	UE_LOG(LogHordespill, Display, TEXT("NY RUNDE"));
+}
+
+void AHordeGameMode::PreparePlayer()
+{
+	UHordeProgress* Progress = Menu ? UHordeProgress::Get(this) : nullptr;
+	const TConstArrayView<EHordeUpgrade> Boons = Progress ? TConstArrayView<EHordeUpgrade>(Progress->BeginRun()) : TConstArrayView<EHordeUpgrade>();
+	// Foerst, saa figuren starter med riktig liv.
+	Upgrades->ResetForRun(Boons);
+	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
+	UE_LOG(LogHordespill, Display, TEXT("KLAR boons=%d liv=%.0f"), Boons.Num(), GetIldri() ? GetIldri()->GetHealth() : 0.f);
 }
 
 void AHordeGameMode::TickBenchmark(float DeltaSeconds)

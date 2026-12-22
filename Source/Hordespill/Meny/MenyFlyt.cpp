@@ -7,7 +7,7 @@ TConstArrayView<EMenyvalg> FMenyFlyt::GetChoices(EMenyside Side)
 {
 	static const EMenyvalg Main[] = { EMenyvalg::Play, EMenyvalg::Characters, EMenyvalg::Shop, EMenyvalg::Settings, EMenyvalg::Updates, EMenyvalg::Quit };
 	static const EMenyvalg Paused[] = { EMenyvalg::Resume, EMenyvalg::Restart, EMenyvalg::Settings, EMenyvalg::MainMenu };
-	static const EMenyvalg Result[] = { EMenyvalg::Restart, EMenyvalg::MainMenu };
+	static const EMenyvalg Result[] = { EMenyvalg::Restart, EMenyvalg::Characters, EMenyvalg::MainMenu };
 	switch (Side)
 	{
 	case EMenyside::Main: return Main;
@@ -62,7 +62,13 @@ EMenyhandling FMenyFlyt::Choose(EMenyvalg Choice)
 	switch (Choice)
 	{
 	case EMenyvalg::Play: Show(EMenyside::Entering); return EMenyhandling::EnterRun;
-	case EMenyvalg::Characters: Show(EMenyside::Characters); return EMenyhandling::None;
+	case EMenyvalg::Characters:
+	{
+		// Fra resultatet maa den gamle runden ryddes foerst.
+		const bool bAfterRun = Side == EMenyside::Result;
+		Show(EMenyside::Characters);
+		return bAfterRun ? EMenyhandling::LeaveRun : EMenyhandling::None;
+	}
 	case EMenyvalg::Shop: Show(EMenyside::Shop); return EMenyhandling::None;
 	case EMenyvalg::Settings:
 		SettingsFrom = Side;
