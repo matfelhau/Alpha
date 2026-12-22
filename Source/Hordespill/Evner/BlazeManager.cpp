@@ -5,6 +5,7 @@
 #include "../HordeManager.h"
 #include "../IldriPawn.h"
 #include "../Meadow/MeadowManager.h"
+#include "FrozenSim.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 
@@ -62,13 +63,7 @@ bool ABlazeManager::HasBurning(int32 Count) const
 {
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
-	if (!Horde) { return false; }
-	const FHordeSim& Sim = Horde->GetSim();
-	for (int32 Index = 0; Index < Sim.Num(); ++Index)
-	{
-		if (Sim.HasEffect(Index, EHordeEffect::Burning) && Sim.IsAlive(Index) && --Count <= 0) { return true; }
-	}
-	return false;
+	return Horde && FFrozenSim::HasAtLeast(Horde->GetSim(), EHordeEffect::Burning, Count);
 }
 
 bool ABlazeManager::Ignite(const FVector2f& Center, EHordeDamage Source)
