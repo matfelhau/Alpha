@@ -181,17 +181,20 @@ void AHordeHUD::ReadBoss(const AHordeGameMode& GameMode, float DeltaSeconds)
 	const bool bWaiting = Bosses && Bosses->GetNextBoss(Next.Name, Next.Time);
 	View->Timeline.Update(View->RunTime, bWaiting ? MakeArrayView(&Next, 1) : TConstArrayView<FRundeBoss>());
 
+	FRundeBosslinje& Boss = View->Boss;
 	float Health = 0.f;
-	if (!Bosses || !Bosses->GetBossBar(View->BossName, Health))
+	if (!Bosses || !Bosses->GetBossBar(Boss.Name, Health))
 	{
-		View->BossShown = 0.f;
+		Boss.Hide();
 		return;
 	}
-	// Fylles opp naar bossen kommer.
-	if (View->BossShown <= 0.f) { View->BossTrail = 0.f; }
-	View->BossShown = FMath::Min(1.f, View->BossShown + DeltaSeconds * 1.6f);
-	View->BossHealth = FMath::Min(Health, View->BossShown);
-	View->BossTrail = FMath::Max(View->BossHealth, FMath::Lerp(View->BossTrail, View->BossHealth, 1.f - FMath::Exp(-3.5f * DeltaSeconds)));
+	Boss.Update(Health, ABossManager::GetPhaseMarks(), DeltaSeconds);
+	FVector Place = FVector::ZeroVector;
+	Boss.AttackShown = Bosses->GetAttackNotice(Boss.Attack, Boss.AttackIcon, Place);
+	if (Boss.AttackShown <= 0.f) { return; }
+	const FVector Seen = Project(Place);
+	// Bak kameraet: midt paa hoeyre side.
+	Boss.AttackPlace = Seen.Z > 0.0 ? FVector2f(static_cast<float>(Seen.X) / ScreenW, static_cast<float>(Seen.Y) / ScreenH) : FVector2f(0.75f, 0.5f);
 }
 
 void AHordeHUD::DrawLevelUp(const AHordeGameMode& GameMode)

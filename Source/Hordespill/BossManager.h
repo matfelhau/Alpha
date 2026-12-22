@@ -29,6 +29,10 @@ public:
 	float GetSpawnScale() const { return Brain.GetSpawnScale(); }
 	/** false naar ingen boss lever. */
 	bool GetBossBar(FString& OutName, float& OutFraction) const;
+	/** Under disse andelene av livet begynner neste fase. */
+	static TConstArrayView<float> GetPhaseMarks();
+	/** Navnet og tegnet til angrepet som varsles, og et sted paa bakken til hoeyre for bossen. 0 naar det ikke er noe aa vise. */
+	float GetAttackNotice(FString& OutName, FName& OutIcon, FVector& OutPlace) const;
 	/** Styrken paa varselet, 0..1. */
 	float GetAnnouncement(FString& OutText) const;
 	/** Navnet paa neste boss og naar i runden den kommer. false mens en boss lever. */
