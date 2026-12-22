@@ -832,8 +832,10 @@ TSharedRef<SWidget> SMenyRot::BuildElements(int32 Index)
 	const TArray<EHordeElement> Elements = MenyFigurer::GetElements(UHordeSelection::Get(Owner.Get()), Index);
 	// Tegnene krymper naar det blir mange, saa alle faar plass paa en linje.
 	const float Cell = FMath::Min(130.f, 560.f / FMath::Max(1, Elements.Num()));
-	const float Gap = Cell * 0.14f;
+	const float Gap = Cell < 100.f ? 4.f : Cell * 0.14f;
 	const float Scale = FMath::Min(1.f, (Cell - Gap) / 92.f);
+	// Det lengste navnet, Magnetism, skal ogsaa faa plass.
+	const float NameSize = FMath::Clamp(17.f * (Cell - Gap) / 108.f, 11.5f, 17.f);
 	for (const EHordeElement Element : Elements)
 	{
 		const bool bCurrent = Element == Current;
@@ -855,7 +857,7 @@ TSharedRef<SWidget> SMenyRot::BuildElements(int32 Index)
 					]
 					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 2.f, 0.f, 0.f)
 					[
-						Text(Name, Body(17.f, bCurrent ? EWeight::SemiBold : EWeight::Regular), bCurrent ? Gold() : Cream(0.7f))
+						Text(Name, Body(NameSize, bCurrent ? EWeight::SemiBold : EWeight::Regular), bCurrent ? Gold() : Cream(0.7f))
 					]
 				],
 				[Index, Element](AMenyActor& Menu) { MenyFigurer::SetElement(UHordeSelection::Get(&Menu), Index, Element); })
