@@ -14,6 +14,8 @@ class AHordeManager;
 class AChordManager;
 class AFireballManager;
 class AGardenManager;
+class ABlazeManager;
+class APetalManager;
 class APickupManager;
 class ASlashManager;
 class ATeamManager;
@@ -43,6 +45,8 @@ public:
 	APickupManager* GetPickups() const { return Pickups; }
 	AAbilityManager* GetAbilities() const { return Abilities; }
 	AGardenManager* GetGarden() const { return Garden; }
+	ABlazeManager* GetBlaze() const { return Blaze; }
+	APetalManager* GetPetals() const { return Petals; }
 	ATeamManager* GetTeam() const { return Team; }
 	/** Alt som hoerer til runden, bortsett fra spilleren. Menyene skjuler og stopper det. */
 	TArray<AActor*> GetRunActors() const;
@@ -91,6 +95,8 @@ private:
 	UPROPERTY() TObjectPtr<ASlashManager> Slashes;
 	UPROPERTY() TObjectPtr<AAbilityManager> Abilities;
 	UPROPERTY() TObjectPtr<AGardenManager> Garden;
+	UPROPERTY() TObjectPtr<ABlazeManager> Blaze;
+	UPROPERTY() TObjectPtr<APetalManager> Petals;
 	UPROPERTY() TObjectPtr<ATeamManager> Team;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;

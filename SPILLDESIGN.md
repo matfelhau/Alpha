@@ -38,7 +38,10 @@
 
 ## Forslag, ikke endelig bestemt
 - Fusion er bestemt: en powerup på maks nivå og signaturvåpenet gir et eget 5★-kort. Navn, krav og virkning er forslag: Daybreak (Aurora, Power), hvert sveip sender en bølge i alle retninger. Wall of Sound (Lyric, Tempo), hver ring får to ekko. Wild Garden (Juniper, Reach), Reap går hele veien rundt og når lenger
-- Tamsin, Cinderella, Sable og Maya er nye figurer. Cinderella het Isolde og Maya het Clementine før, og de gamle navnene står i koden og filene. Element, våpen og evner er ikke bestemt. Til da låner de Fireball fra Aurora, så de kan prøves i en runde
+- Tamsin er Fire: Flare Kick, Wildfire Dash (Q) og Flashpoint (E). Maya (id clementine) er Bloom: Petal Ring, Safe Garden (Q) og Golden Hour (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
+- Cinderella (id isolde) og Sable har også godkjente evner, men de er ikke bygget ennå. Til da låner de Fireball fra Aurora, så de kan prøves i en runde
+- Signaturvåpnene Winter's Vow (Cinderella), Ember Waltz (Tamsin), Nightshade (Sable), Sunday Best (Maya) og Last Word (Odette): utseendet er godkjent, men navnene og virkningene er forslag, og de gir ingen virkning ennå
+- Odette vises på Characters, men navn, element og evner er ikke bestemt
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver

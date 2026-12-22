@@ -202,6 +202,7 @@ void AIldriPawn::ResetForRun()
 	FacingYaw = 180.f; // mot kameraet
 	CastFacingTime = 0.f;
 	HitProtection = 0.f;
+	DashMove.Reset();
 	TimeSinceDeath = 0.f;
 	CastPose = 0.f;
 	TimeSinceCast = TimeToCast = FIldriFigureState::NoCast;
@@ -372,8 +373,8 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	// I naerkamp maa hun helt inntil, men ikke saa naer at de skader henne.
-	const bool bMelee = UHordeSelection::HasAbility(this, TEXT("RadiantArc")) || UHordeSelection::HasAbility(this, TEXT("Reap"));
-	const bool bRings = UHordeSelection::HasAbility(this, TEXT("PowerChord"));
+	const bool bMelee = UHordeSelection::HasAbility(this, TEXT("RadiantArc")) || UHordeSelection::HasAbility(this, TEXT("Reap")) || UHordeSelection::HasAbility(this, TEXT("FlareKick"));
+	const bool bRings = UHordeSelection::HasAbility(this, TEXT("PowerChord")) || UHordeSelection::HasAbility(this, TEXT("PetalRing"));
 	const float AvoidRange = bMelee ? 280.f : bRings ? 380.f : 650.f;
 	FVector EnemyLocation = FVector::ZeroVector;
 	FVector EnemyVelocity = FVector::ZeroVector;
@@ -397,7 +398,7 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 
 bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, bool bShot)
 {
-	if (Damage <= 0.f || bInvulnerable || !IsAlive() || HitProtection > 0.f) { return false; }
+	if (Damage <= 0.f || bInvulnerable || !IsAlive() || HitProtection > 0.f || DashMove.IsRunning()) { return false; }
 
 	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	FRundeTreff Hit;
@@ -467,6 +468,14 @@ double AIldriPawn::GetSweepHeight() const
 	return Figure ? Figure->GetHandHeight() : GetActorLocation().Z;
 }
 
+void AIldriPawn::Dash(float Distance, float Time)
+{
+	if (!IsAlive()) { return; }
+	const bool bMoving = MoveVelocity.SizeSquared2D() > FMath::Square(40.0);
+	const FVector Way = bMoving ? MoveVelocity.GetSafeNormal2D() : FRotator(0.0, FacingYaw, 0.0).Vector();
+	DashMove.Begin(FVector2f(FVector2D(Way)), Distance, Time);
+}
+
 void AIldriPawn::AddCameraKick(float Strength)
 {
 	const float Kick = FMath::Clamp(Strength, 0.f, 1.f);
@@ -503,7 +512,8 @@ void AIldriPawn::TickMovement(float DeltaSeconds)
 	const float Speed = Hordespill::PlayerSpeed * (GameMode ? GameMode->GetFactors().MoveSpeed : 1.f);
 	MoveVelocity = FMath::VInterpConstantTo(OldVelocity, Input * Speed, DeltaSeconds, Speed / IldriPawnPriv::AccelerationTime);
 
-	FVector Location = GetActorLocation() + (OldVelocity + MoveVelocity) * (0.5 * DeltaSeconds);
+	const FVector2f Rush = IsAlive() ? DashMove.Step(DeltaSeconds) : FVector2f(0.f, 0.f);
+	FVector Location = GetActorLocation() + (OldVelocity + MoveVelocity) * (0.5 * DeltaSeconds) + FVector(Rush.X, Rush.Y, 0.0);
 	const double Limit = Hordespill::ArenaHalfSize - Hordespill::PlayerRadius;
 	if (FMath::Abs(Location.X) > Limit) { Location.X = FMath::Clamp(Location.X, -Limit, Limit); MoveVelocity.X = 0.0; }
 	if (FMath::Abs(Location.Y) > Limit) { Location.Y = FMath::Clamp(Location.Y, -Limit, Limit); MoveVelocity.Y = 0.0; }

@@ -328,7 +328,7 @@ bool FUpgradeAttackTest::RunTest(const FString&)
 		}
 		return Sweeps;
 	};
-	for (const FSlashSettings& Plain : { SlashNumbers::GetArc(EHordeElement::Fire), SlashNumbers::GetArc(EHordeElement::Sound), SlashNumbers::GetArc(EHordeElement::Bloom), SlashNumbers::GetReap() })
+	for (const FSlashSettings& Plain : { SlashNumbers::GetArc(EHordeElement::Fire), SlashNumbers::GetArc(EHordeElement::Sound), SlashNumbers::GetArc(EHordeElement::Bloom), SlashNumbers::GetReap(), SlashNumbers::GetKick() })
 	{
 		const FSlashSettings Strong = SlashNumbers::WithFactors(Plain, Both);
 		TestEqual(TEXT("Sveip: skaden er kort ganger vaapen, en gang"), Strong.Damage, Plain.Damage * 1.4f * 1.5f, 0.01f);

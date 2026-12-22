@@ -148,6 +148,7 @@ bool ASlashManager::GetSettings(const AIldriPawn& Ildri, FSlashSettings& Out) co
 {
 	if (UHordeSelection::HasAbility(this, TEXT("RadiantArc"))) { Out = SlashNumbers::GetArc(Ildri.GetElement()); }
 	else if (UHordeSelection::HasAbility(this, SlashLook::Reap)) { Out = SlashNumbers::GetReap(); }
+	else if (UHordeSelection::HasAbility(this, TEXT("FlareKick"))) { Out = SlashNumbers::GetKick(); }
 	else { return false; }
 	if (const AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { Out = SlashNumbers::WithFactors(Out, GameMode->GetFactors()); }
 	return true;

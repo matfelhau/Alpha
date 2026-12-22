@@ -7,7 +7,9 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Evner/BlazeManager.h"
 #include "Evner/GardenManager.h"
+#include "Evner/PetalManager.h"
 #include "Evner/TeamManager.h"
 #include "FireballManager.h"
 #include "GameText.h"
@@ -54,6 +56,8 @@ TArray<AActor*> AHordeGameMode::GetRunActors() const
 	Actors.Add(Slashes.Get());
 	Actors.Add(Abilities.Get());
 	Actors.Add(Garden.Get());
+	Actors.Add(Blaze.Get());
+	Actors.Add(Petals.Get());
 	Actors.Add(Team.Get());
 	Actors.Add(Pickups.Get());
 	return Actors;
@@ -72,6 +76,8 @@ void AHordeGameMode::StartPlay()
 	Slashes = World->SpawnActor<ASlashManager>();
 	Abilities = World->SpawnActor<AAbilityManager>();
 	Garden = World->SpawnActor<AGardenManager>();
+	Blaze = World->SpawnActor<ABlazeManager>();
+	Petals = World->SpawnActor<APetalManager>();
 	Team = World->SpawnActor<ATeamManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
@@ -208,6 +214,8 @@ void AHordeGameMode::RestartRun()
 	Slashes->ResetForRun();
 	Abilities->ResetForRun();
 	Garden->ResetForRun();
+	Blaze->ResetForRun();
+	Petals->ResetForRun();
 	Team->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
