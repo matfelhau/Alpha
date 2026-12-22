@@ -1,0 +1,191 @@
+#include "HordeProgress.h"
+
+#include "../HordeRoster.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "../Records/StatSample.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+
+namespace
+{
+	const TCHAR* const SlotName = TEXT("Progress");
+	const TCHAR* const StatSlot = TEXT("Statistics");
+}
+
+UHordeProgress* UHordeProgress::Get(const UObject* WorldContext)
+{
+	const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	return UGameInstance::GetSubsystem<UHordeProgress>(World ? World->GetGameInstance() : nullptr);
+}
+
+void UHordeProgress::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	// Bildene av menyene skal vise tall, og aldri roere framgangen til spilleren.
+	if (FParse::Param(FCommandLine::Get(), TEXT("MenyBilder"))) { ShowSample(); }
+	else
+	{
+		Open(FProgressStore(SlotName));
+		OpenHistory(FStatStore(StatSlot));
+	}
+}
+
+void UHordeProgress::Deinitialize()
+{
+	// Siste sjanse for en rundepremie eller en runde som ikke ble lagret.
+	Retry();
+	Super::Deinitialize();
+}
+
+void UHordeProgress::Open(const FProgressStore& InStore)
+{
+	Store = InStore;
+	Progress = Store->Read();
+	bSaveFailed = false;
+}
+
+void UHordeProgress::OpenHistory(const FStatStore& InStore)
+{
+	HistoryStore = InStore;
+	History = HistoryStore->Read();
+	bHistoryFailed = false;
+}
+
+void UHordeProgress::SaveHistory() { bHistoryFailed = HistoryStore.IsSet() && !HistoryStore->Write(History); }
+
+void UHordeProgress::Retry()
+{
+	if (bSaveFailed) { Save(Progress); }
+	if (bHistoryFailed) { SaveHistory(); }
+}
+
+bool UHordeProgress::Save(const FProgress& Next)
+{
+	bSaveFailed = Store.IsSet() && !Store->Write(Next);
+	return !bSaveFailed;
+}
+
+bool UHordeProgress::Commit(const FProgress& Next)
+{
+	if (!Save(Next)) { return false; }
+	Progress = Next;
+	Retry();
+	return true;
+}
+
+bool UHordeProgress::Buy(EShopItem Item)
+{
+	FProgress Next = Progress;
+	return Next.Wallet.Buy(Item) && Commit(Next);
+}
+
+bool UHordeProgress::Exchange(int32 Amount)
+{
+	FProgress Next = Progress;
+	return Next.Wallet.Exchange(Amount) && Commit(Next);
+}
+
+TArray<FSummonResult> UHordeProgress::Summon(ESummonBanner Banner, int32 Count)
+{
+	FProgress Next = Progress;
+	FRandomStream Random(FMath::Rand32());
+	TArray<FSummonResult> Results = Next.Summons.Summon(Next.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()), Banner, Count, Random);
+	if (Results.Num() > 0 && !Commit(Next)) { Results.Reset(); }
+	return Results;
+}
+
+FSummonSaving UHordeProgress::GetSaving() const
+{
+	return Progress.Summons.GetSaving(Progress.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()));
+}
+
+bool UHordeProgress::SetSummonTarget(ESummonBanner Banner, FName Target)
+{
+	FProgress Next = Progress;
+	return Next.Summons.SetTarget(FSummonPool::FromRoster(UHordeRoster::Get()), Banner, Target) && Commit(Next);
+}
+
+bool UHordeProgress::BuyFourStar(FName Weapon)
+{
+	FProgress Next = Progress;
+	return Next.Summons.BuyFourStar(Next.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()), Weapon) && Commit(Next);
+}
+
+bool UHordeProgress::Temper(FName Weapon)
+{
+	FProgress Next = Progress;
+	return Next.Summons.Temper(Next.Wallet, Weapon) && Commit(Next);
+}
+
+bool UHordeProgress::UpgradeTalent(FName Figure, int32 Talent)
+{
+	FProgress Next = Progress;
+	return Next.Talents.Upgrade(Figure, Talent, Next.Wallet.Embers, TalentRules::IsReady(Figure, Talent)) && Commit(Next);
+}
+
+bool UHordeProgress::Grant(int32 Starlight)
+{
+	FProgress Next = Progress;
+	Next.Wallet.Earn(Starlight);
+	return Commit(Next);
+}
+
+const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
+{
+	// En premie eller en runde fra sist kan vente paa aa bli lagret.
+	Retry();
+	RunBoons = Progress.Wallet.GetBoons();
+	BestBeforeRun = History.Records.Longest.Seconds;
+	return RunBoons;
+}
+
+void UHordeProgress::EndRun(const FRunRecord& Run)
+{
+	const FDateTime Now = FDateTime::Now();
+	const bool bRecorded = History.Records.Add(Run, Now);
+	const bool bCounted = History.Stats.Add(Run, Now);
+	// Gaar det ikke naa, proeves det igjen foer neste runde.
+	if (bRecorded || bCounted || bHistoryFailed) { SaveHistory(); }
+
+	LastReward = FWallet::GetReward(Run.Seconds);
+	Progress.Wallet.Earn(LastReward);
+	if (LastReward > 0) { Progress.Summons.Welcome(); }
+	const bool bSpend = Run.Seconds >= ShopRules::BoonSeconds && RunBoons.Num() > 0;
+	if (bSpend) { Progress.Wallet.SpendBoons(RunBoons); }
+	RunBoons.Reset();
+	if (LastReward > 0 || bSpend) { Save(Progress); }
+}
+
+void UHordeProgress::ShowSample()
+{
+	Store.Reset();
+	HistoryStore.Reset();
+	bSaveFailed = false;
+	bHistoryFailed = false;
+	Progress = FProgress();
+	Progress.Wallet.Starlight = 1240;
+	Progress.Wallet.Embers = 240;
+	Progress.Wallet.Moonglass = 300;
+	Progress.Wallet.VitalityBoons = 1;
+	Progress.Wallet.Shards = 26;
+
+	FRecordBook& Records = History.Records;
+	Records = FRecordBook();
+	Records.Characters.Add(TEXT("juniper"), FCharacterRecord{ 19, 848.f, 29310, 14 });
+	Records.Characters.Add(TEXT("aurora"), FCharacterRecord{ 15, 692.f, 21904, 9 });
+	Records.Characters.Add(TEXT("lyric"), FCharacterRecord{ 8, 587.f, 10268, 4 });
+	Records.Longest = FBestRun{ TEXT("juniper"), 848.f, 26, 5214, { RecordRules::GetKey(EHordeKind::Bellwether), RecordRules::GetKey(EHordeKind::MotherLantern) } };
+	BestBeforeRun = Records.Longest.Seconds;
+	Records.Seconds = 22320.0;
+	const FDateTime Met(2026, 12, 22);
+	// Drap, flest i en runde, raskest, tap, beste figur. Lampwisp er ikke moett.
+	auto Meet = [&Records, &Met](EHordeKind Kind, int32 Kills, int32 Most, float Fastest, int32 Losses, const TCHAR* Best) { Records.Enemies.Add(RecordRules::GetKey(Kind), FEnemyRecord{ Kills, Most, Fastest, Losses, FName(Best), Met }); };
+	Meet(EHordeKind::Gloamling, 48811, 3950, 0.f, 0, TEXT("juniper"));
+	Meet(EHordeKind::Skitter, 9836, 912, 0.f, 0, TEXT("aurora"));
+	Meet(EHordeKind::Thornback, 604, 41, 0.f, 0, TEXT("lyric"));
+	Meet(EHordeKind::Lancer, 2204, 188, 0.f, 0, TEXT("juniper"));
+	Meet(EHordeKind::Bellwether, 19, 2, 41.f, 3, TEXT("juniper"));
+	Meet(EHordeKind::MotherLantern, 8, 1, 67.f, 2, TEXT("aurora"));
+	History.Stats = StatSample::Make();
+}

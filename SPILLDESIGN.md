@@ -29,15 +29,22 @@
 - Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
 - Ved nytt nivå stopper runden, og spilleren velger ett av tre kort. Hvert kort kan tas flere ganger og blir sterkere
 - Kortene har 3, 4 eller 5 stjerner, som gir ett, to eller tre nivåer. Sjansen for 5 øker til den kommer, senest på det tiende valget
+- Card Sets: tre kort av samme slag (Attack, Speed eller Life) gir en liten, fast fordel ut runden
 - Ved kortvalget kan spilleren bytte kortene (Reroll), fjerne et kort ut runden (Banish) eller spare et til neste nivå (Hold). Kortene viser evnen de passer best til, og kan snus for å se alle nivåene
 - Et kort med 5 stjerner snus med lys, og en powerup på maks nivå får et eget øyeblikk og gullikon. Fusion har sin egen skjerm, og veien dit vises i pausen og ved kortvalget
 - Spilleren kan merke opptil tre favoritter og la spillet velge kort etter en liste (Auto Pick). Det endrer ikke sjansene
 - Våpen vises ikke på figurene. Hvert våpen gir én passiv effekt: Heartbreaker, hvert fjerde angrep treffer dobbelt så bredt. Dawnless, hvert femte går hele veien rundt. Wayside, litt liv når ett sveip dreper mange. First Light, første treff på hver fiende gjør dobbel skade. Last Harvest, dreper fiender under 15 % liv, men ikke bosser. Garage Days, lydringene dytter fiender bort. 5★-våpen gir også litt ekstra til sin egen figur. Hva det er, er valgt av Claude og ikke bekreftet: med Aurora sender First Light ut en bølge hvert tredje sveip. Med Lyric når annenhver ring dobbelt så langt når kjeden til Drop er full. Med Juniper når hver blomst i Harvest 25 % lenger
 - Talents: hver av de tre evnene til en figur går fra nivå 1 til 5 og betales med Embers. Nivå 2 og 4 gir 15 % mer skade hver, nivå 3 og 5 endrer evnen
 - Musikk: rolig og drømmende i menyene, energisk i runden og hos bossen, med samme melodi. Runden får en tettere utgave når det er mange fiender. Når den bytter, er valgt av Claude. Se docs/MUSIKK.md
+- Summon: et trekk koster 100 Starlight, og 5 stjerner gir alltid den spilleren går for. Karakterer 3 %, senest på trekk 40. Våpen 4 %, senest på trekk 30. 4 stjerner eller bedre senest på trekk 10. Ti gratis trekk etter første runde
 - Resultatet viser hva som drepte spilleren, med de siste treffene. Under 25 % liv varsler runden med røde kanter, og en bue viser hvor treff kom fra
 - Skadetall over fiendene (alle, bare store eller av), piler mot boss og kiste utenfor skjermen, og beskjed når rekorden slås midt i runden
 - Skjermen under runden viser rekken av drap uten pause, det spilleren plukker opp, et lite kart over horden, og korte setninger fra figuren. Etter pause og kortvalg telles det ned fra tre før runden går videre. Alle fem kan slås av
+- Valutaer: Starlight tjenes i runder. Moonglass er premium og veksles én til én til Starlight, bare den veien. Trekk og Shards tar bare Starlight som er tjent i runder. Embers er til Talents og Shards til våpen
+- Shop i hovedmenyen. Moonglass vises, men kan ikke kjøpes ennå, og ingen betaling er koblet til. Priser og belønninger er forslag og står i Source/Hordespill/Shop/WalletSim.h
+- Records i hovedmenyen: rekordene, en detaljert statistikk med nisjetall, og Field Guide over fiendene
+- Cards i hovedmenyen: alle kortene, med hvor mange ganger de er valgt og hva de gir. Kort som ikke er funnet, er skjult
+- Figurene har egne tall for liv, fart og krit. De vises på Stats-fanen og side om side på Compare.
 - Play går innom Prepare før runden. Der velger spilleren figur, element og to hjelpere, og ser bossene som kommer og beste tid
 - Fra Characters åpnes egne sider for hver figur: snu henne og velge positur (Pose), se evnene i bruk (Watch), historien (Story), båndet (Bond) og elementet (Element), og samlingen av alle våpen og figurer (Weapons, Collection)
 - Bond øker når figuren spilles, og åpner bare historier og positurer. Det gjør aldri angrepene sterkere
@@ -47,6 +54,7 @@
 
 ## Forslag, ikke endelig bestemt
 - Fusion er bestemt: en powerup på maks nivå og signaturvåpenet gir et eget 5★-kort. Navn, krav og virkning er forslag: Daybreak (Aurora, Power), hvert sveip sender en bølge i alle retninger. Wall of Sound (Lyric, Tempo), hver ring får to ekko. Wild Garden (Juniper, Reach), Reap går hele veien rundt og når lenger
+- Settene: Power, Reach og Potency er Attack (+10 % skade). Tempo og Swift er Speed (+8 % angrepsfart). Magnet, Vitality og Mend er Life (+15 % maks liv). Kort fra kister teller. Tallene står i `SetRules`
 - Antallet per runde: to Reroll, ett Banish og ett Hold. Hvilke evner hvert kort passer til, står i `UpgradeRules::GetGoodWith`
 - Ronja (id tamsin) er Fire: Flare Kick, Wildfire Dash (Q) og Flashpoint (E). Maya (id clementine) er Bloom: Petal Ring, Safe Garden (Q) og Golden Hour (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
 - Cinderella (id isolde) er Water: Drizzle, Stillwater (Q) og First Frost (E). Mia (id sable) er Time: Nightfall, Borrowed Time (Q) og Midnight (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
@@ -57,7 +65,9 @@
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver
-- Prisene på talents (Talents/TalentSim.h) og hva nivå 3 og 5 gjør med hver evne (Meny/TalentVisning.cpp)
+- Merkene i Field Guide og hvor lang en runde må være for å telle som fullført (Records/RecordBook.h), og tekstene om fiendene
+- Liv, fart, kritsjanse og kritskade per figur (Stats i Config/DefaultGame.ini), og at kritiske treff bare gjelder grunnangrepet og Burst, og da alle angrepet treffer
+- Prisene på talents (Talents/TalentSim.h) og hva nivå 3 og 5 gjør med hver evne (tall i Talents/TalentEffects.h, tekst i Meny/TalentVisning.cpp)
 - Senere kort skal endre hvordan angrep virker, ikke bare øke tall
 - To riktige oppgraderinger kan smelte sammen til en sterkere
 - Runder på 10-15 minutter med bølger, minibosser og sluttboss
