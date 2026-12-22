@@ -744,9 +744,6 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 			On.Crush = FMath::Max(0.f, On.Crush - H);
 			if (On.Crush <= 0.f) { On.Crowd = 0; }
 		}
-		// Resten rommer hoeyst ett bilde. Den som har vaert ute av sporet lenge, begynner paa null.
-		On.TrailGuard -= H;
-		if (On.TrailGuard < -SimMaxFrameTime) { On.TrailGuard = 0.f; }
 		if (On.Root > 0.f)
 		{
 			On.Root = FMath::Max(0.f, On.Root - H);
@@ -798,6 +795,8 @@ void FHordeSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool b
 	const float Frame = FMath::Min(DeltaSeconds, SimMaxFrameTime);
 	const int32 Steps = FMath::Max(1, FMath::CeilToInt(Frame / SimMaxSubStep - 0.01f));
 	const float H = Frame / static_cast<float>(Steps);
+	// En gang per bilde, som treffene fra sporet. Bare en vakt som loep ut akkurat naa, har en rest. Den som ikke er brukt, staar paa null.
+	for (FHordeEffects& On : Effects) { On.TrailGuard = On.TrailGuard > 0.f ? On.TrailGuard - Frame : 0.f; }
 	for (int32 Index = 0; Index < Steps; ++Index) { SubStep(H, PlayerPosition, bChase); }
 
 	for (int32 Index = Dying.Num() - 1; Index >= 0; --Index)
