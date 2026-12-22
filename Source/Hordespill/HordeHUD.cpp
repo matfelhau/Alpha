@@ -146,10 +146,8 @@ void AHordeHUD::PutText(const FString& Line, float X, float Y, float Size, const
 	const float Points = FMath::Max(8.f, FMath::RoundToFloat(Size * Unit));
 	if (HudFont->FontCacheType == EFontCacheType::Runtime)
 	{
-		// Ekte skriftstoerrelse i stedet for skalering, saa stor tekst blir skarp.
-		Item.SlateFontInfo = HudFont->GetLegacySlateFontInfo();
-		Item.SlateFontInfo->Size = Points;
-		Item.SlateFontInfo->TypefaceFontName = bBold ? FName(TEXT("Bold")) : FName(TEXT("Regular"));
+		// Samme skrift som resten, i ekte stoerrelse saa stor tekst blir skarp.
+		Item.SlateFontInfo = bBold ? MenyStil::Heading(Points, 20) : MenyStil::Body(Points);
 	}
 	else
 	{
