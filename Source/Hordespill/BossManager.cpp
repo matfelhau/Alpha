@@ -34,12 +34,13 @@ namespace BossLook
 
 	/** Varslene. Moerk kant under lys farge, saa de synes paa lyst gress. */
 	const FColor Danger(0xFF, 0x5A, 0x1E);
+	const FColor Warning(0xFF, 0xD0, 0x6A);
 	const FColor Under(0x2A, 0x10, 0x26);
 
 	constexpr int32 MaxBalls = 140;
 	constexpr int32 MaxCones = 70;
 	constexpr int32 MaxCylinders = 40;
-	constexpr int32 MaxMarks = 1400;
+	constexpr int32 MaxMarks = 2000;
 	constexpr int32 MaxOrbs = 80;
 	constexpr int32 RingParts = 96;
 	constexpr float FallDuration = 1.2f;
@@ -176,6 +177,29 @@ bool ABossManager::GetBossBar(FString& OutName, float& OutFraction) const
 	OutName = Shown.Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern;
 	OutFraction = Shown.Health;
 	return true;
+}
+
+TConstArrayView<float> ABossManager::GetPhaseMarks()
+{
+	static constexpr float Marks[] = { BossTuning::AngryHealth };
+	return MakeArrayView(Marks, UE_ARRAY_COUNT(Marks));
+}
+
+float ABossManager::GetAttackNotice(FString& OutName, FName& OutIcon, FVector& OutPlace) const
+{
+	const float Strength = bAlive ? Shown.GetAttackNotice() : 0.f;
+	if (Strength <= 0.f) { return 0.f; }
+	switch (Shown.Move)
+	{
+	case EBossMove::Aim: OutName = GameText::HornCharge; OutIcon = TEXT("Charge"); break;
+	case EBossMove::Toll: OutName = GameText::BellToll; OutIcon = TEXT("Bell"); break;
+	case EBossMove::Fan: OutName = GameText::LanternRings; OutIcon = TEXT("Rings"); break;
+	case EBossMove::Spiral: OutName = GameText::LanternSpiral; OutIcon = TEXT("Spiral"); break;
+	default: OutName = GameText::BroodCall; OutIcon = TEXT("Moth"); break;
+	}
+	// Kameraet ser mot +X, saa +Y er hoeyre paa skjermen.
+	OutPlace = BossLook::Ground(Shown.Position, 60.0) + FVector(0.0, EnemyKinds::Get(Shown.Kind).Radius + 130.0, 0.0);
+	return Strength;
 }
 
 float ABossManager::GetAnnouncement(FString& OutText) const
@@ -655,13 +679,13 @@ void ABossManager::DrawLane()
 	const FQuat Turn(FVector::UpVector, Yaw(Shown.LaneDirection));
 	const FVector Start = Ground(Shown.LaneStart, 0.0);
 	// Den stopper med midten i enden, saa kroppen naar litt lenger.
-	const double Reach = Shown.LaneLength + 190.0;
+	const double Reach = Shown.LaneLength + BossTuning::LaneBody;
 	const double Passed = Shown.Move == EBossMove::Charge ? FVector::DotProduct(Ground(Shown.Position, 0.0) - Start, Along) : 0.0;
-	const FLinearColor Color(bGo ? Hordespill::Yellow : Danger);
+	const FLinearColor Color(bGo ? Hordespill::Cream : Warning);
 	const FLinearColor Dark(Under);
 	const float Glow = bGo ? 2.f : 1.2f;
 	const double Wide = bGo ? 26.0 : 16.0;
-	constexpr double HalfLane = 200.0;
+	constexpr double HalfLane = BossTuning::LaneHalf;
 
 	for (double Far = 60.0; Far < Reach * Filled; Far += 90.0)
 	{
@@ -746,8 +770,14 @@ void ABossManager::DrawRings()
 			{
 				const float Radius = 320.f + 290.f * static_cast<float>(Arc) + 145.f * static_cast<float>(Which);
 				if (Shown.GetProgress() * 1.6f < static_cast<float>(Arc) * 0.3f) { continue; }
-				DrawArc(Ring, Radius, 12.f, 10.f, Which == 0 ? Danger : Violet, 0.9f, 2);
-				if (Which == 0) { Posts(Ring, Radius, 44.0); }
+				DrawArc(Ring, Radius, 12.f, 10.f, Which == 0 ? Warning : Violet, 0.9f, 1);
+				if (Which == 0) { Posts(Ring, Radius, 60.0); }
+			}
+			// Ytterkanten staar fra foerste stund, saa hele omraadet er synlig.
+			if (Which == 0)
+			{
+				DrawArc(Ring, FBossRing::MaxRadius, 26.f, 20.f, Warning, 1.6f, 1);
+				Posts(Ring, FBossRing::MaxRadius, 90.0);
 			}
 		}
 	}

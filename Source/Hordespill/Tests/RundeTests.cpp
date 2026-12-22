@@ -109,6 +109,37 @@ bool FRundeTallTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRundeBosslinjeTest, "Hordespill.Runde.LivlinjaTilBossen", RundeTest::Flags)
+bool FRundeBosslinjeTest::RunTest(const FString& Parameters)
+{
+	const float Marks[] = { 0.5f };
+	FRundeBosslinje Boss;
+	TestEqual(TEXT("Skjult uten boss"), Boss.Shown, 0.f);
+	Boss.Update(1.f, MakeArrayView(Marks, 1), 0.1f);
+	TestTrue(TEXT("Fylles opp"), Boss.Health > 0.f && Boss.Health < 0.5f);
+	TestEqual(TEXT("Men prosenten er den ekte"), Boss.GetPercent(), 100);
+	for (int32 Frame = 0; Frame < 60; ++Frame) { Boss.Update(1.f, MakeArrayView(Marks, 1), 1.f / 60.f); }
+	TestEqual(TEXT("Full"), Boss.Health, 1.f);
+	TestEqual(TEXT("Foerste fase"), Boss.Phase, 1);
+	TestEqual(TEXT("Av to"), Boss.GetPhases(), 2);
+
+	Boss.Update(0.58f, MakeArrayView(Marks, 1), 1.f / 60.f);
+	TestEqual(TEXT("58 prosent"), Boss.GetPercent(), 58);
+	TestTrue(TEXT("Etterslepet henger igjen"), Boss.Trail > 0.9f);
+	TestEqual(TEXT("Fortsatt foerste fase"), Boss.Phase, 1);
+	Boss.Update(0.49f, MakeArrayView(Marks, 1), 1.f / 60.f);
+	TestEqual(TEXT("Andre fase"), Boss.Phase, 2);
+	Boss.Update(0.0001f, MakeArrayView(Marks, 1), 1.f / 60.f);
+	TestEqual(TEXT("Aldri null mens den lever"), Boss.GetPercent(), 1);
+
+	Boss.AttackShown = 1.f;
+	Boss.Hide();
+	TestTrue(TEXT("Alt forsvinner naar den er slaatt"), Boss.Shown <= 0.f && Boss.AttackShown <= 0.f);
+	Boss.Update(1.f, MakeArrayView(Marks, 1), 0.1f);
+	TestTrue(TEXT("Neste boss fyller opp fra bunnen"), Boss.Health < 0.5f && Boss.Trail < 0.5f && Boss.Phase == 1);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRundeSkjultTest, "Hordespill.Runde.SkjultBakMenyene", RundeTest::Flags)
 bool FRundeSkjultTest::RunTest(const FString&)
 {
