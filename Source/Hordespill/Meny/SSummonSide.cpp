@@ -707,10 +707,10 @@ void SSummonSide::DrawReveal(const FPen& Pen) const
 		Stars(Pen, Result.Stars, Left, 188.f, 18.f, Rarity(Result.Stars, Pen.Fade));
 		if (Result.bNew)
 		{
-			const FVector2f Tag(Left + 48.6f * Result.Stars + 22.f, 166.f);
-			DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Tag, FVector2f(94.f, 44.f), Gold(0.2f * Pen.Fade));
-			Frame(Pen, Tag, FVector2f(94.f, 44.f), Gold(Pen.Fade), 1.5f);
-			Put(Pen, GameText::NewUpgrade, Heading(18.f, 20), Tag.X + 47.f, Tag.Y + 22.f, EAlign::Center, Gold());
+			const FVector2f NewTag(Left + 48.6f * Result.Stars + 22.f, 166.f);
+			DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, NewTag, FVector2f(94.f, 44.f), Gold(0.2f * Pen.Fade));
+			Frame(Pen, NewTag, FVector2f(94.f, 44.f), Gold(Pen.Fade), 1.5f);
+			Put(Pen, GameText::NewUpgrade, Heading(18.f, 20), NewTag.X + 47.f, NewTag.Y + 22.f, EAlign::Center, Gold());
 		}
 		FString First = Subject.Name;
 		FString Last;

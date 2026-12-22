@@ -345,7 +345,6 @@ namespace GameText
 	inline const TCHAR* const HoldEnter = TEXT("Hold Enter");
 	inline const TCHAR* const SkipLabel = TEXT("Skip");
 	inline const TCHAR* const NextLabel = TEXT("Next");
-	inline const TCHAR* const Continue = TEXT("Continue");
 	inline FString ShownOf(int32 Count, int32 All) { return FString::Printf(TEXT("%d / %d"), Count, All); }
 	inline FString AwakeningNumber(int32 Number) { return FString::Printf(TEXT("Awakening %d"), Number); }
 	inline FString ShardsInstead(int32 Count) { return FString::Printf(TEXT("You have them all, so you get %s."), *ShardCount(Count)); }
