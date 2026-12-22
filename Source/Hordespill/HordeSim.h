@@ -113,6 +113,8 @@ public:
 	void SetPopulation(int32 Count, const FVector2f& PlayerPosition, bool bMixed = false);
 	/** Returnerer false hvis det er fullt. */
 	bool AddEnemy(const FVector2f& Position, EHordeKind Kind = EHordeKind::Gloamling);
+	/** Er det plass til flere foer horden er full? Gruppene i UpdateSpawning har litt ekstra. */
+	bool HasRunRoom() const;
 	/** Levende av denne typen. */
 	int32 GetAliveCount(EHordeKind Kind) const { return AliveByKind[static_cast<int32>(Kind)]; }
 	/** For hjernene. Bare feltene som er merket for dem, skal endres. */

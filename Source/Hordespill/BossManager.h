@@ -33,6 +33,8 @@ public:
 	float GetAnnouncement(FString& OutText) const;
 	/** Navnet paa neste boss og naar i runden den kommer. false mens en boss lever. */
 	bool GetNextBoss(FString& OutName, float& OutRunTime) const;
+	/** Bare tiden, uten tekst, saa den kan leses hver rute. */
+	bool GetNextBossTime(float& OutRunTime) const { EHordeKind Kind; return Brain.GetNext(Kind, OutRunTime); }
 	/** Navnene paa bossene som er slaatt i runden, i rekkefoelge. */
 	TArray<FString> GetDefeatedNames() const;
 

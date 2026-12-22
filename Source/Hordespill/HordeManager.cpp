@@ -26,8 +26,12 @@ namespace
 	const TCHAR* const HordeSphere = TEXT("/Engine/BasicShapes/Sphere.Sphere");
 	const TCHAR* const HordeCone = TEXT("/Engine/BasicShapes/Cone.Cone");
 	const TCHAR* const HordeCube = TEXT("/Engine/BasicShapes/Cube.Cube");
+	/** Det meste DrawPattern bruker: ringen med moerk kant, og vinklene i aapningen. */
+	constexpr int32 HordePatternMarks = 96;
+	constexpr int32 HordeRingParts = 40;
+	constexpr float HordePatternRadius = 430.f;
 	/** Tre streker per Lancer og tre kuler per skudd. */
-	constexpr int32 HordeMaxWarnings = EnemyKinds::Get(EHordeKind::Lancer).MaxAlive * 3;
+	constexpr int32 HordeMaxWarnings = EnemyKinds::Get(EHordeKind::Lancer).MaxAlive * 3 + HordePatternMarks;
 	constexpr int32 HordeMaxShotBalls = FEnemyShotSim::MaxShots * 3;
 	constexpr float HordeMaxShotFrame = 0.1f;
 
@@ -86,6 +90,16 @@ void AHordeManager::BeginPlay()
 	SentFlash.Init(0, NumSlots);
 	SentTint.Init(0, NumSlots);
 	for (int32 Kind = 0; Kind < MonsterLook::NumKinds; ++Kind) { SetUpKind(static_cast<EHordeKind>(Kind)); }
+	// -HordeMoenster=Ring|Stream|Clusters: bare dette, foerste gang etter 8 sekunder, til bilder og proeving.
+	FString PatternName;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeMoenster="), PatternName))
+	{
+		const TCHAR* const Names[] = { TEXT("Ring"), TEXT("Stream"), TEXT("Clusters") };
+		for (int32 Index = 0; Index < static_cast<int32>(EHordePattern::Count); ++Index)
+		{
+			if (PatternName == Names[Index]) { Patterns.Force(static_cast<EHordePattern>(Index), 8.f); }
+		}
+	}
 	SetUpPool(Warnings, WarningMesh, HordeCube, HordeMaxWarnings);
 	SetUpPool(ShotBalls, ShotMesh, HordeSphere, HordeMaxShotBalls);
 
@@ -205,6 +219,7 @@ void AHordeManager::ResetForRun()
 {
 	Sim.Reset(++RunSeed);
 	Brain.Reset();
+	Patterns.Reset(RunSeed);
 	Shots.Reset();
 	if (Effects) { Effects->ResetForRun(); }
 	if (Bosses) { Bosses->ResetForRun(); }
@@ -310,8 +325,12 @@ void AHordeManager::Tick(float DeltaSeconds)
 	}
 	else if (bChase)
 	{
-		if (Bosses) { Sim.SetSpawnScale(Bosses->GetSpawnScale()); }
-		Sim.UpdateSpawning(GameMode->GetRunTime(), PlayerPosition);
+		const float RunTime = GameMode->GetRunTime();
+		float BossTime = UE_BIG_NUMBER;
+		const bool bBoss = Bosses && !Bosses->GetNextBossTime(BossTime);
+		Patterns.Step(RunTime, PlayerPosition, bBoss, BossTime, Sim);
+		Sim.SetSpawnScale((Bosses ? Bosses->GetSpawnScale() : 1.f) * Patterns.GetSpawnScale());
+		Sim.UpdateSpawning(RunTime, PlayerPosition);
 	}
 
 	if (bEffectOnAll && bChase)
@@ -334,6 +353,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 	{
 		return Ildri->TakeHit(Shot.Damage, HordeTo3D(Shot.Position - Shot.Velocity * 0.1f, 0.f));
 	});
+	DrawClock = FMath::Fmod(DrawClock + DeltaSeconds, 60.f);
 	Draw();
 	if (Effects)
 	{
@@ -506,9 +526,63 @@ void AHordeManager::SetFlash(EHordeKind Kind, int32 Slot, float Flash)
 
 // --- Varsler og kuler ---
 
+void AHordeManager::PushArrow(const FVector& Tip, const FVector& Way, const FLinearColor& Color, float Glow)
+{
+	const FVector Aside(-Way.Y, Way.X, 0.0);
+	const double Yaw = FMath::Atan2(Way.Y, Way.X);
+	const FLinearColor Dark(FColor(0x24, 0x10, 0x20));
+	for (const double Side : { -1.0, 1.0 })
+	{
+		const FQuat Slant(FVector::UpVector, Yaw + 2.35 * Side);
+		const FVector Place = Tip - Way * 44.0 + Aside * (44.0 * Side);
+		Push(Warnings, Place + FVector(0.0, 0.0, 10.0), FVector(142.0, 40.0, 12.0), Slant, Dark, 0.f);
+		Push(Warnings, Place + FVector(0.0, 0.0, 18.0), FVector(130.0, 22.0, 12.0), Slant, Color, Glow);
+	}
+}
+
+void AHordeManager::DrawPattern()
+{
+	const FPatternView& View = Patterns.GetView();
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (!View.IsShown() || !GameMode || GameMode->IsRunOver()) { return; }
+	const FVector Middle = HordeTo3D(PlayerPosition, 0.f);
+	const FLinearColor Danger(FColor(0xFF, 0x4A, 0x1C));
+	const float Glow = 1.4f + 0.8f * FMath::Sin(DrawClock * 12.f);
+	const double Flow = FMath::Frac(DrawClock * 1.6f) * 70.0;
+
+	if (View.Kind == EHordePattern::Ring)
+	{
+		const FLinearColor Dark(FColor(0x24, 0x10, 0x20));
+		constexpr double Step = UE_DOUBLE_TWO_PI / HordeRingParts;
+		for (int32 Index = 0; Index < HordeRingParts; ++Index)
+		{
+			// Tegnes fra aapningen og rundt, saa den aldri dekkes.
+			const double Angle = Step * (Index + 0.5);
+			if (Angle < PatternTuning::RingOpening * 0.5 || Angle > UE_DOUBLE_TWO_PI - PatternTuning::RingOpening * 0.5) { continue; }
+			if (Angle > UE_DOUBLE_TWO_PI * FMath::Min(1.f, View.Progress * 3.f)) { break; }
+			const double World = Angle + View.Opening;
+			const FVector Place = Middle + FVector(FMath::Cos(World), FMath::Sin(World), 0.0) * HordePatternRadius;
+			const FQuat Turn(FVector::UpVector, World + UE_DOUBLE_HALF_PI);
+			Push(Warnings, Place + FVector(0.0, 0.0, 10.0), FVector(62.0, 36.0, 12.0), Turn, Dark, 0.f);
+			Push(Warnings, Place + FVector(0.0, 0.0, 18.0), FVector(52.0, 20.0, 12.0), Turn, Danger, Glow);
+		}
+		const FVector Out(FMath::Cos(View.Opening), FMath::Sin(View.Opening), 0.0);
+		for (const double Far : { 0.0, 110.0 }) { PushArrow(Middle + Out * (HordePatternRadius + Far + Flow), Out, FLinearColor(Hordespill::Cream), 1.6f); }
+		return;
+	}
+	for (int32 Index = 0; Index < View.NumAngles; ++Index)
+	{
+		// Peker innover, fra der de kommer.
+		const FVector Out(FMath::Cos(View.Angles[Index]), FMath::Sin(View.Angles[Index]), 0.0);
+		const int32 Arrows = View.Kind == EHordePattern::Stream ? 3 : 1;
+		for (int32 Arrow = 0; Arrow < Arrows; ++Arrow) { PushArrow(Middle + Out * (HordePatternRadius + 110.0 * Arrow - Flow), Out * -1.0, Danger, Glow); }
+	}
+}
+
 void AHordeManager::DrawWarnings()
 {
 	Warnings.Used = 0;
+	DrawPattern();
 	const int32 NumEnemies = Sim.GetAliveCount(EHordeKind::Lancer) > 0 ? Sim.Num() : 0;
 	const FLinearColor Aiming(FColor(0xFF, 0x4A, 0x1C));
 	const FLinearColor Locked(FColor(0xFF, 0xC0, 0x70));

@@ -102,6 +102,8 @@ void FHordeSim::Reset(int32 Seed)
 
 // --- Bestand ---
 
+bool FHordeSim::HasRunRoom() const { return AliveCount < SimMaxRunAlive; }
+
 bool FHordeSim::AddEnemy(const FVector2f& Position, EHordeKind Kind)
 {
 	const FHordeKindStats& Stats = EnemyKinds::Get(Kind);
