@@ -47,6 +47,8 @@ private:
 	TSharedRef<SWidget> BuildCharacters();
 	TSharedRef<SWidget> BuildDetails(int32 Index);
 	TSharedRef<SWidget> BuildTabs();
+	/** Navnet paa en fane, som lyser naar den vises og kan klikkes. */
+	TSharedRef<SWidget> BuildTabLabel(const TCHAR* Name, TFunction<bool()> IsShown, TFunction<void(AMenyActor&)> OnPress);
 	/** Innholdet i fanen som vises. */
 	TSharedRef<SWidget> BuildTab(int32 Index, EMenyfane Tab);
 	TSharedRef<SWidget> BuildOverview(int32 Index);
@@ -60,6 +62,8 @@ private:
 	TSharedRef<SWidget> BuildEntering();
 	TSharedRef<SWidget> BuildPaused();
 	TSharedRef<SWidget> BuildResult();
+	/** Summary og Your run. */
+	TSharedRef<SWidget> BuildResultTabs();
 	TSharedRef<SWidget> BuildSettings();
 	TSharedRef<SWidget> BuildSetting(EMenyinnstilling Row);
 	TSharedRef<SWidget> BuildUpdates();

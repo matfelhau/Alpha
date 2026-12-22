@@ -9,6 +9,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "../FireballManager.h"
+#include "../GameText.h"
 #include "../HordeGameMode.h"
 #include "../HordeHUD.h"
 #include "../HordeManager.h"
@@ -138,6 +139,8 @@ namespace MenyActorPriv
 					// Rett etter et treff taaler hun alt en liten stund.
 					return Player && !Player->IsAlive();
 				} },
+			{ TEXT("09_result_run"), 1.f, [](AMenyActor& Menu) { Menu.ShowRun(true); return true; } },
+			{ TEXT("09_result_run_long"), 1.f, [](AMenyActor& Menu) { Menu.SetExampleResult(); return true; } },
 			{ TEXT("10_back_in_main"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::MainMenu); return true; } },
 			{ TEXT("11_settings"), 2.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Settings); return Menu.GetFlow().GetSide() == EMenyside::Settings; } },
 			{ TEXT("12_updates"), 2.f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Updates); return true; } },
@@ -405,6 +408,8 @@ void AMenyActor::SyncSide()
 	if (LastSide == EMenyside::Settings) { OpenSettings(); }
 	SideTime = 0.f;
 	bResultReady = false;
+	const AHordeGameMode* GameMode = GetGameMode();
+	if (LastSide == EMenyside::Paused && GameMode) { *Result = RundeResultat::Read(*GameMode); }
 	if (LastSide == EMenyside::Characters) { ShownFigure = MenyFigurer::GetSelected(this); }
 	ApplyInput();
 	UE_LOG(LogMeny, Display, TEXT("MENY side=%d"), static_cast<int32>(LastSide));
@@ -557,6 +562,35 @@ void AMenyActor::TickResult()
 	}
 	*Result = RundeResultat::Read(*GameMode);
 	bResultReady = true;
+}
+
+void AMenyActor::SetExampleResult()
+{
+	constexpr float Length = 692.f;
+	const FName Icons[] = { TEXT("Power"), TEXT("Tempo"), TEXT("Potency"), TEXT("Reach"), TEXT("Swift"), TEXT("Vitality"), TEXT("Magnet") };
+	FRundeLogg& Log = Result->Log;
+	Log = FRundeLogg();
+	Log.Finish(587.f, 0);
+	Log.Reset();
+	float Kills = 0.f;
+	int32 Picks = 0;
+	for (float Time = 1.f; Time <= Length; Time += 1.f)
+	{
+		const bool bBoss = FMath::IsWithin(Time, 480.f, 521.f);
+		Kills += (bBoss ? 4.f : 1.f + Time / 70.f);
+		Log.Update(Time, FMath::FloorToInt32(Kills), FVector2f(Time * 590.f, 0.f), bBoss ? FString(GameText::Bellwether) : FString());
+		if (Picks < 20 && Time >= 14.f + 1.55f * Picks * (20.f + 0.2f * Picks))
+		{
+			const FName Icon = Icons[(Picks * 3) % UE_ARRAY_COUNT(Icons)];
+			Log.AddPick(Icon, Picks % 7 == 6 ? 5 : 3, Icon == TEXT("Potency"));
+			++Picks;
+		}
+	}
+	for (int32 Hit = 0; Hit < 7; ++Hit) { Log.AddHit(); }
+	Result->Time = Length;
+	Result->Kills = FMath::FloorToInt32(Kills);
+	Result->Level = Picks + 1;
+	Log.Finish(Length, Result->Kills);
 }
 
 void AMenyActor::TickCamera(float DeltaSeconds)

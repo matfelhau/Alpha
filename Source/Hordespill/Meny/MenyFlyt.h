@@ -47,6 +47,10 @@ public:
 	void MoveTab(int32 Step);
 	void ShowTab(EMenyfane NewTab);
 
+	/** Resultatet har to sider: tallene, og historien om runden. Tallene vises foerst. */
+	bool IsShowingRun() const { return bShowingRun; }
+	void ShowRun(bool bShow) { bShowingRun = bShow && Side == EMenyside::Result; }
+
 	/** Kamerareisen inn i runden er ferdig. */
 	void FinishEntering();
 	void PlayerDied();
@@ -68,4 +72,5 @@ private:
 	int32 Marked = 0;
 	/** Kort som venter paa et valg. 0 = ingen. */
 	int32 NumCards = 0;
+	bool bShowingRun = false;
 };

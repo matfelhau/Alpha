@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "RundeBygg.h"
+#include "RundeLogg.h"
 #include "RundeVisning.h"
 
 class AHordeGameMode;
@@ -11,9 +13,10 @@ struct FRundeAndel
 {
 	FString Name;
 	int32 Percent = 0;
+	double Amount = 0.0;
 };
 
-/** Det runden endte med. Leses en gang, saa det staar stille mens skjermen vises. */
+/** Runden saa langt. Leses en gang, naar den pauses og naar den er over, saa det staar stille mens skjermen vises. */
 struct FRundeResultat
 {
 	float Time = 0.f;
@@ -24,6 +27,8 @@ struct FRundeResultat
 	TArray<FString> Bosses;
 	TArray<FRundePowerup> Powerups;
 	TArray<FRundeAndel> Damage;
+	TArray<FRundeByggrad> Build;
+	FRundeLogg Log;
 };
 
 namespace RundeResultat

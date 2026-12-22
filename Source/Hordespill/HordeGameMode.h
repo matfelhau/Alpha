@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "BeatClock.h"
 #include "GameFramework/GameModeBase.h"
+#include "Meny/RundeLogg.h"
 #include "Upgrades/UpgradeSim.h"
 #include "HordeGameMode.generated.h"
 
@@ -47,6 +48,9 @@ public:
 	/** Sekunder i denne runden, stopper ved doed. */
 	float GetRunTime() const { return RunTime; }
 	bool IsRunOver() const { return bRunOver; }
+	/** Drapene over tid, bossene og kortene i runden. */
+	const FRundeLogg& GetRunLog() const { return RunLog; }
+	FRundeLogg& GetRunLog() { return RunLog; }
 	/** Null i automatiske kjoeringer. */
 	AMenyActor* GetMenu() const { return Menu; }
 	/** Esc under runden. */
@@ -72,6 +76,7 @@ private:
 
 	FBeatClock Beat;
 	float RunTime = 0.f;
+	FRundeLogg RunLog;
 	bool bRunOver = false;
 
 	TArray<int32> BenchCounts;

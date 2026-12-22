@@ -87,6 +87,7 @@ void UHordeUpgrades::Take(int32 Index)
 	FUpgradeOffer Taken;
 	if (!Sim.Choose(Index, Taken)) { return; }
 	Apply(Taken.Card == EHordeUpgrade::Mend ? Taken.GetLevels() : 0);
+	if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(MakeCard(Taken.Card, GetElement(), 0).Icon, Taken.Stars, Taken.Card == EHordeUpgrade::Potency); }
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP kort=%d stjerner=%d nivaa=%d venter=%d"), static_cast<int32>(Taken.Card), Taken.Stars, Sim.GetTaken(Taken.Card), Sim.GetWaiting());
 }
 
@@ -100,6 +101,7 @@ TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count)
 	{
 		Cards.Add(MakeCard(Card, GetElement(), Levels[static_cast<int32>(Card)]++));
 		MendLevels += Card == EHordeUpgrade::Mend ? 1 : 0;
+		if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(Cards.Last().Icon, 0, Card == EHordeUpgrade::Potency); }
 	}
 	Apply(MendLevels);
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP utdelt=%d"), Cards.Num());
