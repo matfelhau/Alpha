@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "../HordeRoster.h"
 
-/** En evne slik Characters-siden viser den. */
+/** En evne slik Characters-siden viser den. {Element} i navnet byttes med det valgte elementet. */
 struct FMenyEvne
 {
 	FString Name;
@@ -22,10 +22,14 @@ struct FMenyVaapen
 	bool bEquipped = false;
 	/** Stjerner, 3 til 5. */
 	int32 Rarity = 3;
+	/** Det vaapenet gjoer, som tekst. Tom til effekten virker i spillet. */
+	FString Passive;
 	/** Laget for denne figuren. */
 	bool bSignature = false;
 	/** Slik det virker for denne figuren. 1 = uendret. */
 	FHordeWeaponStats Stats;
+	/** Static Mesh, tom naar modellen mangler. */
+	FString Model;
 };
 
 /** En figur slik menyene viser den: figurlisten (HordeRoster.h) med tekst og farge. */
@@ -33,8 +37,6 @@ struct FMenyFigur
 {
 	FName Id;
 	FString Name;
-	/** Static Mesh, tom naar modellen mangler. */
-	FString WeaponMesh;
 	FString Tagline;
 	TArray<FMenyEvne> Abilities;
 	bool bPlayable = false;
@@ -53,7 +55,11 @@ namespace MenyFigurer
 	HORDESPILL_API EHordeElement GetElement(UHordeSelection* Selection, int32 Figure);
 	HORDESPILL_API TArray<EHordeElement> GetElements(UHordeSelection* Selection, int32 Figure);
 	HORDESPILL_API bool SetElement(UHordeSelection* Selection, int32 Figure, EHordeElement Element);
+	/** Med navn etter det valgte elementet. */
+	HORDESPILL_API TArray<FMenyEvne> GetAbilities(UHordeSelection* Selection, int32 Figure);
 	/** Tom naar figuren ikke har noe vaapen aa bruke. */
 	HORDESPILL_API TArray<FMenyVaapen> GetWeapons(UHordeSelection* Selection, int32 Figure);
+	/** Det som er tatt i bruk. Uten navn naar figuren ikke har noe. */
+	HORDESPILL_API FMenyVaapen GetEquipped(UHordeSelection* Selection, int32 Figure);
 	HORDESPILL_API bool EquipWeapon(UHordeSelection* Selection, int32 Figure, FName Weapon);
 }

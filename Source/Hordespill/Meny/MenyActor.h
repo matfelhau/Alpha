@@ -74,9 +74,9 @@ private:
 	void SetRunActive(bool bActive);
 	void ApplyInput();
 	void TickCamera(float DeltaSeconds);
-	/** Figurer som ikke kan spilles ennaa: modellen hvis den finnes, ellers vaapenet. */
+	/** Vaapenet alene paa Weapon, og ellers figurer som ikke kan spilles ennaa. */
 	void TickPodium(float DeltaSeconds);
-	void BuildPodium();
+	void BuildPodium(const FString& WeaponModel);
 	void ClearPodium();
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
@@ -97,6 +97,8 @@ private:
 	bool bLeavePending = false;
 	int32 ShownFigure = 0;
 	int32 PodiumFigure = INDEX_NONE;
+	/** None naar det er figuren som staar der. */
+	FName PodiumWeapon;
 
 	/** Kamerainnstilling som glir mot maalet for skjermen. X = avstand, Y = sideforskyvning (-1..1), Z = hoeyde. */
 	FVector Shot = FVector::ZeroVector;

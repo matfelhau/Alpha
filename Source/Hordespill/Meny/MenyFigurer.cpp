@@ -23,26 +23,42 @@ namespace
 		static const TArray<FFigureText> Texts = {
 			{ TEXT("aurora"), TEXT("Three elements, one will."), {
 				{ TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true },
-				{ TEXT("FireTrail"), TEXT("Fire Trail"), TEXT("Leaves burning ground behind her."), false },
-				{ TEXT("Explosion"), TEXT("Explosion"), TEXT("Blasts everything around her."), false } } },
+				{ TEXT("FireTrail"), TEXT("{Element} Trail"), TEXT("Leaves a trail of her element behind her."), false },
+				{ TEXT("Explosion"), TEXT("{Element} Burst"), TEXT("Her element bursts out in every direction."), false } } },
 			{ TEXT("lyric"), TEXT("Play on the beat."), {
-				{ TEXT("PowerChord"), TEXT("Power Chord"), TEXT("A ring of sound bursts out on every beat."), false },
-				{ TEXT("Drop"), TEXT("Drop"), TEXT("Hit the beat to build a chain of stronger rings."), false },
-				{ TEXT("Encore"), TEXT("Encore"), TEXT("Replays the latest rings all at once."), false } } },
+				{ TEXT("PowerChord"), TEXT("Power Chord"), TEXT("A ring of sound bursts from her on every beat."), false },
+				{ TEXT("Drop"), TEXT("Drop"), TEXT("Hit the beat to build a chain. Every hit makes her rings stronger."), false },
+				{ TEXT("Encore"), TEXT("Encore"), TEXT("Replays her latest rings all at once."), false } } },
 			{ TEXT("juniper"), TEXT("Grow a garden, then reap it."), {
-				{ TEXT("Reap"), TEXT("Reap"), TEXT("Wide sweeps turn the slain into flowers."), false },
-				{ TEXT("Overgrowth"), TEXT("Overgrowth"), TEXT("The garden spreads and holds enemies in place."), false },
+				{ TEXT("Reap"), TEXT("Reap"), TEXT("Sweeps a wide crescent of Bloom. Enemies it kills turn into flowers."), false },
+				{ TEXT("Overgrowth"), TEXT("Overgrowth"), TEXT("Her garden spreads and roots enemies in place."), false },
 				{ TEXT("Harvest"), TEXT("Harvest"), TEXT("Every flower explodes in a chain reaction."), false } } },
 		};
 		return Texts;
 	}
 
-	FString GetWeaponKind(FName Id)
+	FString GetWeaponKind(EHordeHold Hold)
 	{
-		if (Id == TEXT("heartbreaker")) { return TEXT("Guitar axe"); }
-		if (Id == TEXT("last-harvest")) { return TEXT("Scythe"); }
-		return FString();
+		switch (Hold)
+		{
+		case EHordeHold::Guitar: return TEXT("Axe Guitar");
+		case EHordeHold::Pole: return TEXT("Scythe");
+		default: return TEXT("Sword");
+		}
 	}
+
+	struct FPassiveText
+	{
+		const TCHAR* Id;
+		const TCHAR* Text;
+		bool bReady;
+	};
+
+	/** Forslag. Vises foerst naar bReady er satt, og det gjoeres naar effekten virker i spillet. */
+	const FPassiveText Passives[] = {
+		{ TEXT("heartbreaker"), TEXT("With Lyric: once every 10 seconds, a missed beat doesn't break her Drop chain."), false },
+		{ TEXT("last-harvest"), TEXT("With Juniper: some flowers grow back after Harvest."), false },
+	};
 
 	const FHordeCharacter* FindCharacter(int32 Figure)
 	{
@@ -59,8 +75,6 @@ namespace
 			Figure.Id = Character.Id;
 			Figure.Name = Character.Name;
 			Figure.bPlayable = UHordeRoster::IsPlayable(Character);
-			const FHordeWeapon* Weapon = UHordeRoster::Get().FindWeapon(Character.DefaultWeapon);
-			if (Weapon && UHordeRoster::HasWeaponModel(*Weapon)) { Figure.WeaponMesh = Weapon->Model; }
 			const FFigureText* Words = GetTexts().FindByPredicate([&Character](const FFigureText& Entry) { return Character.Id == Entry.Id; });
 			if (!Words)
 			{
@@ -130,6 +144,15 @@ bool MenyFigurer::SetElement(UHordeSelection* Selection, int32 Figure, EHordeEle
 	return Character && Selection && Selection->SetElement(Character->Id, Element);
 }
 
+TArray<FMenyEvne> MenyFigurer::GetAbilities(UHordeSelection* Selection, int32 Figure)
+{
+	if (!All().IsValidIndex(Figure)) { return {}; }
+	TArray<FMenyEvne> Abilities = All()[Figure].Abilities;
+	const FString Element = GetElementName(GetElement(Selection, Figure));
+	for (FMenyEvne& Ability : Abilities) { Ability.Name.ReplaceInline(TEXT("{Element}"), *Element); }
+	return Abilities;
+}
+
 TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Figure)
 {
 	TArray<FMenyVaapen> List;
@@ -144,13 +167,25 @@ TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Fi
 		FMenyVaapen& Entry = List.AddDefaulted_GetRef();
 		Entry.Id = Weapon->Id;
 		Entry.Name = Weapon->Name;
-		Entry.Kind = GetWeaponKind(Weapon->Id);
+		Entry.Kind = GetWeaponKind(Weapon->Hold);
 		Entry.bEquipped = Weapon == InHand;
+		for (const FPassiveText& Passive : Passives)
+		{
+			if (Passive.bReady && Weapon->Id == Passive.Id) { Entry.Passive = Passive.Text; }
+		}
 		Entry.Rarity = Weapon->Rarity;
 		Entry.bSignature = Weapon->SignatureOf == Character->Id;
 		Entry.Stats = Selection ? Selection->GetWeaponStats(Character->Id, Weapon->Id) : Weapon->Stats;
+		if (UHordeRoster::HasWeaponModel(*Weapon)) { Entry.Model = Weapon->Model; }
 	}
 	return List;
+}
+
+FMenyVaapen MenyFigurer::GetEquipped(UHordeSelection* Selection, int32 Figure)
+{
+	const TArray<FMenyVaapen> Weapons = GetWeapons(Selection, Figure);
+	const FMenyVaapen* Equipped = Weapons.FindByPredicate([](const FMenyVaapen& Weapon) { return Weapon.bEquipped; });
+	return Equipped ? *Equipped : FMenyVaapen();
 }
 
 bool MenyFigurer::EquipWeapon(UHordeSelection* Selection, int32 Figure, FName Weapon)

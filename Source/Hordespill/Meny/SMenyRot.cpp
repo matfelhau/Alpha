@@ -86,15 +86,6 @@ namespace
 		}
 	}
 
-	FName GetEquipped(const UObject* WorldContext, int32 Figure)
-	{
-		for (const FMenyVaapen& Weapon : MenyFigurer::GetWeapons(UHordeSelection::Get(WorldContext), Figure))
-		{
-			if (Weapon.bEquipped) { return Weapon.Id; }
-		}
-		return NAME_None;
-	}
-
 	FString Clock(float Seconds)
 	{
 		const int32 Total = FMath::Max(0, FMath::FloorToInt32(Seconds));
@@ -174,7 +165,7 @@ void SMenyRot::Tick(const FGeometry& Geometry, const double Time, const float De
 	const int32 Figure = Owner->GetShownFigure();
 	const EMenyfane Tab = Owner->GetFlow().GetTab();
 	const EHordeElement Element = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Figure);
-	const FName Weapon = GetEquipped(Owner.Get(), Figure);
+	const FName Weapon = MenyFigurer::GetEquipped(UHordeSelection::Get(Owner.Get()), Figure).Id;
 	const bool bNewFigure = DetailsFigure != Figure;
 	if (bNewFigure)
 	{
@@ -371,7 +362,7 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBox).WidthOverride(480.f).HeightOverride(72.f)
+				SNew(SBox).WidthOverride(440.f).HeightOverride(72.f)
 				[
 					SNew(SMenyKnapp)
 					.Text(T(Figure.Name))
@@ -482,15 +473,11 @@ TSharedRef<SWidget> SMenyRot::BuildOverview(int32 Index)
 	{
 		AddFact(GameText::Element, MenyFigurer::GetElementName(Element), Tint);
 	}
-	FString Weapon = GameText::NoWeapon;
-	for (const FMenyVaapen& Entry : MenyFigurer::GetWeapons(UHordeSelection::Get(Owner.Get()), Index))
-	{
-		if (Entry.bEquipped) { Weapon = Entry.Name; }
-	}
-	AddFact(GameText::Weapon, Weapon, Cream());
+	const FMenyVaapen Weapon = MenyFigurer::GetEquipped(UHordeSelection::Get(Owner.Get()), Index);
+	AddFact(GameText::Weapon, Weapon.Id.IsNone() ? FString(GameText::NoWeapon) : Weapon.Name, Cream());
 
 	Column->AddSlot().AutoHeight().Padding(0.f, 24.f, 0.f, 6.f) [ Text(GameText::Abilities, Heading(27.f, 30), Gold()) ];
-	for (const FMenyEvne& Ability : Figure.Abilities)
+	for (const FMenyEvne& Ability : MenyFigurer::GetAbilities(UHordeSelection::Get(Owner.Get()), Index))
 	{
 		Column->AddSlot().AutoHeight().Padding(0.f, 6.f)
 		[
@@ -573,7 +560,7 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight() [ Text(Label, Body(15.f), Cream(0.65f)) ]
-				+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::Percent(Factor), Body(20.f, EWeight::SemiBold), Cream()) ]
+				+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::Bonus(Factor), Body(20.f, EWeight::SemiBold), Cream()) ]
 			];
 		};
 		AddStat(GameText::Damage, Weapon.Stats.Damage);
@@ -594,7 +581,16 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 8.f, 0.f, 0.f) [ Facts ]
-			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 10.f, 0.f, 0.f) [ Stats ]
+			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 18.f, 0.f, 6.f)
+			[
+				Text(GameText::PassiveEffect, Heading(22.f, 30), Gold())
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 0.f, 0.f, Weapon.Passive.IsEmpty() ? 0.f : 16.f)
+			[
+				SNew(STextBlock).Text(T(Weapon.Passive)).Font(Body(18.f)).ColorAndOpacity(Cream(0.9f)).WrapTextAt(510.f)
+				.Visibility(Weapon.Passive.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible)
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 0.f, 0.f, 0.f) [ Stats ]
 		];
 	}
 	return Column;
@@ -602,10 +598,9 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 
 TSharedRef<SWidget> SMenyRot::BuildTalents(int32 Index)
 {
-	const FMenyFigur& Figure = MenyFigurer::All()[Index];
 	const FLinearColor Tint = MenyFigurer::GetTint(MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index));
 	const TSharedRef<SVerticalBox> Column = SNew(SVerticalBox);
-	for (const FMenyEvne& Ability : Figure.Abilities)
+	for (const FMenyEvne& Ability : MenyFigurer::GetAbilities(UHordeSelection::Get(Owner.Get()), Index))
 	{
 		Column->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 22.f)
 		[
