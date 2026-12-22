@@ -171,8 +171,9 @@ void URundeLagSystem::ReadMap(const AHordeGameMode& GameMode, float DeltaSeconds
 	EHordeKind Kind = EHordeKind::Count;
 	FVector2f Place(0.f, 0.f);
 	const ABossManager* Bosses = Horde->GetBosses();
-	if (Bosses && Bosses->GetBossPlace(Kind, Place))
+	for (const ABossManager* Boss : { Bosses, Bosses ? Bosses->GetSecond() : nullptr })
 	{
+		if (!Boss || !Boss->GetBossPlace(Kind, Place)) { continue; }
 		FKartmerke& Mark = View->Marks.AddDefaulted_GetRef();
 		Mark.Icon = Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern");
 		Mark.Tint = FLinearColor(FColor(0xC7, 0x9B, 0xFF));

@@ -80,6 +80,8 @@ void FBossSim::Reset(int32 Seed)
 	Rings.Reset();
 	Defeated.Reset();
 	Number = 0;
+	bOnceDone = false;
+	bInvited = false;
 	NextTime = bRepeat ? RepeatTime : FirstTime;
 	AnnounceAge = -1.f;
 	AnnounceKind = EHordeKind::Count;
@@ -93,11 +95,31 @@ void FBossSim::Force(EHordeKind Kind, float Seconds)
 	if (!bRepeat && Number == 0 && !View.IsActive()) { NextTime = FirstTime; }
 }
 
+void FBossSim::Invite(EHordeKind Kind, int32 Round, float RunTime, const FVector2f& Other)
+{
+	if (View.IsActive() || !EnemyKinds::IsBoss(Kind)) { return; }
+	Repeat(Kind, 0.f, true);
+	bOnceDone = false;
+	bInvited = true;
+	OtherPlace = Other;
+	Number = 2 * Round;
+	NextTime = RunTime;
+	AnnounceKind = Kind;
+	AnnounceAge = BossTuning::AnnounceTime;
+}
+
+void FBossSim::Hold(float RunTime)
+{
+	if (View.IsActive()) { return; }
+	NextTime = FMath::Max(NextTime, RunTime + BossTuning::Rest);
+	AnnounceAge = -1.f;
+}
+
 EHordeKind FBossSim::GetKind(int32 Which) const
 {
+	if (bOnceDone) { return EHordeKind::Count; }
 	if (bRepeat) { return RepeatKind; }
-	const EHordeKind Other = FirstKind == EHordeKind::Bellwether ? EHordeKind::MotherLantern : EHordeKind::Bellwether;
-	return Which % 2 == 0 ? FirstKind : Other;
+	return Which % 2 == 0 ? FirstKind : EnemyKinds::OtherBoss(FirstKind);
 }
 
 float FBossSim::GetPlannedTime(int32 Which) const
@@ -161,7 +183,8 @@ void FBossSim::TryArrive(float DeltaSeconds, float RunTime, const FVector2f& Pla
 	if (AnnounceAge < AnnounceTime || RunTime < NextTime) { return; }
 
 	const float Limit = Hordespill::ArenaHalfSize - EnemyKinds::Get(Kind).Radius;
-	const float Start = Random.FRand() * UE_TWO_PI;
+	const FVector2f Across = Player - OtherPlace;
+	const float Start = bInvited ? FMath::Atan2(Across.Y, Across.X) : Random.FRand() * UE_TWO_PI;
 	FVector2f Point(0.f, 0.f);
 	float Least = 1.e9f;
 	for (int32 Try = 0; Try < 24 && Least > 0.f; ++Try)
@@ -248,6 +271,7 @@ void FBossSim::Step(float DeltaSeconds, float RunTime, const FVector2f& Player, 
 		View = FBossView();
 		AnnounceAge = -1.f;
 		++Number;
+		bOnceDone = bOnce;
 		NextTime = bRepeat ? RunTime + RepeatTime + BossTuning::AnnounceTime : FMath::Max(GetPlannedTime(Number), RunTime + BossTuning::Rest);
 	}
 	if (!View.IsActive())
