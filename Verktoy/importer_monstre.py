@@ -28,6 +28,8 @@ LYSER = {
 
 # Lengden i spillet, i cm. Meshy lager modellene like store og med origo i midten, og de ser mot +Y når de er importert.
 LENGDE = {"Skitter": 88.0, "Thornback": 215.0, "Lancer": 190.0, "Lampwisp": 90.0, "Bellwether": 440.0, "MotherLantern": 300.0}
+# Fra Meshy er de bare et par cm lange, og så små blir de målt unøyaktig.
+MAALESKALA = 100.0
 
 
 def logg(tekst):
@@ -112,6 +114,9 @@ def importer_monster(navn):
     materiale = lag_materiale(mappe, navn, tekstur)
 
     def hent(vinkel, skala, flytt):
+        # Importeres filen oppå en som finnes, beholder Unreal de gamle innstillingene.
+        if EAL.does_asset_exist("%s/SM_%s" % (mappe, navn)):
+            EAL.delete_asset("%s/SM_%s" % (mappe, navn))
         data.set_editor_property("import_rotation", unreal.Rotator(roll=0, pitch=0, yaw=vinkel))
         data.set_editor_property("import_uniform_scale", skala)
         data.set_editor_property("import_translation", flytt)
@@ -121,9 +126,11 @@ def importer_monster(navn):
         return mesh, mesh.get_bounding_box()
 
     # Første gang bare for å måle, så målene ikke må føres inn for hånd.
-    _, b = hent(-90.0, 1.0, unreal.Vector(0, 0, 0))
-    skala = LENGDE[navn] / (b.max.x - b.min.x)
-    flytt = unreal.Vector(-(b.min.x + b.max.x) / 2 * skala, -(b.min.y + b.max.y) / 2 * skala, -b.min.z * skala)
+    _, b = hent(-90.0, MAALESKALA, unreal.Vector(0, 0, 0))
+    logg("%s målt i skala %.0f: fra (%.1f %.1f %.1f) til (%.1f %.1f %.1f)" % (navn, MAALESKALA, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z))
+    andel = LENGDE[navn] / (b.max.x - b.min.x)
+    skala = MAALESKALA * andel
+    flytt = unreal.Vector(-(b.min.x + b.max.x) / 2 * andel, -(b.min.y + b.max.y) / 2 * andel, -b.min.z * andel)
     mesh, b = hent(-90.0, skala, flytt)
     if abs(b.min.z) > 1.0 or abs(b.max.x - b.min.x - LENGDE[navn]) > 1.0:
         feil("%s står feil: fra (%.0f %.0f %.0f) til (%.0f %.0f %.0f)" % (navn, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z))
