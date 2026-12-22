@@ -95,6 +95,7 @@ private:
 	void DrawFall();
 
 	void DrawLane();
+	void DrawStake(const FVector& Place, const FLinearColor& Color, float Glow);
 	void DrawRings();
 	void DrawCasting();
 	/** En bue langs bakken med de samme aapningene som ringen. */
