@@ -29,10 +29,18 @@ public:
 	float GetSpawnScale() const { return Brain.GetSpawnScale(); }
 	/** false naar ingen boss lever. */
 	bool GetBossBar(FString& OutName, float& OutFraction) const;
+	/** Under disse andelene av livet begynner neste fase. */
+	static TConstArrayView<float> GetPhaseMarks();
+	/** Navnet og tegnet til angrepet som varsles, og et sted paa bakken til hoeyre for bossen. 0 naar det ikke er noe aa vise. */
+	float GetAttackNotice(FString& OutName, FName& OutIcon, FVector& OutPlace) const;
+	/** Hvem som lever, og hvor. false naar ingen boss lever. */
+	bool GetBossPlace(EHordeKind& OutKind, FVector2f& OutPosition) const;
 	/** Styrken paa varselet, 0..1. */
 	float GetAnnouncement(FString& OutText) const;
 	/** Navnet paa neste boss og naar i runden den kommer. false mens en boss lever. */
 	bool GetNextBoss(FString& OutName, float& OutRunTime) const;
+	/** Bare tiden, uten tekst, saa den kan leses hver rute. */
+	bool GetNextBossTime(float& OutRunTime) const { EHordeKind Kind; return Brain.GetNext(Kind, OutRunTime); }
 	/** Navnene paa bossene som er slaatt i runden, i rekkefoelge. */
 	TArray<FString> GetDefeatedNames() const;
 
@@ -89,6 +97,7 @@ private:
 	void DrawFall();
 
 	void DrawLane();
+	void DrawStake(const FVector& Place, const FLinearColor& Color, float Glow);
 	void DrawRings();
 	void DrawCasting();
 	/** En bue langs bakken med de samme aapningene som ringen. */

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, marker, codexVerdict, checkState, isSmall, needsUnreal, run, stopReason, closes } from './crossreview.mjs';
+import { decide, marker, codexVerdict, checkState, isSmall, needsUnreal, run, stopReason, closes, mergeArgs } from './crossreview.mjs';
 
 const REPO = 'matfelhau/Alpha';
 const HEAD = '2026-12-22T10:00:00Z';
@@ -174,4 +174,10 @@ test('etter en automatisk merge lukkes bare den tiltenkte, åpne oppgaven', () =
   };
   assert.deepEqual(kjør(() => {}), { ok: true, closed: [14] });
   assert.deepEqual(kjør(() => { throw new Error('nei'); }), { ok: false, closed: [] });
+});
+
+test('mergen gjelder bare commiten som er sett over, og sletter aldri grenen', () => {
+  const args = mergeArgs(1, SHA, REPO);
+  assert.equal(args[args.indexOf('--match-head-commit') + 1], SHA);
+  assert.ok(!args.some((a) => a === '-d' || a.startsWith('--delete-branch')));
 });

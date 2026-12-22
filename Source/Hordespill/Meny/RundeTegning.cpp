@@ -102,9 +102,58 @@ void RundeTegning::DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center
 		Path({ P(-0.62f, 0.42f), P(-0.4f, 0.55f), P(-0.4f, 0.95f), P(0.4f, 0.95f), P(0.4f, 0.55f), P(0.62f, 0.42f) });
 		for (const float X : { -0.32f, 0.32f }) { Arc(P(X, -0.05f), 0.2f, 0.f, 1.f); }
 	}
+	else if (Icon == TEXT("Bell"))
+	{
+		Path({ P(-0.95f, 0.6f), P(-0.7f, 0.3f), P(-0.62f, -0.3f), P(-0.36f, -0.72f), P(0.f, -0.86f), P(0.36f, -0.72f), P(0.62f, -0.3f), P(0.7f, 0.3f), P(0.95f, 0.6f), P(-0.95f, 0.6f) });
+		Path({ P(-0.25f, 0.85f), P(0.f, 1.f), P(0.25f, 0.85f) });
+	}
+	else if (Icon == TEXT("Charge"))
+	{
+		for (const float X : { -0.8f, -0.1f, 0.6f }) { Path({ P(X - 0.2f, -0.7f), P(X + 0.4f, 0.f), P(X - 0.2f, 0.7f) }); }
+	}
+	else if (Icon == TEXT("Rings"))
+	{
+		Arc(P(0.f, 0.f), 0.4f, 0.12f, 0.88f);
+		Arc(P(0.f, 0.f), 0.95f, 0.08f, 0.92f);
+	}
+	else if (Icon == TEXT("Spiral"))
+	{
+		for (int32 Arm = 0; Arm < 3; ++Arm)
+		{
+			TArray<FVector2f> Points;
+			for (int32 Step = 0; Step <= 10; ++Step)
+			{
+				const float Far = 0.1f * Step;
+				const float Angle = UE_TWO_PI * (Arm / 3.f + 0.3f * Far);
+				Points.Add(Center + P(FMath::Sin(Angle), -FMath::Cos(Angle)) * Far * Radius);
+			}
+			Stroke(Pen, Points, Tint, Thickness);
+		}
+	}
+	else if (Icon == TEXT("Moth"))
+	{
+		Path({ P(0.f, -0.5f), P(0.f, 0.8f) });
+		for (const float Side : { -1.f, 1.f })
+		{
+			Path({ P(0.f, -0.1f), P(Side, -0.8f), P(Side * 0.85f, 0.1f), P(0.f, 0.25f), P(Side * 0.6f, 0.8f), P(0.f, 0.5f) });
+			Path({ P(0.f, -0.5f), P(Side * 0.3f, -0.95f) });
+		}
+	}
 	else if (Icon == TEXT("Check"))
 	{
 		Path({ P(-0.9f, 0.f), P(-0.25f, 0.7f), P(0.9f, -0.7f) });
+	}
+	else if (Icon == TEXT("Lantern"))
+	{
+		Path({ P(-0.5f, -0.55f), P(0.5f, -0.55f), P(0.75f, 0.2f), P(0.5f, 0.8f), P(-0.5f, 0.8f), P(-0.75f, 0.2f), P(-0.5f, -0.55f) });
+		Path({ P(-0.3f, -0.55f), P(0.f, -1.05f), P(0.3f, -0.55f) });
+		Path({ P(0.f, -0.1f), P(0.22f, 0.2f), P(0.f, 0.5f), P(-0.22f, 0.2f), P(0.f, -0.1f) });
+		Path({ P(0.f, 0.8f), P(0.f, 1.15f) });
+	}
+	else if (Icon == TEXT("Chest"))
+	{
+		Path({ P(-1.f, -0.1f), P(-1.f, 0.8f), P(1.f, 0.8f), P(1.f, -0.1f), P(-1.f, -0.1f), P(-0.8f, -0.75f), P(0.8f, -0.75f), P(1.f, -0.1f) });
+		Path({ P(0.f, -0.32f), P(0.24f, -0.02f), P(0.f, 0.32f), P(-0.24f, -0.02f), P(0.f, -0.32f) });
 	}
 	else
 	{

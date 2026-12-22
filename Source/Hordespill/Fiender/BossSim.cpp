@@ -23,7 +23,11 @@ namespace
 	/** Saa mye av spilleren maa vaere i baandet. */
 	constexpr float BossPlayerCore = 25.f;
 
-	constexpr float BossGlideSpeed = 420.f;
+	constexpr float BossGlideSpeed = 520.f;
+	/** Lenger foran spilleren (+X) enn dette kuttes toppen av henne av bildet. */
+	constexpr float BossLanternAhead = 150.f;
+	/** Mens hun skyter. Saa sakte at kulene fortsatt er lette aa lese. */
+	constexpr float BossCastSpeed = 130.f;
 	constexpr float BossGlideRate = 1.6f;
 	constexpr float BossCastReach = 1150.f;
 	/** Hun holder seg unna kanten, saa hun alltid kan naas naar hun lander. */
@@ -44,6 +48,21 @@ bool FBossRing::IsGap(float Angle) const
 {
 	const float Off = FMath::Abs(BossWrap(Angle - GapAngle));
 	return Off < GapHalf || Off > UE_PI - GapHalf;
+}
+
+float FBossView::GetAttackNotice() const
+{
+	switch (Move)
+	{
+	case EBossMove::Aim:
+	case EBossMove::Toll:
+	case EBossMove::Fan:
+	case EBossMove::Spiral:
+	case EBossMove::Call: break;
+	default: return 0.f;
+	}
+	const float Left = FMath::Min(Length, BossTuning::NoticeTime) - Time;
+	return FMath::Clamp(FMath::Min(Time / 0.12f, Left / 0.2f), 0.f, 1.f);
 }
 
 FVector2f FBossView::GetCallPoint(int32 Index) const
@@ -106,7 +125,7 @@ bool FBossSim::Observe(const FHordeSim& Sim)
 	View.Velocity = Sim.GetVelocity(Index);
 	View.Facing = State.Facing;
 	View.Health = FMath::Clamp(State.Health / FMath::Max(1.f, State.MaxHealth), 0.f, 1.f);
-	View.bAngry = View.Health < 0.5f;
+	View.bAngry = View.Health < BossTuning::AngryHealth;
 	return true;
 }
 
@@ -418,10 +437,11 @@ void FBossSim::StepLantern(const FContext& On)
 	switch (View.Move)
 	{
 	case EBossMove::Glide:
-		Glide(On);
-		if (bDone && (On.Distance < BossCastReach || View.Time > View.Length + 3.f)) { StartPattern(On); }
+		Glide(On, BossGlideSpeed);
+		if (bDone && ((On.Distance < BossCastReach && View.Position.X - On.Player.X < BossLanternAhead) || View.Time > View.Length + 3.f)) { StartPattern(On); }
 		break;
 	case EBossMove::Fan:
+		Glide(On, BossCastSpeed);
 		while (View.ShotsLeft > 0 && View.Time >= View.NextShot)
 		{
 			// Jevnt fordelt fra den ene siden av aapningen til den andre.
@@ -437,6 +457,7 @@ void FBossSim::StepLantern(const FContext& On)
 		if (bDone) { FinishPattern(); }
 		break;
 	case EBossMove::Spiral:
+		Glide(On, BossCastSpeed);
 		while (View.ShotsLeft > 0 && View.Time >= View.NextShot)
 		{
 			for (int32 Arm = 0; Arm < View.Count; ++Arm)
@@ -471,9 +492,9 @@ void FBossSim::StepLantern(const FContext& On)
 	}
 }
 
-void FBossSim::Glide(const FContext& On)
+void FBossSim::Glide(const FContext& On, float MostSpeed)
 {
-	// Beste sted rundt spilleren: ikke langt aa fly, inne i arenaen, og helst mot +X, der kameraet viser mest.
+	// Beste sted rundt spilleren: ikke langt aa fly, inne i arenaen, og helst paa siden. Hun er saa hoey at toppen forsvinner ut av bildet mot +X.
 	constexpr int32 Places = 24;
 	const float Now = On.PlayerAngle + UE_PI;
 	FVector2f Best = View.Position;
@@ -482,8 +503,8 @@ void FBossSim::Glide(const FContext& On)
 	{
 		const float Turn = UE_TWO_PI * static_cast<float>(Place) / static_cast<float>(Places) - UE_PI;
 		const FVector2f Out = BossDirection(Now + Turn);
-		const FVector2f Point = On.Player + Out * FMath::Max(650.f, 700.f + 110.f * Out.X);
-		const float Cost = FMath::Abs(Turn) - 1.3f * Out.X + 0.02f * BossOutside(Point, BossGlideLimit);
+		const FVector2f Point = On.Player + Out * (540.f - 140.f * FMath::Max(0.f, Out.X) - 60.f * FMath::Max(0.f, -Out.X));
+		const float Cost = FMath::Abs(Turn) + 3.f * FMath::Max(0.f, Out.X) + 1.2f * FMath::Max(0.f, -Out.X) + 0.02f * BossOutside(Point, BossGlideLimit);
 		if (Cost < Least)
 		{
 			Least = Cost;
@@ -493,8 +514,8 @@ void FBossSim::Glide(const FContext& On)
 	const FVector2f Wanted = (Best - View.Position) * BossGlideRate;
 	const float Speed = Wanted.Size();
 	// Svinger litt fram og tilbake, saa hun aldri henger helt stille i lufta.
-	const FVector2f Sway = FVector2f(-On.ToPlayer.Y, On.ToPlayer.X) * (90.f * FMath::Sin(View.Time * 2.2f));
-	On.Sim.EditState(On.Index).Drive = (Speed > BossGlideSpeed ? Wanted * (BossGlideSpeed / Speed) : Wanted) + Sway;
+	const FVector2f Sway = FVector2f(-On.ToPlayer.Y, On.ToPlayer.X) * (0.17f * MostSpeed * FMath::Sin(View.Time * 2.2f));
+	On.Sim.EditState(On.Index).Drive = (Speed > MostSpeed ? Wanted * (MostSpeed / Speed) : Wanted) + Sway;
 }
 
 void FBossSim::StartPattern(const FContext& On)
@@ -561,6 +582,7 @@ void FBossSim::Shoot(const FContext& On, float Angle, float Speed, float Late)
 	Shot.Velocity = Out * Speed;
 	Shot.Radius = BossTuning::OrbRadius;
 	Shot.Damage = BossTuning::OrbDamage;
+	Shot.Kind = View.Kind;
 	Shot.Life = BossTuning::OrbRange / Speed - Late;
 	// Er det fullt, blir moensteret bare glisnere.
 	On.Shots.Add(Shot);

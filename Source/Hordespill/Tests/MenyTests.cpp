@@ -71,13 +71,9 @@ bool FMenyTilbakeTest::RunTest(const FString&)
 	TestTrue(TEXT("Esc hopper ikke over resultatet"), Flow.Back() == EMenyhandling::None);
 	TestTrue(TEXT("Ny runde"), Flow.Choose(EMenyvalg::Restart) == EMenyhandling::RestartRun && Flow.GetSide() == EMenyside::Playing);
 	Flow.PlayerDied();
+	TestTrue(TEXT("Characters finnes ikke paa resultatet"), Flow.Choose(EMenyvalg::Characters) == EMenyhandling::None && Flow.GetSide() == EMenyside::Result);
 	Flow.Move(1);
-	TestTrue(TEXT("Characters rydder runden"), Flow.Confirm() == EMenyhandling::LeaveRun && Flow.GetSide() == EMenyside::Characters);
-	TestTrue(TEXT("Og Esc gaar til hovedmenyen"), Flow.Back() == EMenyhandling::None && Flow.GetSide() == EMenyside::Main);
-	Flow.Choose(EMenyvalg::Play);
-	Flow.FinishEntering();
-	Flow.PlayerDied();
-	TestTrue(TEXT("Hovedmeny"), Flow.Choose(EMenyvalg::MainMenu) == EMenyhandling::LeaveRun && Flow.GetSide() == EMenyside::Main);
+	TestTrue(TEXT("Hovedmenyen er det andre valget"), Flow.Confirm() == EMenyhandling::LeaveRun && Flow.GetSide() == EMenyside::Main);
 	return true;
 }
 
@@ -157,6 +153,34 @@ bool FMenyKortTest::RunTest(const FString&)
 	Flow.Choose(EMenyvalg::Restart);
 	Flow.Back();
 	TestTrue(TEXT("En ny runde har glemt kortene"), Flow.Back() == EMenyhandling::Resume && Flow.GetSide() == EMenyside::Playing);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyKisteTest, "Hordespill.Meny.Kiste", MenyTest::Flags)
+bool FMenyKisteTest::RunTest(const FString&)
+{
+	FMenyFlyt Flow;
+	TestFalse(TEXT("Ikke utenfor runden"), Flow.OpenChest());
+	Flow.Confirm();
+	Flow.Confirm();
+	Flow.FinishEntering();
+	TestTrue(TEXT("Aapnes i runden"), Flow.OpenChest());
+	TestTrue(TEXT("Runden staar stille"), Flow.IsHoldingRun() && !Flow.IsBeforeRun());
+	TestFalse(TEXT("Ikke to samtidig"), Flow.OpenChest());
+	Flow.CloseChest();
+	TestTrue(TEXT("Tilbake i runden"), Flow.GetSide() == EMenyside::Playing && !Flow.IsHoldingRun());
+
+	Flow.OpenChest();
+	Flow.OfferUpgrade(3);
+	TestTrue(TEXT("Kortene venter"), Flow.GetSide() == EMenyside::Chest);
+	Flow.CloseChest();
+	TestTrue(TEXT("Saa kommer de"), Flow.GetSide() == EMenyside::Upgrade && Flow.IsHoldingRun());
+	TestFalse(TEXT("Kisten venter paa kortene"), Flow.OpenChest());
+	Flow.EndUpgrade();
+	Flow.OpenChest();
+	Flow.PlayerDied();
+	Flow.CloseChest();
+	TestTrue(TEXT("Doeden vinner"), Flow.GetSide() == EMenyside::Result);
 	return true;
 }
 

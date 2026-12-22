@@ -8,6 +8,7 @@
 #include "MenyActor.generated.h"
 
 class AHordeGameMode;
+class FNavigationConfig;
 class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
@@ -64,7 +65,12 @@ public:
 	bool IsSelected(int32 Index) const;
 	/** Resultatet er lest, og skjermen kan vises. */
 	bool IsResultReady() const { return bResultReady; }
+	/** Leses ogsaa naar runden pauses. */
 	const FRundeResultat& GetResult() const { return *Result; }
+	/** Et eksempel paa de siste treffene. Bare til bilder. */
+	void ShowExampleDeath();
+	/** Et eksempel i stedet for den ekte runden. Bare til bilder. */
+	void SetExampleResult();
 
 	// Fra tastatur, mus og kontroller.
 	void Move(int32 Step);
@@ -76,6 +82,7 @@ public:
 	void SelectShownFigure();
 	void MoveTab(int32 Step) { Flow.MoveTab(Step); }
 	void ShowTab(EMenyfane Tab) { Flow.ShowTab(Tab); }
+	void ShowRun(bool bShow) { Flow.ShowRun(bShow); }
 	const FMenyInnstillinger& GetSettings() const { return Settings; }
 	/** Skjerm og grafikk som er endret, men ikke tatt i bruk. */
 	bool HasPendingVideo() const { return !Settings.HasSameVideo(InUse); }
@@ -103,6 +110,15 @@ public:
 	 */
 	void SetOffer(const TArray<FMenyKort>& Cards);
 	const TArray<FMenyKort>& GetOffer() const { return Offer; }
+	/** Viser det en kiste ga, og stopper runden til spilleren gaar videre. Powerupene skal alt vaere delt ut. */
+	void ShowChest(const TArray<FMenyKort>& Cards, const FString& Boss);
+	/** Fra venstre, med det beste i midten. */
+	const TArray<FMenyKort>& GetChest() const { return Chest; }
+	const FString& GetChestBoss() const { return ChestBoss; }
+	/** Oeker for hver kiste. */
+	int32 GetChestNumber() const { return ChestNumber; }
+	/** Foerste trykk viser alt med en gang, det neste lukker. */
+	void SkipOrCloseChest();
 	/** Oeker hver gang tilbudet er nytt. */
 	int32 GetOfferNumber() const { return OfferNumber; }
 	/** Kortet med denne plassen i tilbudet er valgt. */
@@ -126,11 +142,10 @@ private:
 	void TickPodium(float DeltaSeconds);
 	void BuildPodium(const FString& WeaponModel);
 	void ClearPodium();
-	/** Figuren paa forsiden, eller INDEX_NONE naar den valgte skal staa der. Blir med de foerste rutene inn i runden. */
+	/** Figuren paa forsiden, eller INDEX_NONE naar den valgte skal staa der. Byttet mellom tittelen og hovedmenyen skjer mens skjermen er svart. */
 	int32 GetCoverNow() const;
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
-	bool HasChosenFigure() const;
 	/** Lar henne falle, og bytter saa til figuren i stort format bak et oeyeblikk med svart. */
 	void TickResult();
 	void OpenSettings();
@@ -141,6 +156,8 @@ private:
 	UPROPERTY() TObjectPtr<UIldriFigure> Preview;
 
 	TSharedPtr<SMenyRot> Widget;
+	/** Slik Unreal hadde det, settes tilbake naar menyen er borte. */
+	TSharedPtr<FNavigationConfig> OldNavigation;
 	FMenyFlyt Flow;
 	EMenyside LastSide = EMenyside::Title;
 	bool bReady = false;
@@ -151,6 +168,8 @@ private:
 	/** Teller ned mens skjermen gaar til svart og tilbake. Byttet skjer midtveis. */
 	float CurtainTime = 0.f;
 	bool bLeavePending = false;
+	/** Paa vei mellom tittelen og hovedmenyen, der figuren byttes. */
+	bool bCoverSwap = false;
 	bool bResultReady = false;
 	/** Figuren staar paa den tomme enga bak resultatet, og kameraet er vaart. */
 	bool bResultStaged = false;
@@ -165,9 +184,12 @@ private:
 	/** Slik det var sist det ble tatt i bruk. */
 	FMenyInnstillinger InUse;
 	TArray<FIntPoint> Resolutions;
-	bool bVolumeChanged = false;
+	bool bUnsaved = false;
 	TArray<FMenyKort> Offer;
 	int32 OfferNumber = 0;
+	TArray<FMenyKort> Chest;
+	FString ChestBoss;
+	int32 ChestNumber = 0;
 	int32 PodiumFigure = INDEX_NONE;
 	/** None naar det er figuren som staar der. */
 	FName PodiumWeapon;
