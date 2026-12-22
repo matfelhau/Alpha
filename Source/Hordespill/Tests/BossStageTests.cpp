@@ -224,4 +224,91 @@ bool FStageOnceTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRuleScheduleTest, "Hordespill.Trinn.ReglerFlytterBossene", StageTest::Flags)
+bool FRuleScheduleTest::RunTest(const FString& Parameters)
+{
+	FBossSim Boss(1);
+	EHordeKind Next = EHordeKind::Count;
+	float NextTime = 0.f;
+	Boss.SetRules(1.f, 0.7f);
+	Boss.Reset(1);
+	TestTrue(TEXT("Den foerste kommer tidligere"), Boss.GetNext(Next, NextTime) && FMath::Abs(NextTime - 0.7f * BossTuning::Period) < 0.01f);
+
+	// Den andre teller fra starten av runden, ikke fra seieren.
+	FHordeSim Sim(1);
+	FEnemyShotSim Shots;
+	float RunTime = NextTime - 1.f;
+	for (int32 Frame = 0; Frame < 200 && !Boss.GetView().IsActive(); ++Frame)
+	{
+		RunTime += 0.05f;
+		Boss.Step(0.05f, RunTime, FVector2f(0.f, 0.f), true, Sim, Shots, [](float, const FVector2f&) { return true; });
+	}
+	if (!TestTrue(TEXT("Den er her"), Boss.GetView().IsActive())) { return false; }
+	for (int32 Index = 0; Index < Sim.Num(); ++Index) { Sim.Trample(Sim.GetPosition(Index), 1.f, 1.e9f, 0.f, INDEX_NONE); }
+	Sim.Step(0.05f, FVector2f(0.f, 0.f), true);
+	Boss.Observe(Sim);
+	Boss.Step(0.05f, RunTime + 0.05f, FVector2f(0.f, 0.f), true, Sim, Shots, [](float, const FVector2f&) { return true; });
+	TestTrue(TEXT("Og den neste ogsaa"), Boss.GetNext(Next, NextTime) && FMath::Abs(NextTime - 1.4f * BossTuning::Period) < 0.01f);
+
+	Boss.Force(EHordeKind::MotherLantern, 5.f);
+	Boss.Reset(2);
+	TestTrue(TEXT("En tid man har bedt om, flyttes ikke"), Boss.GetNext(Next, NextTime) && NextTime == 5.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRulePaceTest, "Hordespill.Trinn.ReglerGjoerBossenRaskere", StageTest::Flags)
+bool FRulePaceTest::RunTest(const FString& Parameters)
+{
+	for (const EHordeKind Kind : { EHordeKind::Bellwether, EHordeKind::MotherLantern })
+	{
+		float Way[2] = {};
+		float AimTime[2] = {};
+		for (int32 Run = 0; Run < 2; ++Run)
+		{
+			FHordeSim Sim(1);
+			FEnemyShotSim Shots;
+			FBossSim Boss(1);
+			Boss.SetRules(Run == 0 ? 1.f : 1.2f, 1.f);
+			Boss.Force(Kind, 3.f);
+			Boss.Reset(1);
+			const EBossMove Moving = Kind == EHordeKind::Bellwether ? EBossMove::Walk : EBossMove::Glide;
+			const FVector2f Player(0.f, 0.f);
+			float RunTime = 0.f;
+			float MoveTime = 0.f;
+			for (int32 Frame = 0; Frame < 2400; ++Frame)
+			{
+				RunTime += 1.f / 60.f;
+				Boss.Step(1.f / 60.f, RunTime, Player, true, Sim, Shots, [](float, const FVector2f&) { return true; });
+				const FVector2f Before = Boss.GetView().Position;
+				Sim.Step(1.f / 60.f, Player, true);
+				Boss.Observe(Sim);
+				if (Boss.GetView().Move == Moving && Boss.GetView().Time > 0.4f && MoveTime < 0.5f) { Way[Run] += (Boss.GetView().Position - Before).Size(); MoveTime += 1.f / 60.f; }
+				if (Boss.GetView().Move == EBossMove::Aim && AimTime[Run] == 0.f) { AimTime[Run] = Boss.GetView().Length; }
+			}
+		}
+		TestTrue(TEXT("Bossen gaar fortere"), Way[0] > 0.f && Way[1] > 1.1f * Way[0] && Way[1] < 1.3f * Way[0]);
+		TestEqual(TEXT("Varselet er like langt"), AimTime[1], AimTime[0]);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRuleHordeTest, "Hordespill.Trinn.ReglerGirDobbelHorde", StageTest::Flags)
+bool FRuleHordeTest::RunTest(const FString& Parameters)
+{
+	// Sammen med trinnene i Endless, som er det meste stroemmen kan bli.
+	FHordeSim Sim(1);
+	Sim.SetSpawnScale(2.f * StageRules::MoreEnemies);
+	TestEqual(TEXT("Taket kutter ikke"), Sim.GetSpawnScale(), 2.f * StageRules::MoreEnemies);
+	int32 Alive[2] = {};
+	for (int32 Run = 0; Run < 2; ++Run)
+	{
+		FHordeSim Horde(1);
+		Horde.SetSpawnScale(Run == 0 ? 1.f : 2.f);
+		for (float Time = 0.f; Time < 20.f; Time += 0.05f) { Horde.UpdateSpawning(Time, FVector2f(0.f, 0.f)); }
+		Alive[Run] = Horde.GetAliveCount();
+	}
+	TestTrue(TEXT("Omtrent dobbelt saa mange"), Alive[1] > 1.8f * Alive[0] && Alive[1] < 2.2f * Alive[0]);
+	return true;
+}
+
 #endif

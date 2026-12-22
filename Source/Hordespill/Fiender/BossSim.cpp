@@ -82,7 +82,7 @@ void FBossSim::Reset(int32 Seed)
 	Number = 0;
 	bOnceDone = false;
 	bInvited = false;
-	NextTime = Queue.Num() > 0 ? QueueFirst : bRepeat ? RepeatTime : FirstTime;
+	NextTime = Queue.Num() > 0 ? QueueFirst : bRepeat ? RepeatTime : GetPlannedTime(0);
 	AnnounceAge = -1.f;
 	AnnounceKind = EHordeKind::Count;
 }
@@ -125,7 +125,7 @@ EHordeKind FBossSim::GetKind(int32 Which) const
 
 float FBossSim::GetPlannedTime(int32 Which) const
 {
-	return Which == 0 ? FirstTime : BossTuning::Period * static_cast<float>(Which + 1);
+	return Which == 0 && FirstTime >= 0.f ? FirstTime : BossTuning::Period * Schedule * static_cast<float>(Which + 1);
 }
 
 int32 FBossSim::FindBoss(const FHordeSim& Sim) const
@@ -385,7 +385,7 @@ void FBossSim::StepBellwether(const FContext& On)
 	{
 		// Setter opp farten naar spilleren er langt unna.
 		const float Hurry = FMath::Clamp((On.Distance - BossWalkFar) / 600.f, 0.f, 1.f);
-		State.Drive = On.ToPlayer * (EnemyKinds::Get(View.Kind).Speed * (1.f + 0.9f * Hurry) * On.Haste);
+		State.Drive = On.ToPlayer * (EnemyKinds::Get(View.Kind).Speed * (1.f + 0.9f * Hurry) * On.Haste * Pace);
 		if (!bDone || (On.Distance > ChargeLength - 250.f && View.Time < View.Length + 4.f)) { break; }
 		if (On.Distance < BossTooNearToCharge || (Attacks % 3 == 2 && On.Distance < BossTollReach)) { StartToll(On); }
 		else
@@ -504,7 +504,7 @@ void FBossSim::StepLantern(const FContext& On)
 	switch (View.Move)
 	{
 	case EBossMove::Glide:
-		Glide(On, BossGlideSpeed);
+		Glide(On, BossGlideSpeed * Pace);
 		if (bDone && ((On.Distance < BossCastReach && View.Position.X - On.Player.X < BossLanternAhead) || View.Time > View.Length + 3.f)) { StartPattern(On); }
 		break;
 	case EBossMove::Fan:

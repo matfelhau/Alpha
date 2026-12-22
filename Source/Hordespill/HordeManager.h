@@ -8,6 +8,7 @@
 #include "Fiender/MonsterSim.h"
 #include "Fiender/PatternSim.h"
 #include "Fiender/StageSim.h"
+#include "Challenges/ChallengeSim.h"
 #include "Fiender/TrainingSim.h"
 #include "HordeSim.h"
 #include "ScrapSim.h"
@@ -229,6 +230,8 @@ private:
 	FDangerSim Danger;
 	FStageSim Stages;
 	FHordePlan Plan;
+	/** Reglene i denne runden. */
+	FChallenges Rules;
 	FTrainingSim Training;
 	FEnemyShotSim Shots;
 	FScrapSim Scrap;
