@@ -1324,5 +1324,7 @@ TSharedRef<SWidget> SMenyRot::BuildUpdates()
 		Updates->AddSlot() [ BuildVersion(Versions[Index], Index == Versions.Num() - 1) ];
 	}
 	if (Versions.Num() == 0) { Updates->AddSlot() [ Text(GameText::NoUpdates, Body(20.f), Cream(0.78f)) ]; }
-	return Frame(*Owner, GameText::Updates, SNew(SBox).WidthOverride(840.f).MaxDesiredHeight(740.f) [ Updates.ToSharedRef() ], { { GameText::KeysUpDown, GameText::HintScroll } });
+	return SNew(SOverlay)
+		+ SOverlay::Slot() [ ReadingVeil() ]
+		+ SOverlay::Slot() [ Frame(*Owner, GameText::Updates, SNew(SBox).WidthOverride(840.f).MaxDesiredHeight(740.f) [ Updates.ToSharedRef() ], { { GameText::KeysUpDown, GameText::HintScroll } }) ];
 }
