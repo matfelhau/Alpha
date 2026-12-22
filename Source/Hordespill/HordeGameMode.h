@@ -7,7 +7,6 @@
 class AIldriPawn;
 class AHordeManager;
 class AFireballManager;
-class AArenaActor;
 class APickupManager;
 
 /** Setter sammen arena, spiller, horde og ildkuler, og styrer en runde. */
@@ -43,7 +42,7 @@ private:
 	/** Pause til vinduet har fokus, saa runden aldri gaar uten at tastene virker. */
 	void TickFocus();
 
-	UPROPERTY() TObjectPtr<AArenaActor> Arena;
+	UPROPERTY() TObjectPtr<AActor> Arena;
 	UPROPERTY() TObjectPtr<AHordeManager> Horde;
 	UPROPERTY() TObjectPtr<AFireballManager> Fireballs;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;

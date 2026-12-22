@@ -103,7 +103,15 @@ AArenaActor::AArenaActor()
 	PostProcess->SetupAttachment(Root);
 	PostProcess->bUnbound = true;
 
-	FPostProcessSettings& PP = PostProcess->Settings;
+	SetUpPostProcess(PostProcess->Settings);
+	if (ToonPostProcess.Succeeded())
+	{
+		PostProcess->Settings.WeightedBlendables.Array.Add(FWeightedBlendable(1.f, ToonPostProcess.Object));
+	}
+}
+
+void AArenaActor::SetUpPostProcess(FPostProcessSettings& PP)
+{
 	// Fast eksponering paa 1 og ingen filmkurve, saa fargene blir som i HordespillTypes.h.
 	PP.bOverride_AutoExposureMethod = true;
 	PP.AutoExposureMethod = AEM_Manual;
@@ -143,10 +151,6 @@ AArenaActor::AArenaActor()
 	PP.ReflectionMethod = EReflectionMethod::None;
 	PP.bOverride_AmbientOcclusionIntensity = true;
 	PP.AmbientOcclusionIntensity = 0.f;
-	if (ToonPostProcess.Succeeded())
-	{
-		PP.WeightedBlendables.Array.Add(FWeightedBlendable(1.f, ToonPostProcess.Object));
-	}
 }
 
 void AArenaActor::OnConstruction(const FTransform& Transform)

@@ -36,8 +36,8 @@ namespace IldriPawnPriv
 	constexpr float HitProtectionTime = 0.5f;
 	constexpr float RestartDelay = 0.4f;
 
-	constexpr float CameraPitch = -57.f;
-	constexpr float CameraDistance = 1950.f;
+	constexpr float CameraPitch = -45.f;
+	constexpr float CameraDistance = 2150.f;
 	constexpr float CameraFov = 50.f;
 	constexpr float CameraSharpness = 10.f;
 	constexpr float ShakeAmplitude = 16.f;

@@ -8,6 +8,7 @@
 #include "HordeHUD.h"
 #include "HordeManager.h"
 #include "IldriPawn.h"
+#include "LandskapActor.h"
 #include "PickupManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
@@ -36,7 +37,9 @@ AHordeGameMode::AHordeGameMode()
 void AHordeGameMode::StartPlay()
 {
 	UWorld* World = GetWorld();
-	Arena = World->SpawnActor<AArenaActor>();
+	// Landskapet trenger skogpakken. -HordeArena viser den gamle arenaen.
+	if (ALandskapActor::IsAvailable() && !FParse::Param(FCommandLine::Get(), TEXT("HordeArena"))) { Arena = World->SpawnActor<ALandskapActor>(); }
+	else { Arena = World->SpawnActor<AArenaActor>(); }
 	Horde = World->SpawnActor<AHordeManager>();
 	Fireballs = World->SpawnActor<AFireballManager>();
 	Pickups = World->SpawnActor<APickupManager>();

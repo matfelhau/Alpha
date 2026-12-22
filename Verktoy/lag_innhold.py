@@ -181,6 +181,9 @@ const float3 Lum = float3(0.2126, 0.7152, 0.0722);
 const float2 VUV = GetViewportUV(Parameters);
 const float4 VS = ResolvedView.ViewSizeAndInvSize;
 
+// Naturlig verden: bare det som er tegnet i custom depth (figurer, fiender, ild, EXP) faar tegneseriestil og kontur.
+float ToonHere = Natural < 0.5 || Custom.r < Depth.r * 1.002 + 3.0 ? 1.0 : 0.0;
+float ToonNear = ToonHere;
 float Mask = saturate(Metallic.r);
 float Strength = (1.0 - saturate(Roughness.r)) * GLOWMAKS;
 
@@ -197,6 +200,7 @@ float3 Col = lerp(Cel, Glowing, Mask);
 // Tom bakgrunn
 float Z = max(Depth.r, 1.0);
 Col = Z > 500000.0 ? Background.rgb : Col;
+Col = ToonHere > 0.5 ? Col : Scene.rgb;
 
 // Konturer. 1/dybde er lineær i skjermrommet på et plan, så andrederiverte er null på gulvet.
 float Px = max(LineWidth * 0.5 * VS.y / 1080.0, 1.0);
@@ -211,6 +215,7 @@ float GlowNear = saturate(Strength * 2.0);
 	float2 UV = ClampSceneTextureUV(ViewportUVToSceneTextureUV(VUV + Off[i] * VS.zw, PPI_SceneDepth), PPI_SceneDepth);
 	float Zi = max(SceneTextureLookup(UV, PPI_SceneDepth, false).r, 1.0);
 	InvN[i] = 1.0 / Zi;
+	ToonNear = max(ToonNear, SceneTextureLookup(UV, PPI_CustomDepth, false).r < Zi * 1.002 + 3.0 ? 1.0 : 0.0);
 	float3 Ni = normalize(SceneTextureLookup(UV, PPI_WorldNormal, false).xyz + 1e-5);
 	NormalDiff = max(NormalDiff, Zi < 500000.0 ? 1.0 - dot(N0, Ni) : 0.0);
 	GlowNear = max(GlowNear, saturate((1.0 - SceneTextureLookup(UV, PPI_Roughness, false).r) * GLOWMAKS * 2.0));
@@ -220,7 +225,7 @@ float DepthEdge = smoothstep(DepthThreshold, DepthThreshold * 2.0, DepthDiff);
 float NormalEdge = smoothstep(NormalThreshold, NormalThreshold * 1.6, NormalDiff);
 NormalEdge *= 1.0 - smoothstep(NormalFadeStart, NormalFadeStart * 1.5, Z);
 NormalEdge *= Z > 500000.0 ? 0.0 : 1.0;
-float Line = max(DepthEdge, NormalEdge) * LineOpacity * (1.0 - GlowNear * GlowHidesLine);
+float Line = max(DepthEdge, NormalEdge) * LineOpacity * (1.0 - GlowNear * GlowHidesLine) * ToonNear;
 return lerp(Col, LineColor.rgb, saturate(Line));
 """
 
@@ -233,13 +238,15 @@ def lag_pp():
     inn = {}
     ider = unreal.SceneTextureId
     teksturer = [("Scene", ider.PPI_POST_PROCESS_INPUT0), ("Base", ider.PPI_BASE_COLOR), ("Depth", ider.PPI_SCENE_DEPTH),
-                 ("Normal", ider.PPI_WORLD_NORMAL), ("Metallic", ider.PPI_METALLIC), ("Roughness", ider.PPI_ROUGHNESS)]
+                 ("Normal", ider.PPI_WORLD_NORMAL), ("Metallic", ider.PPI_METALLIC), ("Roughness", ider.PPI_ROUGHNESS),
+                 ("Custom", ider.PPI_CUSTOM_DEPTH)]
     for i, (navn, tid) in enumerate(teksturer):
         inn[navn] = (node(mat, unreal.MaterialExpressionSceneTexture, -1300, i * 150, scene_texture_id=tid), "Color")
 
     skalarer = [("ShadowStep", 0.12, "Lys"), ("LightStep", 0.42, "Lys"), ("StepSoftness", 0.02, "Lys"), ("GlowGain", 0.25, "Lys"),
                 ("LineWidth", 2.0, "Kontur"), ("LineOpacity", 1.0, "Kontur"), ("DepthThreshold", 0.006, "Kontur"),
-                ("NormalThreshold", 0.3, "Kontur"), ("NormalFadeStart", 5000.0, "Kontur"), ("GlowHidesLine", 1.0, "Kontur")]
+                ("NormalThreshold", 0.3, "Kontur"), ("NormalFadeStart", 5000.0, "Kontur"), ("GlowHidesLine", 1.0, "Kontur"),
+                ("Natural", 0.0, "Lys")]
     for i, (navn, verdi, gruppe) in enumerate(skalarer):
         inn[navn] = skalar(mat, navn, verdi, i * 90, gruppe)
 
@@ -264,6 +271,111 @@ def lag_pp():
     ferdig(mat)
 
 
+# Bakkens farge ut fra plass i verden. Gresset bruker samme kode, så det vokser ut av bakken uten skille.
+# Stien må være lik Landskap::Path i LandskapActor.cpp.
+BAKKE_KODE = r"""
+struct FStoy
+{
+	// Heltall, saa naboruter alltid er enige om hjoernene. Med flyttall blir det synlige skjoeter.
+	float Tilfeldig(float2 P)
+	{
+		uint2 Q = uint2(int2(round(P)) + 100000);
+		uint N = (Q.x * 73856093u) ^ (Q.y * 19349663u);
+		N = (N ^ 61u) ^ (N >> 16); N *= 9u; N ^= N >> 4; N *= 0x27d4eb2du; N ^= N >> 15;
+		return (N & 0xFFFFFFu) / 16777215.0;
+	}
+	float Myk(float2 P)
+	{
+		float2 I = floor(P); float2 F = P - I; F = F * F * (3.0 - 2.0 * F);
+		return lerp(lerp(Tilfeldig(I), Tilfeldig(I + float2(1, 0)), F.x), lerp(Tilfeldig(I + float2(0, 1)), Tilfeldig(I + 1.0), F.x), F.y);
+	}
+	float Lag(float2 P) { return Myk(P) * 0.55 + Myk(P * 2.1 + 17.0) * 0.3 + Myk(P * 4.3 + 41.0) * 0.15; }
+};
+FStoy S;
+float2 XY = P.xy;
+float Stor = S.Lag(XY / 1100.0);
+float Liten = S.Lag(XY / 210.0 + 7.0);
+float3 Gress = lerp(Dyp.rgb, Mellom.rgb, smoothstep(0.30, 0.55, Stor * 0.7 + Liten * 0.3));
+Gress = lerp(Gress, Lys.rgb, smoothstep(0.48, 0.72, Stor * 0.6 + Liten * 0.4));
+float Midt = 700.0 * sin(XY.x / 1300.0) + 220.0 * sin(XY.x / 470.0 + 1.0);
+float Sti = 1.0 - smoothstep(100.0, 215.0, abs(XY.y - Midt) + (Liten - 0.5) * 170.0);
+float3 Jordfarge = Jord.rgb * lerp(0.82, 1.12, S.Lag(XY / 60.0));
+float3 Ut = lerp(Gress, Jordfarge, Sti * StiStyrke);
+// Skyskygger som driver over sletta
+float Sky = S.Lag(XY / 2600.0 + Tid * float2(0.035, 0.02));
+return Ut * lerp(0.72, 1.0, smoothstep(0.36, 0.56, Sky));
+"""
+
+
+def verdensplass(mat, x, y):
+    plass = node(mat, unreal.MaterialExpressionWorldPosition, x, y)
+    kort = node(mat, unreal.MaterialExpressionTruncateLWC, x + 150, y)
+    koble(plass, kort, "")
+    return kort
+
+
+def bakkefarge(mat, plass, sti):
+    inn = {"P": plass, "Tid": node(mat, unreal.MaterialExpressionTime, -1300, 900),
+           "StiStyrke": node(mat, unreal.MaterialExpressionConstant, -1300, 1000, r=sti)}
+    for i, (navn, heks) in enumerate((("Dyp", "4F9450"), ("Mellom", "7FB552"), ("Lys", "B2CE62"), ("Jord", "D0B48C"))):
+        inn[navn] = farge(mat, navn, srgb(heks), 1100 + i * 200, "Bakke")
+    return custom(mat, BAKKE_KODE, unreal.CustomMaterialOutputType.CMOT_FLOAT3, inn, "Bakkefarge")
+
+
+def konstant(mat, verdi, egenskap):
+    koble_ut(node(mat, unreal.MaterialExpressionConstant, -200, 500, r=verdi), egenskap)
+
+
+def lag_bakke():
+    mat = hent_materiale("M_Bakke")
+    koble_ut(bakkefarge(mat, verdensplass(mat, -1500, 0), 1.0), MP.MP_BASE_COLOR)
+    konstant(mat, 0.95, MP.MP_ROUGHNESS)
+    konstant(mat, 0.1, MP.MP_SPECULAR)
+    ferdig(mat)
+
+
+# Instansdata: 0 = bakkens høyde, 1 = tuens høyde.
+def lag_gress():
+    mat = hent_materiale("M_Gress")
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    mat.set_editor_property("two_sided", True)
+    mat.set_editor_property("tangent_space_normal", False)
+    f3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    f1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
+    plass = verdensplass(mat, -2000, 0)
+    fot = node(mat, unreal.MaterialExpressionPerInstanceCustomData, -2000, 200, data_index=0, const_default_value=0.0)
+    tall = node(mat, unreal.MaterialExpressionPerInstanceCustomData, -2000, 300, data_index=1, const_default_value=50.0)
+    hoyde = custom(mat, "return saturate((P.z - Fot) / max(Tall, 1.0));", f1, {"P": plass, "Fot": fot, "Tall": tall}, "Hoyde i tua")
+    # Regnes per punkt, ikke per piksel. Tuppene er lysere enn bakken.
+    bunn = bakkefarge(mat, plass, 0.0)
+    rgb = custom(mat, "return Bunn * lerp(0.62, 1.0, H) + Tupp.rgb * (H * H * 0.36);", f3,
+                 {"Bunn": bunn, "H": hoyde, "Tupp": farge(mat, "Tupp", srgb("C9DC6A"), 1900, "Bakke")}, "Gressfarge")
+    mellom = node(mat, unreal.MaterialExpressionVertexInterpolator, -200, 0)
+    koble(rgb, mellom, "")
+    koble_ut(mellom, MP.MP_BASE_COLOR)
+    maske = node(mat, unreal.MaterialExpressionTextureSampleParameter2D, -700, 700, parameter_name="Maske",
+                 texture=EAL.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
+    koble_ut(maske, MP.MP_OPACITY_MASK, "R")
+    koble_ut(node(mat, unreal.MaterialExpressionConstant3Vector, -700, 900, constant=unreal.LinearColor(0, 0, 1, 1)), MP.MP_NORMAL)
+    vind = custom(mat, """
+float2 D = normalize(float2(0.8, 0.6));
+float Fase = dot(P.xy, D) / 260.0;
+float Kast = 0.55 + 0.45 * sin(Fase * 0.35 - Tid * 0.9);
+float Sving = sin(Fase - Tid * 2.4) * Kast + 0.35 * sin(P.x * 0.05 + P.y * 0.037 + Tid * 5.0);
+float2 Ut = D * (Sving * 9.0 + 5.0 * Kast);
+float2 Fra = P.xy - Spiller.xy;
+float Avstand = length(Fra);
+Ut += Fra / max(Avstand, 1.0) * saturate(1.0 - Avstand / 120.0) * 38.0;
+return float3(Ut, -length(Ut) * 0.35) * (H * H);
+""", f3, {"P": plass, "Tid": node(mat, unreal.MaterialExpressionTime, -1300, 900), "H": hoyde,
+          "Spiller": farge(mat, "Spiller", unreal.LinearColor(0, 0, -10000, 0), 2100, "Vind")}, "Vind")
+    koble_ut(vind, MP.MP_WORLD_POSITION_OFFSET)
+    konstant(mat, 0.9, MP.MP_ROUGHNESS)
+    konstant(mat, 0.1, MP.MP_SPECULAR)
+    ferdig(mat)
+
+
 def lag_kart():
     if EAL.does_asset_exist(KART):
         # Kartet skal være tomt; er det der, er det riktig.
@@ -278,7 +390,7 @@ def lag_kart():
 def sjekk_disk():
     rot = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir())
     for fil in ("Materialer/M_Toon.uasset", "Materialer/M_ToonInstanced.uasset", "Materialer/PP_Toon.uasset", "Materialer/M_ToonVertex.uasset",
-                "Materialer/M_ToonFigur.uasset", "Kart/Arena.umap"):
+                "Materialer/M_ToonFigur.uasset", "Materialer/M_Bakke.uasset", "Materialer/M_Gress.uasset", "Kart/Arena.umap"):
         sti = os.path.join(rot, fil)
         if not os.path.isfile(sti):
             feil("mangler på disk: " + sti)
@@ -290,6 +402,8 @@ lag_toon_instanced()
 lag_toon_vertex()
 lag_toon_figur()
 lag_pp()
+lag_bakke()
+lag_gress()
 lag_kart()
 sjekk_disk()
 unreal.log("LAG_INNHOLD FERDIG")
