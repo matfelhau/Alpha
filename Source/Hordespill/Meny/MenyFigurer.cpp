@@ -47,6 +47,8 @@ namespace
 			// Evnene til disse to er ikke bygget ennaa, og angrepet er laant.
 			{ TEXT("isolde"), TEXT("Calm as the first snow."), { Borrowed } },
 			{ TEXT("sable"), TEXT("Never seen, always near."), { Borrowed } },
+			// Kan ikke spilles ennaa. Linjen er et forslag.
+			{ TEXT("odette"), TEXT("Every story needs an ending."), {} },
 		};
 		return Texts;
 	}
