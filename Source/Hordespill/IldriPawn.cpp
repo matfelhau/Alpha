@@ -20,7 +20,6 @@
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
-#include "Kismet/KismetSystemLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
@@ -240,7 +239,7 @@ void AIldriPawn::TryRestartAfterDeath()
 
 void AIldriPawn::OnQuitPressed()
 {
-	UKismetSystemLibrary::QuitGame(this, Cast<APlayerController>(GetController()), EQuitPreference::Quit, false);
+	if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->OpenPauseMenu(); }
 }
 
 FVector AIldriPawn::ReadMoveInput() const

@@ -8,6 +8,7 @@ class AIldriPawn;
 class AHordeManager;
 class AFireballManager;
 class APickupManager;
+class AMenyActor;
 
 /** Setter sammen arena, spiller, horde og ildkuler, og styrer en runde. */
 UCLASS()
@@ -31,6 +32,10 @@ public:
 	/** Sekunder i denne runden, stopper ved doed. */
 	float GetRunTime() const { return RunTime; }
 	bool IsRunOver() const { return bRunOver; }
+	/** Null i automatiske kjoeringer. */
+	AMenyActor* GetMenu() const { return Menu; }
+	/** Esc under runden. */
+	void OpenPauseMenu();
 	/** Kalles av AIldriPawn naar livet naar 0. */
 	void NotifyPlayerDied();
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
@@ -46,6 +51,7 @@ private:
 	UPROPERTY() TObjectPtr<AHordeManager> Horde;
 	UPROPERTY() TObjectPtr<AFireballManager> Fireballs;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
+	UPROPERTY() TObjectPtr<AMenyActor> Menu;
 
 	float RunTime = 0.f;
 	bool bRunOver = false;

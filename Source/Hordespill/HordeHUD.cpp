@@ -9,6 +9,7 @@
 #include "HordeManager.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Meny/MenyActor.h"
 #include "Misc/App.h"
 #include "PickupManager.h"
 
@@ -35,6 +36,8 @@ void AHordeHUD::DrawHUD()
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	if (!Canvas || !Ildri) { return; }
+	const AMenyActor* Menu = GameMode->GetMenu();
+	if (Menu && Menu->IsBeforeRun()) { return; }
 
 	if (!HudFont)
 	{
@@ -66,7 +69,8 @@ void AHordeHUD::DrawHUD()
 	if (GameMode->IsRunOver())
 	{
 		DeathTime += DeltaSeconds;
-		DrawDeathScreen(*GameMode);
+		// Menyen har sin egen resultatskjerm.
+		if (!Menu) { DrawDeathScreen(*GameMode); }
 	}
 	else
 	{
@@ -76,7 +80,7 @@ void AHordeHUD::DrawHUD()
 		DrawExp(*GameMode, DeltaSeconds);
 		DrawHint(GameMode->GetRunTime());
 	}
-	if (GetWorld()->IsPaused())
+	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()))
 	{
 		DrawRect(FLinearColor(0.02f, 0.01f, 0.03f, 0.6f), 0.f, 0.f, ScreenW, ScreenH);
 		PutText(TEXT("Pause"), ScreenW * 0.5f, ScreenH * 0.44f, 54.f, HordeHUDPriv::Tinted(Hordespill::Cream, 1.f), true, true);
@@ -204,7 +208,7 @@ void AHordeHUD::DrawHint(float RunTime)
 	if (Alpha <= 0.f) { return; }
 	PutText(TEXT("WASD eller piltaster: beveg deg   \u2022   Ildkulene g\u00E5r av seg selv"),
 		ScreenW * 0.5f, ScreenH - 158.f * Unit, 18.f, Tinted(Hordespill::Cream, Alpha), true, true);
-	PutText(TEXT("R: ny runde   \u2022   Esc: avslutt"),
+	PutText(TEXT("R: restart   \u2022   Esc: pause"),
 		ScreenW * 0.5f, ScreenH - 124.f * Unit, 14.f, Tinted(Hordespill::Yellow, Alpha), true, false);
 }
 

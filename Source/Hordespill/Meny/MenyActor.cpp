@@ -1,0 +1,421 @@
+#include "MenyActor.h"
+
+#include "Camera/CameraComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/CollisionProfile.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "../FireballManager.h"
+#include "../HordeGameMode.h"
+#include "../HordeManager.h"
+#include "../IldriPawn.h"
+#include "../PickupManager.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "MenyFigurer.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/PackageName.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "SMenyRot.h"
+#include "UnrealClient.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogMeny, Log, All);
+
+namespace MenyActorPriv
+{
+	constexpr float Fov = 40.f;
+	constexpr float EnterSeconds = 1.7f;
+	/** Doeden skal synes foer resultatet kommer. */
+	constexpr float ResultLock = 1.4f;
+	constexpr float CurtainSeconds = 0.7f;
+	constexpr float OpenSeconds = 1.4f;
+
+	/** Avstand, plass paa skjermen (-1 = venstre kant, 1 = hoeyre) og hoeyden kameraet ser paa. */
+	FVector GetShot(EMenyside Side)
+	{
+		switch (Side)
+		{
+		case EMenyside::Title: return FVector(980.0, 0.0, 165.0);
+		case EMenyside::Characters: return FVector(700.0, -0.06, 108.0);
+		default: return FVector(500.0, 0.36, 128.0);
+		}
+	}
+
+	struct FPhoto
+	{
+		const TCHAR* Name;
+		float Wait;
+		TFunction<void(AMenyActor&)> Before;
+	};
+
+	const TArray<FPhoto>& GetPhotos()
+	{
+		static const TArray<FPhoto> Photos = {
+			// Shaderne maa bli ferdige foer det foerste bildet.
+			{ TEXT("01_title"), 25.f, [](AMenyActor&) {} },
+			{ TEXT("02_main"), 3.f, [](AMenyActor& Menu) { Menu.Confirm(); } },
+			{ TEXT("03_characters_1"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Characters); } },
+			{ TEXT("04_characters_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); } },
+			{ TEXT("05_characters_3"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); } },
+			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Play); } },
+			{ TEXT("07_run"), 7.f, [](AMenyActor&) {} },
+			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu) { Menu.Back(); } },
+			{ TEXT("09_result"), 4.f, [](AMenyActor& Menu)
+				{
+					Menu.Back();
+					const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
+					AIldriPawn* Player = GameMode ? GameMode->GetIldri() : nullptr;
+					if (Player) { Player->TakeHit(100000.f, Player->GetActorLocation() + FVector(100.0, 0.0, 0.0)); }
+				} },
+			{ TEXT("10_back_in_main"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::MainMenu); } },
+		};
+		return Photos;
+	}
+}
+
+AMenyActor::AMenyActor()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
+	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Rot"));
+	SetRootComponent(Root);
+
+	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Kamera"));
+	Camera->SetupAttachment(Root);
+	Camera->bUsePawnControlRotation = false;
+	Camera->SetFieldOfView(MenyActorPriv::Fov);
+	FPostProcessSettings& PP = Camera->PostProcessSettings;
+	PP.bOverride_MotionBlurAmount = true;
+	PP.MotionBlurAmount = 0.f;
+	PP.bOverride_DepthOfFieldFstop = true;
+	PP.DepthOfFieldFstop = 1.4f;
+	PP.bOverride_DepthOfFieldFocalDistance = true;
+
+	Podium = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Podium"));
+	Podium->SetupAttachment(Root);
+	Podium->SetUsingAbsoluteLocation(true);
+	Podium->SetUsingAbsoluteRotation(true);
+	Podium->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+	Podium->SetVisibility(false);
+}
+
+bool AMenyActor::IsPhotographing()
+{
+	return FParse::Param(FCommandLine::Get(), TEXT("MenyBilder"));
+}
+
+bool AMenyActor::IsWanted()
+{
+	const TCHAR* Line = FCommandLine::Get();
+	if (!FApp::CanEverRender()) { return false; }
+	if (IsPhotographing()) { return true; }
+	FString Ignored;
+	const bool bAutomatic = FParse::Param(Line, TEXT("HordeAuto")) || FParse::Param(Line, TEXT("HordeUtenMeny"))
+		|| FParse::Value(Line, TEXT("HordeBench="), Ignored) || FParse::Value(Line, TEXT("HordeShots="), Ignored) || FParse::Value(Line, TEXT("HordeNaer="), Ignored);
+	return !bAutomatic;
+}
+
+void AMenyActor::BeginPlay()
+{
+	Super::BeginPlay();
+	ShownFigure = MenyFigurer::GetSelected();
+	Shot = MenyActorPriv::GetShot(EMenyside::Title);
+	SAssignNew(Widget, SMenyRot, this);
+	if (GEngine && GEngine->GameViewport) { GEngine->GameViewport->AddViewportWidgetContent(Widget.ToSharedRef(), 50); }
+	SetRunActive(false);
+}
+
+void AMenyActor::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Widget && GEngine && GEngine->GameViewport) { GEngine->GameViewport->RemoveViewportWidgetContent(Widget.ToSharedRef()); }
+	Widget.Reset();
+	Super::EndPlay(Reason);
+}
+
+AHordeGameMode* AMenyActor::GetGameMode() const
+{
+	return AHordeGameMode::Get(this);
+}
+
+bool AMenyActor::IsBeforeRun() const
+{
+	return Flow.GetSide() < EMenyside::Playing || bLeavePending;
+}
+
+float AMenyActor::GetCurtain() const
+{
+	using namespace MenyActorPriv;
+	const float Opening = 1.f - FMath::SmoothStep(0.3f, OpenSeconds, OpenTime);
+	const float Swap = CurtainTime > 0.f ? FMath::Clamp(2.2f * (1.f - FMath::Abs(2.f * CurtainTime / CurtainSeconds - 1.f)), 0.f, 1.f) : 0.f;
+	return FMath::Max(Opening, Swap);
+}
+
+float AMenyActor::GetRunTime() const
+{
+	const AHordeGameMode* GameMode = GetGameMode();
+	return GameMode ? GameMode->GetRunTime() : 0.f;
+}
+
+int32 AMenyActor::GetKills() const
+{
+	const AHordeGameMode* GameMode = GetGameMode();
+	return GameMode && GameMode->GetHorde() ? GameMode->GetHorde()->GetKillCount() : 0;
+}
+
+int32 AMenyActor::GetLevel() const
+{
+	const AHordeGameMode* GameMode = GetGameMode();
+	return GameMode && GameMode->GetPickups() ? GameMode->GetPickups()->GetProgress().GetLevel() : 1;
+}
+
+// --- Valg ---
+
+bool AMenyActor::IsLocked() const
+{
+	return CurtainTime > 0.f || (Flow.GetSide() == EMenyside::Result && SideTime < MenyActorPriv::ResultLock);
+}
+
+void AMenyActor::Move(int32 Step)
+{
+	if (Flow.GetSide() == EMenyside::Characters)
+	{
+		const int32 Count = MenyFigurer::All().Num();
+		ShowFigure((ShownFigure + Step + Count) % Count);
+		return;
+	}
+	Flow.Move(Step);
+}
+
+void AMenyActor::Confirm()
+{
+	if (IsLocked()) { return; }
+	if (Flow.GetSide() == EMenyside::Characters) { SelectShownFigure(); return; }
+	Handle(Flow.Confirm());
+	SyncSide();
+}
+
+void AMenyActor::Choose(EMenyvalg Choice)
+{
+	if (IsLocked()) { return; }
+	Handle(Flow.Choose(Choice));
+	SyncSide();
+}
+
+void AMenyActor::Back()
+{
+	if (IsLocked()) { return; }
+	Handle(Flow.Back());
+	SyncSide();
+}
+
+void AMenyActor::ShowFigure(int32 Index)
+{
+	if (MenyFigurer::All().IsValidIndex(Index)) { ShownFigure = Index; }
+}
+
+void AMenyActor::SelectShownFigure()
+{
+	MenyFigurer::Select(ShownFigure);
+}
+
+void AMenyActor::NotifyPlayerDied()
+{
+	Flow.PlayerDied();
+	SyncSide();
+}
+
+void AMenyActor::SyncSide()
+{
+	// Med en gang, saa ingen skjerm rekker aa se tiden fra den forrige.
+	if (Flow.GetSide() == LastSide) { return; }
+	LastSide = Flow.GetSide();
+	SideTime = 0.f;
+	if (LastSide == EMenyside::Characters) { ShownFigure = MenyFigurer::GetSelected(); }
+	ApplyInput();
+	UE_LOG(LogMeny, Display, TEXT("MENY side=%d"), static_cast<int32>(LastSide));
+}
+
+void AMenyActor::Handle(EMenyhandling Action)
+{
+	AHordeGameMode* GameMode = GetGameMode();
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (!GameMode || !Player) { return; }
+	switch (Action)
+	{
+	case EMenyhandling::EnterRun:
+		if (AIldriPawn* Pawn = GameMode->GetIldri()) { Player->SetViewTargetWithBlend(Pawn, MenyActorPriv::EnterSeconds, VTBlend_EaseInOut, 2.5f); }
+		break;
+	case EMenyhandling::RestartRun:
+		UGameplayStatics::SetGamePaused(this, false);
+		GameMode->RestartRun();
+		break;
+	case EMenyhandling::Pause:
+		UGameplayStatics::SetGamePaused(this, true);
+		break;
+	case EMenyhandling::Resume:
+		UGameplayStatics::SetGamePaused(this, false);
+		break;
+	case EMenyhandling::LeaveRun:
+		// Selve byttet skjer naar skjermen er svart, se Tick.
+		CurtainTime = MenyActorPriv::CurtainSeconds;
+		bLeavePending = true;
+		break;
+	case EMenyhandling::Quit:
+		UKismetSystemLibrary::QuitGame(this, Player, EQuitPreference::Quit, false);
+		break;
+	default: break;
+	}
+}
+
+void AMenyActor::SetRunActive(bool bActive)
+{
+	const AHordeGameMode* GameMode = GetGameMode();
+	if (!GameMode) { return; }
+	for (AActor* Actor : { static_cast<AActor*>(GameMode->GetHorde()), static_cast<AActor*>(GameMode->GetFireballs()), static_cast<AActor*>(GameMode->GetPickups()) })
+	{
+		if (!Actor) { continue; }
+		Actor->SetActorTickEnabled(bActive);
+		Actor->SetActorHiddenInGame(!bActive);
+	}
+}
+
+void AMenyActor::ApplyInput()
+{
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (!Player || !Widget) { return; }
+	// Runden eier tastene bare mens den spilles, saa WASD ikke flytter figuren bak en meny.
+	const bool bPlaying = Flow.GetSide() == EMenyside::Playing;
+	Player->FlushPressedKeys();
+	Player->SetShowMouseCursor(!bPlaying);
+	if (bPlaying)
+	{
+		Player->SetInputMode(FInputModeGameOnly());
+		return;
+	}
+	FInputModeUIOnly Mode;
+	Mode.SetWidgetToFocus(Widget);
+	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	Player->SetInputMode(Mode);
+}
+
+// --- Oppdatering ---
+
+void AMenyActor::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	const float Delta = FMath::Min(static_cast<float>(FApp::GetDeltaTime()), 0.1f);
+	AHordeGameMode* GameMode = GetGameMode();
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	const AIldriPawn* Pawn = GameMode ? GameMode->GetIldri() : nullptr;
+	if (!Player || !Pawn) { return; }
+	if (!bReady)
+	{
+		bReady = true;
+		ApplyInput();
+	}
+	OpenTime += Delta;
+	Clock += Delta;
+	SideTime += Delta;
+
+	if (CurtainTime > 0.f)
+	{
+		CurtainTime = FMath::Max(0.f, CurtainTime - Delta);
+		if (bLeavePending && CurtainTime <= MenyActorPriv::CurtainSeconds * 0.5f)
+		{
+			bLeavePending = false;
+			UGameplayStatics::SetGamePaused(this, false);
+			GameMode->RestartRun();
+			SetRunActive(false);
+			Shot = MenyActorPriv::GetShot(EMenyside::Main);
+			Player->SetViewTarget(this);
+		}
+	}
+	if (Flow.GetSide() == EMenyside::Entering && SideTime >= MenyActorPriv::EnterSeconds)
+	{
+		SetRunActive(true);
+		GameMode->RestartRun();
+		Flow.FinishEntering();
+		SyncSide();
+	}
+	// Spilleren tar over kameraet naar hun blir satt inn, og det kan skje etter at menyen er klar.
+	if (IsBeforeRun() && !bLeavePending && Flow.GetSide() != EMenyside::Entering && Player->GetViewTarget() != this) { Player->SetViewTarget(this); }
+
+	TickCamera(Delta);
+	TickPodium(Delta);
+	if (IsPhotographing()) { TickPhotos(Delta); }
+}
+
+void AMenyActor::TickCamera(float DeltaSeconds)
+{
+	if (!IsBeforeRun() || bLeavePending || Flow.GetSide() == EMenyside::Entering) { return; }
+	Shot = FMath::Lerp(Shot, MenyActorPriv::GetShot(Flow.GetSide()), static_cast<double>(1.f - FMath::Exp(-3.2f * DeltaSeconds)));
+	// Svak drift, saa bildet lever ogsaa naar ingenting skjer.
+	const double Sway = FMath::Sin(Clock * 0.35f) * 7.0;
+	const double Lift = FMath::Sin(Clock * 0.27f + 1.f) * 3.5;
+	const double HalfWidth = Shot.X * FMath::Tan(FMath::DegreesToRadians(MenyActorPriv::Fov * 0.5f));
+	Camera->SetWorldLocationAndRotation(FVector(-Shot.X, -Shot.Y * HalfWidth + Sway, Shot.Z + Lift), FRotator::ZeroRotator);
+	Camera->PostProcessSettings.DepthOfFieldFocalDistance = static_cast<float>(Shot.X);
+}
+
+void AMenyActor::TickPodium(float DeltaSeconds)
+{
+	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
+	const bool bShowWeapon = Flow.GetSide() == EMenyside::Characters && Figures.IsValidIndex(ShownFigure) && !Figures[ShownFigure].bPlayable;
+	if (AIldriPawn* Pawn = GetGameMode()->GetIldri()) { Pawn->SetActorHiddenInGame(bShowWeapon); }
+	if (!bShowWeapon)
+	{
+		Podium->SetVisibility(false);
+		PodiumFigure = INDEX_NONE;
+		return;
+	}
+	if (PodiumFigure != ShownFigure)
+	{
+		PodiumFigure = ShownFigure;
+		const FString& Path = Figures[ShownFigure].WeaponMesh;
+		UStaticMesh* Mesh = !Path.IsEmpty() && FPackageName::DoesPackageExist(Path) ? LoadObject<UStaticMesh>(nullptr, *Path) : nullptr;
+		Podium->SetStaticMesh(Mesh);
+		Podium->SetVisibility(Mesh != nullptr);
+	}
+	if (const UStaticMesh* Mesh = Podium->GetStaticMesh())
+	{
+		// Vaapenet svever paa skraa og snur seg sakte, uansett hvor stort det er lagret.
+		const FBoxSphereBounds Bounds = Mesh->GetBounds();
+		const double Scale = 190.0 / FMath::Max(Bounds.BoxExtent.GetMax() * 2.0, 0.01);
+		const FQuat Rotation = FQuat(FRotator(0.0, 0.0, 18.0)) * FQuat(FRotator(0.0, 180.0 + 32.0 * FMath::Sin(Clock * 0.6), 0.0));
+		Podium->SetWorldScale3D(FVector(Scale));
+		Podium->SetWorldLocationAndRotation(FVector(0.0, 0.0, 122.0 + 5.0 * FMath::Sin(Clock * 1.3)) - Rotation.RotateVector(Bounds.Origin * Scale), Rotation);
+	}
+}
+
+void AMenyActor::TickPhotos(float DeltaSeconds)
+{
+	const TArray<MenyActorPriv::FPhoto>& Photos = MenyActorPriv::GetPhotos();
+	if (!Photos.IsValidIndex(PhotoStep))
+	{
+		PhotoTime += DeltaSeconds;
+		if (PhotoTime > 2.f) { FPlatformMisc::RequestExit(false); }
+		return;
+	}
+	const MenyActorPriv::FPhoto& Photo = Photos[PhotoStep];
+	if (PhotoTime <= 0.f) { Photo.Before(*this); }
+	PhotoTime += DeltaSeconds;
+	if (!bPhotoTaken && PhotoTime >= Photo.Wait)
+	{
+		bPhotoTaken = true;
+		const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / FString::Printf(TEXT("Skjermbilder/meny_%s.png"), Photo.Name));
+		FScreenshotRequest::RequestScreenshot(File, true, false);
+		UE_LOG(LogMeny, Display, TEXT("MENYBILDE %s"), *File);
+	}
+	// Bildet tas i slutten av ruten, saa neste skjerm maa vente litt.
+	if (PhotoTime >= Photo.Wait + 0.3f)
+	{
+		++PhotoStep;
+		PhotoTime = 0.f;
+		bPhotoTaken = false;
+	}
+}
