@@ -23,6 +23,9 @@ public:
 	void AddFlower(const FVector2f& Position) { Flowers.Plant(Position); }
 	void AddWave(const FHordeWave& Wave);
 	void AddEcho(const FHordeEcho& Echo);
+	/** Awakening: flammen som hopper, og en rotfestet som sprekker. */
+	void AddLeap(const FHordeLeap& Leap);
+	void AddBurst(const FVector2f& Center);
 	/** En gang per rute, etter at fiendene er flyttet. */
 	void Update(float DeltaSeconds, const FHordeSim& Horde, const FScrapSim& Scrap, const FWildfireSim& Wildfire);
 
@@ -53,6 +56,18 @@ private:
 		float Age = 0.f;
 	};
 
+	struct FLeapLook
+	{
+		FHordeLeap Leap;
+		float Age = 0.f;
+	};
+
+	struct FBurstLook
+	{
+		FVector2f Center = FVector2f(0.f, 0.f);
+		float Age = 0.f;
+	};
+
 	struct FWaveLook
 	{
 		FHordeWave Wave;
@@ -67,6 +82,8 @@ private:
 	void DrawEnemies(const FHordeSim& Horde);
 	void DrawWaves();
 	void DrawEchoes();
+	void DrawLeaps();
+	void DrawBursts();
 	void DrawScrap(const FScrapSim& Scrap);
 	void DrawFlowers();
 	void DrawWildfire(const FWildfireSim& Wildfire);
@@ -79,5 +96,7 @@ private:
 	FFlowerSim Flowers;
 	TArray<FWaveLook> Waves;
 	TArray<FEchoLook> Echoes;
+	TArray<FLeapLook> Leaps;
+	TArray<FBurstLook> Bursts;
 	float Clock = 0.f;
 };

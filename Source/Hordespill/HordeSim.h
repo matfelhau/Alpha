@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Awakening/AwakeningRules.h"
 #include "CrushedRules.h"
 #include "ElementEffects.h"
 #include "Fiender/EnemyKinds.h"
@@ -162,7 +163,8 @@ public:
 
 	/** Indeks til naermeste levende innen Range, ellers INDEX_NONE. */
 	/** Needs: bare blant dem som har denne effekten. */
-	int32 FindNearest(const FVector2f& From, float Range, EHordeEffect Needs = EHordeEffect::None) const;
+	/** Lacks: bare blant dem som ikke har denne. */
+	int32 FindNearest(const FVector2f& From, float Range, EHordeEffect Needs = EHordeEffect::None, EHordeEffect Lacks = EHordeEffect::None) const;
 	/** Foerste levende fiende langs Start->End. Knockback er startfart paa dyttet i cm/s. */
 	FHordeSimHit HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback, EHordeEffect Effect = EHordeEffect::None, EHordeDamage Source = EHordeDamage::Basic);
 	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Merker dem, saa samme angrep treffer hver fiende en gang. */
@@ -207,6 +209,16 @@ public:
 	/** Element nummer to: legges paa i tillegg i alle angrepene til spilleren, men ikke av brann, skrap og andre effekter. Reset roerer den ikke. */
 	void SetSecondEffect(EHordeEffect Effect) { SecondEffect = Effect; }
 	EHordeEffect GetSecondEffect() const { return SecondEffect; }
+	/** Gjelder til det settes paa nytt. Reset endrer det ikke. */
+	void SetAwakening(const FHordeAwakening& InAwakening) { Awakening = InAwakening; }
+	const FHordeAwakening& GetAwakening() const { return Awakening; }
+	/** Treffet som loeser ut sjokkboelgen. */
+	int32 GetMaxCharges() const { return Awakening.bFourthBeat ? AwakeningRules::BeatCharges : ElementEffects::MaxCharges; }
+	/** Flammene som har hoppet, og stedene fiender har sprukket, siden forrige ClearAwakeningEvents. Bare til tegning, hoeyst MaxAwakeningEvents av hver. */
+	const TArray<FHordeLeap>& GetLeaps() const { return Leaps; }
+	const TArray<FVector2f>& GetBursts() const { return StruckBursts; }
+	void ClearAwakeningEvents() { Leaps.Reset(); StruckBursts.Reset(); }
+	static constexpr int32 MaxAwakeningEvents = 48;
 	/** Som et treff uten skade. */
 	void ApplyEffect(int32 Index, EHordeEffect Effect);
 
@@ -252,6 +264,8 @@ private:
 	void React(int32 Index);
 	/** Deler ut skaden merkede fiender har samlet. */
 	void ShareInk(float H, bool bDamage);
+	/** Flammer som hopper, og rotfestede som sprekker. */
+	void StepAwakening(bool bDamage);
 	bool IsLured(const FVector2f& From) const { return LureLeft > 0.f && FVector2f::DistSquared(From, LurePosition) <= LureRadius * LureRadius; }
 	/** Kaller Visit(Index) for alle levende som beroerer sirkelen. */
 	template <typename VisitType> void ForEachInCircle(const FVector2f& Center, float Radius, VisitType Visit) const;
@@ -304,6 +318,12 @@ private:
 	float EffectStrength = 1.f;
 	FHordeHitBonus HitBonus;
 	EHordeEffect SecondEffect = EHordeEffect::None;
+	FHordeAwakening Awakening;
+	/** Der noen doede siden forrige steg. */
+	TArray<FVector2f> PendingFlames;
+	TArray<FVector2f> PendingBursts;
+	TArray<FHordeLeap> Leaps;
+	TArray<FVector2f> StruckBursts;
 	int32 AliveCount = 0;
 	int32 KillCount = 0;
 	double DamageDone[static_cast<int32>(EHordeDamage::Count)] = {};

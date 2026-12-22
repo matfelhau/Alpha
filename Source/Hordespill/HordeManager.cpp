@@ -437,10 +437,13 @@ void AHordeManager::Tick(float DeltaSeconds)
 	{
 		for (const FHordeWave& Wave : Sim.GetWaves()) { Effects->AddWave(Wave); }
 		for (const FHordeEcho& Echo : Sim.GetEchoes()) { Effects->AddEcho(Echo); }
+		for (const FHordeLeap& Leap : Sim.GetLeaps()) { Effects->AddLeap(Leap); }
+		for (const FVector2f& Burst : Sim.GetBursts()) { Effects->AddBurst(Burst); }
 		Effects->Update(DeltaSeconds, Sim, Scrap, Wildfire);
 	}
 	Sim.ClearWaves();
 	Sim.ClearEchoes();
+	Sim.ClearAwakeningEvents();
 
 	const UInnstillingLagring* Settings = UInnstillingLagring::Get();
 	const EMenyskadetall Wanted = Settings ? Settings->GetDamageNumbers() : EMenyskadetall::All;

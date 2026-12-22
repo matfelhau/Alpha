@@ -62,6 +62,8 @@ public:
 	void SetHitBonus(const FHordeHitBonus& Bonus) { Sim.SetHitBonus(Bonus); }
 	/** Element nummer to. Se FHordeSim::SetSecondEffect. */
 	void SetSecondEffect(EHordeEffect Effect) { Sim.SetSecondEffect(Effect); }
+	/** Se FHordeSim::SetAwakening. */
+	void SetAwakening(const FHordeAwakening& Awakening) { Sim.SetAwakening(Awakening); }
 	/** Hvor mye av den vanlige stroemmen som slipper inn, f.eks. mindre under en bosskamp. ResetForRun setter 1. */
 	void SetSpawnScale(float Scale) { Sim.SetSpawnScale(Scale); }
 	/** Til bossene. Styr dem foer horden tikker, og ikke hold paa indekser fra en rute til den neste. */
