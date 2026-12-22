@@ -24,11 +24,16 @@
 - Kortene har 3, 4 eller 5 stjerner, som gir ett, to eller tre nivåer. Sjansen for 5 øker til den kommer, senest på det tiende valget
 - Våpen vises ikke på figurene. Hvert våpen gir én passiv effekt: Heartbreaker, hvert fjerde angrep treffer dobbelt så bredt. Dawnless, hvert femte går hele veien rundt. Wayside, litt liv når ett sveip dreper mange. First Light, første treff på hver fiende gjør dobbel skade. Last Harvest, dreper fiender under 15 % liv, men ikke bosser. Garage Days, lydringene dytter fiender bort. 5★-våpen gir også litt ekstra til sin egen figur. Hva det er, er valgt av Claude og ikke bekreftet: med Aurora sender First Light ut en bølge hvert tredje sveip
 - Talents: hver av de tre evnene til en figur går fra nivå 1 til 5 og betales med Embers. Nivå 2 og 4 gir 15 % mer skade hver, nivå 3 og 5 endrer evnen
+- Resultatet viser hva som drepte spilleren, med de siste treffene. Under 25 % liv varsler runden med røde kanter, og en bue viser hvor treff kom fra
+- Skadetall over fiendene (alle, bare store eller av), piler mot boss og kiste utenfor skjermen, og beskjed når rekorden slås midt i runden
+- Skjermen under runden viser rekken av drap uten pause, det spilleren plukker opp, et lite kart over horden, og korte setninger fra figuren. Etter pause og kortvalg telles det ned fra tre før runden går videre. Alle fem kan slås av
 
 ## Forkastet
 - Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk
 
 ## Forslag, ikke endelig bestemt
+- Fusion er bestemt: en powerup på maks nivå og signaturvåpenet gir et eget 5★-kort. Navn, krav og virkning er forslag: Daybreak (Aurora, Power), hvert sveip sender en bølge i alle retninger. Wall of Sound (Lyric, Tempo), hver ring får to ekko. Wild Garden (Juniper, Reach), Reap går hele veien rundt og når lenger
+- Tamsin, Isolde, Sable og Clementine er nye figurer. Element, våpen og evner er ikke bestemt. Til da låner de Fireball fra Aurora, så de kan prøves i en runde
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver

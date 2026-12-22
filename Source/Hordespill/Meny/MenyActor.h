@@ -13,12 +13,13 @@ class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
 class UStaticMeshComponent;
+struct FMenyUtsnitt;
 struct FRundeResultat;
 
 /** Et kort i oppgraderingsvalget. All tekst paa engelsk. */
 struct FMenyKort
 {
-	/** Tegnet paa kortet: Reach, Tempo, Power, Swift, Magnet, Vitality eller Potency. Andre faar en ruter. */
+	/** Tegnet paa kortet: Reach, Tempo, Power, Swift, Magnet, Vitality, Potency eller Fusion. Andre faar en ruter. */
 	FName Icon;
 	FString Name;
 	FString Text;
@@ -65,7 +66,12 @@ public:
 	bool IsSelected(int32 Index) const;
 	/** Resultatet er lest, og skjermen kan vises. */
 	bool IsResultReady() const { return bResultReady; }
+	/** Leses ogsaa naar runden pauses. */
 	const FRundeResultat& GetResult() const { return *Result; }
+	/** Et eksempel paa de siste treffene. Bare til bilder. */
+	void ShowExampleDeath();
+	/** Et eksempel i stedet for den ekte runden. Bare til bilder. */
+	void SetExampleResult();
 
 	// Fra tastatur, mus og kontroller.
 	void Move(int32 Step);
@@ -73,10 +79,17 @@ public:
 	void Confirm();
 	void Choose(EMenyvalg Choice);
 	void Back();
+	/** Aapner en side som er meldt inn i MenyMelding.h, fra en meny eller midt i runden. Runden staar til man gaar tilbake. */
+	void OpenPage(FName Id);
+	/** Rett inn i runden fra hovedmenyen eller en side derfra. */
+	void StartRun();
+	/** Bygger siden, tillegget eller fanen som er meldt inn, paa nytt. Trengs bare naar delene i den er byttet ut. */
+	void RebuildPage() { Flow.Renew(); }
 	void ShowFigure(int32 Index);
 	void SelectShownFigure();
 	void MoveTab(int32 Step) { Flow.MoveTab(Step); }
 	void ShowTab(EMenyfane Tab) { Flow.ShowTab(Tab); }
+	void ShowRun(bool bShow) { Flow.ShowRun(bShow); }
 	const FMenyInnstillinger& GetSettings() const { return Settings; }
 	/** Skjerm og grafikk som er endret, men ikke tatt i bruk. */
 	bool HasPendingVideo() const { return !Settings.HasSameVideo(InUse); }
@@ -131,6 +144,10 @@ private:
 	/** Viser eller skjuler horden, og stopper den mens menyen er oppe. */
 	void SetRunActive(bool bActive);
 	void ApplyInput();
+	/** Hvor kameraet skal staa paa skjermen som vises. */
+	FVector GetWantedShot();
+	/** Utsnittet siden som vises, har bedt om. */
+	bool ReadView(FMenyUtsnitt& Out);
 	void TickCamera(float DeltaSeconds);
 	/** Vaapenet alene paa Weapon, og ellers figurer som ikke kan spilles ennaa. */
 	void TickPodium(float DeltaSeconds);
@@ -154,6 +171,7 @@ private:
 	TSharedPtr<FNavigationConfig> OldNavigation;
 	FMenyFlyt Flow;
 	EMenyside LastSide = EMenyside::Title;
+	int32 LastDepth = 0;
 	bool bReady = false;
 	bool bPointerLoaded = false;
 	float SideTime = 0.f;
@@ -178,7 +196,7 @@ private:
 	/** Slik det var sist det ble tatt i bruk. */
 	FMenyInnstillinger InUse;
 	TArray<FIntPoint> Resolutions;
-	bool bVolumeChanged = false;
+	bool bUnsaved = false;
 	TArray<FMenyKort> Offer;
 	int32 OfferNumber = 0;
 	TArray<FMenyKort> Chest;

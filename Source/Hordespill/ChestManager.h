@@ -29,11 +29,11 @@ protected:
 
 private:
 	static constexpr int32 NumShapes = 3;
-	/** Mesh tegner flere enn dette aldri. Runden har sjelden mer enn en kiste. */
-	static constexpr int32 MaxDrawn = 4;
 	static constexpr int32 PerChest = 16;
 
 	void Open(int32 Count, EHordeKind Boss, const AHordeGameMode& GameMode);
+	/** Alle kistene som kan aapnes, skal ogsaa synes. */
+	void MakeRoom(int32 Chests);
 	void Draw();
 	void DrawChest(const FHordeChest& Chest);
 	/** Shape: 0 kube, 1 sylinder, 2 kjegle. */
@@ -45,6 +45,8 @@ private:
 	TArray<FTransform> Places[NumShapes];
 	TArray<float> Data[NumShapes];
 	int32 Used[NumShapes] = {};
+	/** Saa mange kister det er tegneplass til. */
+	int32 Room = 0;
 	bool bWasDrawn = false;
 	float Clock = 0.f;
 	int32 RunSeed = 1;
