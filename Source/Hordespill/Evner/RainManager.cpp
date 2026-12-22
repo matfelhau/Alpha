@@ -104,7 +104,7 @@ void ARainManager::PourHelper(const FVector2f& Center, EHordeDamage Source)
 void ARainManager::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	if (!Ildri || !Horde) { return; }

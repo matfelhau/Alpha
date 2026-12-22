@@ -381,7 +381,8 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 	const float AvoidRange = bMelee ? 280.f : bRings ? 380.f : 650.f;
 	FVector EnemyLocation = FVector::ZeroVector;
 	FVector EnemyVelocity = FVector::ZeroVector;
-	if (Horde && Horde->FindNearest(Location, AvoidRange, EnemyLocation, EnemyVelocity))
+	const bool bNear = Horde && Horde->FindNearest(Location, AvoidRange, EnemyLocation, EnemyVelocity);
+	if (bNear)
 	{
 		const FVector Away = (Location - EnemyLocation).GetSafeNormal2D(UE_SMALL_NUMBER, Tangent);
 		FVector Side(-Away.Y, Away.X, 0.0);
@@ -393,9 +394,9 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 	{
 		Wish += (EnemyLocation - Location).GetSafeNormal2D() * 2.0;
 	}
-	if (UHordeSelection::HasAbility(this, TEXT("Stillwater")) && GameMode)
+	if (UHordeSelection::HasAbility(this, TEXT("Stillwater")) && GameMode && !bNear)
 	{
-		// Smaa runder, saa ringen av dammer blir sluttet.
+		// Smaa runder, saa ringen av dammer blir sluttet. Er en fiende naer, gaar det aa vike foran.
 		const double Turn = GameMode->GetRunTime() * UE_DOUBLE_TWO_PI / 5.0;
 		Wish = Wish * 0.25 + FVector(FMath::Cos(Turn), FMath::Sin(Turn), 0.0) * 2.0;
 	}
