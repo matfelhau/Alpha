@@ -11,21 +11,32 @@
 #include "../Meny/MenyActor.h"
 #include "../Meny/MenyDeler.h"
 #include "../Meny/MenyMelding.h"
+#include "../Meny/RundePil.h"
+#include "../Story/StorySim.h"
+#include "../Story/StoryTalk.h"
 #include "StoryDrawing.h"
 #include "StorySource.h"
 #include "StoryText.h"
+#include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 
 /** Sidene Play aapner: Story, kapitlet og Endless. Kapittelresultatet, og maalet mens runden er i gang. */
-namespace
+namespace StoryPagesPriv
 {
 	using FOwner = TWeakObjectPtr<AMenyActor>;
 
 	const FVector2D Whole(1920.0, 1080.0);
 
-	/** Prepare kommer mellom valget og runden. */
-	void OpenPrepare(const FOwner& Owner) { if (Owner.IsValid()) { Owner->OpenPage(FigurSider::Prepare); } }
+	/** Skjermen gaar til eller fra svart. Et valg av runde som gjoeres da, blir borte. */
+	bool IsBusy(const FOwner& Owner) { return !Owner.IsValid() || Owner->GetCurtain() > 0.f; }
+
+	FMenyUtsnitt LookEmpty(AMenyActor&)
+	{
+		FMenyUtsnitt View;
+		View.bEmpty = true;
+		return View;
+	}
 
 	/** Tastene nederst paa sidene som dekker hele skjermen. */
 	TSharedRef<SWidget> BuildHints(const TArray<MenyDeler::FHint>& Hints)
@@ -73,7 +84,7 @@ namespace
 						})
 						.Find(&StoryDrawing::FindPlay)
 						.Press([Marked, Open](int32 Mode) { *Marked = Mode; Open(Mode); }),
-					{ { GameText::KeysTabs, GameText::HintMove }, { GameText::KeyEnter, GameText::HintSelect } })
+					{ { GameText::KeysTabs, GameText::HintMove }, { GameText::KeyEnter, GameText::Select } })
 			];
 	}
 
@@ -103,9 +114,9 @@ namespace
 
 		auto Start = [Owner, Page]
 		{
-			if (!Owner.IsValid() || !Page->View.Rounds.IsValidIndex(Page->Marked) || !Page->View.Rounds[Page->Marked].bOpen) { return; }
-			StorySource::ChooseRound(Owner.Get(), Page->Marked);
-			OpenPrepare(Owner);
+			if (IsBusy(Owner) || !Page->View.Rounds.IsValidIndex(Page->Marked) || !Page->View.Rounds[Page->Marked].bOpen) { return; }
+			// Prepare kommer mellom valget og runden.
+			if (StorySource::ChooseRound(Owner.Get(), Page->View.Number, Page->Marked)) { Owner->OpenPage(FigurSider::Prepare); }
 		};
 		return SNew(SHomeSide)
 			.Keys([Page, Start](const FKeyEvent& Event)
@@ -150,7 +161,7 @@ namespace
 				[
 					SNew(SBox).Visibility_Lambda([Page] { return Page->IsShowingTitle() ? EVisibility::Hidden : EVisibility::SelfHitTestInvisible; })
 					[
-						BuildHints({ { GameText::KeysUpDown, GameText::HintMove }, { GameText::KeyEnter, StoryText::Start }, { GameText::KeyEscape, GameText::HintBack } })
+						BuildHints({ { GameText::KeysUpDown, GameText::HintMove }, { GameText::KeyEnter, StoryText::Start }, { GameText::KeyEscape, GameText::Back } })
 					]
 				]
 			];
@@ -165,9 +176,7 @@ namespace
 		const TSharedRef<float> Wide = MakeShared<float>(1920.f);
 		auto Start = [Owner]
 		{
-			if (!Owner.IsValid()) { return; }
-			StorySource::ChooseEndless(Owner.Get());
-			OpenPrepare(Owner);
+			if (!IsBusy(Owner) && StorySource::ChooseEndless(Owner.Get())) { Owner->OpenPage(FigurSider::Prepare); }
 		};
 		return SNew(SHomeSide)
 			.Keys([Start](const FKeyEvent& Event)
@@ -191,33 +200,138 @@ namespace
 				]
 				+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(64.f, 0.f, 0.f, 24.f)
 				[
-					BuildHints({ { GameText::KeyEnter, StoryText::Start }, { GameText::KeyEscape, GameText::HintBack } })
+					BuildHints({ { GameText::KeyEnter, StoryText::Start }, { GameText::KeyEscape, GameText::Back } })
 				]
 			];
 	}
 
-	/** Maalet for runden, der Run Quests ellers staar. */
+	/** Resultatet av runden er vist. Settes tilbake av neste runde. */
+	bool bDoneShown = false;
+
+	TSharedRef<SWidget> BuildDone(AMenyActor& Menu)
+	{
+		const FOwner Owner(&Menu);
+		const TSharedRef<FStoryDoneView> View = MakeShared<FStoryDoneView>(StorySource::GetDone(&Menu).Get(FStoryDoneView()));
+		const TSharedRef<FSlateBrush> Starlight = GoalDrawing::MakeStarlight();
+		const TSharedRef<int32> Marked = MakeShared<int32>(0);
+		const double Opened = FPlatformTime::Seconds();
+		auto Leave = [Owner](int32 Choice) { if (Owner.IsValid()) { Owner->LeaveRun(Choice == 0 ? StoryPages::Chapter : FName()); } };
+		return SNew(SHomeSide)
+			.Keys([Marked, Leave](const FKeyEvent& Event)
+			{
+				const FKey Key = Event.GetKey();
+				if (HomeKeys::IsLeft(Key)) { *Marked = 0; return true; }
+				if (HomeKeys::IsRight(Key)) { *Marked = 1; return true; }
+				if (!HomeKeys::IsConfirm(Key)) { return false; }
+				if (!Event.IsRepeat()) { Leave(*Marked); }
+				return true;
+			})
+			[
+				SNew(SOverlay)
+				+ SOverlay::Slot()
+				[
+					SNew(SHomeFlate).Size(Whole)
+						.Draw([View, Starlight, Marked, Opened](const RundeTegning::FPen& Pen)
+						{
+							StoryDrawing::DrawDone(Pen, *View, *Marked, HomePictures::FindStory(*FString::Printf(TEXT("chapter_%d"), View->Number)), HomePictures::FindPortrait(View->RewardId),
+								*Starlight, static_cast<float>(FPlatformTime::Seconds() - Opened));
+						})
+						.Find(&StoryDrawing::FindDone)
+						.Press([Marked, Leave](int32 Choice) { *Marked = Choice; Leave(Choice); })
+				]
+				+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 100.f, 24.f)
+				[
+					// Esc gaar tilbake til det vanlige resultatet.
+					BuildHints({ { GameText::KeysTabs, GameText::HintMove }, { GameText::KeyEnter, GameText::Select }, { GameText::KeyEscape, GameText::Run::Details } })
+				]
+			];
+	}
+
+	/** Ligger paa resultatet og aapner samtalen og siden over, en gang, naar runden hoerte til historien. */
+	class SStoryDoneOpener : public SCompoundWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SStoryDoneOpener) {}
+		SLATE_END_ARGS()
+
+		void Construct(const FArguments&, AMenyActor* InOwner)
+		{
+			Owner = InOwner;
+			SetVisibility(EVisibility::HitTestInvisible);
+			if (!bDoneShown && !AMenyActor::IsPhotographing() && StorySource::GetDone(InOwner).IsSet()) { RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SStoryDoneOpener::Open)); }
+		}
+
+	private:
+		EActiveTimerReturnType Open(double, float)
+		{
+			if (bDoneShown || !Owner.IsValid()) { return EActiveTimerReturnType::Stop; }
+			// OpenPage gjoer ingenting foer hun har falt og skjermen er lys igjen.
+			if (!Owner->IsResultReady() || IsBusy(Owner) || Owner->GetFlow().GetSide() != EMenyside::Result) { return EActiveTimerReturnType::Continue; }
+			bDoneShown = true;
+			auto ShowDone = [Menu = Owner] { if (Menu.IsValid()) { Menu->OpenPage(StoryPages::Done); } };
+			if (!StoryTalk::Finish(*Owner, ShowDone)) { ShowDone(); }
+			return EActiveTimerReturnType::Stop;
+		}
+
+		FOwner Owner;
+	};
+
+	/** Maalet for runden, over der Run Quests ellers staar, og skiltet ved ringen. */
 	class FRunGoalLag : public IRundeLag
 	{
 	public:
 		virtual void Read(const FRundeLagKilde& Source) override
 		{
-			View = Source.Ildri.IsAutopilot() || Source.GameMode.GetTraining() ? TOptional<FRunGoalView>() : StorySource::GetRunGoal(Source.GameMode);
+			const FStorySim* Sim = Source.GameMode.GetStory();
+			bShown = Sim != nullptr;
+			bSign = false;
+			if (!Sim) { return; }
+			if (Sim->GetState() == EStoryState::Running) { bDoneShown = false; }
+			View = FRunGoalView::Make(*Sim);
+			const TArray<FStoryPlace>& Places = Sim->GetPlaces();
+			if (Sim->IsCleared() || !Places.IsValidIndex(Sim->GetNextPlace())) { return; }
+			const FVector2f& Spot = Places[Sim->GetNextPlace()].Position;
+			bSign = Source.GetPlace(FVector(Spot.X, Spot.Y, Source.Ildri.GetActorLocation().Z), Sign) && RundePil::IsSeen(Sign);
 		}
+
 		virtual void Draw(const RundeTegning::FPen& Pen, const FRundeVisning&) const override
 		{
-			if (View.IsSet()) { StoryDrawing::DrawRunGoal(Pen, View.GetValue(), 230.f); }
+			if (!bShown) { return; }
+			StoryDrawing::DrawRunGoal(Pen, View, StoryDrawing::GoalTop);
+			if (bSign) { StoryDrawing::DrawStayHere(Pen, FVector2f(Sign.X * Pen.W, Sign.Y * Pen.H + 90.f)); }
 		}
 
 	private:
-		TOptional<FRunGoalView> View;
+		FRunGoalView View;
+		/** 0..1 paa skjermen. */
+		FVector2f Sign = FVector2f::ZeroVector;
+		bool bShown = false;
+		bool bSign = false;
 	};
-}
 
-static const TMeldt<FMenySide> MeldtPlay(FMenySide{ .Id = StoryPages::Play, .Title = GameText::Play, .Build = &BuildPlay,
-	.View = [](AMenyActor&) { return FMenyUtsnitt{ .bEmpty = true }; }, .bBeforeRun = true });
-static const TMeldt<FMenySide> MeldtChapter(FMenySide{ .Id = StoryPages::Chapter, .Title = StoryText::Story, .Build = &BuildChapter,
-	.View = [](AMenyActor&) { return FMenyUtsnitt{ .bEmpty = true }; } });
-static const TMeldt<FMenySide> MeldtEndless(FMenySide{ .Id = StoryPages::Endless, .Title = StoryText::Endless, .Build = &BuildEndless,
-	.View = [](AMenyActor&) { return FMenyUtsnitt{ .bEmpty = true }; } });
-static const TMeldt<FRundeLag> MeldtGoal(FRundeLag{ .Id = TEXT("run-goal"), .Order = 41, .bQuiet = true, .Make = []() -> TSharedRef<IRundeLag> { return MakeShared<FRunGoalLag>(); } });
+	/** Siden aapnes fra hovedmenyen. */
+	FMenyBilde MakePhoto(const TCHAR* Name, FName PageId)
+	{
+		return FMenyBilde{ .Id = Name, .Wait = 3.f, .Before = [PageId](AMenyActor& Menu)
+			{
+				const EMenyside Side = Menu.GetFlow().GetSide();
+				if (Side == MenyMelding::GetSide(PageId).Get(EMenyside::Title)) { return true; }
+				if (Side != EMenyside::Main) { Menu.Back(); }
+				else { Menu.OpenPage(PageId); }
+				return false;
+			} };
+	}
+
+	const TMeldt<FMenySide> MeldtPlayModes(FMenySide{ .Id = StoryPages::Play, .Title = GameText::Play, .Build = &BuildPlay, .View = &LookEmpty, .bBeforeRun = true });
+	const TMeldt<FMenySide> MeldtChapterPage(FMenySide{ .Id = StoryPages::Chapter, .Title = StoryText::Story, .Build = &BuildChapter, .View = &LookEmpty });
+	const TMeldt<FMenySide> MeldtEndlessPage(FMenySide{ .Id = StoryPages::Endless, .Title = StoryText::Endless, .Build = &BuildEndless, .View = &LookEmpty });
+	const TMeldt<FMenySide> MeldtDonePage(FMenySide{ .Id = StoryPages::Done, .Title = StoryText::Story, .Build = &BuildDone });
+	const TMeldt<FMenyTillegg> MeldtDoneOpener(FMenyTillegg{ .Id = TEXT("story-done-opener"), .Side = EMenyside::Result, .Build = [](AMenyActor& Menu) -> TSharedRef<SWidget> { return SNew(SStoryDoneOpener, &Menu); } });
+	const TMeldt<FRundeLag> MeldtRunGoal(FRundeLag{ .Id = TEXT("run-goal"), .Order = 41, .Place = EHudDel::Quest, .Make = []() -> TSharedRef<IRundeLag> { return MakeShared<FRunGoalLag>(); } });
+
+	// Det foerste bildet viser aapningen av kapitlet, og det neste selve siden.
+	const TMeldt<FMenyBilde> PhotoPlayModes(MakePhoto(TEXT("40_play"), StoryPages::Play));
+	const TMeldt<FMenyBilde> PhotoChapterTitle(MakePhoto(TEXT("41_chapter_title"), StoryPages::Chapter));
+	const TMeldt<FMenyBilde> PhotoEndlessPage(MakePhoto(TEXT("42_endless"), StoryPages::Endless));
+	const TMeldt<FMenyBilde> PhotoChapterPage(MakePhoto(TEXT("43_chapter"), StoryPages::Chapter));
+}

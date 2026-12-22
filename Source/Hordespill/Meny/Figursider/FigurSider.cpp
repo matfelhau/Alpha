@@ -1,5 +1,6 @@
 #include "FigurSider.h"
 
+#include "../../Story/StoryTalk.h"
 #include "../../BeatClock.h"
 #include "../../ChordSim.h"
 #include "../../Evner/BlazeSim.h"
@@ -271,7 +272,7 @@ namespace
 		}
 
 		virtual void SetBoon(int32) override {}
-		virtual void Start() override { if (Menu.IsValid()) { Menu->StartRun(); } }
+		virtual void Start() override { if (Menu.IsValid()) { StoryTalk::Start(*Menu); } }
 		FName GetHelper(int32 Slot) const { return Team.Get(Slot); }
 
 	private:
@@ -537,7 +538,7 @@ FName FigurSider::GetHelper(const AMenyActor& Menu, int32 Slot)
 }
 
 static const TMeldt<FMenySide> MeldtPrepare(FMenySide{ .Id = FigurSider::Prepare, .Title = SideTekst::Prepare, .Build = &BuildPrepare,
-	.View = [](AMenyActor&) { return FMenyUtsnitt{ FigurSider::PrepareShot, 0.f }; }, .bBeforeRun = true });
+	.View = [](AMenyActor&) { return FMenyUtsnitt{ FigurSider::PrepareShot, 0.f }; } });
 static const TMeldt<FMenySide> MeldtPoses(FMenySide{ .Id = FigurSider::Poses, .Title = SideTekst::Poses, .Build = &BuildPoses,
 	.View = [](AMenyActor&)
 	{
@@ -608,6 +609,6 @@ static const TMeldt<FMenyBilde> PhotoPrepare(FMenyBilde{ .Id = TEXT("23_prepare"
 		{
 			for (const TCHAR* Id : { TEXT("lyric"), TEXT("juniper") }) { if (!Selection->GetHelpers().Contains(FName(Id))) { Selection->ToggleHelper(FName(Id)); } }
 		}
-		Menu.Choose(EMenyvalg::Play);
+		Menu.OpenPage(FigurSider::Prepare);
 		return true;
 	} });

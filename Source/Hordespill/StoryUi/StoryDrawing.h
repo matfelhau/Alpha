@@ -49,6 +49,7 @@ namespace StoryDrawing
 	/** 0, 1 eller INDEX_NONE. */
 	int32 FindDone(const FVector2f& Place);
 
+	inline constexpr float GoalTop = 230.f;
 	inline constexpr float GoalWidth = 560.f;
 	inline constexpr float GoalHeight = 250.f;
 	/** Maalet for runden ved venstre kant, med overkanten i Top. */
