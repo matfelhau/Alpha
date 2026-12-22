@@ -392,6 +392,7 @@ void AIldriPawn::NotifyCast(const FVector& Direction)
 		CastFacingTime = IldriPawnPriv::CastFacingHold;
 	}
 	CastPose = 1.f;
+	++CastCount;
 	TimeSinceCast = 0.f;
 	LanternHeat = FMath::Min(1.f, LanternHeat + 0.3f);
 }

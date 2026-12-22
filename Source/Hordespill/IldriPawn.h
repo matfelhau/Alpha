@@ -38,6 +38,8 @@ public:
 	FVector GetMuzzleLocation() const;
 	/** Kalles naar en ildkule skytes, retning i XY. */
 	void NotifyCast(const FVector& Direction);
+	/** Alle kast og sveip til naa. Lydene ser paa den. */
+	uint32 GetCastCount() const { return CastCount; }
 	/** Sveiper med armen. Step er plassen i figurens Sweeps, Rate farten paa animasjonen. */
 	void NotifySweep(const FVector& Direction, int32 Step, float Rate);
 	/** Verdenshoeyden buen skal ligge i, der haanden er. */
@@ -141,6 +143,7 @@ private:
 	float TimeToCast = 100.f;
 	int32 Sweep = -1;
 	int32 SweepCount = 0;
+	uint32 CastCount = 0;
 	float SweepTime = 0.f;
 	float SweepRate = 1.f;
 	float NearCamera = 0.f;
