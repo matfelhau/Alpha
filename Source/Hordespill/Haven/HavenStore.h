@@ -14,8 +14,7 @@ namespace HavenStore
 	/** false uten aa endre noe naar teksten ikke kan leses. */
 	HORDESPILL_API bool Read(const FString& Text, FHavenBook& Out);
 
-	/** Tom naar filen mangler. En fil som ikke kan leses, legges til side. */
-	HORDESPILL_API FHavenBook Load(const FString& Path);
-	/** Den gamle filen er hel til den nye er skrevet ferdig. */
+	/** Tom naar filen mangler. En oedelagt fil legges til side. Er bLocked satt, maa ingenting lagres foer filen er lest. */
+	HORDESPILL_API FHavenBook Load(const FString& Path, bool* bLocked = nullptr);
 	HORDESPILL_API bool Save(const FString& Path, const FHavenBook& Book);
 }

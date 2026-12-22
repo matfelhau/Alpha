@@ -96,6 +96,8 @@ public:
 	bool HasEndedEarly() const { return bEndedEarly; }
 	/** Starlight runden gir hvis den slutter naa. */
 	int32 GetReward() const;
+	/** Hvor mye mer Starlight runden gir enn tiden alene. Det samme for det som vises foer runden avsluttes, og det som betales. */
+	float GetRewardFactor() const;
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
 	void RestartRun();
 	/** Gir figuren boons, vaapen og fullt liv. Kalles ogsaa naar runden startes fra menyen, for de kan vaere kjoept eller byttet der. */
