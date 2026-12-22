@@ -1,6 +1,6 @@
 #include "../Meny/MenyFlyt.h"
 #include "../Meny/MenyMelding.h"
-#include "../Meny/RundeLag.h"
+#include "../Meny/HudLag.h"
 #include "../Meny/RundeVisning.h"
 #include "Misc/AutomationTest.h"
 

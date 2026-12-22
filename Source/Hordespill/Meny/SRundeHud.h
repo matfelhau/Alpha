@@ -1,12 +1,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "RundeLag.h"
+#include "HudLag.h"
 #include "Widgets/SLeafWidget.h"
 
 struct FRundeVisning;
 
-/** Skjermen under runden: liv, nivaa, EXP og evner nederst, powerups, tid og drap oeverst. Tegner bare det FRundeVisning sier. Nye deler meldes inn i RundeLag.h. */
+/** Skjermen under runden: liv, nivaa, EXP og evner nederst, powerups, tid og drap oeverst. Tegner bare det FRundeVisning sier. Nye deler meldes inn i HudLag.h. */
 class SRundeHud : public SLeafWidget
 {
 public:

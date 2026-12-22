@@ -20,3 +20,15 @@ FVector2f RundePil::GetPlace(const FVector2f& From, const FVector2f& Direction, 
 	if (FMath::Abs(Direction.Y) > UE_KINDA_SMALL_NUMBER) { Reach = FMath::Min(Reach, ((Direction.Y > 0.f ? Most.Y : Least.Y) - Start.Y) / Direction.Y); }
 	return Start + Direction * FMath::Max(0.f, Reach);
 }
+
+FVector2f RundePil::Separate(const FVector2f& Place, const FVector2f& Direction, TConstArrayView<FVector2f> Taken)
+{
+	// Ruteren med navn og avstand under.
+	constexpr float Room = 190.f;
+	FVector2f Out = Place;
+	for (const FVector2f& Other : Taken)
+	{
+		if (FVector2f::Distance(Out, Other) < Room) { Out = Other - Direction * Room; }
+	}
+	return Out;
+}
