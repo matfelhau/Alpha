@@ -2,21 +2,21 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
-#include "RundeLagValg.generated.h"
+#include "RundeLagLagring.generated.h"
 
 /** Delene av skjermen under runden som kan slaas av. */
 enum class ERundedel : uint8 { KillStreak, Countdown, PickupFeed, Minimap, Callouts, Count };
 
 /** Hvilke deler spilleren vil ha. Egen seksjon i GameUserSettings.ini, saa resten av innstillingene ikke roeres. */
 UCLASS(Config = GameUserSettings)
-class HORDESPILL_API URundeLagValg : public UObject
+class HORDESPILL_API URundeLagLagring : public UObject
 {
 	GENERATED_BODY()
 
 public:
 	static constexpr int32 Num = static_cast<int32>(ERundedel::Count);
 
-	static URundeLagValg& Get();
+	static URundeLagLagring& Get();
 	/** Navnet i Settings, paa engelsk. */
 	static const TCHAR* GetName(ERundedel Part);
 	bool IsOn(ERundedel Part) const;
