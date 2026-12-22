@@ -11,6 +11,8 @@ export const UNREAL_STATUS = 'Unreal (PC)';
 // Det faste kvote-issuet. Merkelappen «stopp» der betyr at Mathias har sagt stopp.
 export const STATUS_ISSUE = 2;
 export const STATUS_LABEL = 'claude-status';
+// Kvote og køen til Codex skal alltid stå åpne.
+export const FIXED_ISSUES = [STATUS_ISSUE, 3];
 
 const CODEX = ['chatgpt-codex-connector[bot]', 'chatgpt-codex-connector'];
 // Repoet er offentlig: linjen «Codex review: …» teller bare fra kontoene i avtalen.
@@ -71,9 +73,13 @@ export function codexVerdict(items, headAt, headSha) {
 }
 
 // Issuene PR-en lukker. GitHub lukker dem ikke selv når det er denne jobben som merger.
+// Bare en hel linje «Closes #nr» teller, ikke sitater, kode, skjulte kommentarer eller omtale i løpende tekst.
 export function closes(body) {
-  const found = String(body || '').matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)\b/gi);
-  return [...new Set([...found].map((m) => Number(m[1])))];
+  const text = String(body || '')
+    .replace(/<!--[\s\S]*?(-->|$)/g, '')
+    .replace(/^ {0,3}(`{3,}|~{3,})[\s\S]*?(^ {0,3}\1[`~]*[ \t]*\r?$|(?![\s\S]))/gm, '');
+  const found = text.matchAll(/^ {0,3}closes:? #(\d+)\.?[ \t]*\r?$/gim);
+  return [...new Set([...found].map((m) => Number(m[1])))].filter((n) => !FIXED_ISSUES.includes(n));
 }
 
 // Sier om det er lov å merge nå. Kan ikke tilstanden bekreftes, er svaret nei.
@@ -169,6 +175,7 @@ const github = {
   list: () => pages(`${R}/pulls?state=open`).map((p) => p.number),
   gather,
   status: () => api(`${R}/issues/${STATUS_ISSUE}`),
+  issue: (n) => api(`${R}/issues/${n}`),
   close: (n) => api('-X', 'PATCH', `${R}/issues/${n}`, '-f', 'state=closed', '-f', 'state_reason=completed'),
   label: (n, name) => api(`${R}/issues/${n}/labels`, '-f', `labels[]=${name}`),
   merge: (n, sha) => execFileSync('gh', ['pr', 'merge', String(n), '-R', process.env.GITHUB_REPOSITORY, '--squash', '--delete-branch', '--match-head-commit', sha], { stdio: 'inherit' }),
@@ -189,7 +196,10 @@ export function run(gh, log = console.log) {
       const stop = stopReason(gh.status());
       if (stop) { log(`#${n}: merges ikke, ${stop}`); continue; }
       gh.merge(n, input.pr.head.sha);
-      for (const issue of closes(input.pr.body)) gh.close(issue);
+      for (const issue of closes(input.pr.body)) {
+        const { state, pull_request: isPr } = gh.issue(issue);
+        if (state === 'open' && !isPr) gh.close(issue);
+      }
     } catch (e) {
       ok = false;
       log(`::error::#${n}: ${e.message}`);

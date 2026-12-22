@@ -151,18 +151,27 @@ test('hold, blocked, utkast, konflikt, kopier og andre grener merges ikke', () =
   assert.equal(decide(input({ pr: { head: { ref: 'claude/x', sha: SHA, repo: null } } })).action, 'skip');
 });
 
-test('issuene en PR lukker, lukkes etter en automatisk merge, men ikke når merging feiler', () => {
-  assert.deepEqual(closes('Closes #14\n\nSe også #3. Fixes #7, closes #14'), [14, 7]);
-  assert.deepEqual(closes('Handler om #5'), []);
+test('bare en egen linje «Closes #nr» lukker en oppgave', () => {
+  const body = [
+    '<!-- Closes #20 -->', 'Closes #14', 'Eksempel: `Closes #21`', '> Closes #22', '    Closes #23', '- Closes #24',
+    '```', 'Closes #25', '```', '~~~~md', 'Closes #26', '~~~', 'Closes #27', '~~~~', 'Denne PR-en closes #28.', 'Closes #14', 'closes #7\r', '`Closes #29`',
+  ].join('\n');
+  assert.deepEqual(closes(body), [14, 7]);
+  assert.deepEqual(closes('```\nCloses #5'), []);
+  assert.deepEqual(closes('Closes #2\nCloses #3'), []);
   assert.deepEqual(closes(null), []);
+});
+
+test('etter en automatisk merge lukkes bare den tiltenkte, åpne oppgaven', () => {
+  const issues = { 14: { state: 'open' }, 15: { state: 'open', pull_request: {} }, 16: { state: 'closed' }, 2: { state: 'open' } };
   const kjør = (merge) => {
     const closed = [];
-    run({
-      list: () => [1], gather: () => input({ pr: { body: 'Closes #14' } }), label: () => {},
-      status: () => ({ state: 'open', labels: [{ name: 'claude-status' }] }), merge, close: (n) => closed.push(n),
+    const ok = run({
+      list: () => [1], gather: () => input({ pr: { body: 'Closes #14\nCloses #15\nCloses #16\nCloses #2\nEksempel: `Closes #3`' } }), label: () => {},
+      status: () => ({ state: 'open', labels: [{ name: 'claude-status' }] }), issue: (n) => issues[n], merge, close: (n) => closed.push(n),
     }, () => {});
-    return closed;
+    return { ok, closed };
   };
-  assert.deepEqual(kjør(() => {}), [14]);
-  assert.deepEqual(kjør(() => { throw new Error('nei'); }), []);
+  assert.deepEqual(kjør(() => {}), { ok: true, closed: [14] });
+  assert.deepEqual(kjør(() => { throw new Error('nei'); }), { ok: false, closed: [] });
 });
