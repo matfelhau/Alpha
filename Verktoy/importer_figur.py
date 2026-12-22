@@ -23,9 +23,9 @@ FIGURER = {
     "lyric": ("LyricV3", "lyric_v3/Lyric_v3.fbx", "lyric_v3/Lyric_v3_farger.png", 0.0, "lyric_v3/Lyric_v3_maske.png"),
     "juniper": ("JuniperV2", "juniper_v2/Juniper_v2.fbx", "juniper_v2/Juniper_v2_farger.png", 0.0, "juniper_v2/Juniper_v2_maske.png"),
     "tamsin": ("Tamsin", "tamsin_v1/Tamsin_v1.fbx", "tamsin_v1/Tamsin_v1_farger.png", 0.0, "tamsin_v1/Tamsin_v1_maske.png"),
-    "isolde": ("Isolde", "isolde_v1/Isolde_v1.fbx", "isolde_v1/Isolde_v1_farger.png", 0.0, "isolde_v1/Isolde_v1_maske.png"),
-    "sable": ("Sable", "sable_v1/Sable_v1.fbx", "sable_v1/Sable_v1_farger.png", 0.0, "sable_v1/Sable_v1_maske.png"),
-    "clementine": ("Clementine", "clementine_v1/Clementine_v1.fbx", "clementine_v1/Clementine_v1_farger.png", 0.0, "clementine_v1/Clementine_v1_maske.png"),
+    "isolde": ("Isolde", "isolde_v2/Isolde_v2.fbx", "isolde_v2/Isolde_v2_farger.png", 0.0, "isolde_v2/Isolde_v2_maske.png"),
+    "sable": ("Sable", "sable_v2/Sable_v2.fbx", "sable_v2/Sable_v2_farger.png", 0.0, "sable_v2/Sable_v2_maske.png"),
+    "clementine": ("Clementine", "clementine_v2/Clementine_v2.fbx", "clementine_v2/Clementine_v2_farger.png", 0.0, "clementine_v2/Clementine_v2_maske.png"),
 }
 # Avvik fra vanlig lys per figur. Kant er styrken på den lyse kanten mot sola; Juniper er grønn og trenger mer
 # for å synes mot gresset. Flat tar kanten bort fra flater som vender opp, som hattebremmen. Glans er glansen i håret.
