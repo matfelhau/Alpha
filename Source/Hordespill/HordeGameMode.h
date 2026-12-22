@@ -5,6 +5,8 @@
 #include "Fiender/TrainingSim.h"
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
+#include "Math/RandomStream.h"
+#include "Records/RunCounter.h"
 #include "Upgrades/UpgradeSim.h"
 #include "HordeGameMode.generated.h"
 
@@ -32,6 +34,7 @@ public:
 	AHordeGameMode();
 	virtual void StartPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	static AHordeGameMode* Get(const UObject* WorldContext);
 
@@ -54,6 +57,8 @@ public:
 	UHordeUpgrades* GetUpgrades() const { return Upgrades; }
 	/** Det spillerens oppgraderinger gir. Fart, liv, plukking og alle angrep leser herfra. */
 	const FUpgradeFactors& GetFactors() const;
+	/** Kalles en gang naar et angrep slaar. Svaret er faktoren paa skaden, og over 1 naar det er kritisk. */
+	float RollCrit();
 	/** Spilleren gikk opp saa mange nivaaer, og faar like mange valg. */
 	void NotifyLevelsGained(int32 Levels);
 	/** Takten i spillet, felles for angrep og musikk. */
@@ -65,6 +70,8 @@ public:
 	/** Drapene over tid, bossene og kortene i runden. */
 	const FRundeLogg& GetRunLog() const { return RunLog; }
 	FRundeLogg& GetRunLog() { return RunLog; }
+	/** Teller til statistikken. */
+	FRunCounter& GetCounter() { return Counter; }
 	/** Null i automatiske kjoeringer. */
 	AMenyActor* GetMenu() const { return Menu; }
 	/** Esc under runden. */
@@ -73,6 +80,8 @@ public:
 	void NotifyPlayerDied();
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
 	void RestartRun();
+	/** Gir figuren boons, vaapen og fullt liv. Kalles ogsaa naar runden startes fra menyen, for de kan vaere kjoept eller byttet der. */
+	void PreparePlayer();
 
 	/** Oppsettet paa Training Ground, eller null i en vanlig runde. Der doer man ikke, og ingenting skal lagres eller telle som rekord. */
 	const FTrainingSetup* GetTraining() const { return bTraining ? &Training : nullptr; }
@@ -83,6 +92,12 @@ public:
 	void EndTraining() { bTraining = false; }
 
 private:
+	/** Gir Starlight for runden, en gang. Automatiske kjoeringer gir ingenting. */
+	void RewardRun();
+	/** Skaden spilleren har gjort i runden. Det horden faar av bossen, er ikke med. */
+	double GetPlayerDamage() const;
+	/** Skaden etter angrep og element. */
+	void CountDamage(struct FRunRecord& Run) const;
 	void TickBenchmark(float DeltaSeconds);
 	void TickScreenshots();
 	/** Pause til vinduet har fokus, saa runden aldri gaar uten at tastene virker. */
@@ -105,7 +120,11 @@ private:
 	FBeatClock Beat;
 	float RunTime = 0.f;
 	FRundeLogg RunLog;
+	FRunCounter Counter;
 	bool bRunOver = false;
+	bool bRewarded = false;
+	/** Runden som er i gang, er oevelse, og gir verken Starlight eller rekorder. */
+	bool bPractice = false;
 	FTrainingSetup Training;
 	bool bTraining = false;
 
@@ -114,6 +133,7 @@ private:
 	float BenchTime = 0.f;
 	TArray<float> BenchFrames;
 
+	FRandomStream CritRandom;
 	TArray<float> ShotTimes;
 	float ShotClock = 0.f;
 	bool bQuitAfterShots = false;

@@ -412,7 +412,11 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, boo
 	Hits.Add(Hit);
 	HitProtection = IldriPawnPriv::HitProtectionTime;
 	AddCameraKick(0.8f);
-	if (GameMode) { GameMode->GetRunLog().AddHit(); }
+	if (GameMode)
+	{
+		GameMode->GetRunLog().AddHit();
+		GameMode->GetCounter().AddHit(Kind, Hit.Before - Hit.After, bShot);
+	}
 
 	// Paa Training Ground reiser hun seg med en gang.
 	if (!IsAlive() && GameMode && GameMode->GetTraining()) { Health = GetMaxHealth(); }

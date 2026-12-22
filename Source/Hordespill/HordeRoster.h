@@ -58,6 +58,20 @@ struct FHordeWeaponStats
 	}
 };
 
+/** Det som skiller figurene foer vaapen og powerups. Angrepet, farten paa det og rekkevidden staar hos hver evne. */
+USTRUCT()
+struct FHordeCharacterStats
+{
+	GENERATED_BODY()
+
+	/** Faktorer paa fullt liv og fart. */
+	UPROPERTY(Config) float Health = 1.f;
+	UPROPERTY(Config) float MoveSpeed = 1.f;
+	/** Sjansen for at et angrep er kritisk, 0 til 1, og faktoren paa skaden da. */
+	UPROPERTY(Config) float CritChance = 0.05f;
+	UPROPERTY(Config) float CritDamage = 1.5f;
+};
+
 /** Et vaapen alle figurer kan holde. Aksene er forklart i Vaapengrep.h: +Z langs skaftet, +X ut av haanden. */
 USTRUCT()
 struct FHordeWeapon
@@ -124,6 +138,7 @@ struct FHordeCharacter
 	/** Id i vaapenlisten. Tom = ikke noe vaapen fra start. */
 	UPROPERTY(Config) FName DefaultWeapon;
 	UPROPERTY(Config) FHordeHandMount Hand;
+	UPROPERTY(Config) FHordeCharacterStats Stats;
 	/** Evnene er ferdige. Se UHordeRoster::IsPlayable. */
 	UPROPERTY(Config) bool bReady = false;
 	/** Element, vaapen og evner er ikke bestemt. Figuren vises uten dem og kan ikke spilles, om ikke bTrial er satt. */

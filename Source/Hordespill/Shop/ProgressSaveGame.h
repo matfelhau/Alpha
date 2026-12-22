@@ -1,0 +1,64 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/SaveGame.h"
+#include "WalletSim.h"
+#include "ProgressSaveGame.generated.h"
+
+/** Filene i Saved/SaveGames. Testene bytter den ut med en som kan feile. */
+class HORDESPILL_API FProgressDisk
+{
+public:
+	virtual ~FProgressDisk() = default;
+	virtual bool Exists(const FString& Slot) const;
+	virtual bool Load(TArray<uint8>& Bytes, const FString& Slot) const;
+	virtual bool Save(const TArray<uint8>& Bytes, const FString& Slot);
+};
+
+/** Framgangen spilleren beholder mellom rundene, slik den ligger i filen. */
+UCLASS()
+class HORDESPILL_API UProgressSaveGame : public USaveGame
+{
+	GENERATED_BODY()
+
+public:
+	static constexpr int32 CurrentVersion = 1;
+
+	/** Okes naar innholdet endres slik at en eldre utgave av spillet ikke forstaar det. */
+	UPROPERTY() int32 Version = 0;
+	UPROPERTY() FWallet Wallet;
+
+	static FString GetBackup(const FString& Slot) { return Slot + TEXT("_Backup"); }
+	static FString GetUnreadable(const FString& Slot) { return Slot + TEXT("_Unreadable"); }
+	static FString GetNewer(const FString& Slot, int32 Version) { return FString::Printf(TEXT("%s_Version%d"), *Slot, Version); }
+};
+
+/** Leser og skriver framgangen. */
+class HORDESPILL_API FProgressStore
+{
+public:
+	explicit FProgressStore(const FString& InSlot, TSharedRef<FProgressDisk> InDisk = MakeShared<FProgressDisk>()) : Slot(InSlot), Disk(InDisk) {}
+
+	/** Leser filen, eller kopien hvis filen er oedelagt. Uten noen av dem blir lommeboken tom. */
+	FWallet Read();
+	/**
+	 * Kopien skrives foerst naar filen er trygt lagret, saa en av dem alltid er hel.
+	 * En fil som ikke kan leses, og en fra en nyere utgave av spillet, skal vaere tatt vare paa foerst. Gaar ikke det, skrives ingenting, og svaret er false.
+	 */
+	bool Write(const FWallet& Wallet, int32 Version = UProgressSaveGame::CurrentVersion);
+
+private:
+	struct FCopy
+	{
+		FString From;
+		FString To;
+	};
+
+	UProgressSaveGame* Load(const FString& From) const;
+	/** Proever kopiene som mangler. true naar alle er lagret. */
+	bool KeepCopies();
+
+	FString Slot;
+	TSharedRef<FProgressDisk> Disk;
+	TArray<FCopy> Missing;
+};

@@ -144,7 +144,7 @@ void AAbilityManager::Press(int32 Slot)
 void AAbilityManager::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	if (!Ildri || !Horde) { return; }
@@ -185,7 +185,7 @@ void AAbilityManager::Tick(float DeltaSeconds)
 		if (bFighting && (Pressed[Index] > 0.f || Ildri->IsAutopilot()) && CanUse(Slot.Ability, Ildri->IsAutopilot()) && Slot.Cooldown.TryUse())
 		{
 			Pressed[Index] = 0.f;
-			Use(Slot.Ability, *Ildri, *Horde, Factors);
+			Use(Slot.Ability, *Ildri, *Horde, Factors, GameMode->RollCrit());
 		}
 		Pressed[Index] = FMath::Max(0.f, Pressed[Index] - DeltaSeconds);
 	}
@@ -215,7 +215,7 @@ bool AAbilityManager::CanUse(FName Ability, bool bAuto) const
 	return true;
 }
 
-void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors)
+void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, float Crit)
 {
 	const FVector2f Position(FVector2D(Ildri.GetActorLocation()));
 	const EHordeEffect Effect = EffectFor(Ildri.GetElement());
@@ -227,7 +227,7 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 	}
 	else if (Ability == AbilityLook::BurstName)
 	{
-		UseBurst(Position, Effect, Ildri, Horde, Factors, EHordeDamage::Burst);
+		UseBurst(Position, Effect, Ildri, Horde, Factors, EHordeDamage::Burst, Crit);
 	}
 	else if (Ability == AbilityLook::DropName) { GameMode->GetChords()->PressDrop(); }
 	else if (Ability == AbilityLook::EncoreName) { GameMode->GetChords()->PlayEncore(); }
@@ -239,9 +239,9 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 	else if (Ability == AbilityLook::GoldenHourName) { GameMode->GetPetals()->RaiseStorm(Position); }
 }
 
-void AAbilityManager::UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source)
+void AAbilityManager::UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, float Crit)
 {
-	const int32 Hits = Horde.HitBurst(Position, Burst.Radius * Factors.Area, Burst.Damage * Factors.Damage, Burst.Bonus * Factors.Damage, Burst.Knockback, Effect, Source);
+	const int32 Hits = Horde.HitBurst(Position, Burst.Radius * Factors.Area, Burst.Damage * Factors.Damage * Crit, Burst.Bonus * Factors.Damage * Crit, Burst.Knockback, Effect, Source);
 	if (Bursts.Num() >= AbilityLook::MaxBursts) { Bursts.RemoveAt(0, EAllowShrinking::No); }
 	Bursts.Add({ Position, Effect, Burst.Radius * Factors.Area, 0.f });
 	Ildri.AddCameraKick(Hits > 0 ? 0.45f : 0.2f);

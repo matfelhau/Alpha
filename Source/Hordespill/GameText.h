@@ -112,6 +112,13 @@ namespace GameText
 	inline const TCHAR* const KillsAfter = TEXT("kills");
 	inline const TCHAR* const MoveSpeed = TEXT("Move speed");
 	inline const TCHAR* const Health = TEXT("Health");
+	inline const TCHAR* const CritChance = TEXT("Crit chance");
+	inline const TCHAR* const CritDamage = TEXT("Crit damage");
+	inline const TCHAR* const Stats = TEXT("Stats");
+	inline const TCHAR* const Compare = TEXT("Compare");
+	inline const TCHAR* const KeyCompare = TEXT("C");
+	/** Under tallene i gull. */
+	inline FString StatFrom(const FString& Source) { return TEXT("From ") + Source; }
 	inline const TCHAR* const PickupRange = TEXT("Pickup range");
 	inline const TCHAR* const UnitSeconds = TEXT(" s");
 	inline const TCHAR* const UnitPerSecond = TEXT(" / s");
@@ -128,6 +135,158 @@ namespace GameText
 	inline const TCHAR* const StillStanding = TEXT("Not defeated");
 	inline FString DefeatedIn(const FString& Length) { return FString::Printf(TEXT("Defeated in %s"), *Length); }
 	inline FString ThanLastRun(const FString& Length, bool bLonger) { return FString::Printf(TEXT("%s %s than your last run"), *Length, bLonger ? TEXT("longer") : TEXT("shorter")); }
+
+	// Records
+	inline const TCHAR* const LongestRun = TEXT("Longest run");
+	inline const TCHAR* const Runs = TEXT("Runs");
+	inline const TCHAR* const Played = TEXT("Played");
+	inline const TCHAR* const BossesDefeated = TEXT("Bosses defeated");
+	inline const TCHAR* const BestTime = TEXT("Best time");
+	inline const TCHAR* const Bosses = TEXT("Bosses");
+	inline const TCHAR* const MostPlayed = TEXT("Most played");
+	inline const TCHAR* const NoRuns = TEXT("Your records show up here after your first run.");
+	inline const TCHAR* const ViewCharacter = TEXT("View character");
+	inline FString Beaten(const FString& Name) { return Name + TEXT(" defeated"); }
+	/** «6 h 12 m», eller «12 m» den foerste timen. */
+	inline FString PlayedFor(int32 Hours, int32 Minutes) { return Hours > 0 ? FString::Printf(TEXT("%s h %d m"), *FString::FormatAsNumber(Hours), Minutes) : FString::Printf(TEXT("%d m"), Minutes); }
+
+	// Field Guide
+	inline const TCHAR* const FieldGuide = TEXT("Field Guide");
+	inline const TCHAR* const BossLabel = TEXT("Boss");
+	inline const TCHAR* const Enemy = TEXT("Enemy");
+	inline const TCHAR* const Unknown = TEXT("Unknown");
+	inline const TCHAR* const NotMet = TEXT("You have not met this one yet.");
+	inline const TCHAR* const FastestWin = TEXT("Fastest win");
+	inline const TCHAR* const WonAgainstYou = TEXT("Won the fight against you");
+	inline const TCHAR* const MostInOneRun = TEXT("Most in one run");
+	inline const TCHAR* const YourBest = TEXT("Your best against it");
+	inline const TCHAR* const FirstMet = TEXT("First met");
+	inline const TCHAR* const AllMarks = TEXT("All marks earned");
+	inline FString ToNextMark(const FString& Count) { return Count + TEXT(" more to the next mark"); }
+	inline FString TimesCount(int32 Count) { return Count == 1 ? FString(TEXT("Once")) : FString::Printf(TEXT("%d times"), Count); }
+	inline const TCHAR* const AboutGloamling = TEXT("Harmless alone. It is never alone.");
+	inline const TCHAR* const AboutSkitter = TEXT("Small, quick and always first to arrive.");
+	inline const TCHAR* const AboutThornback = TEXT("Slow to turn, and slower to fall.");
+	inline const TCHAR* const AboutLancer = TEXT("When it stops, step aside.");
+	inline const TCHAR* const AboutLampwisp = TEXT("Keeps its distance and lights the way to you.");
+	inline const TCHAR* const AboutBellwether = TEXT("When the bell rings, the horde comes running.");
+	inline const TCHAR* const AboutMotherLantern = TEXT("Every small light in the dark is hers.");
+
+	inline const TCHAR* const Records = TEXT("Records");
+	inline const TCHAR* const KeysMove = TEXT("WASD");
+
+	// Kortsamlingen og Statistics
+	inline const TCHAR* const Cards = TEXT("Cards");
+	inline const TCHAR* const Statistics = TEXT("Statistics");
+	namespace Stat
+	{
+		inline const TCHAR* const CardHidden = TEXT("You have not found this card yet.");
+		inline const TCHAR* const CardWhere = TEXT("It can show up when you level up.");
+		inline const TCHAR* const SecondWhere = TEXT("It can give your character a second element.");
+		inline const TCHAR* const FusionWhere = TEXT("A maxed card and a signature weapon make it.");
+		inline const TCHAR* const TeamHelpers = TEXT("Team of Three");
+		inline const TCHAR* const CombinedElements = TEXT("Combined elements");
+		inline const TCHAR* const Flowers = TEXT("Enemies turned into flowers");
+		inline const TCHAR* const MostBosses = TEXT("Different bosses in one run");
+		inline const TCHAR* const Picked = TEXT("picked");
+		inline const TCHAR* const TimesPicked = TEXT("times picked");
+		inline const TCHAR* const TimePicked = TEXT("time picked");
+		inline const TCHAR* const EffectPerLevel = TEXT("Effect per level");
+		inline const TCHAR* const HighestLevel = TEXT("Highest level reached");
+		inline const TCHAR* const BestStars = TEXT("Best stars");
+		inline const TCHAR* const UsedMostWith = TEXT("Used most with");
+		inline const TCHAR* const LongestWith = TEXT("Longest run with it");
+		inline const TCHAR* const RunsWith = TEXT("Runs with it");
+		inline const TCHAR* const FromChests = TEXT("From chests");
+		inline const TCHAR* const FirstFound = TEXT("First found");
+		inline const TCHAR* const Combat = TEXT("Combat");
+		inline const TCHAR* const Survival = TEXT("Survival");
+		inline const TCHAR* const Curiosities = TEXT("Curiosities");
+		inline const TCHAR* const Group = TEXT("Group");
+		inline const TCHAR* const NothingYet = TEXT("Your statistics show up here after your next run.");
+		inline const TCHAR* const KillsPerRun = TEXT("Kills per run");
+		inline const TCHAR* const AverageRun = TEXT("Average run");
+		inline const TCHAR* const AverageLevel = TEXT("Average level");
+		inline const TCHAR* const DaysPlayed = TEXT("Days played");
+		inline const TCHAR* const BestStreak = TEXT("Most days in a row");
+		inline const TCHAR* const LeftEarly = TEXT("Runs you left early");
+		inline const TCHAR* const RunLength = TEXT("Run length, last 20 runs");
+		inline const TCHAR* const LatestRuns = TEXT("Latest runs");
+		inline const TCHAR* const InShort = TEXT("In short");
+		inline const TCHAR* const DamageDealt = TEXT("Damage dealt");
+		inline const TCHAR* const BestMinute = TEXT("Most kills in one minute");
+		inline const TCHAR* const BestSecond = TEXT("Best damage per second");
+		inline const TCHAR* const DamageFrom = TEXT("Where the damage came from");
+		inline const TCHAR* const KillsByEnemy = TEXT("Kills by enemy");
+		inline const TCHAR* const PerMinuteLast = TEXT("Kills per minute, last 20 runs");
+		inline const TCHAR* const Details = TEXT("Details");
+		inline const TCHAR* const BestDamageRun = TEXT("Most damage in one run");
+		inline const TCHAR* const BossKills = TEXT("Kills while a boss was alive");
+		inline const TCHAR* const BossTime = TEXT("Time spent fighting bosses");
+		inline const TCHAR* const FirstMinute = TEXT("Kills in the first minute, on average");
+		inline const TCHAR* const LowKills = TEXT("Kills on low health");
+		inline const TCHAR* const DamagePerKill = TEXT("Damage per kill");
+		inline const TCHAR* const HitsTaken = TEXT("Hits taken");
+		inline const TCHAR* const DamageTaken = TEXT("Damage taken");
+		inline const TCHAR* const CloseCalls = TEXT("Close calls");
+		inline const TCHAR* const LongestUnhurt = TEXT("Longest without a hit");
+		inline const TCHAR* const WhoHit = TEXT("Who hit you");
+		inline const TCHAR* const HowEnded = TEXT("What ended your runs");
+		inline const TCHAR* const LowTime = TEXT("Time on low health");
+		inline const TCHAR* const ClosestCall = TEXT("Lowest health you came back from");
+		inline const TCHAR* const ShotsTaken = TEXT("Hit from a distance");
+		inline const TCHAR* const HitsPerRun = TEXT("Hits per run");
+		inline const TCHAR* const HitsPerMinute = TEXT("Hits per minute");
+		inline const TCHAR* const MostHits = TEXT("Most hits in one run");
+		inline const TCHAR* const PerHit = TEXT("Damage per hit");
+		inline const TCHAR* const CardsPicked = TEXT("Cards picked");
+		inline const TCHAR* const StarsCollected = TEXT("Stars collected");
+		inline const TCHAR* const FiveStarCards = TEXT("5-star cards");
+		inline const TCHAR* const PerChoice = TEXT("Average time to choose");
+		inline const TCHAR* const MostPicked = TEXT("Most picked");
+		inline const TCHAR* const PickRate = TEXT("Picked when offered");
+		inline const TCHAR* const WhichSide = TEXT("Which side you pick from");
+		inline const TCHAR* const SideLeft = TEXT("Left");
+		inline const TCHAR* const SideMiddle = TEXT("Middle");
+		inline const TCHAR* const SideRight = TEXT("Right");
+		inline const TCHAR* const CardsFound = TEXT("Cards found");
+		inline const TCHAR* const MostCards = TEXT("Most cards in one run");
+		inline const TCHAR* const MostStars = TEXT("Most stars in one run");
+		inline const TCHAR* const ChestCards = TEXT("Cards from chests");
+		inline const TCHAR* const TimeByCharacter = TEXT("Time played");
+		inline const TCHAR* const KillsByCharacter = TEXT("Kills per minute");
+		inline const TCHAR* const DamageByCharacter = TEXT("Damage per run");
+		inline const TCHAR* const LengthByCharacter = TEXT("Average run");
+		inline const TCHAR* const Favorite = TEXT("Favorite character");
+		inline const TCHAR* const CharactersPlayed = TEXT("Characters played");
+		inline const TCHAR* const DistanceRun = TEXT("Distance run");
+		inline const TCHAR* const StillTime = TEXT("Time standing still");
+		inline const TCHAR* const MostAlive = TEXT("Most enemies at once");
+		inline const TCHAR* const ChoosingTime = TEXT("Time spent choosing cards");
+		inline const TCHAR* const WhenYouPlay = TEXT("When you play");
+		inline const TCHAR* const WhereYouRun = TEXT("Where you run");
+		inline const TCHAR* const Up = TEXT("Up");
+		inline const TCHAR* const Down = TEXT("Down");
+		inline const TCHAR* const FunFacts = TEXT("Fun facts");
+		inline const TCHAR* const Marathons = TEXT("Marathons run");
+		inline const TCHAR* const Farthest = TEXT("Farthest from the start");
+		inline const TCHAR* const LongestStill = TEXT("Longest time standing still");
+		inline const TCHAR* const StillKills = TEXT("Kills while standing still");
+		inline const TCHAR* const ShortestRun = TEXT("Shortest run");
+		inline const TCHAR* const LongestWay = TEXT("Longest distance in one run");
+		inline const TCHAR* const BusiestHour = TEXT("Your favorite hour");
+		inline const TCHAR* const NoOne = TEXT("Unknown");
+		inline FString ShowsUpWith(const FString& Name) { return FString::Printf(TEXT("It can show up when you play with %s."), *Name); }
+		inline FString FoundOf(int32 Count, int32 Total) { return FString::Printf(TEXT("%d of %d"), Count, Total); }
+		inline FString Found(int32 Count, int32 Total) { return FString::Printf(TEXT("%d of %d found"), Count, Total); }
+		inline FString TakenOften(int32 Rate) { return FString::Printf(TEXT("Taken %d%% of the times it was offered"), Rate); }
+		inline FString Plus(int32 Amount) { return FString::Printf(TEXT("+%d%%"), Amount); }
+		inline FString Kilometers(double Count) { return FString::Printf(TEXT("%.1f km"), Count); }
+		inline FString ShortSeconds(double Count) { return FString::Printf(TEXT("%.1f s"), Count); }
+		inline FString Millions(double Count) { return FString::Printf(TEXT("%.1f M"), Count); }
+		inline FString RunLine(const FString& Length, const FString& Count) { return FString::Printf(TEXT("%s   %s kills"), *Length, *Count); }
+		inline FString Since(const FString& Day) { return TEXT("Counted since ") + Day; }
+	}
 
 	// Hint i starten
 	inline const TCHAR* const MoveHint = TEXT("WASD or arrow keys to move   \u2022   Attacks fire on their own");
@@ -288,6 +447,32 @@ namespace GameText
 	inline const TCHAR* const WallOfSoundText = TEXT("Every ring is followed by two echoes.");
 	inline const TCHAR* const WildGarden = TEXT("Wild Garden");
 	inline const TCHAR* const WildGardenText = TEXT("Reap goes all the way around you and reaches farther.");
+
+	// Valutaene og shoppen
+	inline const TCHAR* const Shop = TEXT("Shop");
+	inline const TCHAR* const Starlight = TEXT("Starlight");
+	inline const TCHAR* const Moonglass = TEXT("Moonglass");
+	inline const TCHAR* const Supplies = TEXT("Supplies");
+	inline const TCHAR* const BoonPower = TEXT("Boon of Power");
+	inline const TCHAR* const BoonPowerText = TEXT("Start your next run with Power level 1.");
+	inline const TCHAR* const BoonVitality = TEXT("Boon of Vitality");
+	inline const TCHAR* const BoonVitalityText = TEXT("Start your next run with Vitality level 1.");
+	inline const TCHAR* const OneRun = TEXT("One run");
+	inline const TCHAR* const Embers = TEXT("Embers");
+	inline const TCHAR* const EmbersText = TEXT("Raises the talents of a character.");
+	inline const TCHAR* const Shard = TEXT("Shard");
+	inline const TCHAR* const ShardText = TEXT("20 shards buy a 4-star weapon you choose.");
+	inline FString Times(int32 Count) { return FString::Printf(TEXT("\u00d7 %d"), Count); }
+	inline FString Owned(int32 Count) { return TEXT("Owned ") + FString::FormatAsNumber(Count); }
+	inline const TCHAR* const SaveFailed = TEXT("Could not save your progress");
+	inline const TCHAR* const NotEnough = TEXT("Not enough Starlight");
+	inline const TCHAR* const Buy = TEXT("Buy");
+	inline const TCHAR* const Exchange = TEXT("Exchange");
+	inline const TCHAR* const GetMoonglass = TEXT("Get Moonglass");
+	inline const TCHAR* const NotForSale = TEXT("Not for sale yet");
+	/** Eksempelpris. Den ekte prisen maa komme fra butikken spillet selges i. */
+	inline FString Kroner(int32 Price) { return FString::Printf(TEXT("kr %d"), Price); }
+	inline FString Reward(int32 Count) { return TEXT("+") + FString::FormatAsNumber(Count); }
 
 	inline const TCHAR* const Survive = TEXT("Survive the horde");
 }

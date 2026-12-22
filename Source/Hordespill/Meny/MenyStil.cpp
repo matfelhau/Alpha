@@ -76,6 +76,28 @@ void MenyStil::DrawDiamondLine(FSlateWindowElementList& Out, int32 Layer, const 
 	Lines(Out, Layer, Geometry, { Center - Up, Center + Right, Center + Up, Center - Right, Center - Up }, Tint, Thickness);
 }
 
+void MenyStil::DrawCard(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Size, float Glow, float Fade, bool bDiamonds)
+{
+	DrawBox(Out, Layer, Geometry, FVector2f::ZeroVector, Size, Ink(0.86f * Fade));
+	DrawGradient(Out, Layer + 1, Geometry, FVector2f::ZeroVector, FVector2f(Size.X, Size.Y * 0.6f), Gold((0.08f + 0.2f * Glow) * Fade), Gold(0.f), false);
+	const FLinearColor Line = Gold((0.4f + 0.6f * Glow) * Fade);
+	const float Thick = 1.5f + Glow;
+	DrawBox(Out, Layer + 2, Geometry, FVector2f::ZeroVector, FVector2f(Size.X, Thick), Line);
+	DrawBox(Out, Layer + 2, Geometry, FVector2f(0.f, Size.Y - Thick), FVector2f(Size.X, Thick), Line);
+	DrawBox(Out, Layer + 2, Geometry, FVector2f::ZeroVector, FVector2f(Thick, Size.Y), Line);
+	DrawBox(Out, Layer + 2, Geometry, FVector2f(Size.X - Thick, 0.f), FVector2f(Thick, Size.Y), Line);
+	if (!bDiamonds) { return; }
+	DrawDiamond(Out, Layer + 3, Geometry, FVector2f(Size.X * 0.5f, 0.f), 6.f + 3.f * Glow, Gold(Fade));
+	DrawDiamond(Out, Layer + 3, Geometry, FVector2f(Size.X * 0.5f, Size.Y), 6.f + 3.f * Glow, Gold(Fade));
+}
+
+void MenyStil::DrawArrow(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Start, float Length, const FLinearColor& Tint)
+{
+	const FVector2f End = Start + FVector2f(Length, 0.f);
+	Lines(Out, Layer, Geometry, { Start, End }, Tint, 2.f);
+	Lines(Out, Layer, Geometry, { End - FVector2f(12.f, 10.f), End, End - FVector2f(12.f, -10.f) }, Tint, 2.f);
+}
+
 void MenyStil::DrawElement(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FString& Element, const FLinearColor& Tint)
 {
 	DrawDiamond(Out, Layer, Geometry, Center, Radius, Ink(0.75f));
@@ -292,6 +314,20 @@ void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeo
 		// To ringer som gaar inn i hverandre.
 		Arc(P(-0.4f, 0.f), 0.7f, 0.f, 1.f);
 		Arc(P(0.4f, 0.f), 0.7f, 0.f, 1.f);
+	}
+	else if (Icon == TEXT("CritChance"))
+	{
+		// Sikte.
+		Arc(P(0.f, 0.f), 0.7f, 0.f, 1.f);
+		for (const P& Side : { P(0.f, -1.f), P(1.f, 0.f), P(0.f, 1.f), P(-1.f, 0.f) }) { Stroke({ Side * 0.35f, Side * 1.1f }); }
+	}
+	else if (Icon == TEXT("CritDamage"))
+	{
+		// Pil ut av et brudd.
+		Stroke({ P(-0.9f, 0.9f), P(0.85f, -0.85f) });
+		Stroke({ P(0.15f, -0.9f), P(0.9f, -0.9f), P(0.9f, -0.15f) });
+		Stroke({ P(-0.9f, -0.5f), P(-0.3f, -0.5f) });
+		Stroke({ P(0.3f, 0.6f), P(0.9f, 0.6f) });
 	}
 	else if (Icon == TEXT("Potency"))
 	{

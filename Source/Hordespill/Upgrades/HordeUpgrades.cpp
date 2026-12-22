@@ -8,6 +8,8 @@
 #include "../IldriPawn.h"
 #include "../Meny/MenyActor.h"
 #include "../Meny/MenyFigurer.h"
+#include "../Records/CardList.h"
+#include "../Stats/CharacterStats.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -24,9 +26,10 @@ AHordeGameMode* UHordeUpgrades::GetGameMode() const
 	return GetTypedOuter<AHordeGameMode>();
 }
 
-void UHordeUpgrades::ResetForRun()
+void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 {
 	Sim.Reset(FMath::Rand());
+	for (const EHordeUpgrade Boon : Boons) { Sim.Grant(Boon); }
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const FHordeWeapon* Equipped = Selection ? Selection->GetWeapon(Selection->GetSelected().Id) : nullptr;
 	Weapon.Reset(WeaponRules::GetEffect(Equipped ? Equipped->Id : FName()), Equipped && Selection->IsSignature(Selection->GetSelected().Id, Equipped->Id));
@@ -59,7 +62,8 @@ void UHordeUpgrades::UpdateFactors()
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	if (!Selection) { return; }
 	// Vaapenet kan bare byttes mellom rundene, saa det holder aa lese det her.
-	Factors = WithWeapon(Factors, Selection->GetWeaponStats(Selection->GetSelected().Id));
+	const FHordeCharacter& Character = Selection->GetSelected();
+	Factors = CharacterStats::WithCharacter(WithWeapon(Factors, Selection->GetWeaponStats(Character.Id)), Character.Stats);
 }
 
 FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWeaponStats& Stats)
@@ -129,12 +133,30 @@ EHordeElement UHordeUpgrades::GetElement() const
 	return Player ? Player->GetElement() : EHordeElement::Fire;
 }
 
+FName UHordeUpgrades::GetKey(const FUpgradeOffer& Offer) const
+{
+	FCardId Id{ Offer.Card, GetElement() };
+	if (Offer.IsElement())
+	{
+		Id.Type = ECardType::SecondElement;
+		Id.Element = SecondChoices[Offer.Element];
+	}
+	else if (Offer.bFusion && Recipe)
+	{
+		Id.Type = ECardType::Fusion;
+		Id.Fusion = Recipe->Fusion;
+	}
+	return CardList::GetKey(Id);
+}
+
 void UHordeUpgrades::ShowOffer()
 {
 	if (!Menu.IsValid()) { return; }
 	TArray<FMenyKort> Cards;
+	TArray<FName> Keys;
 	for (const FUpgradeOffer& Offer : Sim.GetOffer())
 	{
+		Keys.Add(GetKey(Offer));
 		if (Offer.IsElement())
 		{
 			Cards.Add_GetRef(MakeElementCard(SecondChoices[Offer.Element])).Stars = Offer.Stars;
@@ -142,6 +164,8 @@ void UHordeUpgrades::ShowOffer()
 		}
 		Cards.Add(MakeOfferCard(Offer, Sim.GetTaken(Offer.Card)));
 	}
+	OfferedAt = FPlatformTime::Seconds();
+	if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetCounter().AddOffer(Keys); }
 	Menu->SetOffer(Cards);
 }
 
@@ -175,6 +199,8 @@ void UHordeUpgrades::Take(int32 Index)
 {
 	FUpgradeOffer Taken;
 	if (!Sim.Choose(Index, Taken)) { return; }
+	// Uten meny er ingenting tilbudt.
+	if (AHordeGameMode* GameMode = Menu.IsValid() ? GetGameMode() : nullptr) { GameMode->GetCounter().AddPick(GetKey(Taken), Index, Taken.Stars, FPlatformTime::Seconds() - OfferedAt); }
 	if (Taken.IsElement())
 	{
 		SetSecond(Taken.Element);
@@ -200,7 +226,11 @@ TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count, float FourStars, floa
 		if (Gift.bFusion) { Fuse(); }
 		Level += Gift.GetLevels();
 		MendLevels += Gift.Card == EHordeUpgrade::Mend ? Gift.GetLevels() : 0;
-		if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(Cards.Last().Icon, Gift.Stars, Gift.Card == EHordeUpgrade::Potency); }
+		if (AHordeGameMode* GameMode = GetGameMode())
+		{
+			GameMode->GetRunLog().AddPick(Cards.Last().Icon, Gift.Stars, Gift.Card == EHordeUpgrade::Potency);
+			GameMode->GetCounter().AddGranted(GetKey(Gift), Gift.Stars);
+		}
 	}
 	Apply(MendLevels);
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP utdelt=%d"), Cards.Num());
