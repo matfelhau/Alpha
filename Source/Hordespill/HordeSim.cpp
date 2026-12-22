@@ -404,6 +404,53 @@ void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage,
 	});
 }
 
+bool FHordeSim::HasEffect(int32 Index, EHordeEffect Effect) const
+{
+	const FHordeEffects& On = Effects[Index];
+	switch (Effect)
+	{
+	case EHordeEffect::None: break;
+	case EHordeEffect::Burning: return On.Burn > 0.f;
+	case EHordeEffect::Resonance: return On.Charges > 0;
+	case EHordeEffect::Rooted: return On.Root > 0.f;
+	}
+	return false;
+}
+
+int32 FHordeSim::HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect)
+{
+	int32 Hits = 0;
+	const FVector2f Along = End - Start;
+	const float LengthSquared = Along.SizeSquared();
+	const FVector2f Middle = Start + Along * 0.5f;
+	ForEachInCircle(Middle, Radius + FMath::Sqrt(LengthSquared) * 0.5f, [&](int32 Index)
+	{
+		float& Guard = Effects[Index].TrailGuard;
+		if (Guard > 0.f) { return; }
+		const FVector2f Offset = Positions[Index] - Start;
+		const float Time = LengthSquared > UE_SMALL_NUMBER ? FMath::Clamp((Offset.X * Along.X + Offset.Y * Along.Y) / LengthSquared, 0.f, 1.f) : 0.f;
+		const float Reach = Radius + Radii[Index];
+		if (FVector2f::DistSquared(Positions[Index], Start + Along * Time) > Reach * Reach) { return; }
+		Guard += Interval;
+		++Hits;
+		Hurt(Index, FVector2f(0.f, 0.f), Damage, 0.f, Effect);
+	});
+	return Hits;
+}
+
+int32 FHordeSim::HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect)
+{
+	int32 Hits = 0;
+	ForEachInCircle(Center, Radius, [&](int32 Index)
+	{
+		FVector2f Direction;
+		SimSplitLength(Positions[Index] - Center, States[Index].Facing * -1.f, Direction);
+		++Hits;
+		Hurt(Index, Direction, Damage + (HasEffect(Index, Effect) ? Bonus : 0.f), Knockback, Effect);
+	});
+	return Hits;
+}
+
 void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 {
 	using namespace ElementEffects;
@@ -445,7 +492,8 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 
 	State.Health -= Damage;
 	State.Flash = 1.f;
-	State.Stun = SimStunTime;
+	// Uten dytt heller ingen stans: sporet skal ikke bremse.
+	if (Knockback > 0.f) { State.Stun = SimStunTime; }
 	if (State.Health > 0.f) { return false; }
 
 	// Drept foer full ladning: svakere boelge, saa et sterkere vaapen aldri fjerner den. Bare fra lydtreff, saa boelger ikke starter nye.
@@ -511,6 +559,9 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 		FHordeEffects& On = Effects[Index];
 		On.WaveGuard = FMath::Max(0.f, On.WaveGuard - H);
 		On.RootGuard = FMath::Max(0.f, On.RootGuard - H);
+		// Resten rommer hoeyst ett bilde. Den som har vaert ute av sporet lenge, begynner paa null.
+		On.TrailGuard -= H;
+		if (On.TrailGuard < -SimMaxFrameTime) { On.TrailGuard = 0.f; }
 		if (On.Root > 0.f)
 		{
 			On.Root = FMath::Max(0.f, On.Root - H);

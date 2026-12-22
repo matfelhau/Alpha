@@ -83,6 +83,11 @@ public:
 	FHordeSimHit HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback, EHordeEffect Effect = EHordeEffect::None);
 	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Merker dem, saa samme angrep treffer hver fiende en gang. */
 	void HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit);
+	/** Skader alle som beroerer strekket, hver fiende hoeyst en gang per Interval, ogsaa naar flere strekk overlapper. Ingen dytt. Gir antall treff. */
+	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect);
+	/** En puls: alle innenfor faar skade og dytt, og Bonus i tillegg hvis de alt har effekten. Gir antall treff. */
+	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect);
+	bool HasEffect(int32 Index, EHordeEffect Effect) const;
 	/** Naermeste levende fiende som beroerer spilleren, ellers INDEX_NONE. */
 	int32 FindTouching(const FVector2f& PlayerPosition) const;
 
