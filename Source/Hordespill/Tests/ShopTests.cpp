@@ -1,3 +1,4 @@
+#include "../Goals/GoalSim.h"
 #include "../Meny/MenyFlyt.h"
 #include "../Meny/MenyMelding.h"
 #include "../Shop/HordeProgress.h"
@@ -278,6 +279,42 @@ bool FShopFailedSaveTest::RunTest(const FString&)
 	const FWallet Saved = OnDisk();
 	TestTrue(TEXT("Premien er med, og kjoepet er trukket en gang"), Saved.Starlight == 300 - ShopRules::BoonPrice && Saved.PowerBoons == 1 && Saved.Moonglass == 50);
 	TestEqual(TEXT("Det samme vises"), Progress->GetWallet().Starlight, Saved.Starlight);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGoalPaidOnceTest, "Hordespill.Maal.BetalesEnGang", ShopTest::Flags)
+bool FGoalPaidOnceTest::RunTest(const FString&)
+{
+	using namespace ShopTest;
+	const FName Goal(TEXT("Runs1"));
+	const TSharedRef<FBadDisk> Disk = MakeShared<FBadDisk>();
+	const FString Main(Slot);
+	FWallet Start;
+	Start.Starlight = 100;
+	FProgressStore(Main, Disk).Write({ Start });
+	auto Open = [&Disk, &Main]
+	{
+		UHordeProgress* Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
+		Progress->Open(FProgressStore(Main, Disk));
+		return Progress;
+	};
+
+	AddExpectedMessage(TEXT("kunne ikke lagres"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	UHordeProgress* First = Open();
+	Disk->Refused = Main;
+	TestFalse(TEXT("Kan det ikke lagres, betales ingenting"), First->GrantGoal(Goal, 50));
+	TestTrue(TEXT("og det finnes ingen kvittering"), First->GetWallet().Starlight == 100 && First->GetPaidGoals().Num() == 0);
+	Disk->Refused.Reset();
+	TestTrue(TEXT("Neste forsoek gaar"), First->GrantGoal(Goal, 50));
+
+	// Spillet stopper her, foer maalet er krysset av i Home.json.
+	UHordeProgress* Second = Open();
+	TestTrue(TEXT("Starlight og kvitteringen ligger i samme fil"), Second->GetWallet().Starlight == 150 && Second->GetPaidGoals().Contains(Goal));
+	FGoalBook Book;
+	TestTrue(TEXT("Krysset settes fra kvitteringen"), GoalRules::Settle(Second->GetPaidGoals(), Book) && Book.Claimed.Contains(Goal));
+	TestFalse(TEXT("bare en gang"), GoalRules::Settle(Second->GetPaidGoals(), Book));
+	TestTrue(TEXT("Samme maal en gang til"), Second->GrantGoal(Goal, 50));
+	TestEqual(TEXT("gir ikke mer"), Second->GetWallet().Starlight, 150);
 	return true;
 }
 
