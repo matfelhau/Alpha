@@ -33,7 +33,7 @@ TArray<FHavenProp> HavenPlan::GetProps(int32 Level, const FHavenBook& Book)
 	using EModel = EHavenModel;
 	TArray<FHavenProp> Props;
 	FRandomStream Random(23);
-	auto Add = [&Props, &Random](EModel Model, float X, float Y, float Scale) { Props.Add({ Model, FVector2f(X, Y), Random.FRandRange(0.f, 360.f), Scale }); };
+	auto Add = [&Props, &Random](EModel Model, float X, float Y, float Scale) { Props.Add({ Model, FVector2f(X, Y), static_cast<float>(Random.FRandRange(0.f, 360.f)), Scale }); };
 	/** Blomster i en klynge. */
 	auto Bed = [&Add, &Random](float X, float Y, float Reach, int32 Num)
 	{

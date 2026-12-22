@@ -146,7 +146,7 @@ private:
 		const EMenyinnstilling Row = FHurtigValg::GetRow(Index);
 		const bool bSlider = FMenyInnstillinger::IsPercent(Row);
 		const TSharedRef<STextBlock> Value = MenyDeler::Text(FString(), Body(18.f, EWeight::Medium), Cream(bSlider ? 1.f : 0.75f));
-		Value->SetText(TAttribute<FText>::CreateLambda([this, Row, bSlider] { return T(bSlider ? FString::FromInt(Settings.GetVolume(Row)) : Settings.GetValue(Row)); }));
+		Value->SetText(TAttribute<FText>::CreateLambda([this, Row, bSlider] { return FText::FromString(bSlider ? FString::FromInt(Settings.GetVolume(Row)) : Settings.GetValue(Row)); }));
 
 		const TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
 		Line->AddSlot().FillWidth(1.f).VAlign(VAlign_Center) [ MenyDeler::Text(GetRowName(Index), Body(19.f), Cream()) ];
