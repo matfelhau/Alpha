@@ -58,21 +58,3 @@ FName CardList::GetKey(EHordeUpgrade Card, EHordeElement Element)
 	default: return NAME_None;
 	}
 }
-
-int32 CardList::GetPercent(EHordeUpgrade Card, int32 Level)
-{
-	float PerLevel = 0.f;
-	switch (Card)
-	{
-	case EHordeUpgrade::Power: PerLevel = UpgradeRules::Power; break;
-	case EHordeUpgrade::Tempo: PerLevel = UpgradeRules::Tempo; break;
-	case EHordeUpgrade::Reach: PerLevel = UpgradeRules::Reach; break;
-	case EHordeUpgrade::Swift: PerLevel = UpgradeRules::Swift; break;
-	case EHordeUpgrade::Magnet: PerLevel = UpgradeRules::Magnet; break;
-	case EHordeUpgrade::Vitality: PerLevel = UpgradeRules::Vitality; break;
-	case EHordeUpgrade::Potency: PerLevel = UpgradeRules::Potency; break;
-	case EHordeUpgrade::Mend: PerLevel = UpgradeRules::Mend; break;
-	default: break;
-	}
-	return FMath::RoundToInt32(100.f * PerLevel * Level);
-}

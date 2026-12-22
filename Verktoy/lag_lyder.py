@@ -367,6 +367,360 @@ def menu_back(v):
     return rom(legg((0, klokke(A4, 0.4, 0.09), 0.45), (0.055, klokke(D4, 0.5, 0.11), 0.5)), 0.2, 0.18, 5000)
 
 
+# --- Water, Time, Gravity og Magnetism ---
+
+def drope(f, d=0.12):
+    """Vanndråpe: en liten boble der tonen spretter opp."""
+    return tone(glid(d, f, f * 2.1)) * fall(d, d * 0.28, 0.002)
+
+
+def draaper(sekunder, antall, lav=600, hoy=1700, tetthet=1.0):
+    return korn(sekunder, antall, lambda: drope(rng.uniform(lav, hoy), rng.uniform(0.05, 0.12)), tetthet)
+
+
+def metall(f, sekunder, tau):
+    """Slag på metall: skjeve deltoner."""
+    return klokke(f, sekunder, tau, ((1, 1.0), (1.48, 0.7), (2.13, 0.6), (2.92, 0.5), (4.35, 0.35), (5.8, 0.2)), 0.001)
+
+
+def baklengs(x):
+    return x[::-1]
+
+
+def tikk(f=2600, d=0.05):
+    return klokke(f, d, 0.008, angrep=0.0005) + stoy(d, 4200, 0.6) * fall(d, 0.004, 0.0004)
+
+
+@lyd(3, -17)
+def attack_water(v):
+    d = 0.42
+    sus = stoy(d, 450 + 1700 * sving(d, 0.38), 0.6) * sving(d, 0.35, 1.5, 2)
+    skum = stoy(d, 5600, 0.7) * sving(d, 0.5, 2, 2)
+    return rom(legg((0, sus, 1), (0, skum, 0.3), (0.1, draaper(d, 9 + v), 0.35), (0, dunk(210, 95, 0.2, 0.05), 0.35)), 0.14, 0.18, stereo=False)
+
+
+@lyd(3, -17)
+def attack_time(v):
+    # Suget kommer før slaget, som et baklengs opptak.
+    f = (D5, A4, FS5)[v]
+    inn = baklengs(klokke(f, 0.22, 0.07) * 0.5) * np.linspace(0, 1, int(0.22 * SR))
+    sus = stoy(0.24, glid(0.24, 600, 3200), 0.6) * sving(0.24, 0.92, 2.5, 1)
+    ut = legg((0, tikk(), 0.7), (0, klokke(f, 0.4, 0.09), 0.35), (0, stoy(0.25, glid(0.25, 2800, 700), 0.6) * fall(0.25, 0.05), 0.9), (0.09, tikk(2100), 0.25))
+    return rom(legg((0, sus, 0.7), (0.02, inn, 0.35), (0.2, ut, 0.8)), 0.13, 0.16, stereo=False)
+
+
+@lyd(3, -16)
+def attack_gravity(v):
+    d = 0.46
+    dyp = tone(glid(d, 150 - 12 * v, 52), (1, 0.45, 0.2)) * sving(d, 0.2, 1, 1.8)
+    vibb = tone(glid(d, 330, 147), (1, 0.4)) * (0.5 + 0.5 * np.sin(TAU * glid(d, 9, 22) * tid(d))) * sving(d, 0.3, 1, 2)
+    sus = stoy(d, 260 + 700 * sving(d, 0.3), 0.7) * sving(d, 0.3, 1.5, 2)
+    return rom(varm(legg((0, dyp, 0.9), (0, vibb, 0.4), (0, sus, 1.2), (0, stoy(d, 1700, 0.8) * sving(d, 0.32, 1.8, 2), 0.7)), 1.6), 0.14, 0.16, 4000, stereo=False)
+
+
+@lyd(3, -17)
+def attack_magnetism(v):
+    d = 0.4
+    surr = varm(tone(glid(d, 110, 220 + 20 * v), (1, 0.7, 0.5, 0.4, 0.3, 0.2)) * sving(d, 0.45, 1.3, 2), 2.0)
+    kling = metall((830, 930, 740)[v], 0.35, 0.05)
+    sus = stoy(d, 900 + 2600 * sving(d, 0.45), 0.5) * sving(d, 0.45, 2, 2)
+    return rom(legg((0, filtrer(surr, "low", 2600), 0.35), (0, sus, 0.9), (0.16, kling, 0.28)), 0.12, 0.15, stereo=False)
+
+
+@lyd(3, -19)
+def hit_water(v):
+    plask = stoy(0.12, glid(0.12, 2600 + 300 * v, 900), 0.8) * fall(0.12, 0.022, 0.001)
+    return legg((0, plask, 1.2), (0, dunk(260, 110, 0.12, 0.03, 0.02), 0.6), (0.012, drope(700 + 130 * v, 0.1), 0.5))
+
+
+@lyd(3, -19)
+def hit_time(v):
+    return legg((0, tikk(2300 + 250 * v), 0.9), (0, dunk(280, 120, 0.11, 0.026, 0.018), 0.7), (0.055, tikk(1900 + 200 * v), 0.35))
+
+
+@lyd(3, -18)
+def hit_gravity(v):
+    return varm(legg((0, dunk(190 - 12 * v, 58, 0.2, 0.05, 0.03), 1.0), (0, stoy(0.1, 1100, 0.9) * fall(0.1, 0.022, 0.001), 1.8)), 1.8)
+
+
+@lyd(3, -19)
+def hit_magnetism(v):
+    return legg((0, metall((1180, 1370, 1010)[v], 0.16, 0.022), 0.5), (0, dunk(270, 110, 0.12, 0.028, 0.018), 0.7), (0, stoy(0.05, 3000, 0.6) * fall(0.05, 0.008, 0.0005), 0.7))
+
+
+@lyd(2, -18)
+def echo(v):
+    """Ekkoet fra Time slår."""
+    f = (A4, D5)[v]
+    slag = legg((0, klokke(f, 0.35, 0.08), 0.5), (0, dunk(240, 90, 0.16, 0.04), 0.7), (0, tikk(), 0.4))
+    return rom(legg((0, baklengs(klokke(f, 0.14, 0.05)), 0.25), (0.13, slag, 1), (0.25, slag, 0.3), (0.37, slag, 0.1)), 0.14, 0.2, 5000, stereo=False)
+
+
+@lyd(3, -20)
+def scrap(v):
+    """Skrap som treffer en magnetisert fiende."""
+    f = (1500, 1780, 1320)[v]
+    return rom(legg((0, metall(f, 0.2, 0.03), 0.6), (0.03, metall(f * 1.31, 0.18, 0.022), 0.35), (0, stoy(0.06, 5000, 0.6) * fall(0.06, 0.008, 0.0004), 0.5)), 0.07, 0.12, 9000, stereo=False)
+
+
+@lyd(1, -16)
+def trail_water(v):
+    d = 1.2
+    foss = stoy(d, 700 + 900 * sving(d, 0.25), 0.9) * sving(d, 0.2, 1.2, 1.6)
+    skum = stoy(d, 5200, 0.8) * sving(d, 0.35, 1.5, 1.6)
+    lop = [(0.09 * i, drope(f, 0.16), 0.3) for i, f in enumerate((D5, FS5, A5, D6, FS6))]
+    return rom(legg((0, foss, 1), (0, skum, 0.3), (0, draaper(1.1, 30), 0.3), *lop, (0, dunk(150, 60, 0.3, 0.09), 0.5)), 0.28, 0.24)
+
+
+@lyd(1, -16)
+def trail_time(v):
+    # Tikkene kommer tettere og tettere, så løper tiden fra dem.
+    naar, steg, tikker = 0.0, 0.16, []
+    for i in range(11):
+        tikker.append((naar, tikk(2600 if i % 2 else 2050), 0.5))
+        naar += steg
+        steg *= 0.84
+    kor = sum(tone(fast(1.2, f), (1, 0.3, 0.12)) for f in (D4, A4, E5)) * sving(1.2, 0.7, 1.6, 1.5)
+    inn = baklengs(klokke(D5, 0.8, 0.25)) * 0.5
+    return rom(legg(*tikker, (0, kor, 0.07), (0, inn, 0.3), (0, stoy(1.0, glid(1.0, 500, 3500), 0.6) * sving(1.0, 0.75, 1.8, 1.5), 0.45)), 0.35, 0.28)
+
+
+@lyd(1, -15)
+def trail_gravity(v):
+    d = 1.2
+    dyp = tone(glid(d, 55, 98), (1, 0.6, 0.35, 0.2)) * sving(d, 0.25, 1, 1.6) * (0.7 + 0.3 * np.sin(TAU * 7 * tid(d)))
+    grus = stoy(d, 320, 0.8) * sving(d, 0.2, 1, 1.7)
+    ring = tone(glid(d, D4, D3), (1, 0.4, 0.2)) * sving(d, 0.2, 1, 2) * (0.5 + 0.5 * np.sin(TAU * 13 * tid(d)))
+    return rom(varm(legg((0, dyp, 0.8), (0, grus, 1.1), (0, ring, 0.3)), 1.5), 0.3, 0.24, 3500)
+
+
+@lyd(1, -16)
+def trail_magnetism(v):
+    d = 1.1
+    surr = filtrer(varm(tone(glid(d, 73.42, 146.83), (1, 0.8, 0.6, 0.5, 0.4, 0.3, 0.2)) * sving(d, 0.3, 1, 1.6), 2.5), "low", 2200)
+    biter = korn(d, 14, lambda: metall(rng.uniform(900, 2300), 0.18, 0.03), 0.9)
+    sus = stoy(d, 1400 + 1800 * sving(d, 0.4), 0.5) * sving(d, 0.4, 1.5, 1.8)
+    return rom(legg((0, surr, 0.4), (0, biter, 0.3), (0, sus, 0.7), (0, dunk(170, 60, 0.25, 0.07), 0.5)), 0.24, 0.22)
+
+
+@lyd(1, -13)
+def burst_water(v):
+    opp = stoy(0.14, glid(0.14, 400, 2600), 0.7) * sving(0.14, 0.9, 2, 1)
+    slag = dunk(170, 42, 0.9, 0.2, 0.05)
+    plask = stoy(1.3, glid(1.3, 3200, 420, 0.25), 1.0) * fall(1.3, 0.24, 0.004)
+    regn = draaper(1.3, 55, 700, 2300, 1.3)
+    return rom(varm(legg((0, opp, 0.5), (0.1, slag, 0.9), (0.1, plask, 0.95), (0.22, regn, 0.3), (0.12, klokke(D5, 0.9, 0.2), 0.12)), 1.2), 0.45, 0.32, 6500)
+
+
+@lyd(1, -13)
+def burst_time(v):
+    # Alt suges inn, stopper et øyeblikk, og slipper.
+    inn = legg((0, stoy(0.42, glid(0.42, 300, 5000), 0.7) * sving(0.42, 0.97, 2.5, 1), 0.8), (0, baklengs(sum(klokke(f, 0.42, 0.16) for f in (D5, A5, E5))), 0.12))
+    slag = legg((0, dunk(200, 40, 1.0, 0.24, 0.05), 1.0), (0, stoy(0.7, glid(0.7, 3500, 300), 0.9) * fall(0.7, 0.12), 0.6), *[(0, klokke(f, 1.7, 0.45), 0.22) for f in (D4, A4, E5, A5)])
+    ekko = [(0.5 + 0.27 * i, klokke(E5, 0.5, 0.12), 0.16 * 0.6 ** i) for i in range(4)]
+    return rom(legg((0, inn, 0.8), (0.47, slag, 1), *ekko), 0.6, 0.36, 6000)
+
+
+@lyd(1, -13)
+def burst_gravity(v):
+    inn = tone(glid(0.35, 45, 160), (1, 0.5, 0.3)) * sving(0.35, 0.95, 1.6, 1)
+    slag = dunk(150, 28, 1.6, 0.42, 0.09)
+    masse = stoy(1.4, glid(1.4, 900, 110, 0.2), 0.9) * fall(1.4, 0.3, 0.003)
+    ring = tone(glid(1.2, D3, D2), (1, 0.6, 0.4, 0.25)) * fall(1.2, 0.3)
+    return rom(varm(legg((0, inn, 0.5), (0.34, slag, 1.0), (0.34, masse, 0.8), (0.34, ring, 0.35)), 1.7), 0.5, 0.32, 3000)
+
+
+@lyd(1, -13)
+def burst_magnetism(v):
+    inn = korn(0.35, 12, lambda: metall(rng.uniform(1200, 2600), 0.12, 0.02), 0.6)
+    slag = legg((0, metall(D3, 1.4, 0.4), 0.7), (0, metall(A3 * 1.02, 1.1, 0.25), 0.4), (0, dunk(190, 44, 0.8, 0.2, 0.05), 1.0), (0, varm(stoy(0.5, glid(0.5, 3500, 500), 0.9) * fall(0.5, 0.09), 2.0), 0.55))
+    return rom(varm(legg((0, inn, 0.35), (0.3, slag, 0.8), (0.4, korn(0.9, 16, lambda: metall(rng.uniform(900, 2200), 0.16, 0.03), 1.4), 0.2)), 1.3), 0.4, 0.28, 6000)
+
+
+# --- Brann i hagen og i gresset ---
+
+@lyd(2, -16)
+def wildfire(v):
+    """Hagen tar fyr."""
+    d = 0.8
+    luft = stoy(d, glid(d, 260, 1300, 0.12), 0.9) * sving(d, 0.14, 1.4, 1.8)
+    return rom(legg((0, luft, 1), (0, dunk(150 + 12 * v, 55, 0.35, 0.09), 0.6), (0.05, knitring(0.75, 60), 0.22), (0.02, klokke((D5, A4)[v], 0.5, 0.12), 0.10)), 0.18, 0.18, stereo=False)
+
+
+@lyd(3, -25)
+def meadow_fire(v):
+    """Et teppe av knitring. Spilles om igjen, overlappende, så lenge noe brenner."""
+    d = 2.2
+    teppe = np.minimum(np.minimum(tid(d) / 0.5, 1), (d - tid(d)) / 0.8)
+    lav = stoy(d, 260 + 40 * v, 0.7) * (0.8 + 0.2 * np.sin(TAU * (1.7 + 0.3 * v) * tid(d)))
+    sus = stoy(d, 1100, 0.8)
+    return legg((0, lav * teppe, 0.8), (0, sus * teppe, 0.35), (0, knitring(d, 85, 1.0) * teppe, 0.5))
+
+
+# --- Fusion, Summon og Shop ---
+
+@lyd(1, -15)
+def fusion_offer(v):
+    """Kortet som smelter sammen powerup og våpen er blant valgene."""
+    to = legg((0, tone(glid(0.6, D4, A4), (1, 0.4, 0.2)) * sving(0.6, 0.85, 1.5, 1), 0.10), (0, tone(glid(0.6, D6, A4), (1, 0.3)) * sving(0.6, 0.85, 1.5, 1), 0.06), (0, stoy(0.6, glid(0.6, 600, 5000), 0.6) * sving(0.6, 0.95, 2, 1), 0.35))
+    akk = [(0.58, klokke(f, 2.0, 0.55), 0.24) for f in (D5, A5, D6, E6, FS6)]
+    return rom(legg((0, to, 1), *akk, (0.58, dunk(140, 60, 0.5, 0.13), 0.5), (0.6, glitter(1.1, 18, (A5, D6, E6, A6), 0.12, 1.3), 0.09)), 0.6, 0.38, 8000)
+
+
+@lyd(1, -13)
+def fusion_pick(v):
+    inn = legg((0, stoy(0.5, glid(0.5, 400, 6000), 0.7) * sving(0.5, 0.97, 2.2, 1), 0.6), *[(0.09 * i, klokke(f, 0.4, 0.1), 0.2) for i, f in enumerate((D5, FS5, A5, D6, FS6))])
+    slag = legg((0, dunk(190, 38, 1.2, 0.3, 0.06), 1.0), (0, stoy(0.8, glid(0.8, 4500, 400), 0.9) * fall(0.8, 0.13), 0.5))
+    fan = []
+    for f in (D4, A4, D5, FS5, A5, D6):
+        fan += [(0.5, klokke(f, 2.6, 0.7), 0.17), (0.5, tone(fast(1.7, f), (1, 0.7, 0.5, 0.3, 0.2)) * sving(1.7, 0.06, 1, 1.7), 0.045)]
+    return rom(legg((0, inn, 0.8), (0.5, slag, 0.9), *fan, (0.55, glitter(1.6, 28, (D6, FS6, A6, D7), 0.13, 1.4), 0.09)), 0.75, 0.38, 8000)
+
+
+@lyd(1, -15)
+def summon_pull(v):
+    """Stjernen faller. Slutter åpent, for svaret kommer i summon_four eller summon_five."""
+    d = 1.7
+    fall_ = stoy(d, glid(d, 5500, 700), 0.45) * sving(d, 0.9, 1.8, 1)
+    lop = [(0.11 * i, klokke(f, 0.9, 0.18), 0.12 + 0.015 * i) for i, f in enumerate((A4, B4, D5, E5, FS5, A5, B5, D6, E6, FS6, A6))]
+    kor = sum(tone(fast(d, f * s), (1, 0.35, 0.15)) for f in (D4, G4, A4, E5) for s in (0.997, 1.003)) * sving(d, 0.92, 1.8, 1)
+    return rom(legg((0, fall_, 0.6), *lop, (0, kor, 0.05)), 0.6, 0.38, 8000)
+
+
+@lyd(1, -15)
+def summon_four(v):
+    toner = [(0.05 * i, klokke(f, 1.6, 0.4), 0.28) for i, f in enumerate((D5, A5, D6))]
+    return rom(legg((0, dunk(170, 70, 0.4, 0.1), 0.6), (0, stoy(0.4, glid(0.4, 5000, 1200), 0.7) * fall(0.4, 0.07), 0.4), *toner, (0.1, glitter(0.8, 10, (A5, D6, FS6), 0.1, 1.3), 0.08)), 0.5, 0.34, 8000)
+
+
+@lyd(1, -13)
+def summon_five(v):
+    slag = legg((0, dunk(180, 34, 1.4, 0.36, 0.07), 1.0), (0, stoy(1.2, glid(1.2, 6000, 500), 0.9) * fall(1.2, 0.2), 0.5))
+    ut = [(0, slag, 0.9)]
+    for start, toner, tau in ((0, (D4, A4, D5, FS5), 0.4), (0.42, (G4, B4, D5, G4 * 2), 0.35), (0.84, (D4, A4, D5, FS5, A5, D6, FS6), 1.0)):
+        for f in toner:
+            lengde = 2.2 if start > 0.8 else 0.45
+            ut += [(start, klokke(f, tau * 3, tau), 0.18), (start, tone(fast(lengde, f), (1, 0.8, 0.6, 0.4, 0.25, 0.15)) * sving(lengde, 0.06, 1, 1.5), 0.045)]
+    return rom(legg(*ut, (0.84, dunk(150, 36, 1.0, 0.28), 0.6), (0.9, glitter(2.2, 42, (D6, E6, FS6, A6, D7), 0.15, 1.4), 0.09)), 0.9, 0.4, 8500)
+
+
+@lyd(1, -17)
+def shop_buy(v):
+    mynt = [(t, metall(f, 0.5, 0.07), a) for t, f, a in ((0, 2350, 0.3), (0.07, 2960, 0.28), (0.13, 2637, 0.2))]
+    return rom(legg(*mynt, (0.12, klokke(A5, 0.9, 0.2), 0.3), (0.2, klokke(D6, 1.0, 0.24), 0.34), (0, dunk(230, 110, 0.12, 0.03), 0.4)), 0.3, 0.24, 9000)
+
+
+# --- Tamsin, Fire ---
+
+@lyd(3, -16)
+def flare_kick(v):
+    d = 0.36
+    spark = stoy(d, 700 + 2600 * sving(d, 0.25), 0.6) * sving(d, 0.22, 1.5, 2.6)
+    return rom(legg((0, spark, 1), (0.05, dunk(250 - 15 * v, 75, 0.25, 0.06, 0.03), 0.8), (0.06, stoy(0.28, glid(0.28, 1500, 350), 0.9) * fall(0.28, 0.06, 0.003), 0.8), (0.08, knitring(0.28, 22), 0.16)), 0.11, 0.14, stereo=False)
+
+
+@lyd(1, -14)
+def wildfire_dash(v):
+    d = 0.9
+    fart = stoy(d, 500 + 3800 * sving(d, 0.3), 0.55) * sving(d, 0.28, 1.6, 2)
+    ild = stoy(d, 230, 0.8) * sving(d, 0.35, 1, 1.5)
+    motor = tone(glid(d, 90, 170, 0.25), (1, 0.6, 0.4, 0.3)) * sving(d, 0.3, 1, 2)
+    return rom(varm(legg((0, fart, 1), (0, ild, 1), (0, motor, 0.3), (0.1, knitring(1.0, 80), 0.18)), 1.3), 0.25, 0.2)
+
+
+@lyd(1, -13)
+def flashpoint(v):
+    gnist = legg((0, knitring(0.25, 25, 0.6), 0.3), (0, stoy(0.25, glid(0.25, 900, 6000), 0.5) * sving(0.25, 0.96, 2, 1), 0.6))
+    smell = [(0.24 + t, legg((0, dunk(f, 40, 0.7, 0.15, 0.04), 1.0), (0, varm(stoy(0.6, glid(0.6, 2200, 220, 0.1), 1.0) * fall(0.6, 0.1, 0.001), 2.2), 0.6)), a) for t, f, a in ((0, 210, 0.9), (0.10, 240, 0.6), (0.19, 190, 0.65), (0.31, 220, 0.45))]
+    return rom(varm(legg((0, gnist, 1), *smell, (0.35, knitring(1.1, 70), 0.16)), 1.4), 0.4, 0.28, 4500)
+
+
+# --- Clementine, Bloom ---
+
+@lyd(3, -18)
+def petal_ring(v):
+    d = 0.55
+    blad = stoy(d, 3600 + 1200 * np.sin(TAU * 4 * tid(d)), 0.5) * sving(d, 0.35, 1.5, 1.8)
+    snurr = stoy(d, 1200, 0.6) * sving(d, 0.35, 1.5, 2) * (0.6 + 0.4 * np.sin(TAU * 9 * tid(d)))
+    f = ((D5, A5), (E5, B5), (FS5, D6))[v]
+    return rom(legg((0, blad, 0.6), (0, snurr, 0.8), (0.03, klokke(f[0], 0.5, 0.11), 0.14), (0.1, klokke(f[1], 0.5, 0.1), 0.12)), 0.18, 0.2, stereo=False)
+
+
+@lyd(1, -16)
+def safe_garden(v):
+    lop = [(0.1 * i, klokke(f, 1.6, 0.35, angrep=0.006), 0.22) for i, f in enumerate((D4, FS4, A4, D5, FS5, A5))]
+    kor = sum(tone(fast(2.0, f * s), (1, 0.3, 0.1)) for f in (D4, A4, FS5) for s in (0.997, 1.003)) * sving(2.0, 0.4, 1.3, 1.5)
+    jord = stoy(1.2, 280, 0.6) * sving(1.2, 0.25, 1.2, 2)
+    spirer = [(0.08 + 0.11 * i, dunk(f, f * 1.9, 0.16, 0.05, 0.02), 0.2) for i, f in enumerate((220, 262, 294, 330, 370, 440))]
+    return rom(legg(*lop, *spirer, (0, kor, 0.06), (0, jord, 0.5), (0.2, stoy(1.4, 4800, 0.6) * sving(1.4, 0.3, 1, 1.6), 0.16)), 0.55, 0.35, 7000)
+
+
+@lyd(1, -13)
+def golden_hour(v):
+    d = 2.2
+    storm = stoy(d, 700 + 2200 * sving(d, 0.4), 0.8) * sving(d, 0.35, 1.4, 1.5)
+    blad = stoy(d, 5200, 0.6) * sving(d, 0.4, 1.4, 1.5) * (0.6 + 0.4 * np.sin(TAU * 12 * tid(d)))
+    akk = [(0.35 + 0.03 * i, klokke(f, 2.6, 0.7), 0.22) for i, f in enumerate((D4, A4, D5, FS5, A5, E6))]
+    kor = sum(tone(fast(d, f * s), (1, 0.6, 0.35, 0.2)) for f in (D3, A3, FS4, D5) for s in (0.996, 1.004)) * sving(d, 0.35, 1.3, 1.6)
+    return rom(legg((0, storm, 0.8), (0, blad, 0.3), *akk, (0, kor, 0.05), (0.35, dunk(150, 45, 0.9, 0.24), 0.9), (0.4, glitter(1.8, 34, (D6, FS6, A6, B5), 0.14, 1.2), 0.09)), 0.7, 0.36, 7500)
+
+
+# --- Isolde, Water ---
+
+@lyd(3, -20)
+def drizzle(v):
+    d = 0.9
+    regn = stoy(d, 5200, 0.8) * sving(d, 0.35, 1.2, 1.4)
+    return rom(legg((0, regn, 0.45), (0, draaper(d, 16 + 2 * v, 900, 2600), 0.55), (0.05, stoy(d - 0.05, 1500, 0.7) * sving(d - 0.05, 0.3, 1.2, 1.6), 0.4)), 0.2, 0.22, 8000, stereo=False)
+
+
+@lyd(1, -15)
+def stillwater(v):
+    d = 1.8
+    dyp = tone(glid(d, 98, 73.42), (1, 0.4, 0.2)) * sving(d, 0.3, 1.2, 1.6)
+    flate = stoy(d, glid(d, 1800, 350), 0.8) * sving(d, 0.18, 1.2, 2)
+    ringer = [(0.16 * i, drope(f, 0.24), 0.3) for i, f in enumerate((A4, D5, FS4, A4, D4))]
+    klar = [(0.3, klokke(f, 2.2, 0.6, angrep=0.01), 0.18) for f in (D4, A4, E5)]
+    return rom(legg((0, dyp, 0.5), (0, flate, 0.8), *ringer, *klar), 0.75, 0.42, 5000)
+
+
+@lyd(1, -13)
+def first_frost(v):
+    def skar():
+        return klokke(rng.uniform(2200, 6500), 0.25, rng.uniform(0.02, 0.06), ((1, 1.0), (1.73, 0.6), (2.41, 0.4)), 0.0006)
+    frys = legg((0, stoy(0.55, glid(0.55, 1500, 8000), 0.5) * sving(0.55, 0.9, 1.6, 1), 0.5), (0, korn(0.5, 30, skar, 0.7), 0.25), (0, baklengs(klokke(A5, 0.5, 0.18)), 0.15))
+    knus = legg((0, dunk(200, 48, 0.7, 0.16, 0.04), 0.9), (0, stoy(0.5, glid(0.5, 7000, 2200), 0.8) * fall(0.5, 0.08, 0.0008), 0.8), (0, korn(1.1, 70, skar, 1.8), 0.45), *[(0, klokke(f, 1.4, 0.3), 0.14) for f in (D5, A5, E6)])
+    return rom(legg((0, frys, 0.8), (0.6, knus, 1)), 0.5, 0.32, 9500)
+
+
+# --- Sable, Time ---
+
+@lyd(3, -17)
+def nightfall(v):
+    d = 0.6
+    flor = stoy(d, 500 + 900 * sving(d, 0.35), 0.6) * sving(d, 0.3, 1.5, 2)
+    f = ((D4, A4), (B3, FS4), (E4, B4))[v]
+    moerk = sum(tone(fast(d, x), (1, 0.4, 0.2)) for x in f) * sving(d, 0.25, 1.2, 2.2)
+    return rom(legg((0, flor, 1), (0, moerk, 0.07), (0.02, klokke(f[1] * 2, 0.6, 0.13), 0.12), (0, dunk(190, 70, 0.22, 0.06), 0.45), (0.06, tikk(1800), 0.2)), 0.25, 0.26, 4500, stereo=False)
+
+
+@lyd(1, -15)
+def borrowed_time(v):
+    # Alt senkes, og en klokke begynner å gå.
+    ned = tone(glid(1.1, D5, D4), (1, 0.4, 0.2)) * sving(1.1, 0.15, 1, 1.8)
+    sug = stoy(1.0, glid(1.0, 4500, 300), 0.6) * sving(1.0, 0.2, 1, 1.6)
+    klokka = [(0.45 + 0.27 * i, tikk(2300 if i % 2 else 1800, 0.08), 0.5) for i in range(5)]
+    return rom(legg((0, ned, 0.14), (0, sug, 0.7), *klokka, (0, klokke(D4, 2.0, 0.5), 0.3), (0, dunk(140, 50, 0.6, 0.16), 0.7)), 0.5, 0.34, 5000)
+
+
+@lyd(1, -12)
+def midnight(v):
+    deler = ((0.5, 0.7), (1, 1.0), (1.5, 0.4), (2.0, 0.6), (2.52, 0.3), (3.01, 0.25), (4.1, 0.15))
+    inn = legg((0, baklengs(klokke(D4, 0.5, 0.2, deler)), 0.35), (0, stoy(0.5, glid(0.5, 300, 4500), 0.7) * sving(0.5, 0.97, 2.3, 1), 0.6))
+    slag = legg((0, klokke(D3, 3.0, 0.9, deler, 0.003), 0.55), (0, klokke(D4, 2.6, 0.7, deler, 0.003), 0.35), (0, dunk(190, 32, 1.5, 0.38, 0.07), 1.0), (0, varm(stoy(1.0, glid(1.0, 3000, 200, 0.15), 1.0) * fall(1.0, 0.16, 0.001), 2.0), 0.5))
+    return rom(varm(legg((0, inn, 0.8), (0.5, slag, 1), (0.8, klokke(A4, 1.6, 0.4), 0.10)), 1.2), 0.85, 0.4, 5000)
+
+
 def ferdig(x, styrke):
     """Riktig styrke, uten klikk i endene og uten stillhet på slutten."""
     x = np.atleast_2d(x)

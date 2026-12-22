@@ -60,6 +60,7 @@ bool FDropRateTest::RunTest(const FString&)
 	Uneven.Play(20.f, 0.f, [&Random](int32) { return Random.FRandRange(0.002f, 0.06f); });
 	TestEqual(TEXT("Ujevne bilder bryter ikke kjeden"), Uneven.Breaks, 0);
 	TestEqual(TEXT("Kjeden stopper paa taket"), Uneven.Drop.GetChain(), FDropSettings().MaxChain);
+	TestTrue(TEXT("Full"), Uneven.Drop.IsFull());
 	TestEqual(TEXT("Dobbel skade paa taket"), Uneven.Drop.GetDamage(), 2.f, 0.001f);
 	return true;
 }

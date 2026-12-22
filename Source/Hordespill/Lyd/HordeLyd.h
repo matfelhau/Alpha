@@ -45,6 +45,10 @@ private:
 	FLydBilde Last;
 	/** Gjenbrukes, saa bossvarselet ikke allokerer hvert bilde. */
 	FString BossText;
+	/** Kortene spilleren har valgt. Hoeres gjennom delegaten, for valget er borte fra menyen i det neste bildet. */
+	uint32 Picks = 0;
+	int32 Picked = INDEX_NONE;
+	bool bHearsPicks = false;
 	/** Hvor mange ganger spilleren har byttet figur, vaapen eller element. */
 	uint32 Choices = 0;
 	bool bHasLast = false;

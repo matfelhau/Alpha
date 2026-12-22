@@ -46,7 +46,7 @@ FKortsamling FKortsamling::Read(const FStatBook& Book)
 		Card.Stars = Record.BestStars;
 		if (Record.Offered > 0) { Card.Rate = FMath::Clamp(FMath::RoundToInt32(100.0 * Record.Picked / Record.Offered), 0, 100); }
 		const bool bLevels = Id.Type == ECardType::Level && Shown.MaxLevel > 0;
-		for (int32 Level = 1; bLevels && Level <= Shown.MaxLevel; ++Level) { Card.Effect.Add(CardList::GetPercent(Id.Card, Level)); }
+		for (int32 Level = 1; bLevels && Level <= Shown.MaxLevel; ++Level) { Card.Effect.Add(UpgradeRules::GetPercent(Id.Card, Level)); }
 
 		if (bLevels && Record.BestLevel > 0) { Card.Facts.Emplace(FString(GameText::Stat::HighestLevel), GameText::Stat::FoundOf(FMath::Min(Record.BestLevel, Shown.MaxLevel), Shown.MaxLevel)); }
 		if (Record.BestStars > 0) { Card.Facts.Emplace(FString(GameText::Stat::BestStars), FString::FromInt(Record.BestStars)); }

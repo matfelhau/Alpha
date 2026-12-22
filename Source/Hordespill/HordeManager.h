@@ -25,6 +25,14 @@ struct FHordeHit
 	FVector Location = FVector::ZeroVector;
 };
 
+/** Hvor mange ganger dette har skjedd i runden. Simuleringen toemmer listene sine hvert bilde, saa lydene leser disse. */
+struct FHordeHendelser
+{
+	uint32 Waves = 0;
+	uint32 Echoes = 0;
+	uint32 ScrapHits = 0;
+};
+
 /** Eier alle fiendene. Ingen actor per fiende: simulering i rene arrayer, tegning med instancing. */
 UCLASS()
 class HORDESPILL_API AHordeManager : public AActor
@@ -49,6 +57,9 @@ public:
 	/** Skaden i denne runden, fordelt paa hva som gjorde den. Se FHordeSim::GetDamageDone. */
 	double GetDamageDone(EHordeDamage Source) const { return Sim.GetDamageDone(Source); }
 	float GetBiggestHit() const { return Sim.GetBiggestHit(); }
+	const FHordeHendelser& GetEvents() const { return Events; }
+	/** Blomstene i hagen som brenner naa. */
+	int32 GetBurningFlowers() const { return Wildfire.GetBurning().Num(); }
 	int32 GetAliveCount() const;
 	/** Gaar gjennom hele horden, saa bare en gang i blant. */
 	bool IsSurrounding(const FVector& Place) const;
@@ -196,6 +207,7 @@ private:
 	FEnemyShotSim Shots;
 	FScrapSim Scrap;
 	FWildfireSim Wildfire;
+	FHordeHendelser Events;
 	FVector2f PlayerPosition = FVector2f(0.f, 0.f);
 	int32 FixedPopulation = -1;
 	/** Til pulsen i varslene. */

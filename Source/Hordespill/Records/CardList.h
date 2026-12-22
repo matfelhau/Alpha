@@ -33,6 +33,4 @@ namespace CardList
 	/** Navnet kortet er lagret under. Kan ikke byttes. */
 	HORDESPILL_API FName GetKey(const FCardId& Id);
 	HORDESPILL_API FName GetKey(EHordeUpgrade Card, EHordeElement Element);
-	/** Det kortet gir til sammen paa et nivaa, i prosent. */
-	HORDESPILL_API int32 GetPercent(EHordeUpgrade Card, int32 Level);
 }
