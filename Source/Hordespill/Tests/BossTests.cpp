@@ -546,6 +546,39 @@ bool FBossScheduleTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossUnevenTest, "Hordespill.Boss.KommerEnGangVedUjevnBildefrekvens", BossTest::Flags)
+bool FBossUnevenTest::RunTest(const FString& Parameters)
+{
+	using namespace BossTest;
+	const float Rates[] = { 1.f / 240.f, 1.f / 20.f, 1.f / 60.f, 1.f / 10.f, 1.f / 144.f };
+	for (int32 Seed = 0; Seed < 3; ++Seed)
+	{
+		FArena Arena(EHordeKind::Bellwether, 180.f);
+		Arena.Player = FVector2f(2900.f, 2900.f);
+		int32 Arrivals = 0;
+		int32 Before = 0;
+		float ArrivedAt = 0.f;
+		bool bPaused = false;
+		for (int32 Frame = 0; Arena.RunTime < 200.f; ++Frame)
+		{
+			// Pause midt i varselet: klokka staar, saa ingenting skal komme.
+			if (!bPaused && Arena.RunTime > 179.f)
+			{
+				bPaused = true;
+				for (int32 Still = 0; Still < 600; ++Still) { Arena.Step(0.f); }
+				TestEqual(TEXT("Ingen boss under pausen"), Arena.CountBosses(), 0);
+			}
+			Arena.Step(Rates[(Frame + Seed) % UE_ARRAY_COUNT(Rates)]);
+			const int32 Now = Arena.CountBosses();
+			if (Now > Before) { ++Arrivals; ArrivedAt = Arena.RunTime; }
+			Before = Now;
+		}
+		TestEqual(TEXT("Bossen kommer en gang"), Arrivals, 1);
+		TestEqual(TEXT("Til rett tid"), ArrivedAt, 180.f, 0.3f);
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossCalmTest, "Hordespill.Boss.RolerSegNaarRundenErOver", BossTest::Flags)
 bool FBossCalmTest::RunTest(const FString& Parameters)
 {
