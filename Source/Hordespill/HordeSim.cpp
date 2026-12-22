@@ -82,6 +82,7 @@ void FHordeSim::Reset(int32 Seed)
 	ClearLure();
 	Marks.Reset();
 	EffectStrength = 1.f;
+	ReactionStrength.Reset();
 	PendingWaves.Reset();
 	Dying.Reset();
 	Deaths.Reset();
