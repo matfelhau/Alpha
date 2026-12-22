@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ElementEffects.h"
 #include "HordespillTypes.h"
 #include "Math/RandomStream.h"
 #include "Templates/Function.h"
@@ -30,6 +31,12 @@ struct FHordeDying
 	float Phase = 0.f;
 	float Age = 0.f;
 	int32 Slot = INDEX_NONE;
+};
+
+/** Et drap, uansett hva som drepte fienden. */
+struct FHordeDeath
+{
+	FVector2f Position = FVector2f(0.f, 0.f);
 };
 
 struct FHordeSimHit
@@ -71,11 +78,15 @@ public:
 	/** Indeks til naermeste levende innen Range, ellers INDEX_NONE. */
 	int32 FindNearest(const FVector2f& From, float Range) const;
 	/** Foerste levende fiende langs Start->End. Knockback er startfart paa dyttet i cm/s. */
-	FHordeSimHit HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback);
+	FHordeSimHit HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback, EHordeEffect Effect = EHordeEffect::None);
 	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Merker dem, saa samme angrep treffer hver fiende en gang. */
-	void HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit);
+	void HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit);
 	/** Naermeste levende fiende som beroerer spilleren, ellers INDEX_NONE. */
 	int32 FindTouching(const FVector2f& PlayerPosition) const;
+
+	/** Alle drap siden forrige ClearDeaths, ogsaa fra effekter. Den som eier horden gir EXP for dem. */
+	const TArray<FHordeDeath>& GetDeaths() const { return Deaths; }
+	void ClearDeaths() { Deaths.Reset(); }
 
 	int32 GetAliveCount() const { return AliveCount; }
 	int32 GetKillCount() const { return KillCount; }
@@ -99,8 +110,8 @@ private:
 
 	void SubStep(float H, const FVector2f& PlayerPosition, bool bChase);
 	void KeepOutOfPlayerAndInArena(int32 Index, const FVector2f& PlayerPosition);
-	/** Dytter og skader en levende fiende. true hvis den doede. */
-	bool Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback);
+	/** Legger effekten paa en levende fiende, dytter og skader den. true hvis den doede. Flytter ingen indekser. */
+	bool Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect);
 	void RemoveDead();
 	void ReleaseSlot(int32 Slot);
 	void EnsureGrid() const;
@@ -112,6 +123,7 @@ private:
 	TArray<float> Radii;
 	TArray<FHordeEnemyState> States;
 	TArray<FHordeDying> Dying;
+	TArray<FHordeDeath> Deaths;
 	TArray<int32> FreeSlots;
 	TArray<FVector2f> OldPositions;
 

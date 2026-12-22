@@ -133,35 +133,40 @@ bool AHordeManager::FindNearest(const FVector& From, float Range, FVector& OutLo
 	return true;
 }
 
-FHordeHit AHordeManager::HitAlongSegment(const FVector& Start, const FVector& End, float Radius, float Damage, float Knockback)
+FHordeHit AHordeManager::HitAlongSegment(const FVector& Start, const FVector& End, float Radius, float Damage, float Knockback, EHordeEffect Effect)
 {
-	const FHordeSimHit SimHit = Sim.HitAlongSegment(FVector2f(FVector2D(Start)), FVector2f(FVector2D(End)), Radius, Damage, Knockback);
+	const FHordeSimHit SimHit = Sim.HitAlongSegment(FVector2f(FVector2D(Start)), FVector2f(FVector2D(End)), Radius, Damage, Knockback, Effect);
 	FHordeHit Hit;
 	Hit.bHit = SimHit.bHit;
 	Hit.bKilled = SimHit.bKilled;
 	// Kulas eget sted i treffoeyeblikket.
 	if (SimHit.bHit) { Hit.Location = FMath::Lerp(Start, End, static_cast<double>(SimHit.Time)); }
-	if (SimHit.bKilled) { DropReward(SimHit.EnemyPosition); }
+	HandleDeaths();
 	return Hit;
 }
 
-void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit)
+void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit)
 {
-	Sim.HitInCircle(FVector2f(FVector2D(Center)), Radius, Damage, Knockback, Struck, [this, &OnHit](const FHordeSimHit& SimHit)
+	Sim.HitInCircle(FVector2f(FVector2D(Center)), Radius, Damage, Knockback, Effect, Struck, [&OnHit](const FHordeSimHit& SimHit)
 	{
-		if (SimHit.bKilled) { DropReward(SimHit.EnemyPosition); }
 		FHordeHit Hit;
 		Hit.bHit = true;
 		Hit.bKilled = SimHit.bKilled;
 		Hit.Location = HordeTo3D(SimHit.EnemyPosition, 0.f);
 		OnHit(Hit);
 	});
+	HandleDeaths();
 }
 
-void AHordeManager::DropReward(const FVector2f& Position)
+void AHordeManager::HandleDeaths()
 {
+	if (Sim.GetDeaths().Num() == 0) { return; }
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
-	if (APickupManager* Pickups = GameMode ? GameMode->GetPickups() : nullptr) { Pickups->Drop(EPickupType::Exp, HordeTo3D(Position, 0.f)); }
+	if (APickupManager* Pickups = GameMode ? GameMode->GetPickups() : nullptr)
+	{
+		for (const FHordeDeath& Death : Sim.GetDeaths()) { Pickups->Drop(EPickupType::Exp, HordeTo3D(Death.Position, 0.f)); }
+	}
+	Sim.ClearDeaths();
 }
 
 int32 AHordeManager::GetAliveCount() const { return Sim.GetAliveCount(); }
@@ -208,6 +213,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 	}
 
 	Sim.Step(DeltaSeconds, PlayerPosition, bChase);
+	HandleDeaths();
 
 	if (bChase)
 	{

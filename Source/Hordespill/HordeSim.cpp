@@ -45,6 +45,7 @@ void FHordeSim::Reset(int32 Seed)
 	Radii.Reset();
 	States.Reset();
 	Dying.Reset();
+	Deaths.Reset();
 	FreeSlots.Reset(MaxSlots);
 	// Lave plasser deles ut foerst, saa tegningen slipper aa oppdatere hele bufferet.
 	for (int32 Slot = MaxSlots - 1; Slot >= 0; --Slot) { FreeSlots.Add(Slot); }
@@ -296,7 +297,7 @@ int32 FHordeSim::FindTouching(const FVector2f& PlayerPosition) const
 	return Best;
 }
 
-FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback)
+FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback, EHordeEffect Effect)
 {
 	FHordeSimHit Hit;
 	if (AliveCount == 0) { return Hit; }
@@ -355,11 +356,11 @@ FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f&
 	SimSplitLength(Positions[Best] - (Start + Delta * BestTime), Forward, Away);
 	FVector2f PushDirection;
 	SimSplitLength(Forward * 0.75f + Away * 0.25f, States[Best].Facing * -1.f, PushDirection);
-	Hit.bKilled = Hurt(Best, PushDirection, Damage, Knockback);
+	Hit.bKilled = Hurt(Best, PushDirection, Damage, Knockback, Effect);
 	return Hit;
 }
 
-void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit)
+void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit)
 {
 	if (AliveCount == 0) { return; }
 	EnsureGrid();
@@ -384,13 +385,13 @@ void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage,
 			FHordeSimHit Hit;
 			Hit.bHit = true;
 			Hit.EnemyPosition = Positions[Index];
-			Hit.bKilled = Hurt(Index, Direction, Damage, Knockback);
+			Hit.bKilled = Hurt(Index, Direction, Damage, Knockback, Effect);
 			OnHit(Hit);
 		}
 	}
 }
 
-bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback)
+bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect)
 {
 	FHordeEnemyState& State = States[Index];
 	FVector2f& Push = Pushes[Index];
@@ -407,6 +408,7 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	State.Health = 0.f;
 	--AliveCount;
 	++KillCount;
+	Deaths.Add({ Positions[Index] });
 	if (Dying.Num() >= MaxDying)
 	{
 		ReleaseSlot(Dying[0].Slot);
