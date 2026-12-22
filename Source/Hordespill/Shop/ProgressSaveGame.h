@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
+#include "../Challenges/ChallengeSim.h"
 #include "../Story/StoryBook.h"
 #include "../Summon/SummonSim.h"
 #include "../Talents/TalentSim.h"
@@ -25,6 +26,7 @@ struct FProgress
 	FSummonBook Summons;
 	FTalentBook Talents;
 	FStoryBook Story;
+	FChallenges Challenges;
 };
 
 /** Framgangen spilleren beholder mellom rundene, slik den ligger i filen. */
@@ -45,6 +47,8 @@ public:
 	UPROPERTY() FTalentBook Talents;
 	/** Fra versjon 3. Tom i eldre filer. */
 	UPROPERTY() FStoryBook Story;
+	/** Reglene spilleren sist valgte. En eldre utgave glemmer dem bare, saa versjonen er den samme. */
+	UPROPERTY() FChallenges Challenges;
 
 	static FString GetBackup(const FString& Slot) { return Slot + TEXT("_Backup"); }
 	static FString GetUnreadable(const FString& Slot) { return Slot + TEXT("_Unreadable"); }
