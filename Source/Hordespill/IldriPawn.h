@@ -77,6 +77,7 @@ private:
 	void OnRestartPressed();
 	void OnConfirmPressed();
 	void OnQuitPressed();
+	void OnTrainingPressed();
 	/** Q og E. Se AAbilityManager. */
 	void OnAbilityPressed(int32 Slot);
 	void TryRestartAfterDeath();
@@ -108,6 +109,8 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> RestartAction;
 	UPROPERTY() TObjectPtr<UInputAction> ConfirmAction;
 	UPROPERTY() TObjectPtr<UInputAction> QuitAction;
+	/** Endrer oppsettet paa Training Ground. */
+	UPROPERTY() TObjectPtr<UInputAction> TrainingAction;
 	UPROPERTY() TArray<TObjectPtr<UInputAction>> AbilityActions;
 
 	/** Null hvis mannequinen mangler; da brukes den enkle figuren under. */

@@ -202,7 +202,8 @@ namespace BossLagPriv
 			Clock = FMath::Fmod(Clock + GetReal(Source), 1000.f);
 			const FBossMoments* Moments = GetMoments(Source);
 			Arrival = Moments ? Moments->GetArrival() : 0.f;
-			Defeat = Moments ? Moments->GetDefeat() : 0.f;
+			// Paa Training Ground er det ingen premie aa vise.
+			Defeat = Moments && !Source.GameMode.GetTraining() ? Moments->GetDefeat() : 0.f;
 			if (!Moments) { return; }
 			Boss = Moments->GetKind();
 			FightTime = Moments->GetFightTime();
@@ -260,7 +261,8 @@ namespace BossLagPriv
 			LastRunTime = Source.GameMode.GetRunTime();
 			const AHordeManager* Horde = Source.GameMode.GetHorde();
 			const FBossMoments* Moments = GetMoments(Source);
-			if (!Horde || !Moments) { return; }
+			// Paa Training Ground har man selv valgt dem.
+			if (!Horde || !Moments || Source.GameMode.GetTraining()) { return; }
 			for (int32 Kind = 0; Kind < EnemyKinds::Num; ++Kind)
 			{
 				if (Horde->IsOut(static_cast<EHordeKind>(Kind))) { Cards.See(static_cast<EHordeKind>(Kind)); }

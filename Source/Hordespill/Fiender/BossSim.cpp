@@ -80,7 +80,7 @@ void FBossSim::Reset(int32 Seed)
 	Rings.Reset();
 	Defeated.Reset();
 	Number = 0;
-	NextTime = FirstTime;
+	NextTime = bRepeat ? RepeatTime : FirstTime;
 	AnnounceAge = -1.f;
 	AnnounceKind = EHordeKind::Count;
 }
@@ -90,11 +90,12 @@ void FBossSim::Force(EHordeKind Kind, float Seconds)
 	if (!EnemyKinds::IsBoss(Kind)) { return; }
 	FirstKind = Kind;
 	FirstTime = FMath::Max(0.f, Seconds);
-	if (Number == 0 && !View.IsActive()) { NextTime = FirstTime; }
+	if (!bRepeat && Number == 0 && !View.IsActive()) { NextTime = FirstTime; }
 }
 
 EHordeKind FBossSim::GetKind(int32 Which) const
 {
+	if (bRepeat) { return RepeatKind; }
 	const EHordeKind Other = FirstKind == EHordeKind::Bellwether ? EHordeKind::MotherLantern : EHordeKind::Bellwether;
 	return Which % 2 == 0 ? FirstKind : Other;
 }
@@ -133,6 +134,7 @@ bool FBossSim::GetNext(EHordeKind& OutKind, float& OutRunTime) const
 {
 	if (View.IsActive()) { return false; }
 	OutKind = GetKind(Number);
+	if (OutKind == EHordeKind::Count) { return false; }
 	OutRunTime = NextTime;
 	return true;
 }
@@ -148,8 +150,8 @@ float FBossSim::GetAnnouncement(EHordeKind& OutKind) const
 void FBossSim::TryArrive(float DeltaSeconds, float RunTime, const FVector2f& Player, FHordeSim& Sim)
 {
 	using namespace BossTuning;
-	if (RunTime < NextTime - AnnounceTime) { return; }
 	const EHordeKind Kind = GetKind(Number);
+	if (Kind == EHordeKind::Count || RunTime < NextTime - AnnounceTime) { return; }
 	if (AnnounceAge < 0.f || AnnounceKind != Kind)
 	{
 		AnnounceAge = 0.f;
@@ -243,7 +245,7 @@ void FBossSim::Step(float DeltaSeconds, float RunTime, const FVector2f& Player, 
 		View = FBossView();
 		AnnounceAge = -1.f;
 		++Number;
-		NextTime = FMath::Max(GetPlannedTime(Number), RunTime + BossTuning::Rest);
+		NextTime = bRepeat ? RunTime + RepeatTime + BossTuning::AnnounceTime : FMath::Max(GetPlannedTime(Number), RunTime + BossTuning::Rest);
 	}
 	if (!View.IsActive())
 	{

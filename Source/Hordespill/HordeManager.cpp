@@ -228,7 +228,10 @@ void AHordeManager::ResetForRun()
 	Patterns.Reset(RunSeed);
 	Shots.Reset();
 	if (Effects) { Effects->ResetForRun(); }
-	if (Bosses) { Bosses->ResetForRun(); }
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const FTrainingSetup* Setup = GameMode ? GameMode->GetTraining() : nullptr;
+	if (Setup) { Training.Reset(*Setup, RunSeed); }
+	if (Bosses) { Bosses->ResetForRun(Setup); }
 	if (Chests) { Chests->ResetForRun(); }
 }
 
@@ -289,7 +292,9 @@ void AHordeManager::HandleDeaths()
 {
 	if (Sim.GetDeaths().Num() == 0) { return; }
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
-	if (APickupManager* Pickups = GameMode ? GameMode->GetPickups() : nullptr)
+	// Training Ground gir verken EXP eller kister.
+	const bool bRewards = !GameMode || !GameMode->GetTraining();
+	if (APickupManager* Pickups = GameMode && bRewards ? GameMode->GetPickups() : nullptr)
 	{
 		for (const FHordeDeath& Death : Sim.GetDeaths())
 		{
@@ -300,7 +305,7 @@ void AHordeManager::HandleDeaths()
 	for (const FHordeDeath& Death : Sim.GetDeaths())
 	{
 		if (Death.bFlower && Effects) { Effects->AddFlower(Death.Position); }
-		if (Chests && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
+		if (Chests && bRewards && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
 	}
 	Sim.ClearDeaths();
 }
@@ -364,6 +369,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 	{
 		if (Sim.GetAliveCount() != FixedPopulation) { Sim.SetPopulation(FixedPopulation, PlayerPosition, bMixedPopulation); }
 	}
+	else if (bChase && GameMode->GetTraining()) { Training.Step(DeltaSeconds, PlayerPosition, Sim); }
 	else if (bChase)
 	{
 		const float RunTime = GameMode->GetRunTime();
