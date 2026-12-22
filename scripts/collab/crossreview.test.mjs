@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, marker, codexVerdict, checkState, isSmall, needsUnreal, run, stopReason, closes } from './crossreview.mjs';
+import { decide, marker, codexVerdict, checkState, isSmall, needsUnreal, run, stopReason, closes, mergeArgs } from './crossreview.mjs';
 
 const REPO = 'matfelhau/Alpha';
 const HEAD = '2026-12-22T10:00:00Z';
@@ -87,7 +87,7 @@ test('stopp mellom to PR-er gjelder med en gang, og status som ikke kan leses gi
     const ok = run({
       list: () => [1, 2], gather: () => input(), label: () => {},
       status: () => { const s = statuses.shift(); if (s instanceof Error) throw s; return s; },
-      merge: (n) => merged.push(n), close: () => {}, basedOn: () => [], deleteBranch: () => {},
+      merge: (n) => merged.push(n), close: () => {},
     }, () => {});
     return { merged, ok };
   };
@@ -168,7 +168,7 @@ test('etter en automatisk merge lukkes bare den tiltenkte, åpne oppgaven', () =
     const closed = [];
     const ok = run({
       list: () => [1], gather: () => input({ pr: { body: 'Closes #14\nCloses #15\nCloses #16\nCloses #2\nEksempel: `Closes #3`' } }), label: () => {},
-      status: () => ({ state: 'open', labels: [{ name: 'claude-status' }] }), issue: (n) => issues[n], merge, close: (n) => closed.push(n), basedOn: () => [], deleteBranch: () => {},
+      status: () => ({ state: 'open', labels: [{ name: 'claude-status' }] }), issue: (n) => issues[n], merge, close: (n) => closed.push(n),
     }, () => {});
     return { ok, closed };
   };
@@ -176,17 +176,8 @@ test('etter en automatisk merge lukkes bare den tiltenkte, åpne oppgaven', () =
   assert.deepEqual(kjør(() => { throw new Error('nei'); }), { ok: false, closed: [] });
 });
 
-test('grenen slettes etter merge, men beholdes når en åpen PR bygger på den eller det ikke kan sjekkes', () => {
-  const kjør = (basedOn, merge = () => {}) => {
-    const deleted = [];
-    const ok = run({
-      list: () => [1], gather: () => input(), label: () => {}, merge, basedOn, deleteBranch: (b) => deleted.push(b),
-      status: () => ({ state: 'open', labels: [{ name: 'claude-status' }] }),
-    }, () => {});
-    return { ok, deleted };
-  };
-  assert.deepEqual(kjør(() => []), { ok: true, deleted: ['claude/x'] });
-  assert.deepEqual(kjør((b) => (b === 'claude/x' ? [19] : [])), { ok: true, deleted: [] });
-  assert.deepEqual(kjør(() => { throw new Error('nede'); }), { ok: false, deleted: [] });
-  assert.deepEqual(kjør(() => [], () => { throw new Error('nei'); }), { ok: false, deleted: [] });
+test('mergen gjelder bare commiten som er sett over, og sletter aldri grenen', () => {
+  const args = mergeArgs(1, SHA, REPO);
+  assert.equal(args[args.indexOf('--match-head-commit') + 1], SHA);
+  assert.ok(!args.some((a) => a === '-d' || a.startsWith('--delete-branch')));
 });
