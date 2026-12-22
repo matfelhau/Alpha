@@ -1,3 +1,4 @@
+#include "../Meny/Figursider/FigurPositur.h"
 #include "../Meny/MenyFigurer.h"
 #include "../Meny/RekordValg.h"
 #include "../Meny/RekordSide.h"
@@ -70,6 +71,8 @@ bool FRecordSumTest::RunTest(const FString&)
 	TestTrue(TEXT("Summene"), Book.GetRuns() == 3 && Book.GetKills() == 1353 && Book.GetBosses() == 3);
 	TestEqual(TEXT("Tiden"), Book.Seconds, 600.0);
 	const FCharacterRecord& Aurora = Book.Characters[TEXT("aurora")];
+	TestTrue(TEXT("Bond og positurene teller de samme rundene"), FigurTall::GetRuns(Book, TEXT("aurora")) == 2 && FigurTall::GetRuns(Book, TEXT("lyric")) == 1 && FigurTall::GetRuns(Book, TEXT("juniper")) == 0);
+	TestTrue(TEXT("Uten et spill er alt 0"), FigurTall::GetRuns(nullptr, TEXT("aurora")) == 0 && FigurTall::GetBestTime(nullptr) == 0.f);
 	TestTrue(TEXT("Aurora alene"), Aurora.Runs == 2 && Aurora.Best == 300.f && Aurora.Kills == 451 && Aurora.Bosses == 1);
 	TestTrue(TEXT("Lengste runde"), Book.Longest.Character == TEXT("aurora") && Book.Longest.Seconds == 300.f && Book.Longest.Level == 7 && Book.Longest.Kills == 401 && Book.Longest.Bosses.Num() == 1);
 
