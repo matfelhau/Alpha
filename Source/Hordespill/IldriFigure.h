@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/SceneComponent.h"
+#include "FigurHvile.h"
 #include "IldriFigure.generated.h"
 
 class UIldriAnim;
@@ -28,6 +29,8 @@ struct FIldriFigureState
 	float TimeSinceDeath = 0.f;
 	/** 0..1, menyene slukker flammen. */
 	float FlameLit = 1.f;
+	/** Characters: spiller hennes egne bevegelser mellom rundene av Idle. */
+	bool bLively = false;
 	bool bAlive = true;
 };
 
@@ -112,6 +115,8 @@ private:
 	bool bMannequin = false;
 	bool bCanBlink = false;
 	bool bClothDrawn = false;
+	FFigurHvile Rest;
+	TArray<double> ActLengths;
 	float Yaw = 0.f;
 	float StepRest = 0.f;
 	float Clock = 0.f;

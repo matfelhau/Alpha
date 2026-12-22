@@ -33,6 +33,12 @@ public:
 	/** Sekunder siden doeden, negativ naar hun lever. */
 	float DeathTime = -1.f;
 	double IdleTime = 0.0;
+	/** Det hun gjoer naar hun staar stille, og det som tones ut. Idle, eller et av klippene i Acts. */
+	UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Acts;
+	UPROPERTY() TObjectPtr<UAnimSequence> Standing;
+	UPROPERTY() TObjectPtr<UAnimSequence> Leaving;
+	double LeavingTime = 0.0;
+	float LeavingWeight = 0.f;
 	double RunTime = 0.0;
 
 	/** Beina som rettes mot flammen, og hodet som forstoerres. Ukjente navn hoppes over. */

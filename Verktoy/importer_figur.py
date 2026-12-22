@@ -3,6 +3,7 @@
 Sett HORDE_IMPORT til aurora, lyric, juniper eller vaapen, og kjør:
 UnrealEditor-Cmd.exe <Hordespill.uproject> -run=pythonscript -script="<mappe>/Verktoy/importer_figur.py"
     -unattended -nosplash -AllowCommandletRendering
+Sett HORDE_KLIPP til en FBX i Import/ for å legge nye animasjoner til en figur som alt er importert.
 FBX-filen skal ha figuren og alle animasjonene. Slett målmappen i Content/Figur før ny kjøring.
 """
 import glob
@@ -146,6 +147,15 @@ def importer_figur():
             logg("  %.2f s: hode, fot, hånd %s" % (tid, ["%.0f %.0f %.0f" % (p.x, p.y, p.z) for p in punkter]))
 
 
+def importer_klipp(monster):
+    """Bare animasjonene. Klipp med samme navn byttes ut, resten av figuren røres ikke."""
+    mesh = EAL.load_asset(MAPPE + "/Modell")
+    if not mesh:
+        feil("importer figuren først, fant ikke %s/Modell" % MAPPE)
+    for a in importer(finn(monster), "Anim", fbx_valg(True, mesh.get_editor_property("skeleton"))):
+        logg("klipp %s %.3f s" % (a.get_name(), a.get_play_length()))
+
+
 def importer_vaapen():
     for navn, (fil, farger) in VAAPEN.items():
         valg = unreal.FbxImportUI()
@@ -164,7 +174,12 @@ def importer_vaapen():
 
 
 unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
-importer_vaapen() if HVA == "vaapen" else importer_figur()
+if HVA == "vaapen":
+    importer_vaapen()
+elif os.environ.get("HORDE_KLIPP"):
+    importer_klipp(os.environ["HORDE_KLIPP"])
+else:
+    importer_figur()
 EAL.save_directory(MAPPE, False, True)
 logg("innhold: %s" % list(EAL.list_assets(MAPPE)))
 logg("FERDIG")

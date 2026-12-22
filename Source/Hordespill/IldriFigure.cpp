@@ -116,6 +116,16 @@ bool UIldriFigure::BuildModel(const FHordeCharacter& Character)
 		return bFits ? Sequence : nullptr;
 	};
 	Anim->Idle = LoadAnimation(Character.Idle);
+	for (const FString& Path : UHordeRoster::Get().GetIdleActs(Character))
+	{
+		// Klippene er pynt og kan mangle, men et klipp som er importert, maa passe.
+		if (!FPackageName::DoesPackageExist(Path)) { continue; }
+		if (UAnimSequence* Act = LoadAnimation(Path))
+		{
+			Anim->Acts.Add(Act);
+			ActLengths.Add(Act->GetPlayLength());
+		}
+	}
 	Anim->Run = LoadAnimation(Character.Run);
 	Anim->Fall = LoadAnimation(Character.Death);
 	if (!Character.Cast.IsEmpty()) { Anim->Cast = LoadAnimation(Character.Cast); }
@@ -499,7 +509,16 @@ void UIldriFigure::UpdateFigure(const FIldriFigureState& State, float DeltaSecon
 	Anim->CastPose = State.CastPose;
 	UpdateThrow(State, DeltaSeconds);
 	Anim->DeathTime = State.bAlive ? -1.f : State.TimeSinceDeath * FallRate;
-	if (Anim->Idle) { Anim->IdleTime = FMath::Fmod(Anim->IdleTime + DeltaSeconds, static_cast<double>(Anim->Idle->GetPlayLength())); }
+	if (Anim->Idle)
+	{
+		Rest.Step(DeltaSeconds, State.bLively, Anim->Idle->GetPlayLength(), ActLengths);
+		auto GetSequence = [this](int32 Clip) { return Anim->Acts.IsValidIndex(Clip) ? Anim->Acts[Clip] : Anim->Idle; };
+		Anim->Standing = GetSequence(Rest.GetClip());
+		Anim->IdleTime = Rest.GetTime();
+		Anim->Leaving = GetSequence(Rest.GetOldClip());
+		Anim->LeavingTime = Rest.GetOldTime();
+		Anim->LeavingWeight = Rest.GetOldWeight();
+	}
 	if (Anim->Run) { Anim->RunTime = FMath::Fmod(Anim->RunTime + DeltaSeconds * RunRate, static_cast<double>(Anim->Run->GetPlayLength())); }
 
 	if (!FMath::IsNearlyEqual(State.Flash, Flash, 0.005f))
