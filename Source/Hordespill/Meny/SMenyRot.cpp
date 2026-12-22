@@ -502,6 +502,11 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 			[
 				SNew(SMenyTegning).Size(FVector2D(76.0, 76.0)).Draw([this, Index, &Figure](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
 				{
+					if (Figure.bUndecided)
+					{
+						DrawUpgrade(Out, Layer, Geometry, Geometry.GetLocalSize() * 0.5f, 35.f, NAME_None, Gold(0.5f * Fade));
+						return;
+					}
 					const EHordeElement Element = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index);
 					DrawElement(Out, Layer, Geometry, Geometry.GetLocalSize() * 0.5f, 35.f, MenyFigurer::GetElementName(Element), MenyFigurer::GetTint(Element).CopyWithNewOpacity((Figure.bPlayable ? 1.f : 0.75f) * Fade));
 				})
@@ -586,6 +591,12 @@ TSharedRef<SWidget> SMenyRot::BuildTabs()
 
 TSharedRef<SWidget> SMenyRot::BuildTab(int32 Index, EMenyfane Tab)
 {
+	if (MenyFigurer::All()[Index].bUndecided)
+	{
+		return SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::ComingSoon, Heading(27.f, 30), Gold()) ]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f) [ Text(GameText::Undecided, Body(18.f), Cream(0.85f)) ];
+	}
 	switch (Tab)
 	{
 	case EMenyfane::Weapon: return BuildWeapons(Index);

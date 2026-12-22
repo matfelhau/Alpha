@@ -629,7 +629,8 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	const int32 Cover = GetCoverNow();
 	const int32 Wanted = bResultStaged ? MenyFigurer::GetSelected(this) : Cover != INDEX_NONE ? Cover : ShownFigure;
 	const bool bCharacters = Flow.GetSide() == EMenyside::Characters;
-	const bool bShowOther = bResultStaged || (Cover != INDEX_NONE && !IsSelected(Cover)) || (bCharacters && Figures.IsValidIndex(Wanted) && (!WeaponId.IsNone() || !Figures[Wanted].bPlayable));
+	const bool bShowOther = bResultStaged || (Cover != INDEX_NONE && !IsSelected(Cover)) || (bCharacters && Figures.IsValidIndex(Wanted) && (!WeaponId.IsNone() || !IsSelected(Wanted)));
+	// Spilleren er alltid den valgte figuren. Alle andre maa settes fram her.
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
 		Pawn->SetActorHiddenInGame(bShowOther);
