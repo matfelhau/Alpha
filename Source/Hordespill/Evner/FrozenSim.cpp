@@ -2,11 +2,11 @@
 
 #include "../HordeSim.h"
 
-bool FFrozenSim::HasAtLeast(const FHordeSim& Horde, EHordeEffect Effect, int32 Count)
+bool FFrozenSim::HasAtLeast(const FHordeSim& Horde, EHordeEffect Wanted, int32 Count)
 {
 	for (int32 Index = 0; Index < Horde.Num(); ++Index)
 	{
-		if (Horde.HasEffect(Index, Effect) && Horde.IsAlive(Index) && --Count <= 0) { return true; }
+		if (Horde.HasEffect(Index, Wanted) && Horde.IsAlive(Index) && --Count <= 0) { return true; }
 	}
 	return false;
 }
