@@ -477,7 +477,7 @@ TSharedRef<SWidget> SMenyRot::BuildOverview(int32 Index)
 	AddFact(GameText::Weapon, Weapon.Id.IsNone() ? FString(GameText::NoWeapon) : Weapon.Name, Cream());
 
 	Column->AddSlot().AutoHeight().Padding(0.f, 24.f, 0.f, 6.f) [ Text(GameText::Abilities, Heading(27.f, 30), Gold()) ];
-	for (const FMenyEvne& Ability : Figure.Abilities)
+	for (const FMenyEvne& Ability : MenyFigurer::GetAbilities(UHordeSelection::Get(Owner.Get()), Index))
 	{
 		Column->AddSlot().AutoHeight().Padding(0.f, 6.f)
 		[
@@ -581,7 +581,17 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 8.f, 0.f, 0.f) [ Facts ]
-			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 16.f, 0.f, 6.f) [ Text(GameText::PassiveEffect, Heading(22.f, 30), Gold()) ]
+			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 18.f, 0.f, 6.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Text(GameText::PassiveEffect, Heading(22.f, 30), Gold()) ]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12.f, 2.f, 0.f, 0.f) [ Text(Weapon.bPassiveReady || Weapon.Passive.IsEmpty() ? FString() : FString(GameText::InDevelopment), Body(14.f, EWeight::Medium), Gold(0.85f)) ]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 0.f, 0.f, 16.f)
+			[
+				SNew(STextBlock).Text(T(Weapon.Passive)).Font(Body(18.f)).ColorAndOpacity(Cream(0.9f)).WrapTextAt(510.f)
+				.Visibility(Weapon.Passive.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible)
+			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 0.f, 0.f, 0.f) [ Stats ]
 		];
 	}
@@ -590,10 +600,9 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 
 TSharedRef<SWidget> SMenyRot::BuildTalents(int32 Index)
 {
-	const FMenyFigur& Figure = MenyFigurer::All()[Index];
 	const FLinearColor Tint = MenyFigurer::GetTint(MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index));
 	const TSharedRef<SVerticalBox> Column = SNew(SVerticalBox);
-	for (const FMenyEvne& Ability : Figure.Abilities)
+	for (const FMenyEvne& Ability : MenyFigurer::GetAbilities(UHordeSelection::Get(Owner.Get()), Index))
 	{
 		Column->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 22.f)
 		[

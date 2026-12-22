@@ -153,6 +153,14 @@ bool FMenyUtstyrTest::RunTest(const FString&)
 	TestTrue(TEXT("Lyric har signaturvaapenet sitt"), MenyFigurer::GetWeapons(Selection, Lyric).ContainsByPredicate([](const FMenyVaapen& Weapon) { return Weapon.bSignature; }));
 	const int32 Aurora = Figures.IndexOfByPredicate([](const FMenyFigur& Figure) { return Figure.Id == TEXT("aurora"); });
 	TestEqual(TEXT("Aurora viser tre elementer"), MenyFigurer::GetElements(Selection, Aurora).Num(), 3);
+	for (const EHordeElement Element : MenyFigurer::GetElements(Selection, Aurora))
+	{
+		MenyFigurer::SetElement(Selection, Aurora, Element);
+		const TArray<FMenyEvne> Abilities = MenyFigurer::GetAbilities(Selection, Aurora);
+		const FString Trail = MenyFigurer::GetElementName(Element) + TEXT(" Trail");
+		TestTrue(TEXT("Evnene foelger elementet"), Abilities.ContainsByPredicate([&Trail](const FMenyEvne& Ability) { return Ability.Name == Trail; }));
+		TestFalse(TEXT("Ingen plassholder synes"), Abilities.ContainsByPredicate([](const FMenyEvne& Ability) { return Ability.Name.Contains(TEXT("{")); }));
+	}
 	TestFalse(TEXT("En ukjent figur faar ikke element"), MenyFigurer::SetElement(Selection, Figures.Num(), EHordeElement::Fire));
 	TestEqual(TEXT("En ukjent figur har ingen vaapen"), MenyFigurer::GetWeapons(Selection, INDEX_NONE).Num(), 0);
 	return true;

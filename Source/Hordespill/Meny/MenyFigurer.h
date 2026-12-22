@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "../HordeRoster.h"
 
-/** En evne slik Characters-siden viser den. */
+/** En evne slik Characters-siden viser den. {Element} i navnet byttes med det valgte elementet. */
 struct FMenyEvne
 {
 	FString Name;
@@ -22,6 +22,10 @@ struct FMenyVaapen
 	bool bEquipped = false;
 	/** Stjerner, 3 til 5. */
 	int32 Rarity = 3;
+	/** Det vaapenet gjoer, som tekst. Tom for vaapen uten egen effekt. */
+	FString Passive;
+	/** false = effekten er ikke i spillet ennaa. */
+	bool bPassiveReady = false;
 	/** Laget for denne figuren. */
 	bool bSignature = false;
 	/** Slik det virker for denne figuren. 1 = uendret. */
@@ -53,6 +57,8 @@ namespace MenyFigurer
 	HORDESPILL_API EHordeElement GetElement(UHordeSelection* Selection, int32 Figure);
 	HORDESPILL_API TArray<EHordeElement> GetElements(UHordeSelection* Selection, int32 Figure);
 	HORDESPILL_API bool SetElement(UHordeSelection* Selection, int32 Figure, EHordeElement Element);
+	/** Med navn etter det valgte elementet. */
+	HORDESPILL_API TArray<FMenyEvne> GetAbilities(UHordeSelection* Selection, int32 Figure);
 	/** Tom naar figuren ikke har noe vaapen aa bruke. */
 	HORDESPILL_API TArray<FMenyVaapen> GetWeapons(UHordeSelection* Selection, int32 Figure);
 	/** Det som er tatt i bruk. Uten navn naar figuren ikke har noe. */
