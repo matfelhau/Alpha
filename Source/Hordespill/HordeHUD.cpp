@@ -13,6 +13,7 @@
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Meny/MenyActor.h"
+#include "Meny/RundeResultat.h"
 #include "Meny/RundeVisning.h"
 #include "Meny/SRundeHud.h"
 #include "Misc/App.h"
@@ -169,18 +170,7 @@ void AHordeHUD::ReadPowerups(const AHordeGameMode& GameMode)
 	const int32 Taken = Upgrades ? Upgrades->GetTotalTaken() : 0;
 	if (Taken == PowerupsTaken) { return; }
 	PowerupsTaken = Taken;
-	View->Powerups.Reset();
-	for (int32 Index = 0; Upgrades && Index < static_cast<int32>(EHordeUpgrade::Count); ++Index)
-	{
-		const EHordeUpgrade Card = static_cast<EHordeUpgrade>(Index);
-		const int32 Level = Upgrades->GetTaken(Card);
-		// Mend virker med en gang og har ingen nivaaer.
-		if (Level <= 0 || FUpgradeSim::GetMaxLevel(Card) == 0) { continue; }
-		FRundePowerup& Powerup = View->Powerups.AddDefaulted_GetRef();
-		Powerup.Icon = UHordeUpgrades::MakeCard(Card, View->Element, Level).Icon;
-		Powerup.Level = Level;
-		Powerup.bElement = Card == EHordeUpgrade::Potency;
-	}
+	View->Powerups = RundeResultat::GetPowerups(Upgrades, View->Element);
 }
 
 void AHordeHUD::ReadBoss(const AHordeGameMode& GameMode, float DeltaSeconds)

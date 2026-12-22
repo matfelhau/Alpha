@@ -1,103 +1,16 @@
 #include "SRundeHud.h"
 
 #include "../GameText.h"
-#include "Fonts/FontMeasure.h"
-#include "Framework/Application/SlateApplication.h"
 #include "MenyFigurer.h"
 #include "MenyStil.h"
 #include "Rendering/DrawElements.h"
-#include "Rendering/SlateRenderer.h"
+#include "RundeTegning.h"
 #include "RundeVisning.h"
 
 namespace RundeHudPriv
 {
 	using namespace MenyStil;
-
-	enum class EAlign : uint8 { Left, Center, Right };
-
-	/** Det alle delene tegnes med. Maalene er ved 1920 x 1080, og W og H er stoerrelsen etter skalering. */
-	struct FPen
-	{
-		FSlateWindowElementList& Out;
-		int32 Layer;
-		const FGeometry& Geometry;
-		float W;
-		float H;
-		float Fade;
-	};
-
-	float Measure(const FString& Line, const FSlateFontInfo& Font, float& OutHeight)
-	{
-		const FVector2f Size = FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Line, Font);
-		OutHeight = Size.Y;
-		return Size.X;
-	}
-
-	/** Y er midten av linja. Gir bredden, saa mer tekst kan foelge etter. */
-	float Put(const FPen& Pen, const FString& Line, const FSlateFontInfo& Font, float X, float Y, EAlign Align, const FLinearColor& Tint)
-	{
-		float Height = 0.f;
-		const float Width = Measure(Line, Font, Height);
-		const float Left = Align == EAlign::Left ? X : Align == EAlign::Right ? X - Width : X - Width * 0.5f;
-		const FVector2f Size(Width, Height);
-		const FVector2f Place(Left, Y - Height * 0.5f);
-		FSlateDrawElement::MakeText(Pen.Out, Pen.Layer + 3, Pen.Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Place + FVector2f(0.f, 1.5f))), Line, Font, ESlateDrawEffect::None, Ink(0.6f * Tint.A * Pen.Fade));
-		FSlateDrawElement::MakeText(Pen.Out, Pen.Layer + 4, Pen.Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Place)), Line, Font, ESlateDrawEffect::None, Tint.CopyWithNewOpacity(Tint.A * Pen.Fade));
-		return Width;
-	}
-
-	void Stroke(const FPen& Pen, const TArray<FVector2f>& Points, const FLinearColor& Tint, float Thickness)
-	{
-		FSlateDrawElement::MakeLines(Pen.Out, Pen.Layer + 2, Pen.Geometry.ToPaintGeometry(), Points, ESlateDrawEffect::None, Tint, true, Thickness);
-	}
-
-	/** Tegnene som bare brukes under runden. Radius er halve hoeyden. */
-	void DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness)
-	{
-		auto Path = [&](std::initializer_list<FVector2f> Points)
-		{
-			TArray<FVector2f> Placed;
-			for (const FVector2f& Point : Points) { Placed.Add(Center + Point * Radius); }
-			Stroke(Pen, Placed, Tint, Thickness);
-		};
-		auto Arc = [&](const FVector2f& Middle, float Size, float From, float To)
-		{
-			TArray<FVector2f> Placed;
-			for (int32 Step = 0; Step <= 24; ++Step)
-			{
-				const float Angle = UE_TWO_PI * FMath::Lerp(From, To, Step / 24.f);
-				Placed.Add(Center + (Middle + FVector2f(FMath::Sin(Angle), -FMath::Cos(Angle)) * Size) * Radius);
-			}
-			Stroke(Pen, Placed, Tint, Thickness);
-		};
-		using P = FVector2f;
-		if (Icon == TEXT("Trail"))
-		{
-			Path({ P(-1.f, 0.7f), P(-0.5f, 0.2f), P(0.f, 0.5f), P(0.5f, -0.1f), P(1.f, -0.6f) });
-			Path({ P(-0.6f, 0.95f), P(0.f, 0.95f) });
-			Path({ P(0.3f, 0.55f), P(0.8f, 0.2f) });
-		}
-		else if (Icon == TEXT("Burst"))
-		{
-			Arc(P(0.f, 0.f), 0.35f, 0.f, 1.f);
-			for (int32 Ray = 0; Ray < 8; ++Ray)
-			{
-				const float Angle = Ray * UE_PI * 0.25f;
-				const P Out(FMath::Sin(Angle), FMath::Cos(Angle));
-				Path({ Out * 0.6f, Out * 1.1f });
-			}
-		}
-		else if (Icon == TEXT("Skull"))
-		{
-			Arc(P(0.f, -0.15f), 0.85f, -0.36f, 0.36f);
-			Path({ P(-0.62f, 0.42f), P(-0.4f, 0.55f), P(-0.4f, 0.95f), P(0.4f, 0.95f), P(0.4f, 0.55f), P(0.62f, 0.42f) });
-			for (const float X : { -0.32f, 0.32f }) { Arc(P(X, -0.05f), 0.2f, 0.f, 1.f); }
-		}
-		else
-		{
-			DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, Radius * 0.6f, Tint);
-		}
-	}
+	using namespace RundeTegning;
 
 	void DrawVeils(const FPen& Pen)
 	{
@@ -134,7 +47,7 @@ namespace RundeHudPriv
 	{
 		constexpr float Width = 420.f;
 		const float X = Pen.W * 0.5f;
-		const float Y = Pen.H - 86.f;
+		const float Y = Pen.H - 100.f;
 		const float Left = X - Width * 0.5f;
 		const FLinearColor Tint = MenyFigurer::GetTint(View.Element);
 

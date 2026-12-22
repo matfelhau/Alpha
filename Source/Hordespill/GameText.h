@@ -26,6 +26,17 @@ namespace GameText
 	/** «The Bellwether in 1:18» under tiden. */
 	inline const TCHAR* const BossIn = TEXT("in");
 
+	// Resultatet
+	inline const TCHAR* const Powerups = TEXT("Powerups");
+	inline const TCHAR* const Defeated = TEXT("Defeated");
+	/** Brukes bare naar et angrep mangler navn. */
+	inline const TCHAR* const Attack = TEXT("Attack");
+	inline const TCHAR* const Burning = TEXT("Burning");
+	inline const TCHAR* const Resonance = TEXT("Resonance");
+	inline const TCHAR* const Rooted = TEXT("Rooted");
+	inline FString Percent(int32 Number) { return FString::Printf(TEXT("%d%%"), Number); }
+	inline FString Times(const FString& Name, int32 Count) { return FString::Printf(TEXT("%s \u00D7%d"), *Name, Count); }
+
 	// Hint i starten
 	inline const TCHAR* const MoveHint = TEXT("WASD or arrow keys to move   \u2022   Attacks fire on their own");
 	inline const TCHAR* const KeyHint = TEXT("R: new run   \u2022   Esc: pause");
@@ -77,11 +88,17 @@ namespace GameText
 	inline FString Bonus(float Factor) { return FString::Printf(TEXT("%+d%%"), FMath::RoundToInt32((Factor - 1.f) * 100.f)); }
 	inline const TCHAR* const NoWeapon = TEXT("No weapon yet");
 	inline const TCHAR* const TalentsSoon = TEXT("Upgrading talents is coming soon.");
+	inline const TCHAR* const Upgrade = TEXT("Upgrade");
+	inline const TCHAR* const MaxLevel = TEXT("Max level");
+	inline const TCHAR* const NotEnoughEmbers = TEXT("Not enough Embers");
+	inline FString EmbersCount(int32 Count) { return FString::FormatAsNumber(Count) + TEXT(" Embers"); }
+	inline FString MoreDamage(int32 Percent) { return FString::Printf(TEXT("+%d%% damage"), Percent); }
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");
 	inline const TCHAR* const KeysTabs = TEXT("A / D");
 	inline const TCHAR* const HintTabs = TEXT("Tabs");
 	inline const TCHAR* const KeysOption = TEXT("Q / E");
 	inline const TCHAR* const HintChange = TEXT("Change");
+	inline const TCHAR* const Undecided = TEXT("Element and abilities are still in the works.");
 	inline const TCHAR* const InDevelopment = TEXT("In development");
 	// Innstillingene
 	inline const TCHAR* const Audio = TEXT("Audio");
@@ -128,7 +145,7 @@ namespace GameText
 	inline const TCHAR* const Magnet = TEXT("Magnet");
 	inline FString MagnetText(int32 Percent) { return FString::Printf(TEXT("You pull in EXP from %d%% farther away."), Percent); }
 	inline const TCHAR* const Vitality = TEXT("Vitality");
-	inline FString VitalityText(int32 Percent) { return FString::Printf(TEXT("Gain %d%% max health and heal as much."), Percent); }
+	inline FString VitalityText(int32 Percent) { return FString::Printf(TEXT("Gain %d%% max health and heal the same amount."), Percent); }
 	inline const TCHAR* const PotencyFire = TEXT("Kindling");
 	inline FString PotencyFireText(int32 Percent) { return FString::Printf(TEXT("Burning deals %d%% more damage."), Percent); }
 	inline const TCHAR* const PotencySound = TEXT("Overdrive");

@@ -19,7 +19,8 @@ void SMenyKort::Construct(const FArguments& Args, const FMenyKort& Card)
 	SetCanTick(true);
 	ChildSlot
 	[
-		SNew(SBox).WidthOverride(360.f).HeightOverride(500.f).Padding(FMargin(34.f, 40.f, 34.f, 26.f))
+		// Plass til tre linjer tekst under stjernene.
+		SNew(SBox).WidthOverride(360.f).HeightOverride(540.f).Padding(FMargin(34.f, 40.f, 34.f, 26.f))
 		[
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)

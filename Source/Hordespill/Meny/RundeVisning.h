@@ -23,6 +23,7 @@ struct FRundeEvne
 struct FRundePowerup
 {
 	FName Icon;
+	FString Name;
 	int32 Level = 0;
 	/** Foelger elementet, og faar fargen til det. */
 	bool bElement = false;

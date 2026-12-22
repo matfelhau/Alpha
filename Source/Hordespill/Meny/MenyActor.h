@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "MenyFlyt.h"
 #include "MenyInnstillinger.h"
+#include "TalentVisning.h"
 #include "MenyActor.generated.h"
 
 class AHordeGameMode;
@@ -11,6 +12,7 @@ class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
 class UStaticMeshComponent;
+struct FRundeResultat;
 
 /** Et kort i oppgraderingsvalget. All tekst paa engelsk. */
 struct FMenyKort
@@ -60,10 +62,9 @@ public:
 	float GetCurtain() const;
 	int32 GetShownFigure() const { return ShownFigure; }
 	bool IsSelected(int32 Index) const;
-	/** Tallene paa resultatskjermen. */
-	float GetRunTime() const;
-	int32 GetKills() const;
-	int32 GetLevel() const;
+	/** Resultatet er lest, og skjermen kan vises. */
+	bool IsResultReady() const { return bResultReady; }
+	const FRundeResultat& GetResult() const { return *Result; }
 
 	// Fra tastatur, mus og kontroller.
 	void Move(int32 Step);
@@ -82,7 +83,14 @@ public:
 	/** Volum gjelder med en gang. */
 	void SetVolume(EMenyinnstilling Row, int32 Percent);
 	void ApplyVideo();
-	/** Neste element paa Overview og neste vaapen paa Weapon. */
+	/** Talents til figuren som vises. */
+	FTalentVisning GetTalents() const;
+	void MarkTalent(int32 Index);
+	/** Betaler for neste nivaa av det markerte talentet. Skjer ikke noe hvis det ikke gaar. */
+	void UpgradeTalent();
+	/** Eksempeltall til bilder av siden. */
+	void ShowSampleTalents(const TArray<int32>& Levels, int32 Embers);
+	/** Neste element paa Overview, neste vaapen paa Weapon og neste talent paa Talents. */
 	void MoveOption(int32 Step);
 	/** Hvor mange det er aa velge mellom paa fanen som vises. */
 	int32 GetNumOptions() const;
@@ -131,6 +139,8 @@ private:
 	int32 GetCoverNow() const;
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
+	/** Lar henne falle, og bytter saa til figuren i stort format bak et oeyeblikk med svart. */
+	void TickResult();
 	void OpenSettings();
 	void CloseSettings();
 
@@ -148,7 +158,16 @@ private:
 	/** Teller ned mens skjermen gaar til svart og tilbake. Byttet skjer midtveis. */
 	float CurtainTime = 0.f;
 	bool bLeavePending = false;
+	bool bResultReady = false;
+	/** Figuren staar paa den tomme enga bak resultatet, og kameraet er vaart. */
+	bool bResultStaged = false;
+	TSharedPtr<FRundeResultat> Result;
 	int32 ShownFigure = 0;
+	int32 ShownTalent = 0;
+	/** Tomme til lagringen fra shoppen (#46) er her. Da eier den begge. */
+	FTalentBook TalentBook;
+	int32 TalentEmbers = 0;
+	bool bTalentSample = false;
 	FMenyInnstillinger Settings;
 	/** Slik det var sist det ble tatt i bruk. */
 	FMenyInnstillinger InUse;

@@ -33,6 +33,8 @@ public:
 	AHordeManager* GetHorde() const { return Horde; }
 	AFireballManager* GetFireballs() const { return Fireballs; }
 	APickupManager* GetPickups() const { return Pickups; }
+	/** Alt som hoerer til runden, bortsett fra spilleren. Menyene skjuler og stopper det. */
+	TArray<AActor*> GetRunActors() const;
 	/** Powerup-kortene i denne runden. Null foer StartPlay. */
 	UHordeUpgrades* GetUpgrades() const { return Upgrades; }
 	/** Det spillerens oppgraderinger gir. Fart, liv, plukking og alle angrep leser herfra. */

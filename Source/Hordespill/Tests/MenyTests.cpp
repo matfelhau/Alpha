@@ -71,6 +71,12 @@ bool FMenyTilbakeTest::RunTest(const FString&)
 	TestTrue(TEXT("Esc hopper ikke over resultatet"), Flow.Back() == EMenyhandling::None);
 	TestTrue(TEXT("Ny runde"), Flow.Choose(EMenyvalg::Restart) == EMenyhandling::RestartRun && Flow.GetSide() == EMenyside::Playing);
 	Flow.PlayerDied();
+	Flow.Move(1);
+	TestTrue(TEXT("Characters rydder runden"), Flow.Confirm() == EMenyhandling::LeaveRun && Flow.GetSide() == EMenyside::Characters);
+	TestTrue(TEXT("Og Esc gaar til hovedmenyen"), Flow.Back() == EMenyhandling::None && Flow.GetSide() == EMenyside::Main);
+	Flow.Choose(EMenyvalg::Play);
+	Flow.FinishEntering();
+	Flow.PlayerDied();
 	TestTrue(TEXT("Hovedmeny"), Flow.Choose(EMenyvalg::MainMenu) == EMenyhandling::LeaveRun && Flow.GetSide() == EMenyside::Main);
 	return true;
 }
