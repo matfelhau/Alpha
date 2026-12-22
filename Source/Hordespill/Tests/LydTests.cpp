@@ -142,7 +142,7 @@ bool FLydRundeTest::RunTest(const FString&)
 	Now = Before;
 	Now.Element = EHordeElement::Ink;
 	Now.BasicDamage = 5.0;
-	TestTrue(TEXT("Treff uten egne lyder"), Only(Listen(Before, Now), ELyd::HitWater));
+	TestTrue(TEXT("Treff med blekk"), Only(Listen(Before, Now), ELyd::HitInk));
 
 	Now = Before;
 	Now.Health = 80.f;
@@ -232,7 +232,7 @@ bool FLydEvneTest::RunTest(const FString&)
 {
 	using namespace LydTest;
 	TestEqual(TEXT("Den foerste"), static_cast<int32>(FLydRegler::FindAbility(TEXT("FlareKick"))), static_cast<int32>(ELyd::FlareKick));
-	TestEqual(TEXT("Den siste"), static_cast<int32>(FLydRegler::FindAbility(TEXT("Midnight"))), static_cast<int32>(ELyd::Midnight));
+	TestEqual(TEXT("Den siste"), static_cast<int32>(FLydRegler::FindAbility(TEXT("FinalPage"))), static_cast<int32>(ELyd::FinalPage));
 	TestEqual(TEXT("Uten egen lyd"), static_cast<int32>(FLydRegler::FindAbility(TEXT("Trail"))), static_cast<int32>(ELyd::Count));
 	TestEqual(TEXT("Tom plass"), static_cast<int32>(FLydRegler::FindAbility(NAME_None)), static_cast<int32>(ELyd::Count));
 

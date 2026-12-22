@@ -67,6 +67,14 @@ FWeaponAttack FWeaponSim::NextAttack(bool bFullChain)
 		Attack.bFullCircle = true;
 		Attack.Area *= FusionRules::GardenArea;
 		break;
+	case EHordeFusion::Noon:
+		Attack.bWave = true;
+		Attack.WaveDamage = FusionRules::NoonDamage;
+		break;
+	case EHordeFusion::Solo:
+	case EHordeFusion::HarvestMoon:
+		if (Attacks % FusionRules::HeavyEvery == 0) { Attack.Damage = FusionRules::HeavyDamage; }
+		break;
 	default: break;
 	}
 	return Attack;

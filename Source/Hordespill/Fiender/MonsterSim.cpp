@@ -99,7 +99,7 @@ void FMonsterSim::Step(float Dt, const FVector2f& Player, FHordeSim& Horde, FEne
 		View.Distance = FMath::Sqrt(ToPlayer.SizeSquared());
 		View.Toward = View.Distance > 1.f ? ToPlayer / View.Distance : State.Facing;
 		View.Seen = SeenDistance(ToPlayer * -1.f);
-		View.Speed = EnemyKinds::Get(Kind).Speed * State.SpeedScale;
+		View.Speed = EnemyKinds::Get(Kind).Speed * State.SpeedScale * Horde.GetPace();
 		View.bRooted = Horde.GetEffects(Index).Root > 0.f;
 		State.bDriven = true;
 		switch (Kind)

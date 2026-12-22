@@ -25,7 +25,7 @@ public:
 	bool CanEncore() const { return Sim.CanEncore(); }
 	void PlayEncore();
 	/** Lyric som hjelper. */
-	void PlayAssist(const FVector2f& Center, int32 Count, float Area, EHordeDamage Source) { Sim.PlayTogether(Center, Count, Area, Source); }
+	void PlayAssist(const FVector2f& Center, int32 Count, float Area, EHordeDamage Source, float Power = 1.f) { Sim.PlayTogether(Center, Count, Area, Source, Power); }
 	/** Ved rundestart, med talentene. */
 	void SetSettings(const FChordSettings& Rings, const FDropSettings& Beats) { Sim.SetSettings(Rings); Drop.SetSettings(Beats); }
 	const FChordSettings& GetSettings() const { return Sim.GetSettings(); }

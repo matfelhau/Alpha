@@ -19,6 +19,7 @@ namespace
 		{ TEXT("hit_time"), 3, 0.42f, 0.05f, 0.045f, 3 },
 		{ TEXT("hit_gravity"), 3, 0.46f, 0.08f, 0.045f, 3 },
 		{ TEXT("hit_magnetism"), 3, 0.42f, 0.10f, 0.045f, 3 },
+		{ TEXT("hit_ink"), 3, 0.42f, 0.08f, 0.045f, 3 },
 		{ TEXT("enemy_die"), 5, 0.42f, 0.07f, 0.05f, 5 },
 		{ TEXT("shockwave"), 1, 0.55f, 0.05f, 0.12f, 2 },
 		{ TEXT("echo"), 2, 0.42f, 0.f, 0.10f, 3 },
@@ -58,6 +59,9 @@ namespace
 		{ TEXT("nightfall"), 3, 0.50f, 0.f, 0.08f, 3 },
 		{ TEXT("borrowed_time"), 1, 0.80f, 0.f, 0.2f, 2, true },
 		{ TEXT("midnight"), 1, 0.90f, 0.f, 0.2f, 2, true },
+		{ TEXT("long_stroke"), 3, 0.50f, 0.f, 0.08f, 3 },
+		{ TEXT("second_draft"), 1, 0.80f, 0.f, 0.2f, 2, true },
+		{ TEXT("final_page"), 1, 0.90f, 0.f, 0.2f, 2, true },
 		{ TEXT("boss_warning"), 1, 0.90f, 0.f, 2.0f, 1, true },
 		{ TEXT("boss_down"), 1, 0.95f, 0.f, 1.0f, 1, true },
 		{ TEXT("menu_move"), 1, 0.60f, 0.f, 0.03f, 3, true },
@@ -67,6 +71,7 @@ namespace
 		{ TEXT("summon_pull"), 1, 0.80f, 0.f, 0.5f, 1, true },
 		{ TEXT("summon_four"), 1, 0.75f, 0.f, 0.1f, 3, true },
 		{ TEXT("summon_five"), 1, 0.90f, 0.f, 0.5f, 1, true },
+		{ TEXT("near_miss"), 1, 0.34f, 0.f, 0.07f, 2 },
 	};
 	static_assert(UE_ARRAY_COUNT(Rules) == static_cast<int32>(ELyd::Count), "En regel per lyd, i samme rekkefoelge");
 
@@ -81,8 +86,9 @@ namespace
 		TEXT("PetalRing"), TEXT("SafeGarden"), TEXT("GoldenHour"),
 		TEXT("Drizzle"), TEXT("Stillwater"), TEXT("FirstFrost"),
 		TEXT("Nightfall"), TEXT("BorrowedTime"), TEXT("Midnight"),
+		TEXT("LongStroke"), TEXT("SecondDraft"), TEXT("FinalPage"),
 	};
-	static_assert(static_cast<int32>(ELyd::FlareKick) + UE_ARRAY_COUNT(AbilityNames) == static_cast<int32>(ELyd::Midnight) + 1, "Et navn per evne");
+	static_assert(static_cast<int32>(ELyd::FlareKick) + UE_ARRAY_COUNT(AbilityNames) == static_cast<int32>(ELyd::FinalPage) + 1, "Et navn per evne");
 }
 
 FLydRegler::FLydRegler(int32 Seed) : Random(Seed)
@@ -155,6 +161,11 @@ bool FLydRegler::Request(ELyd Sound, double Now, int32 Events, float Length, FLy
 		ExpStep = Now - Last < ExpMemory ? FMath::Min<int32>(ExpStep + 1, UE_ARRAY_COUNT(ExpScale) - 1) : 0;
 		Out.Pitch = FMath::Pow(2.f, ExpScale[ExpStep] / 12.f);
 	}
+	else if (Sound == ELyd::NearMiss)
+	{
+		Out.Volume = Rule.Volume;
+		Out.Pitch = FMath::Pow(2.f, ExpScale[FMath::Min<int32>(Events, UE_ARRAY_COUNT(ExpScale)) - 1] / 12.f);
+	}
 	Last = Now;
 	Voices.Add({ Sound, Now + Length / Out.Pitch });
 	return true;
@@ -167,7 +178,7 @@ namespace
 		&& static_cast<int32>(ELyd::TrailMagnetism) - static_cast<int32>(ELyd::TrailFire) == LastElement
 		&& static_cast<int32>(ELyd::BurstMagnetism) - static_cast<int32>(ELyd::BurstFire) == LastElement, "En lyd per element, i samme rekkefoelge");
 
-	/** Elementer som ikke har egne lyder ennaa, laaner dem til Water. Blekk er ogsaa vaatt. */
+	/** Ink har bare treff og lydene til evnene sine. Resten laaner det fra Water, som ogsaa er vaatt. */
 	EHordeElement WithSound(EHordeElement Element)
 	{
 		return static_cast<int32>(Element) > LastElement ? EHordeElement::Water : Element;
@@ -185,9 +196,11 @@ namespace
 		return Own != ELyd::Count ? Own : ForElement(Fire, Element);
 	}
 
+	static_assert(static_cast<int32>(ELyd::HitInk) - static_cast<int32>(ELyd::HitWater) == static_cast<int32>(EHordeElement::Ink) - static_cast<int32>(EHordeElement::Water), "Et treff per element fra Water og utover, i samme rekkefoelge");
+
 	ELyd HitFor(EHordeElement Element)
 	{
-		const int32 New = static_cast<int32>(WithSound(Element)) - static_cast<int32>(EHordeElement::Water);
+		const int32 New = static_cast<int32>(Element) - static_cast<int32>(EHordeElement::Water);
 		return New < 0 ? ELyd::Hit : static_cast<ELyd>(static_cast<int32>(ELyd::HitWater) + New);
 	}
 

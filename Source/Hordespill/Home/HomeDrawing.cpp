@@ -157,6 +157,18 @@ void HomeDrawing::DrawStep(const FPen& Screen, const FFirstSteps& Steps, const F
 
 void HomeDrawing::DrawLoading(const FPen& Pen, const FLoading& View, const FSlateBrush* Portrait)
 {
+	if (View.bFigureShown)
+	{
+		// Bare nederst, og til venstre for "Press any key to skip".
+		constexpr float Tall = 150.f;
+		const float Wide = Pen.W - 500.f;
+		DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(0.f, Pen.H - Tall), FVector2f(Pen.W, Tall), Ink(0.f), Ink(0.8f * Pen.Fade), false);
+		const FPen Low{ Pen.Out, Pen.Layer + 1, Pen.Geometry, Pen.W, Pen.H, Pen.Fade };
+		const FString Tip = View.Tip.Replace(TEXT("\n"), TEXT(" "));
+		Put(Low, Tip, GoalDrawing::Fit(Tip, Body(21.f), Wide), 100.f, Pen.H - 92.f, EAlign::Left, Cream(0.9f));
+		GoalDrawing::DrawProgress(Low, FVector2f(100.f, Pen.H - 56.f), FVector2f(Wide, 10.f), View.Progress, Gold());
+		return;
+	}
 	DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Pen.W, Pen.H), Ink(Pen.Fade));
 	const float Left = Pen.W - Pen.H;
 	DrawPicture(Pen, Pen.Layer + 1, Portrait, FVector2f(Left, 0.f), FVector2f(Pen.H, Pen.H));

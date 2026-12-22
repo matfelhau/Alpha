@@ -1,5 +1,6 @@
 #include "SummonSim.h"
 
+#include "../Fiender/DangerSim.h"
 #include "../HordeRoster.h"
 
 FSummonPool FSummonPool::FromRoster(const UHordeRoster& Roster)
@@ -201,7 +202,8 @@ FSummonSaving FSummonBook::GetSaving(const FWallet& Wallet, const FSummonPool& P
 	Saving.Target = GetTarget(Pool, Banner);
 	Saving.Starlight = Wallet.GetEarned();
 	Saving.Goal = GetPrice(Banner, GetPullsToFive(Banner));
-	Saving.Runs = FMath::DivideAndRoundUp(FMath::Max(0, Saving.Goal - Saving.Starlight), SummonRules::RunMinutes * ShopRules::StarlightPerMinute);
+	const int32 RunReward = FWallet::GetReward(DangerRules::GetPaidSeconds(SummonRules::RunMinutes * 60.f));
+	Saving.Runs = FMath::DivideAndRoundUp(FMath::Max(0, Saving.Goal - Saving.Starlight), RunReward);
 	return Saving;
 }
 

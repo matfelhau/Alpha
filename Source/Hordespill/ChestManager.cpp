@@ -103,7 +103,10 @@ void AChestManager::Open(int32 Count, const FHordeChest& Chest, const AHordeGame
 	UHordeUpgrades* Upgrades = GameMode.GetUpgrades();
 	if (!Upgrades) { return; }
 	const TArray<FMenyKort> Cards = Upgrades->GrantRandom(Count, ChestRules::GetFourStars(Chest.Round), ChestRules::GetFiveStars(Chest.Round));
+	if (AHordeGameMode* Mode = AHordeGameMode::Get(this)) { Mode->GetCounter().AddChest(); }
 	UE_LOG(LogChest, Display, TEXT("KISTE powerups=%d tid=%.1f"), Cards.Num(), GameMode.GetRunTime());
+	// Kortet hennes kommer ved neste nivaa.
+	Upgrades->AddBossCard(Chest.Boss);
 	if (AMenyActor* Menu = GameMode.GetMenu()) { Menu->ShowChest(Cards, EnemyText::GetName(Chest.Boss)); }
 }
 

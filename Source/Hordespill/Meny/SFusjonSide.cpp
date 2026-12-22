@@ -46,16 +46,17 @@ public:
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ MenyDeler::Text(GameText::Fusion, Heading(66.f, 40), Cream()) ]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 0.f) [ MenyDeler::Rule(480.f, true) ]
 			]
-			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 764.f, 0.f, 0.f)
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, PanelTop, 0.f, 0.f)
 			[
-				SNew(STextBlock)
-				.Text_Lambda([this] { const FFusionPath Path = GetPath(); return MenyDeler::T(Path.Recipe ? Path.Recipe->Text : TEXT("")); })
-				.Font(Body(24.f)).ColorAndOpacity(Cream(0.9f)).Justification(ETextJustify::Center).WrapTextAt(480.f)
+				SNew(SHorizontalBox).Visibility_Lambda([this] { return bPreview ? EVisibility::Hidden : EVisibility::HitTestInvisible; })
+				+ SHorizontalBox::Slot().AutoWidth() [ BuildPanel(0) ]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(PanelGap, 0.f, 0.f, 0.f) [ BuildPanel(1) ]
 			]
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 116.f) [ Buttons ]
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(34.f, 0.f, 0.f, 48.f)
 			[
 				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth() [ MenyDeler::Hint(GameText::KeySides, GameText::ChooseFusion) ]
 				+ SHorizontalBox::Slot().AutoWidth() [ MenyDeler::Hint(GameText::KeyEnter, GameText::HoldToFuse) ]
 				+ SHorizontalBox::Slot().AutoWidth() [ MenyDeler::Hint(GameText::KeyPreview, GameText::FusionPreview) ]
 				+ SHorizontalBox::Slot().AutoWidth() [ MenyDeler::Hint(GameText::KeyEscape, GameText::NotNow) ]
@@ -83,6 +84,8 @@ public:
 		if (!Event.IsRepeat())
 		{
 			if (IsFuseKey(Key)) { bHolding = true; }
+			else if (Key == EKeys::Left || Key == EKeys::A || Key == EKeys::Gamepad_DPad_Left || Key == EKeys::Gamepad_LeftStick_Left) { Mark(0); }
+			else if (Key == EKeys::Right || Key == EKeys::D || Key == EKeys::Gamepad_DPad_Right || Key == EKeys::Gamepad_LeftStick_Right) { Mark(1); }
 			else if (Key == EKeys::E || Key == EKeys::Gamepad_FaceButton_Top) { bPreview = !bPreview; }
 			else if (Key == EKeys::Escape || Key == EKeys::BackSpace || Key == EKeys::Gamepad_FaceButton_Right) { Close(); }
 		}
@@ -99,6 +102,10 @@ public:
 
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override
 	{
+		for (int32 Index = 0; Index < NumPanels && !bPreview; ++Index)
+		{
+			if (Event.GetEffectingButton() == EKeys::LeftMouseButton && Panels[Index]->GetCachedGeometry().IsUnderLocation(Event.GetScreenSpacePosition())) { Mark(Index); }
+		}
 		if (Event.GetEffectingButton() != EKeys::LeftMouseButton || !FuseButton->GetCachedGeometry().IsUnderLocation(Event.GetScreenSpacePosition())) { return FReply::Handled(); }
 		bHolding = true;
 		return FReply::Handled().CaptureMouse(SharedThis(this));
@@ -115,6 +122,11 @@ public:
 private:
 	static constexpr float HoldSeconds = 0.8f;
 	static constexpr float FuseHeight = 66.f;
+	static constexpr int32 NumPanels = 2;
+	static constexpr float PanelTop = 500.f;
+	static constexpr float PanelGap = 100.f;
+	static constexpr float PanelWidth = 780.f;
+	static constexpr float PanelHeight = 290.f;
 
 	static bool IsFuseKey(const FKey& Key) { return Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom; }
 
@@ -122,9 +134,33 @@ private:
 	bool IsOpen() const { return FindCard() != INDEX_NONE && !Owner->IsFusionHidden() && !Owner->GetMaxed().IsOn(); }
 	EVisibility GetShown() const { return IsOpen() ? EVisibility::Visible : EVisibility::Collapsed; }
 
+	UHordeUpgrades* GetUpgrades() const
+	{
+		const AHordeGameMode* GameMode = Owner.IsValid() ? AHordeGameMode::Get(Owner.Get()) : nullptr;
+		return GameMode ? GameMode->GetUpgrades() : nullptr;
+	}
+
+	/** Null naar plassen er tom. */
+	const FFusionRecipe* GetChoice(int32 Index) const
+	{
+		const UHordeUpgrades* Upgrades = GetUpgrades();
+		return Upgrades && Upgrades->GetFusionChoices().IsValidIndex(Index) ? Upgrades->GetFusionChoices()[Index] : nullptr;
+	}
+
+	/** Bytter mellom de to. Et paabegynt hold gjelder den som sto der. */
+	void Mark(int32 Index)
+	{
+		if (!GetChoice(Index) || GetChoice(Index) == GetPath().Recipe) { return; }
+		GetUpgrades()->ChooseFusion(Index);
+		bHolding = false;
+		Held = 0.f;
+	}
+
 	void Close()
 	{
 		Owner->HideFusion();
+		// Kortet under skal vise den som er markert.
+		if (GetUpgrades()) { GetUpgrades()->RefreshOffer(); }
 		bHolding = false;
 		bPreview = false;
 		Held = 0.f;
@@ -132,9 +168,49 @@ private:
 
 	FFusionPath GetPath() const
 	{
-		const AHordeGameMode* GameMode = Owner.IsValid() ? AHordeGameMode::Get(Owner.Get()) : nullptr;
-		const UHordeUpgrades* Upgrades = GameMode ? GameMode->GetUpgrades() : nullptr;
+		const UHordeUpgrades* Upgrades = GetUpgrades();
 		return Upgrades ? Upgrades->GetFusionPath() : FFusionPath();
+	}
+
+	TSharedRef<SWidget> BuildPanel(int32 Index)
+	{
+		return SNew(SBox).WidthOverride(PanelWidth).HeightOverride(PanelHeight)
+		[
+			SNew(SOverlay)
+			+ SOverlay::Slot() [ SAssignNew(Panels[Index], SMenyTegning).Draw([this, Index](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade) { DrawPanel(Index, Out, Layer, Geometry, Fade); }) ]
+			+ SOverlay::Slot().Padding(300.f, 134.f, 40.f, 0.f)
+			[
+				SNew(STextBlock)
+				.Text_Lambda([this, Index] { const FFusionRecipe* Choice = GetChoice(Index); return MenyDeler::T(Choice ? Choice->Text : TEXT("")); })
+				.Font(Body(26.f)).ColorAndOpacity(Cream(0.92f)).WrapTextAt(430.f)
+			]
+		];
+	}
+
+	void DrawPanel(int32 Index, FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade) const
+	{
+		const FFusionRecipe* Choice = GetChoice(Index);
+		if (!Choice) { return; }
+		const bool bMarked = Choice == GetPath().Recipe;
+		const float Done = bMarked ? FMath::Clamp(Held / HoldSeconds, 0.f, 1.f) : 0.f;
+		// Den ene i fargen til elementet, den andre i gull.
+		const FLinearColor Tint = Index == 0 ? KortTegning::GetFusionTint(Choice->Fusion) : Gold();
+		const float Strength = bMarked ? 1.f : 0.45f;
+		const FVector2f Size = Geometry.GetLocalSize();
+		const float Edge = bMarked ? 3.f : 1.5f;
+		if (bMarked)
+		{
+			for (const float Wide : { 18.f, 9.f }) { DrawBox(Out, Layer, Geometry, FVector2f(-Wide, -Wide), Size + FVector2f(2.f * Wide, 2.f * Wide), Tint.CopyWithNewOpacity((0.12f + 0.2f * Done) * Fade)); }
+		}
+		DrawBox(Out, Layer + 1, Geometry, FVector2f::ZeroVector, Size, Tint.CopyWithNewOpacity(Strength * Fade));
+		DrawBox(Out, Layer + 2, Geometry, FVector2f(Edge, Edge), Size - FVector2f(2.f * Edge, 2.f * Edge), Ink(Fade));
+		DrawGradient(Out, Layer + 3, Geometry, FVector2f(Edge, Edge), FVector2f(Size.X - 2.f * Edge, Size.Y * 0.6f), Tint.CopyWithNewOpacity((0.1f + 0.14f * Strength + 0.3f * Done) * Fade), Tint.CopyWithNewOpacity(0.f), false);
+		const FVector2f Icon(156.f, Size.Y * 0.5f);
+		DrawDiamond(Out, Layer + 4, Geometry, Icon, 108.f, Tint.CopyWithNewOpacity((0.18f + 0.25f * Strength) * Fade));
+		DrawDiamondLine(Out, Layer + 4, Geometry, Icon, 108.f, Tint.CopyWithNewOpacity(Strength * Fade), 2.f);
+		const RundeTegning::FPen Pen{ Out, Layer + 5, Geometry, Size.X, Size.Y, Fade };
+		KortTegning::DrawFusion(Pen, Choice->Fusion, Icon, 46.f, Tint.CopyWithNewOpacity((0.4f + 0.6f * Strength) * Fade), 4.f);
+		RundeTegning::Put(Pen, Choice->Name, Heading(54.f, 20), 300.f, 92.f, RundeTegning::EAlign::Left, Tint.CopyWithNewOpacity(0.5f + 0.5f * Strength));
 	}
 
 	TSharedRef<SWidget> BuildButton(const TCHAR* Label, TFunction<void()> OnPress)
@@ -161,8 +237,7 @@ private:
 	void DrawPage(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade) const
 	{
 		const FFusionPath Path = GetPath();
-		const FHordeWeapon* Weapon = Path.Recipe ? UHordeRoster::Get().FindWeapon(Path.Recipe->Weapon) : nullptr;
-		if (!Weapon) { return; }
+		if (!Path.Recipe) { return; }
 		const FMenyKort Card = UHordeUpgrades::MakeCard(Path.Recipe->Needs, EHordeElement::Fire, Path.Level);
 		const FVector2f Size = Geometry.GetLocalSize();
 		const FVector2f Center(Size.X * 0.5f, 432.f);
@@ -186,44 +261,28 @@ private:
 			return;
 		}
 
-		// De to delene glir mot midten mens Fuse holdes.
-		const float Apart = 560.f - 90.f * Done;
-		auto Frame = [&](const FVector2f& Middle, float Radius)
-		{
-			DrawDiamond(Out, Layer + 2, Geometry, Middle, Radius, Ink(Fade));
-			DrawDiamondLine(Out, Layer + 3, Geometry, Middle, Radius, Gold(Fade), 1.8f);
-			DrawDiamondLine(Out, Layer + 3, Geometry, Middle, Radius - 22.f, Gold(0.45f * Fade), 1.2f);
-			for (const FVector2f& Corner : { FVector2f(0.f, -Radius), FVector2f(Radius, 0.f), FVector2f(0.f, Radius), FVector2f(-Radius, 0.f) }) { DrawDiamond(Out, Layer + 4, Geometry, Middle + Corner, 7.f, Gold(Fade)); }
-		};
-		const FVector2f Left = Center - FVector2f(Apart, 0.f);
-		const FVector2f Right = Center + FVector2f(Apart, 0.f);
-		DrawBox(Out, Layer + 2, Geometry, Left + FVector2f(180.f, -1.f), FVector2f(FMath::Max(0.f, Apart - 380.f), 2.f), Gold(0.9f * Fade));
-		DrawBox(Out, Layer + 2, Geometry, Center + FVector2f(200.f, -1.f), FVector2f(FMath::Max(0.f, Apart - 380.f), 2.f), Gold(0.9f * Fade));
-		Frame(Left, 180.f);
-		Frame(Right, 180.f);
-		Frame(Center, 200.f);
-		if (Done > 0.f) { DrawDiamond(Out, Layer + 3, Geometry, Center, 178.f * Done, Gold(0.35f * Done * Fade)); }
+		// Kortet paa topp oeverst, og en strek ned til hver av de to.
+		const FVector2f Top(Center.X, 264.f);
+		const float Radius = 104.f;
+		DrawDiamond(Out, Layer + 2, Geometry, Top, Radius, Ink(Fade));
+		DrawDiamondLine(Out, Layer + 3, Geometry, Top, Radius, Gold(Fade), 2.f);
 		// Bare tegnet: ruteren rundt er alt der.
-		DrawUpgrade(Out, Layer + 3, Geometry, Left, 150.f, Card.Icon, Gold(Fade));
-		KortTegning::DrawWeapon(Pen, Weapon->Hold, Right, 92.f, Gold(), 4.f);
-		KortTegning::DrawFusion(Pen, Path.Recipe->Fusion, Center, 78.f, Gold(), 5.f);
-
-		Put(Pen, Card.Name, Heading(44.f, 20), Left.X, 666.f, EAlign::Center, Cream());
-		for (int32 Pip = 0; Pip < UpgradeRules::MaxLevel; ++Pip)
+		DrawUpgrade(Out, Layer + 3, Geometry, Top, 88.f, Card.Icon, Gold(Fade));
+		Put(Pen, GameText::PowerupAtLevel(Card.Name, FMath::Min(Path.Level, UpgradeRules::MaxLevel)), Body(27.f, EWeight::SemiBold), Center.X, 396.f, EAlign::Center, Gold());
+		for (int32 Index = 0; Index < NumPanels; ++Index)
 		{
-			const FVector2f Place(Left.X + 30.f * (Pip - 2), 713.f);
-			if (Pip < Path.Level) { DrawDiamond(Out, Layer + 3, Geometry, Place, 7.f, Gold(Fade)); }
-			DrawDiamondLine(Out, Layer + 3, Geometry, Place, 9.f, Gold(0.6f * Fade), 1.2f);
+			const FFusionRecipe* Choice = GetChoice(Index);
+			if (!Choice) { continue; }
+			const float Side = Index == 0 ? -1.f : 1.f;
+			const bool bMarked = Choice == Path.Recipe;
+			RundeTegning::Stroke(Pen, { FVector2f(Center.X + 150.f * Side, 412.f), FVector2f(Center.X + 0.5f * (PanelGap + PanelWidth) * Side, PanelTop - 14.f) }, Gold((bMarked ? 1.f : 0.4f) * Fade), bMarked ? 4.f + 3.f * Done : 2.f);
 		}
-		Put(Pen, GameText::LevelOf(FMath::Min(Path.Level, UpgradeRules::MaxLevel), UpgradeRules::MaxLevel), Body(20.f, EWeight::SemiBold), Left.X, 744.f, EAlign::Center, Gold());
-		for (int32 Star = 0; Star < 5; ++Star) { DrawStar(Out, Layer + 3, Geometry, FVector2f(Center.X + 35.f * (Star - 2), 662.f), 14.f, Gold(Fade)); }
-		Put(Pen, Path.Recipe->Name, Heading(62.f, 20), Center.X, 718.f, EAlign::Center, Cream());
-		Put(Pen, Weapon->Name, Heading(44.f, 20), Right.X, 666.f, EAlign::Center, Cream());
-		Put(Pen, GameText::Equipped, Body(20.f, EWeight::SemiBold), Right.X, 716.f, EAlign::Center, Gold());
+		Put(Pen, GameText::ChooseOne, Body(21.f, EWeight::Medium), Center.X, PanelTop + PanelHeight + 40.f, EAlign::Center, Cream(0.8f));
 	}
 
 	TWeakObjectPtr<AMenyActor> Owner;
 	TSharedPtr<SMenyTegning> FuseButton;
+	TSharedPtr<SMenyTegning> Panels[NumPanels];
 	float Clock = 0.f;
 	float Held = 0.f;
 	bool bHolding = false;

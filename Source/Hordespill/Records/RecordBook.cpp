@@ -63,6 +63,15 @@ FName RecordRules::GetKey(EHordeElement Element)
 	}
 }
 
+EHordeElement RecordRules::GetElement(FName Key)
+{
+	for (int32 Index = 0; Index <= static_cast<int32>(EHordeElement::Ink); ++Index)
+	{
+		if (GetKey(static_cast<EHordeElement>(Index)) == Key) { return static_cast<EHordeElement>(Index); }
+	}
+	return EHordeElement::Fire;
+}
+
 bool FRecordBook::Add(const FRunRecord& Run, const FDateTime& Now)
 {
 	if (!RecordRules::Counts(Run)) { return false; }
@@ -104,7 +113,7 @@ bool FRecordBook::Add(const FRunRecord& Run, const FDateTime& Now)
 
 	FCharacterRecord& Character = Characters.FindOrAdd(Run.Character);
 	Character.Runs = Plus(Character.Runs, 1);
-	Character.Best = FMath::Max(Character.Best, Run.Seconds);
+	if (!Run.bStory) { Character.Best = FMath::Max(Character.Best, Run.Seconds); }
 	Character.Kills = Plus(Character.Kills, Run.Kills);
 	Character.Bosses = Plus(Character.Bosses, Bosses);
 	const FName Element = RecordRules::GetKey(Run.Element);
@@ -114,7 +123,7 @@ bool FRecordBook::Add(const FRunRecord& Run, const FDateTime& Now)
 		Completed = Plus(Completed, 1);
 	}
 	Seconds += Run.Seconds;
-	if (Run.Seconds > Longest.Seconds) { Longest = FBestRun{ Run.Character, Run.Seconds, Run.Level, Run.Kills, Beaten }; }
+	if (!Run.bStory && Run.Seconds > Longest.Seconds) { Longest = FBestRun{ Run.Character, Run.Seconds, Run.Level, Run.Kills, Beaten }; }
 	return true;
 }
 

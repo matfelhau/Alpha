@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
 #include "../Challenges/ChallengeSim.h"
+#include "../Story/StoryBook.h"
 #include "../Summon/SummonSim.h"
 #include "../Talents/TalentSim.h"
 #include "WalletSim.h"
@@ -24,6 +25,7 @@ struct FProgress
 	FWallet Wallet;
 	FSummonBook Summons;
 	FTalentBook Talents;
+	FStoryBook Story;
 	FChallenges Challenges;
 };
 
@@ -34,7 +36,7 @@ class HORDESPILL_API UProgressSaveGame : public USaveGame
 	GENERATED_BODY()
 
 public:
-	static constexpr int32 CurrentVersion = 2;
+	static constexpr int32 CurrentVersion = 3;
 
 	/** Okes naar innholdet endres slik at en eldre utgave av spillet ikke forstaar det. */
 	UPROPERTY() int32 Version = 0;
@@ -43,6 +45,8 @@ public:
 	UPROPERTY() FSummonBook Summons;
 	/** Fra versjon 2. Tom i eldre filer. */
 	UPROPERTY() FTalentBook Talents;
+	/** Fra versjon 3. Tom i eldre filer. */
+	UPROPERTY() FStoryBook Story;
 	/** Reglene spilleren sist valgte. En eldre utgave glemmer dem bare, saa versjonen er den samme. */
 	UPROPERTY() FChallenges Challenges;
 
@@ -73,6 +77,8 @@ private:
 	};
 
 	UProgressSaveGame* Load(const FString& From) const;
+	/** En eldre utgave av spillet har skrevet over framgangen, men tatt vare paa en kopi. Historien og figurene fra den hentes tilbake derfra. */
+	void Recover(FProgress& Progress, int32 Version) const;
 	/** Proever kopiene som mangler. true naar alle er lagret. */
 	bool KeepCopies();
 

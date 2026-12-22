@@ -1,9 +1,59 @@
 [
 	{
+		"version": "v13",
+		"date": "2026-12-22",
+		"title": "Story mode",
+		"changes": [
+			"Story: play Chapter 1, The Stolen Bell, in four short rounds with goals and stars, and Juniper joins you at the end",
+			"Play now lets you choose between Story, Endless and the Training Ground"
+		]
+	},
+	{
+		"version": "v12",
+		"date": "2026-12-22",
+		"title": "Beat your best",
+		"changes": [
+			"New cards from your character, your helpers, defeated bosses, and the Wildfire and Steam reactions",
+			"Two Fusions for Aurora, Lyric and Juniper: choose one, and the other is gone for the run",
+			"Your Deck: take cards you do not want out of each character's deck",
+			"Steam: Fire and Water on the same enemy raise a scalding cloud, and Water can now be your second element",
+			"The name of a reaction bursts out when two elements meet",
+			"Lodestone: a rare drop that pulls in every crystal on the ground, counted up in one big number",
+			"Near miss: a glint and a rising note when you slip past an enemy",
+			"Run Quests: three small quests in every run, each worth a little Starlight",
+			"Eight secrets to find, with only a hint to go on",
+			"Haven: a home that grows as you play, with friends to talk to, wishes to grant and a hall for your trophies",
+			"Your character makes an entrance before every run, with their name and element",
+			"Ability names flash in your element's color when you use them",
+			"A close-up of your character when you unleash your strongest ability",
+			"See how far you were from your best time, and get told the moment you beat it",
+			"Characters: the scene around your character follows the element, with embers, notes, petals or rain in the air",
+			"Showcase: a full-screen page for every character, and three pictures that show how to play each one",
+			"Inspect a weapon up close: turn it, zoom in and read about its details",
+			"The result screen puts your time first, with larger powerups and damage",
+			"Aurora can awaken: finish ten runs with Fire, Sound or Bloom to unlock a new effect for it",
+			"Danger Level: the horde grows stronger as the run goes on, and every level pays more Starlight",
+			"Break the Boss: hit hard up close to fill the new bar, and the boss falls over and takes more damage",
+			"Bosses have a little more health",
+			"Final Hit: the blow that fells a boss plays in slow motion, up close",
+			"Endless: every five minutes the horde learns something new. More enemies, then two bosses at once, then faster enemies",
+			"Characters has a new look: larger names and elements, and more of the meadow shows",
+			"A new best time gets its own moment, and your character strikes a pose",
+			"Watch the Starlight you earned rain down after every run",
+			"See everything you unlocked in a run",
+			"Every run has a best card, and shows what each of the three on your team did",
+			"Every run gets a rank and a name, with highlights, a map of your path and a history of your last runs",
+			"End a run from the pause menu and keep everything you earned",
+			"Change music, sound, screen shake and damage numbers right in the pause menu",
+			"Share a run as a picture"
+		]
+	},
+	{
 		"version": "v11",
 		"date": "2026-12-22",
 		"title": "Shop, Talents and goals",
 		"changes": [
+			"Music: a dreamy theme in the menus, a driving one in the run that grows with the horde, and its own battle song for bosses",
 			"New look for Trail and Burst: a crown of flames for Fire, woven vines and petals for Bloom, and bars that beat in a ring for Sound",
 			"The Bellwether, Mother Lantern, Lancer and Thornback have clearer faces, horns and wings",
 			"Shop: earn Starlight in runs and spend it on boons and Shards",
@@ -19,8 +69,7 @@
 			"Rings at your feet show when your abilities are ready, and the screen goes quiet when no enemies are near",
 			"Drag every part of the screen where you want it, and compare graphics quality side by side",
 			"Cards, Records, Statistics and a Field Guide in the main menu",
-			"Every character has their own stats and critical hits, and you can compare them side by side",
-			"See how far you were from your best time, and get told the moment you beat it"
+			"Every character has their own stats and critical hits, and you can compare them side by side"
 		]
 	},
 	{

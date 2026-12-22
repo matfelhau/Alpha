@@ -292,6 +292,7 @@ namespace
 	}
 
 	const TMeldt<FMenyBilde> VersionPhoto(MakePhoto(TEXT("30_whats_new"), FString(), HomePages::WhatsNew));
+	const TMeldt<FMenyBilde> SecretsPhoto(MakePhoto(TEXT("34_secrets"), FString(), News::Secrets));
 	const TMeldt<FMenyBilde> DayPhoto(MakePhoto(TEXT("31_scene_day"), FString(), HomePages::Scene, [](AMenyActor& Menu) { ChooseScene(FOwner(&Menu), EMenuScene::Day); }));
 	const TMeldt<FMenyBilde> EveningPhoto(MakePhoto(TEXT("32_scene_evening"), FString(), HomePages::Scene, [](AMenyActor& Menu) { ChooseScene(FOwner(&Menu), EMenuScene::Evening); }));
 	const TMeldt<FMenyBilde> NightPhoto(MakePhoto(TEXT("33_scene_night"), FString(), HomePages::Scene, [](AMenyActor& Menu) { ChooseScene(FOwner(&Menu), EMenuScene::Night); }));
@@ -310,6 +311,7 @@ namespace
 			View.Element = Each.bUndecided ? FString() : MenyFigurer::GetElementName(Element);
 			View.Tint = MenyFigurer::GetTint(Element);
 			View.Tip = HomeText::GetTip(Each.Id, Tip++);
+			View.bFigureShown = TMeldt<FMenyTillegg>::All().ContainsByPredicate([](const FMenyTillegg& Part) { return Part.Id == FName(TEXT("entrance")); });
 			const FSlateBrush* Portrait = HomePictures::FindPortrait(Each.Id);
 			return SNew(SHomeFlate).Draw([Owner = FOwner(&Menu), View, Portrait](const RundeTegning::FPen& Pen) mutable
 			{

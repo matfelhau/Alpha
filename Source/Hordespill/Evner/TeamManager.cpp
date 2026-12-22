@@ -8,6 +8,7 @@
 #include "../IldriPawn.h"
 #include "../Meny/InnstillingLagring.h"
 #include "../Meny/RundeVisning.h"
+#include "../Upgrades/UpgradeSim.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SceneComponent.h"
 
@@ -159,10 +160,21 @@ void ATeamManager::Tick(float DeltaSeconds)
 	}
 }
 
+const FHelperBoost* ATeamManager::FindBoost(FName Id) const
+{
+	for (const FHelperBoost& Boost : AHordeGameMode::Get(this)->GetFactors().Helpers)
+	{
+		if (!Boost.Id.IsNone() && Boost.Id == Id) { return &Boost; }
+	}
+	return nullptr;
+}
+
 void ATeamManager::Enter(int32 Index)
 {
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	FHelper& Helper = Helpers[Index];
+	const FHelperBoost* Boost = FindBoost(Helper.Id);
+	if (Boost) { Helper.Cooldown.Shorten(Boost->Wait); }
 	const FVector Body = GameMode->GetIldri()->GetActorLocation();
 	FVector Target = Body + FVector(-100.0, 0.0, 0.0);
 	FVector Velocity = FVector::ZeroVector;
@@ -183,6 +195,7 @@ void ATeamManager::Enter(int32 Index)
 		ShowFigure(Index, true);
 	}
 	GameMode->GetAbilities()->UseAssist(Helper.Ability, FVector2f(FVector2D(Place)), Helper.Element, TeamLook::Sources[Index]);
+	if (Boost && Helper.Visits.Count(Boost->TwiceEvery)) { GameMode->GetAbilities()->RepeatAssist(Helper.Ability, FVector2f(FVector2D(Place)), Helper.Element, TeamLook::Sources[Index]); }
 }
 
 TArray<FRundeHjelper> ATeamManager::GetShown(float Pace) const

@@ -78,6 +78,37 @@ bool FMeldingRundeTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMeldingForlatTest, "Hordespill.Melding.SidenForlaterRunden", MeldingTest::Flags)
+bool FMeldingForlatTest::RunTest(const FString&)
+{
+	const TMeldt<FMenySide> End(MeldingTest::MakePage(TEXT("test-slutt"), {}, 0));
+	const TMeldt<FMenySide> Next(MeldingTest::MakePage(TEXT("test-neste"), {}, 0));
+	FMenyFlyt Flow;
+	TestTrue(TEXT("Ingenting aa forlate paa tittelen"), Flow.LeaveRun() == EMenyhandling::None && Flow.GetSide() == EMenyside::Title);
+	Flow.Confirm();
+	Flow.Open(TEXT("test-slutt"));
+	TestTrue(TEXT("Eller i hovedmenyen"), Flow.LeaveRun(TEXT("test-neste")) == EMenyhandling::None && Flow.GetDepth() == 1);
+	for (const EMenyside Root : { EMenyside::Playing, EMenyside::Paused, EMenyside::Result })
+	{
+		Flow.StartRun();
+		TestTrue(TEXT("Ikke paa vei inn"), Flow.LeaveRun() == EMenyhandling::None && Flow.GetSide() == EMenyside::Entering);
+		Flow.FinishEntering();
+		// Et kort som ventet, skal ikke dukke opp i neste runde.
+		if (Root == EMenyside::Paused) { Flow.Back(); Flow.OfferUpgrade(3); }
+		if (Root == EMenyside::Result) { Flow.PlayerDied(); }
+		Flow.Open(TEXT("test-slutt"));
+		TestTrue(TEXT("Siden ligger over runden"), Flow.GetRoot() == Root);
+		TestTrue(TEXT("Rett til neste side"), Flow.LeaveRun(TEXT("test-neste")) == EMenyhandling::LeaveRun && Flow.IsBeforeRun());
+		TestTrue(TEXT("Med hovedmenyen under"), Flow.Back() == EMenyhandling::None && Flow.GetSide() == EMenyside::Main && Flow.GetDepth() == 0);
+	}
+	Flow.StartRun();
+	Flow.FinishEntering();
+	Flow.Back();
+	TestTrue(TEXT("Kortet er glemt"), Flow.Back() == EMenyhandling::Resume && Flow.GetSide() == EMenyside::Playing);
+	TestTrue(TEXT("Uten side er det hovedmenyen"), Flow.LeaveRun() == EMenyhandling::LeaveRun && Flow.GetSide() == EMenyside::Main && Flow.GetDepth() == 0);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMeldingPlayTest, "Hordespill.Melding.SidenFoerRunden", MeldingTest::Flags)
 bool FMeldingPlayTest::RunTest(const FString&)
 {

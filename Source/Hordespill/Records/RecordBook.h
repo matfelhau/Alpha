@@ -31,6 +31,8 @@ namespace RecordRules
 	HORDESPILL_API FName GetKey(EHordeKind Kind);
 	/** Navnet elementet er lagret under. Kan ikke byttes. */
 	HORDESPILL_API FName GetKey(EHordeElement Element);
+	/** Fire naar navnet er ukjent. */
+	HORDESPILL_API EHordeElement GetElement(FName Key);
 }
 
 struct FBossFight
@@ -38,6 +40,8 @@ struct FBossFight
 	EHordeKind Kind = EHordeKind::Count;
 	float Seconds = 0.f;
 	bool bDefeated = false;
+	/** Sekunder ut i runden da kampen var over. */
+	float At = 0.f;
 };
 
 /** Det rekordene trenger aa vite om en runde som er over. */
@@ -52,6 +56,8 @@ struct FRunRecord
 	TArray<FBossFight> Fights;
 	/** false naar runden ble avbrutt. */
 	bool bDied = false;
+	/** En runde i historien har en slutt, og kan ikke vaere rekord for lengste tid. */
+	bool bStory = false;
 	/** Til den detaljerte statistikken. */
 	FRunTally Tally;
 };

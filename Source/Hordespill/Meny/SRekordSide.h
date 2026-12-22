@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "RekordValg.h"
 #include "RekordVisning.h"
+#include "RundeHistorie.h"
 #include "StatVisning.h"
 #include "Widgets/SCompoundWidget.h"
 
@@ -30,6 +31,8 @@ public:
 private:
 	/** Aapner Characters med figuren som er markert. */
 	void ViewCharacter();
+	/** Aapner Run Details for runden som er markert. */
+	void ViewRun();
 	/** Etter hver endring: fienden i Field Guide foelger det som er markert. */
 	void SyncModel();
 	TSharedRef<SWidget> BuildTab(const TCHAR* Name, ERekordfane Tab);
@@ -44,4 +47,5 @@ private:
 	FRekordValg Choice;
 	FRekordVisning Records;
 	FStatVisning Statistics;
+	TArray<FHistorierad> History;
 };

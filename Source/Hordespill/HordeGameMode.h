@@ -7,7 +7,10 @@
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
 #include "Math/RandomStream.h"
+#include "Records/CardWorth.h"
 #include "Records/RunCounter.h"
+#include "Story/StoryResult.h"
+#include "Story/StorySim.h"
 #include "Upgrades/UpgradeSim.h"
 #include "HordeGameMode.generated.h"
 
@@ -23,6 +26,7 @@ class ARainManager;
 class ANightManager;
 class AInkManager;
 class APickupManager;
+class AStoryManager;
 class ASlashManager;
 class AMeadowManager;
 class ATeamManager;
@@ -52,6 +56,8 @@ public:
 	ASlashManager* GetSlashes() const { return Slashes; }
 	APickupManager* GetPickups() const { return Pickups; }
 	AAbilityManager* GetAbilities() const { return Abilities; }
+	/** -HordeBench: fartsmaalingen er i gang. */
+	bool IsBenchmark() const { return BenchCounts.Num() > 0; }
 	/** Gresset som svarer paa elementet. Kan vaere null de foerste rutene. */
 	AMeadowManager* GetMeadow() const { return Meadow; }
 	AGardenManager* GetGarden() const { return Garden; }
@@ -88,6 +94,12 @@ public:
 	void OpenPauseMenu();
 	/** Kalles av AIldriPawn naar livet naar 0. */
 	void NotifyPlayerDied();
+	/** Spilleren avslutter runden selv fra pausen. Alt som er tjent, beholdes, og resultatet vises som ellers. */
+	void EndRunEarly();
+	/** Runden ble avsluttet av spilleren, saa ingenting drepte figuren. */
+	bool HasEndedEarly() const { return bEndedEarly; }
+	/** Starlight runden gir hvis den slutter naa. */
+	int32 GetReward() const;
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
 	void RestartRun();
 	/** Gir figuren boons, vaapen og fullt liv. Kalles ogsaa naar runden startes fra menyen, for de kan vaere kjoept eller byttet der. */
@@ -98,19 +110,44 @@ public:
 	/** Det som sist ble valgt, ogsaa naar runden er vanlig. */
 	const FTrainingSetup& GetLastTraining() const { return Training; }
 	/** Gjelder fra neste RestartRun. */
-	void SetTraining(const FTrainingSetup& Setup) { Training = Setup; bTraining = true; }
+	void SetTraining(const FTrainingSetup& Setup) { Training = Setup; bTraining = true; EndStory(); }
 	void EndTraining() { bTraining = false; }
 
 	/** Reglene som gjelder i denne runden. Settes naar runden starter. */
 	const FChallenges& GetChallenges() const { return Challenges; }
 	/** Bare Endless bruker reglene, saa historien slaar dem av. Gjelder fra neste RestartRun. */
 	void SetChallengesAllowed(bool bAllowed) { bChallengesAllowed = bAllowed; }
+	/** Neste runde blir denne i historien. Gjelder fra neste RestartRun, og til EndStory. false naar den ikke finnes. */
+	bool SetStory(int32 Chapter, int32 Run);
+	/** Neste runde blir vanlig. */
+	void EndStory() { StoryChapter = StoryRun = INDEX_NONE; }
+	/** Runden i historien som er valgt, ogsaa foer den starter. null naar neste runde er vanlig. */
+	const FStoryRun* GetChosenStory() const { return StoryData::FindRun(StoryChapter, StoryRun); }
+	int32 GetChosenChapter() const { return StoryChapter; }
+	int32 GetChosenRun() const { return StoryRun; }
+	/** Maalet i runden som er i gang eller nettopp over. null i en vanlig runde. */
+	const FStorySim* GetStory() const { return Story.IsActive() ? &Story : nullptr; }
+	/** Klart naar runden er over. */
+	const FStoryResult& GetStoryResult() const { return StoryResult; }
+	/** Livet naadde 0. true naar hun reiser seg i stedet for aa falle for godt. */
+	bool TryGetUp() { return Story.GetUp(); }
+	/** Maalet er naadd, saa ingenting skal skade spilleren mer. */
+	bool IsSafe() const { return Story.IsCleared(); }
 
 private:
 	/** Gir Starlight for runden, en gang. Automatiske kjoeringer gir ingenting. */
 	void RewardRun();
+	/** Runden er over, enten hun falt eller maalet i historien er avgjort. */
+	void FinishRun();
+	void TickStory(float DeltaSeconds);
+	/** Foerer runden inn i historien, en gang. */
+	void RecordStory();
 	/** Skaden spilleren har gjort i runden. Det horden faar av bossen, er ikke med. */
 	double GetPlayerDamage() const;
+	/** Skaden hvert kort har staatt for, foelges mens den gjoeres. */
+	void CountCards();
+	/** Hva spilleren og hjelperne bidro med. */
+	void CountTeam(struct FRunRecord& Run) const;
 	/** Skaden etter angrep og element. */
 	void CountDamage(struct FRunRecord& Run) const;
 	void TickBenchmark(float DeltaSeconds);
@@ -133,6 +170,7 @@ private:
 	UPROPERTY() TObjectPtr<AInkManager> Ink;
 	UPROPERTY() TObjectPtr<ATeamManager> Team;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
+	UPROPERTY() TObjectPtr<AStoryManager> StoryMarks;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;
 	UPROPERTY() TObjectPtr<UHordeUpgrades> Upgrades;
 
@@ -140,7 +178,9 @@ private:
 	float RunTime = 0.f;
 	FRundeLogg RunLog;
 	FRunCounter Counter;
+	FCardWorth CardWorth;
 	bool bRunOver = false;
+	bool bEndedEarly = false;
 	bool bRewarded = false;
 	FTrainingSetup Training;
 	bool bTraining = false;
@@ -148,6 +188,11 @@ private:
 	bool bRunIsTraining = false;
 	FChallenges Challenges;
 	bool bChallengesAllowed = true;
+	/** Valget for neste runde. */
+	int32 StoryChapter = INDEX_NONE;
+	int32 StoryRun = INDEX_NONE;
+	FStorySim Story;
+	FStoryResult StoryResult;
 
 	TArray<int32> BenchCounts;
 	int32 BenchIndex = -1;

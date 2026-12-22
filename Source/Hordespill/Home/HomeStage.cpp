@@ -1,5 +1,6 @@
 #include "HomeStage.h"
 
+#include "../Haven/HavenStage.h"
 #include "../HordeGameMode.h"
 #include "../LandskapActor.h"
 #include "../Meny/MenyActor.h"
@@ -44,6 +45,8 @@ void UHomeStage::Tick(float DeltaSeconds)
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(GetWorld());
 	AMenyActor* Menu = GameMode ? GameMode->GetMenu() : nullptr;
 	if (!Menu) { return; }
+	UHavenStage* Haven = GetWorld()->GetSubsystem<UHavenStage>();
+	bHaven = Haven && Haven->Follow(*Menu);
 	TickLight(*Menu, DeltaSeconds);
 	TickTeam(*Menu, DeltaSeconds);
 	TickNews(*Menu);
@@ -56,7 +59,8 @@ void UHomeStage::TickLight(const AMenyActor& Menu, float DeltaSeconds)
 	ALandskapActor* Landscape = Cast<ALandskapActor>(GameMode->GetArena());
 	if (!Keeper || !Landscape) { return; }
 	// Resultatet hoerer til runden, og er om dagen.
-	const EMenuScene Wanted = Menu.IsBeforeRun() ? MenuScene::Find(Keeper->GetHome().Scene) : EMenuScene::Day;
+	EMenuScene Wanted = Menu.IsBeforeRun() ? MenuScene::Find(Keeper->GetHome().Scene) : EMenuScene::Day;
+	if (bHaven) { Wanted = GetWorld()->GetSubsystem<UHavenStage>()->GetScene(Wanted); }
 	if (Scene != Wanted)
 	{
 		const bool bFirst = Scene == EMenuScene::Count;
@@ -79,6 +83,11 @@ void UHomeStage::TickTeam(const AMenyActor& Menu, float DeltaSeconds)
 		return;
 	}
 	if (!Team) { Team = GetWorld()->SpawnActor<AHomeTeam>(); }
+	if (bHaven && Team)
+	{
+		Team->UpdateCast(GetWorld()->GetSubsystem<UHavenStage>()->GetCast(), DeltaSeconds);
+		return;
+	}
 	const EMenyside Side = Menu.GetFlow().GetSide();
 	const bool bEntering = Side == EMenyside::Entering;
 	// Paa sidene med eget utsnitt staar innholdet der laget ellers ville staatt.

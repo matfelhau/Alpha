@@ -59,12 +59,26 @@ FProgress FProgressStore::Read()
 	if (Save && Save->Version > UProgressSaveGame::CurrentVersion) { Missing.Add({ Source, UProgressSaveGame::GetNewer(Slot, Save->Version) }); }
 	KeepCopies();
 	if (!Save) { return FProgress(); }
-	FProgress Progress{ Save->Wallet, Save->Summons, Save->Talents, Save->Challenges };
+	FProgress Progress{ Save->Wallet, Save->Summons, Save->Talents, Save->Story, Save->Challenges };
+	Recover(Progress, Save->Version);
 	Progress.Wallet.Limit();
 	Progress.Summons.Limit();
 	Progress.Talents.Limit();
+	Progress.Story.Limit();
 	Progress.Challenges.Limit();
 	return Progress;
+}
+
+void FProgressStore::Recover(FProgress& Progress, int32 Version) const
+{
+	constexpr int32 FirstStory = 3;
+	const UProgressSaveGame* Kept = nullptr;
+	for (int32 Newer = UProgressSaveGame::CurrentVersion; !Kept && Newer >= FirstStory && Version < FirstStory; --Newer) { Kept = Load(UProgressSaveGame::GetNewer(Slot, Newer)); }
+	if (!Kept) { return; }
+	UE_LOG(LogProgress, Display, TEXT("Historien i %s er hentet fra kopien."), *Slot);
+	Progress.Story = Kept->Story;
+	// Ellers ville figurene fra historien blitt gitt en gang til.
+	for (const FName Gift : Kept->Summons.Gifts) { Progress.Summons.Gifts.AddUnique(Gift); }
 }
 
 bool FProgressStore::Write(const FProgress& Progress, int32 Version)
@@ -80,6 +94,7 @@ bool FProgressStore::Write(const FProgress& Progress, int32 Version)
 	Save->Summons = Progress.Summons;
 	Save->Talents = Progress.Talents;
 	Save->Challenges = Progress.Challenges;
+	Save->Story = Progress.Story;
 	TArray<uint8> Bytes;
 	const bool bPacked = UGameplayStatics::SaveGameToMemory(Save, Bytes);
 	const uint32 Sum = FCrc::MemCrc32(Bytes.GetData(), Bytes.Num());

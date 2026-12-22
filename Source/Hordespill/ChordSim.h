@@ -97,7 +97,7 @@ public:
 	/** Spiller de siste ringene om igjen samtidig, der de ble slaatt og like sterke. Gir antallet. */
 	int32 Encore();
 	/** Count ringer paa samme sted samtidig, for Lyric som hjelper. De huskes ikke av Encore. */
-	void PlayTogether(const FVector2f& Center, int32 Count, float Area, EHordeDamage Source);
+	void PlayTogether(const FVector2f& Center, int32 Count, float Area, EHordeDamage Source, float Power = 1.f);
 	bool CanEncore() const { return Latest.Num() > 0; }
 	/** Ekko av den siste ringen, fra samme sted. Delay er sekunder mellom dem. Alderen er under 0 til ekkoet starter. */
 	void PlayEchoes(int32 Count, float Delay, float Strength);

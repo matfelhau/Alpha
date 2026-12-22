@@ -1,7 +1,10 @@
 #include "SMenyRot.h"
 
+#include "AwakeningSide.h"
 #include "../ChestSim.h"
 #include "../GameText.h"
+#include "Figursider/FigurListe.h"
+#include "Framework/Application/SlateApplication.h"
 #include "InnstillingLagring.h"
 #include "InputCoreTypes.h"
 #include "KortTegning.h"
@@ -38,6 +41,18 @@ using namespace MenyStil;
 
 namespace
 {
+	RundeTegning::FPen MakePen(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+	{
+		const FVector2f Size = Geometry.GetLocalSize();
+		return { Out, Layer, Geometry, Size.X, Size.Y, Fade };
+	}
+
+	/** Et felt paa Characters som tegnes av FigurListe. */
+	TSharedRef<SWidget> Drawn(const FVector2D& Size, TFunction<void(const RundeTegning::FPen&)> Draw)
+	{
+		return SNew(SMenyTegning).Size(Size).Draw([Draw = MoveTemp(Draw)](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade) { Draw(MakePen(Out, Layer, Geometry, Fade)); });
+	}
+
 	FString GetLabel(EMenyvalg Choice, EMenyside Side)
 	{
 		if (const FMenySide* Page = MenyMelding::FindSide(Choice)) { return Page->Title; }
@@ -316,7 +331,7 @@ void SMenyRot::Tick(const FGeometry& Geometry, const double Time, const float De
 		// Resultatet venter til hun har falt.
 		if (Side == EMenyside::Result && !Owner->IsResultReady()) { bShow = false; }
 		// «Survive» toner ut foer kameraet er framme.
-		if (Side == EMenyside::Entering && Owner->GetSideTime() > AMenyActor::GetEnterSeconds() - 0.4f) { bShow = false; }
+		if (Side == EMenyside::Entering && Owner->GetTravelProgress() > 0.76f) { bShow = false; }
 		Page.Shown = FMath::FInterpConstantTo(Page.Shown, bShow ? 1.f : 0.f, FMath::Min(DeltaSeconds, 0.05f), bShow ? 3.2f : 6.f);
 		const float Soft = FMath::InterpEaseOut(0.f, 1.f, Page.Shown, 2.5f);
 		Page.Widget->SetRenderOpacity(Soft);
@@ -424,7 +439,8 @@ FReply SMenyRot::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 	if (Event.IsAltDown()) { return FReply::Unhandled(); }
 	// Foerst, for den kan vente paa en hvilken som helst tast.
 	if (GetSide() == EMenyside::Settings && Settings->HandleKey(Event)) { return FReply::Handled(); }
-	if (GetSide() == EMenyside::Title && Key != EKeys::Escape)
+	// Paa vei inn i runden hopper alle taster over inngangen, ogsaa Esc.
+	if (GetSide() == EMenyside::Entering || (GetSide() == EMenyside::Title && Key != EKeys::Escape))
 	{
 		if (!Event.IsRepeat()) { Owner->Confirm(); }
 		return FReply::Handled();
@@ -495,7 +511,7 @@ void SMenyRot::OnFocusLost(const FFocusEvent& Event)
 
 FReply SMenyRot::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
 {
-	if (Owner.IsValid() && GetSide() == EMenyside::Title) { Owner->Confirm(); }
+	if (Owner.IsValid() && (GetSide() == EMenyside::Title || GetSide() == EMenyside::Entering)) { Owner->Confirm(); }
 	// Et klikk utenfor knappene skal ikke ta tastaturet fra menyen.
 	return FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse);
 }
@@ -647,53 +663,37 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 {
 	const TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
+	const FigurListe::FRow Row = FigurListe::GetRow(Figures.Num());
 	for (int32 Index = 0; Index < Figures.Num(); ++Index)
 	{
 		const FMenyFigur& Figure = Figures[Index];
-		// Ti rader skal faa plass over bunnlinjen.
-		List->AddSlot().AutoHeight().Padding(0.f, Figures.Num() > 8 ? 0.f : 6.f)
+		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Row.Gap)
 		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-			[
-				SNew(SMenyTegning).Size(FVector2D(76.0, 76.0)).Draw([this, Index, &Figure](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+			Clickable(
+				// Glow glir mot 1 naar raden er markert, saa listen ikke hopper.
+				SNew(SMenyTegning).Size(FVector2D(FigurListe::ListWidth, Row.Height)).Draw([this, Index, Row, &Figure, Glow = MakeShared<float>(0.f)](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
 				{
-					if (Figure.bUndecided)
-					{
-						DrawUpgrade(Out, Layer, Geometry, Geometry.GetLocalSize() * 0.5f, 35.f, NAME_None, Gold(0.5f * Fade));
-						return;
-					}
+					const bool bMarked = Owner.IsValid() && Owner->GetShownFigure() == Index;
+					*Glow = FMath::Lerp(*Glow, bMarked ? 1.f : 0.f, 1.f - FMath::Exp(-16.f * FSlateApplication::Get().GetDeltaTime()));
 					const EHordeElement Element = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index);
-					DrawElement(Out, Layer, Geometry, Geometry.GetLocalSize() * 0.5f, 35.f, MenyFigurer::GetElementName(Element), MenyFigurer::GetTint(Element).CopyWithNewOpacity((Figure.bPlayable ? 1.f : 0.75f) * Fade));
-				})
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-			[
-				SNew(SBox).WidthOverride(440.f).HeightOverride(72.f)
-				[
-					SNew(SMenyKnapp)
-					.Text(T(Figure.Name))
-					.Note_Lambda([this, Index, &Figure] { return !Figure.bPlayable ? T(GameText::ComingSoon) : IsSelected(Index) ? T(GameText::Selected) : FText::GetEmpty(); })
-					.Marked_Lambda([this, Index] { return Owner.IsValid() && Owner->GetShownFigure() == Index; })
-					.OnPress_Lambda([this, Index] { if (Owner.IsValid()) { Owner->ShowFigure(Index); } })
-				]
-			]
+					const FString Status = !Figure.bPlayable ? GameText::ComingSoon : IsSelected(Index) ? GameText::Selected : TEXT("");
+					FigurListe::DrawFigure(MakePen(Out, Layer, Geometry, Fade), Row, Figure.Name, Status, Figure.bUndecided ? FString() : MenyFigurer::GetElementName(Element),
+						MenyFigurer::GetTint(Element).CopyWithNewOpacity(Figure.bPlayable ? 1.f : 0.75f), *Glow);
+				}),
+				[Index](AMenyActor& Menu) { Menu.ShowFigure(Index); })
 		];
 	}
 	return SNew(SOverlay)
-		+ SOverlay::Slot() [ Veil(0.86f, 0.86f, 0.3f, 0.f) ]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(100.f, 84.f, 0.f, 0.f)
+		+ SOverlay::Slot() [ Drawn(FVector2D::ZeroVector, [](const RundeTegning::FPen& Pen) { FigurListe::DrawVeil(Pen); }) ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(100.f, 78.f, 0.f, 0.f) [ Text(GameText::Characters, Heading(58.f, 20), Cream()) ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(100.f, 180.f, 0.f, 0.f) [ Rule(500.f, false) ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(100.f, FigurListe::ListTop, 0.f, 0.f) [ List ]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 78.f, 100.f, 0.f)
 		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::Characters, Heading(48.f, 60), Cream()) ]
-			+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 12.f, 0.f, 40.f) [ Rule(500.f, false) ]
-			+ SVerticalBox::Slot().AutoHeight() [ List ]
+			SAssignNew(Details, SBox).WidthOverride(FigurListe::Width)
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 180.f, 110.f, 0.f)
-		[
-			SAssignNew(Details, SBox).WidthOverride(560.f)
-		]
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 108.f, 130.f, 0.f)
+		// Paa linjen med beskrivelsen, saa et langt navn ikke havner under.
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 192.f, 100.f, 0.f)
 		[
 			SNew(STextBlock)
 			.Font(Body(18.f, EWeight::SemiBold))
@@ -719,11 +719,11 @@ TSharedRef<SWidget> SMenyRot::BuildDetails(int32 Index)
 	if (!Figures.IsValidIndex(Index)) { return SNullWidget::NullWidget; }
 	const FMenyFigur& Figure = Figures[Index];
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight() [ Text(Figure.Name, Heading(58.f, 20), Cream()) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 8.f, 0.f, 0.f) [ Text(Figure.Tagline, Body(21.f), Cream(0.85f)) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 18.f, 0.f, 10.f) [ Rule(540.f, false) ]
+		+ SVerticalBox::Slot().AutoHeight() [ Drawn(FVector2D(FigurListe::Width, FigurListe::NameHeight), [Name = Figure.Name](const RundeTegning::FPen& Pen) { FigurListe::DrawName(Pen, Name); }) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f, 0.f, 0.f) [ Text(Figure.Tagline, Body(22.f), Cream(0.95f)) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 12.f, 0.f, 6.f) [ Rule(FigurListe::Width, false) ]
 		+ SVerticalBox::Slot().AutoHeight() [ BuildTabs() ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 26.f, 0.f, 0.f) [ SAssignNew(TabBody, SBox).WidthOverride(560.f) ];
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 20.f, 0.f, 0.f) [ SAssignNew(TabBody, SBox).WidthOverride(FigurListe::Width) ];
 }
 
 TSharedRef<SWidget> SMenyRot::BuildTabLabel(const TCHAR* Name, TFunction<bool()> IsShown, TFunction<void(AMenyActor&)> OnPress)
@@ -734,12 +734,17 @@ TSharedRef<SWidget> SMenyRot::BuildTabLabel(const TCHAR* Name, TFunction<bool()>
 TSharedRef<SWidget> SMenyRot::BuildTabs()
 {
 	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
-	for (const EMenyfane Tab : FMenyFlyt::GetTabs())
+	const TArray<EMenyfane> Tabs = FMenyFlyt::GetTabs();
+	for (const EMenyfane Tab : Tabs)
 	{
 		auto IsShown = [this, Tab] { return Owner.IsValid() && Owner->GetFlow().GetTab() == Tab; };
-		Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f) [ BuildTabLabel(GetTabName(Tab), IsShown, [Tab](AMenyActor& Menu) { Menu.ShowTab(Tab); }) ];
+		Row->AddSlot().AutoWidth().Padding(0.f, 0.f, Tab == Tabs.Last() ? 0.f : Tabs.Num() > 4 ? 18.f : 34.f, 0.f) [ BuildTabLabel(GetTabName(Tab), IsShown, [Tab](AMenyActor& Menu) { Menu.ShowTab(Tab); }) ];
 	}
-	return Row;
+	// Mange faner blir litt mindre, saa de ikke gaar ut av skjermen.
+	return SNew(SBox).WidthOverride(FigurListe::Width)
+	[
+		SNew(SScaleBox).Stretch(EStretch::ScaleToFitX).StretchDirection(EStretchDirection::DownOnly).HAlign(HAlign_Left) [ Row ]
+	];
 }
 
 TSharedRef<SWidget> SMenyRot::BuildTab(int32 Index, EMenyfane Tab)
@@ -769,56 +774,57 @@ TSharedRef<SWidget> SMenyRot::BuildTab(int32 Index, EMenyfane Tab)
 
 TSharedRef<SWidget> SMenyRot::BuildOverview(int32 Index)
 {
-	const FMenyFigur& Figure = MenyFigurer::All()[Index];
-	const EHordeElement Element = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index);
-	const FLinearColor Tint = MenyFigurer::GetTint(Element);
+	UHordeSelection* const Selection = UHordeSelection::Get(Owner.Get());
+	const EHordeElement Element = MenyFigurer::GetElement(Selection, Index);
+	const FVector2D Line(FigurListe::Width, FigurListe::FactHeight);
 	const TSharedRef<SVerticalBox> Column = SNew(SVerticalBox);
-	auto AddFact = [&Column](const TCHAR* Label, const FString& Value, const FLinearColor& Color)
+	auto AddFact = [&](const TCHAR* Label, const FString& Value, const FLinearColor& Tint)
 	{
-		Column->AddSlot().AutoHeight().Padding(0.f, 5.f)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ SNew(SBox).WidthOverride(130.f) [ Text(Label, Body(17.f), Cream(0.65f)) ] ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Text(Value, Body(20.f, EWeight::SemiBold), Color) ]
-		];
+		Column->AddSlot().AutoHeight() [ Drawn(Line, [Label = FString(Label), Value, Tint](const RundeTegning::FPen& Pen) { FigurListe::DrawFact(Pen, Label, Value, Tint); }) ];
 	};
-	if (MenyFigurer::GetElements(UHordeSelection::Get(Owner.Get()), Index).Num() > 1)
+	const int32 NumElements = MenyFigurer::GetElements(Selection, Index).Num();
+	if (NumElements > 1)
 	{
-		Column->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f) [ Text(GameText::Element, Body(17.f), Cream(0.65f)) ];
-		Column->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f) [ BuildElements(Index) ];
+		const TSharedRef<SWidget> Label = Text(GameText::Element, Body(18.f), Cream(0.72f));
+		if (FigurListe::GetCell(NumElements).bLabelBeside)
+		{
+			Column->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 10.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 44.f, 0.f, 0.f) [ SNew(SBox).WidthOverride(FigurListe::LabelWidth) [ Label ] ]
+				+ SHorizontalBox::Slot().AutoWidth() [ BuildElements(Index) ]
+			];
+		}
+		else
+		{
+			Column->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f) [ Label ];
+			Column->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 10.f) [ BuildElements(Index) ];
+		}
 	}
 	else
 	{
-		AddFact(GameText::Element, MenyFigurer::GetElementName(Element), Tint);
+		AddFact(GameText::Element, MenyFigurer::GetElementName(Element), MenyFigurer::GetTint(Element));
 	}
-	const FMenyVaapen Weapon = MenyFigurer::GetEquipped(UHordeSelection::Get(Owner.Get()), Index);
+	const FMenyVaapen Weapon = MenyFigurer::GetEquipped(Selection, Index);
 	AddFact(GameText::Weapon, Weapon.Id.IsNone() ? FString(GameText::NoWeapon) : Weapon.Name, Cream());
 
-	Column->AddSlot().AutoHeight().Padding(0.f, 24.f, 0.f, 6.f) [ Text(GameText::Abilities, Heading(27.f, 30), Gold()) ];
-	for (const FMenyEvne& Ability : MenyFigurer::GetAbilities(UHordeSelection::Get(Owner.Get()), Index))
+	Column->AddSlot().AutoHeight().Padding(0.f, 32.f, 0.f, 4.f) [ Text(GameText::Abilities, Heading(31.f, 20), Gold()) ];
+	for (const FMenyEvne& Ability : MenyFigurer::GetAbilities(Selection, Index))
 	{
-		Column->AddSlot().AutoHeight().Padding(0.f, 6.f)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Text(Ability.Name, Body(21.f, EWeight::SemiBold), Cream(Ability.bReady ? 1.f : 0.8f)) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12.f, 2.f, 0.f, 0.f) [ Text(Ability.bReady ? FString() : FString(GameText::InDevelopment), Body(14.f, EWeight::Medium), Gold(0.85f)) ]
-		];
+		Column->AddSlot().AutoHeight() [ Drawn(Line, [Name = Ability.Name, bReady = Ability.bReady](const RundeTegning::FPen& Pen) { FigurListe::DrawAbility(Pen, Name, GameText::InDevelopment, bReady); }) ];
 	}
-	Column->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(4.f, 34.f, 0.f, 8.f)
-	[
-		BuildSelect(Index)
-	];
+	Column->AddSlot().AutoHeight().Padding(0.f, 40.f, 0.f, 8.f) [ BuildSelect(Index) ];
 	return Column;
 }
 
 TSharedRef<SWidget> SMenyRot::BuildSelect(int32 Index)
 {
 	const bool bPlayable = MenyFigurer::All()[Index].bPlayable;
-	return SNew(SBox).WidthOverride(320.f).HeightOverride(60.f)
+	return SNew(SBox).WidthOverride(FigurListe::Width).HeightOverride(68.f)
 	[
 		SNew(SMenyKnapp)
 		.Centered(true)
-		.Size(20.f)
+		.Size(22.f)
 		.Text_Lambda([this, Index, bPlayable] { return T(!bPlayable ? GameText::ComingSoon : IsSelected(Index) ? GameText::Selected : GameText::Select); })
 		.Usable_Lambda([this, Index, bPlayable] { return bPlayable && !IsSelected(Index); })
 		.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->SelectShownFigure(); } })
@@ -830,36 +836,16 @@ TSharedRef<SWidget> SMenyRot::BuildElements(int32 Index)
 	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 	const EHordeElement Current = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index);
 	const TArray<EHordeElement> Elements = MenyFigurer::GetElements(UHordeSelection::Get(Owner.Get()), Index);
-	// Tegnene krymper naar det blir mange, saa alle faar plass paa en linje.
-	const float Cell = FMath::Min(130.f, 560.f / FMath::Max(1, Elements.Num()));
-	const float Gap = Cell < 100.f ? 4.f : Cell * 0.14f;
-	const float Scale = FMath::Min(1.f, (Cell - Gap) / 92.f);
-	// Det lengste navnet, Magnetism, skal ogsaa faa plass.
-	const float NameSize = FMath::Clamp(17.f * (Cell - Gap) / 108.f, 11.5f, 17.f);
+	const FigurListe::FCell Cell = FigurListe::GetCell(Elements.Num());
 	for (const EHordeElement Element : Elements)
 	{
-		const bool bCurrent = Element == Current;
-		const FString Name = MenyFigurer::GetElementName(Element);
-		Row->AddSlot().AutoWidth().Padding(0.f, 0.f, Gap, 0.f)
+		Row->AddSlot().AutoWidth()
 		[
 			Clickable(
-				SNew(SBox).WidthOverride(Cell - Gap)
-				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-					[
-						SNew(SMenyTegning).Size(FVector2D(92.0 * Scale, 92.0 * Scale)).Draw([Name, bCurrent, Scale, Tint = MenyFigurer::GetTint(Element)](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
-						{
-							const FVector2f Middle = Geometry.GetLocalSize() * 0.5f;
-							if (bCurrent) { DrawDiamondLine(Out, Layer, Geometry, Middle, 44.f * Scale, Gold(Fade), 1.6f); }
-							DrawElement(Out, Layer + 1, Geometry, Middle, 35.f * Scale, Name, Tint.CopyWithNewOpacity((bCurrent ? 1.f : 0.5f) * Fade));
-						})
-					]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 2.f, 0.f, 0.f)
-					[
-						Text(Name, Body(NameSize, bCurrent && Cell >= 100.f ? EWeight::SemiBold : EWeight::Regular), bCurrent ? Gold() : Cream(0.7f))
-					]
-				],
+				Drawn(FVector2D(Cell.Width, Cell.Height), [Cell, Name = MenyFigurer::GetElementName(Element), Tint = MenyFigurer::GetTint(Element), bCurrent = Element == Current](const RundeTegning::FPen& Pen)
+				{
+					FigurListe::DrawElementCell(Pen, Cell, Name, Tint, bCurrent);
+				}),
 				[Index, Element](AMenyActor& Menu) { MenyFigurer::SetElement(UHordeSelection::Get(&Menu), Index, Element); })
 		];
 	}
@@ -943,6 +929,7 @@ TSharedRef<SWidget> SMenyRot::BuildTalents(int32 Index)
 
 TSharedRef<SWidget> SMenyRot::BuildAwakening(int32 Index)
 {
+	if (const TSharedPtr<SWidget> Page = AwakeningSide::Build(Owner.Get(), MenyFigurer::All()[Index].Id)) { return Page.ToSharedRef(); }
 	const FLinearColor Tint = MenyFigurer::GetTint(MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index));
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 10.f, 0.f, 26.f)
@@ -972,9 +959,16 @@ TSharedRef<SWidget> SMenyRot::BuildEntering()
 	return SNew(SOverlay)
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.f, 0.f, 0.f, 420.f)
 		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::Survive, Heading(56.f, 100), Cream()) ]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f) [ Rule(620.f, true) ]
+			// Foerst naar navnet paa figuren er borte.
+			SNew(SBorder)
+			.BorderImage(FCoreStyle::Get().GetBrush("NoBorder"))
+			.Padding(0.f)
+			.ColorAndOpacity_Lambda([this] { return FLinearColor(1.f, 1.f, 1.f, Owner.IsValid() ? FMath::Clamp(Owner->GetTravelProgress() * 6.f - 1.f, 0.f, 1.f) : 0.f); })
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::Survive, Heading(56.f, 100), Cream()) ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f) [ Rule(620.f, true) ]
+			]
 		];
 }
 

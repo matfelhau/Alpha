@@ -62,6 +62,13 @@ bool ALandskapActor::IsAvailable()
 		&& FPackageName::DoesPackageExist(TEXT("/Game/Materialer/M_Gress"));
 }
 
+const FName ALandskapActor::NatureTag(TEXT("Natur"));
+
+UStaticMesh* ALandskapActor::LoadModel(const TCHAR* Path)
+{
+	return LoadObject<UStaticMesh>(nullptr, *(LandskapPriv::Pack + TEXT("Meshes/") + Path));
+}
+
 ALandskapActor::ALandskapActor()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -206,7 +213,7 @@ void ALandskapActor::MarkToonActors()
 {
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
-		if (*It == this) { continue; }
+		if (*It == this || It->ActorHasTag(NatureTag)) { continue; }
 		It->ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part)
 		{
 			if (!Part->bRenderCustomDepth) { Part->SetRenderCustomDepth(true); }
@@ -219,7 +226,7 @@ UInstancedStaticMeshComponent* ALandskapActor::AddModel(const TCHAR* Path, bool 
 	UInstancedStaticMeshComponent* Mesh = bTree ? NewObject<UHierarchicalInstancedStaticMeshComponent>(this) : NewObject<UInstancedStaticMeshComponent>(this);
 	Mesh->SetupAttachment(RootComponent);
 	Mesh->SetMobility(EComponentMobility::Movable);
-	Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *(LandskapPriv::Pack + TEXT("Meshes/") + Path)));
+	Mesh->SetStaticMesh(LoadModel(Path));
 	Mesh->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
 	Mesh->SetCanEverAffectNavigation(false);
 	Mesh->SetCastShadow(bShadow);

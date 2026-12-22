@@ -19,10 +19,14 @@ static const TMeldt<FMenySide> Meldt(FMenySide{ .Id = TEXT("records"), .Title = 
 - `Order` er plassen. De faste valgene og fanene står på 10, 20, 30 og så videre.
 - `Build` kalles hver gang siden åpnes. Les tallene der, eller med lambda. Skal deler byttes ut mens siden er oppe, kall `Menu.RebuildPage()`. Bytter du dem i `Tick`, blinker de.
 - Tastene kommer til `OnKeyDown` på det `Build` lager, også Esc. Svar `FReply::Unhandled()` på det du ikke bruker, så går Esc tilbake. Ikke la delen ta tastaturet selv (`SupportsKeyboardFocus`). Mus kommer som vanlig i Slate.
-- `Menu.OpenPage(Id)` åpner en side fra hvor som helst, også midt i runden. Da står runden til siden lukkes. `Menu.Back()` går tilbake, og `Menu.StartRun()` starter runden.
+- `Menu.OpenPage(Id)` åpner en side fra hvor som helst, også midt i runden. Da står runden til siden lukkes. `Menu.Back()` går tilbake, og `Menu.StartRun()` starter runden. `Menu.LeaveRun("min-side")` forlater runden fra en side som ligger over runden, pausen eller resultatet, og åpner `min-side` oppå hovedmenyen. Siden vises med en gang, men selve runden byttes først når skjermen er svart, så les ikke tall fra runden der.
 - `View` flytter kameraet og dreier figuren. `Subject` setter en annen figur eller et våpen der, og `bEmpty` lar det stå tomt. `bBeforeRun` gjør at Play går innom siden først.
 - Sider med valg i hovedmenyen, og faner, kommer med i `-MenyBilder` av seg selv.
 - `Meny/MenyDeler.h` har overskrift, strek, slør, tasthjelp og en ferdig side (`Frame`). Farger og skrift er i `Meny/MenyStil.h`.
+
+## En samtale: `Meny/Samtale.h`
+
+`Samtale::Open(Menu, Lines, Answers)` åpner samtaleruten fra menyen, rett før en runde, midt i den eller etterpå. `Lines` er inntil fire replikker (figur, tekst og inntil to svar, med det hun sier til hvert svar). `OnReply` får svaret, og `OnDone` kalles når siden er lukket, også når spilleren hoppet over resten med Esc.
 
 ## Skjermen under runden: `Meny/HudLag.h`
 
@@ -44,6 +48,10 @@ static const TMeldt<FRundeLag> Meldt(FRundeLag{ .Id = TEXT("combo"), .Order = 20
 
 `FMenyPrikk` i `MenyMelding.h` viser at det er noe nytt bak et valg. `Choice` er id-en til siden, eller `play`, `characters`, `settings`, `updates` eller `quit`. `Line` leses hver rute, og en tom linje gir ingen prikk. `Draw` får punktet rett til høyre for navnet.
 
-Et `FMenyTillegg` på `EMenyside::Entering` gjør veien inn i runden lengre (3 sekunder i stedet for 1,7), så det kan leses. `AMenyActor::GetEnterProgress()` går fra 0 til 1.
+Et `FMenyTillegg` på `EMenyside::Entering` tegnes over figuren og reisen inn i runden. Den varer i 3,5 sekunder, og et trykk hopper til reisen (`Meny/Inngang.h`). `AMenyActor::GetEnterProgress()` går fra 0 til 1 over det hele.
 
 `Id` må være unik. To like stopper spillet ved oppstart.
+
+## Historien
+
+`AHordeGameMode::SetStory(kapittel, runde)` velger en runde i historien, og `EndStory()` gir en vanlig runde igjen. Valget gjelder fra neste runde, og fjernes når spilleren går til hovedmenyen. Start med `StoryTalk::Start(Menu)` i stedet for `Menu.StartRun()`, så kommer samtalen først. `GetStory()` er målet mens runden er i gang, og `GetStoryResult()` er resultatet. Et nytt kapittel er bare nye tall, steder og replikker i `Story/StoryData.cpp`. `-HordeHistorie=1,3` starter kapittel 1, runde 3.

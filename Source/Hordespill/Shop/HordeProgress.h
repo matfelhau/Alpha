@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "../Records/StatSaveGame.h"
+#include "../Records/Unlocks.h"
+#include "../Story/StoryResult.h"
 #include "ProgressSaveGame.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "WalletSim.h"
@@ -26,8 +28,12 @@ public:
 	const FRecordBook& GetRecords() const { return History.Records; }
 	/** Den detaljerte statistikken: kortene, summene, rekordene per runde og de siste rundene. */
 	const FStatBook& GetStats() const { return History.Stats; }
+	/** Plassen til runden som nettopp var over, i GetStats().Past. INDEX_NONE naar den ikke talte, eller en ny er i gang. */
+	int32 GetLastRun() const { return bLastCounted ? History.Stats.Past.Num() - 1 : INDEX_NONE; }
 	/** Lengste runde i sekunder da denne runden startet. 0 = ingen rekord. EndRun endrer den ikke. */
 	float GetBestBeforeRun() const { return BestBeforeRun; }
+	/** Det den siste runden ga for foerste gang. */
+	const TArray<FUnlock>& GetLastUnlocks() const { return LastUnlocks; }
 	/** Gjelder foerst naar det er lagret. false uten aa endre noe hvis det ikke gaar. */
 	bool Buy(EShopItem Item);
 	bool Exchange(int32 Amount);
@@ -42,6 +48,10 @@ public:
 	bool SetSummonTarget(ESummonBanner Banner, FName Target);
 	bool BuyFourStar(FName Weapon);
 	bool Temper(FName Weapon);
+	/** Stjernene og kapitlene. */
+	const FStoryBook& GetStory() const { return Progress.Story; }
+	/** Foerer inn en klart runde i historien og gir belonningen for kapitlet. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
+	void FinishStory(FStoryResult& Result);
 	const FTalentBook& GetTalents() const { return Progress.Talents; }
 	/** Betaler med Embers. Merkes fra neste runde. */
 	bool UpgradeTalent(FName Figure, int32 Talent);
@@ -52,17 +62,24 @@ public:
 	/** Siste forsoek paa aa lagre gikk ikke. Spilleren skal faa vite det. */
 	bool HasSaveFailed() const { return bSaveFailed || bHistoryFailed; }
 
+	/** Starlight for noe som er klart i runden. Utbetales i EndRun, saa ingenting lagres midt i kampen. */
+	void AddRunBonus(int32 Starlight) { RunBonus += FMath::Max(Starlight, 0); }
+
 	/** Kortene runden skal starte med. */
 	const TArray<EHordeUpgrade>& BeginRun();
-	/** Factor er det vanskeligere runder ganger premien med. Foerer runden inn i statistikken, gir Starlight for den og bruker opp det den startet med. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
+	/** Factor er det Danger Level og reglene ganger premien med. Foerer runden inn i statistikken, gir Starlight for den og bruker opp det den startet med. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
 	void EndRun(const FRunRecord& Run, float Factor = 1.f);
-	/** Starlight fra den siste runden. */
+	/** Starlight for tiden i den siste runden. */
 	int32 GetLastReward() const { return LastReward; }
+	/** Starlight fra AddRunBonus i den siste runden. Kommer i tillegg til GetLastReward. */
+	int32 GetLastBonus() const { return LastBonus; }
 
 	/** Eksempeltall til bilder. Etter dette lagres ingenting. */
 	void ShowSample();
 
 private:
+	/** Figurene fra kapitlene som er ferdige, hvis noen mangler. */
+	void GiveStoryFigures();
 	/** Lagrer Next, og lar den gjelde bare hvis det gikk. */
 	bool Commit(const FProgress& Next);
 	bool Save(const FProgress& Next);
@@ -79,6 +96,10 @@ private:
 	float BestBeforeRun = 0.f;
 	TArray<EHordeUpgrade> RunBoons;
 	int32 LastReward = 0;
+	int32 LastBonus = 0;
+	int32 RunBonus = 0;
+	TArray<FUnlock> LastUnlocks;
+	bool bLastCounted = false;
 	bool bSaveFailed = false;
 	bool bHistoryFailed = false;
 };
