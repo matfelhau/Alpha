@@ -78,7 +78,7 @@ float FMeadowSim::GetFlame(int32 Cell) const
 {
 	const FCell& At = Cells[Cell];
 	if (At.Stage != EStage::Burning) { return 0.f; }
-	return FMath::Clamp(FMath::Min(At.Time / 0.25f, (Meadow::BurnTime - At.Time) / 0.7f), 0.f, 1.f);
+	return FMath::Clamp(FMath::Min(At.Time / 0.25f, (Meadow::BurnTime - At.Time) / 0.45f), 0.f, 1.f);
 }
 
 bool FMeadowSim::Light(int32 Cell, int32 Heat, int32 Limit, float Delay)

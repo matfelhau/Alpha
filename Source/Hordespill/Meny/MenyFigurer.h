@@ -53,6 +53,8 @@ namespace MenyFigurer
 	HORDESPILL_API int32 GetCover();
 
 	HORDESPILL_API FString GetElementName(EHordeElement Element);
+	/** Navnet paa effekten elementet legger paa fienden. */
+	HORDESPILL_API const TCHAR* GetEffectName(EHordeElement Element);
 	HORDESPILL_API FLinearColor GetTint(EHordeElement Element);
 
 	// Elementet og vaapenet til hver figur. Uten Selection vises det figurlisten sier, og ingenting kan byttes. Siden viser et valg naar det er mer enn ett aa velge i.

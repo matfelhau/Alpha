@@ -134,6 +134,7 @@ void AFireballManager::Tick(float DeltaSeconds)
 	const EHordeEffect Effect = Ildri ? EffectFor(Ildri->GetElement()) : EHordeEffect::None;
 	const FUpgradeFactors Factors = GameMode ? GameMode->GetFactors() : FUpgradeFactors();
 	SizeFactor = Factors.Area;
+	if (bFighting) { Sim.Steer(DeltaSeconds, MagnetRules::ShotTurn, [Horde](const FVector& From, FVector& OutTarget) { return Horde->FindMagnet(From, MagnetRules::ShotRange, OutTarget); }); }
 	const FFireballStepResult Result = Sim.Step(DeltaSeconds, [GameMode, Horde, Effect, &Factors](const FVector& Start, const FVector& End)
 	{
 		FFireballHit Out;
@@ -143,7 +144,7 @@ void AFireballManager::Tick(float DeltaSeconds)
 			Out.bHit = Hit.bHit;
 			Out.bKilled = Hit.bKilled;
 			Out.Location = Hit.Location;
-			if (AMeadowManager* Meadow = Hit.bHit ? GameMode->GetMeadow() : nullptr) { Meadow->Strike(FVector2f(FVector2D(Hit.Location)), Hordespill::EnemyRadius, Effect, AMeadowManager::HitHeat); }
+			if (Hit.bHit) { AMeadowManager::HitGrass(*GameMode, Hit.Location, Effect); }
 		}
 		return Out;
 	});

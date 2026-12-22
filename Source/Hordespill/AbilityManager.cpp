@@ -45,6 +45,22 @@ namespace AbilityLook
 			Outer = FLinearColor(ElementLook::Leaf);
 			Inner = FLinearColor(ElementLook::Coral);
 			break;
+		case EHordeEffect::Soaked:
+			Outer = FLinearColor(ElementLook::Water);
+			Inner = FLinearColor(ElementLook::Foam);
+			break;
+		case EHordeEffect::Echo:
+			Outer = FLinearColor(ElementLook::Violet);
+			Inner = FLinearColor(ElementLook::PaleGold);
+			break;
+		case EHordeEffect::Crushed:
+			Outer = FLinearColor(ElementLook::Void);
+			Inner = FLinearColor(ElementLook::Rim);
+			break;
+		case EHordeEffect::Magnetized:
+			Outer = FLinearColor(ElementLook::Spark);
+			Inner = FLinearColor(ElementLook::Steel);
+			break;
 		default:
 			Outer = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
 			Inner = FLinearColor(Hordespill::Yellow);
@@ -256,6 +272,45 @@ void AAbilityManager::PushGrowth(const FVector& Ground, double Tall, double Seed
 		Cones.Push(Ground + FVector(0.0, 0.0, Tall * 0.4), FVector(17.0, 17.0, Tall * 0.8), LeanOut(Seed * 2.4, 0.3 + 0.08 * FMath::Sin(Clock * 3.0 + Seed)), Outer, 0.7f);
 		Balls.Push(Ground + Around(Seed * 2.4, Tall * 0.24, Tall * 0.78), FVector(26.0), FQuat::Identity, Inner, 1.1f);
 		break;
+	case EHordeEffect::Soaked:
+	{
+		// Vannsoeyler som spruter opp og faller, med en draape som slipper toppen.
+		const double Jump = FMath::Abs(FMath::Sin(Clock * 5.0 + Seed * 2.3));
+		const double High = Tall * (0.35 + 0.65 * Jump);
+		Cones.Push(Ground + FVector(0.0, 0.0, High * 0.5), FVector(26.0, 26.0, High), LeanOut(Seed * 2.4, 0.12), Outer, 1.1f);
+		Balls.Push(Ground + Around(Seed * 2.4, 9.0, High + 9.0), FVector(17.0, 17.0, 23.0), FQuat::Identity, Inner, 1.3f);
+		break;
+	}
+	case EHordeEffect::Echo:
+	{
+		// Et timeglass som vipper sakte: to kjegler med spissen mot hverandre, og et lys i midten.
+		const double Tip = 0.22 * FMath::Sin(Clock * 2.5 + Seed);
+		const FQuat Lean = LeanOut(Seed * 2.4, Tip);
+		const FVector Middle = Ground + FVector(0.0, 0.0, Tall * 0.5);
+		const FVector Half = Lean.RotateVector(FVector(0.0, 0.0, Tall * 0.23));
+		const FVector Size(Tall * 0.44, Tall * 0.44, Tall * 0.46);
+		Cones.Push(Middle - Half, Size, Lean, Outer, 1.3f);
+		Cones.Push(Middle + Half, Size, Lean * LeanOut(0.0, UE_DOUBLE_PI), Outer, 1.3f);
+		Balls.Push(Middle, FVector(Tall * 0.2), FQuat::Identity, Inner, 2.0f);
+		break;
+	}
+	case EHordeEffect::Crushed:
+	{
+		// Svart kule med en lys skive rundt, som svever og synker.
+		const double High = Tall * (0.55 + 0.12 * FMath::Sin(Clock * 4.0 + Seed));
+		Balls.Push(Ground + FVector(0.0, 0.0, High), FVector(Tall * 0.55), FQuat::Identity, Outer, 0.f);
+		Balls.Push(Ground + FVector(0.0, 0.0, High), FVector(Tall * 0.95, Tall * 0.95, 4.0), LeanOut(Clock * 1.5 + Seed, 0.35), Inner, 1.5f);
+		break;
+	}
+	case EHordeEffect::Magnetized:
+	{
+		// Staalpigger som reiser seg som jernspon, med en gnist i spissen.
+		const double Jolt = 1.0 + 0.1 * FMath::Sin(Clock * 31.0 + Seed * 7.0);
+		const double Lean = 0.45 * FMath::Sin(Seed * 5.0);
+		Cones.Push(Ground + FVector(0.0, 0.0, Tall * 0.45 * Jolt), FVector(15.0, 15.0, Tall * 0.9 * Jolt), LeanOut(Seed * 2.4, Lean), Inner, 0.5f);
+		Balls.Push(Ground + Around(Seed * 2.4, Tall * 0.45 * Lean, Tall * 0.92 * Jolt), FVector(15.0), FQuat::Identity, Outer, 2.2f);
+		break;
+	}
 	default:
 	{
 		const double Flicker = 1.0 + 0.3 * FMath::Sin(Clock * 18.0 + Seed * 4.0);

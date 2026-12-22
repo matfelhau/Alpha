@@ -11,13 +11,18 @@
 
 | Figur | Element | Våpen | Grunnangrep | Evner |
 |---|---|---|---|---|
-| Aurora | Fire, Sound eller Bloom | First Light, sverd | Radiant Arc: bredt sveip med armen i valgt element, hvert tredje er større | ikke bestemt |
+| Aurora | Fire, Sound, Bloom, Water, Time, Gravity eller Magnetism | First Light, sverd | Radiant Arc: bredt sveip med armen i valgt element, hvert tredje er større | ikke bestemt |
 | Lyric Valentine | Sound | Heartbreaker, gitarøks | Power Chord: lydring på hvert slag i en fast takt | Drop: trykk på takten bygger en kjede som gjør ringene sterkere. Encore: de siste ringene spilles om igjen samtidig |
 | Juniper Vale | Bloom | Last Harvest, ljå | Reap: bredt sveip med armen, med løv og blomsterblader, og fiender hun dreper, blir blomster | Overgrowth: hagen vokser og holder fiender fast. Harvest: sprenger alle blomstene i en kjedereaksjon |
-- Hvert element legger en effekt på fienden. Disse tre prøves først:
+- Hvert element legger en effekt på fienden. De tre første prøves først:
   - Fire, Burning: tar skade hvert sekund
   - Sound, Resonance: hvert treff lader, og det femte sender ut en sjokkbølge
   - Bloom, Rooted: holder fienden fast, og den blir til en blomst når den dør
+  - Water, Soaked: gjør fienden tregere, og en våt fiende dyttes lenger. Bosser bremses bare litt. Tallene, og at Aurora kan velge Water, er valgt av Claude
+  - Time, Echo: en del av skaden treffer samme fiende én gang til etter to sekunder. Et ekko lager aldri nye ekko. Tallene, og at Aurora kan velge Time, er valgt av Claude
+  - Gravity, Crushed: fiender dras sammen, men aldri mot spilleren, og tar mer skade når de står i klynge. Bosser dras ikke. Tallene, og at Aurora kan velge Gravity, er valgt av Claude
+  - Magnetism, Magnetized: fiender som dør, etterlater skrap, og levende magnetiserte fiender trekker til seg skrapet og prosjektilene til spilleren. Tallene, og at Aurora kan velge Magnetism, er valgt av Claude
+- Spilleren kan få et element til senere i runden, som et kort ved nytt nivå, og elementene reagerer med hverandre. Første reaksjon: Burning og Rooted får hagen til å brenne. At kortet kommer på det femte valget, at det gir Fire, Sound eller Bloom, og tallene for brannen, er valgt av Claude
 - Living Meadow: gresset svarer på elementet. Fire kommer først: gresset tar fyr, brannen sprer seg og gir fiender Burning, og brent gress er borte en stund. Tallene ligger i Meadow/MeadowSim.h
 - Angrepene kommer fra kroppen, aldri fra våpenet. Våpen er passive og vises bare på Weapon-fanen
 - Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
@@ -33,7 +38,8 @@
 - Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk
 
 ## Forslag, ikke endelig bestemt
-- Tamsin, Isolde, Sable og Clementine er nye figurer. Element, våpen og evner er ikke bestemt. Til da låner de Fireball fra Aurora, så de kan prøves i en runde
+- Fusion er bestemt: en powerup på maks nivå og signaturvåpenet gir et eget 5★-kort. Navn, krav og virkning er forslag: Daybreak (Aurora, Power), hvert sveip sender en bølge i alle retninger. Wall of Sound (Lyric, Tempo), hver ring får to ekko. Wild Garden (Juniper, Reach), Reap går hele veien rundt og når lenger
+- Tamsin, Cinderella, Sable og Maya er nye figurer. Cinderella het Isolde og Maya het Clementine før, og de gamle navnene står i koden og filene. Element, våpen og evner er ikke bestemt. Til da låner de Fireball fra Aurora, så de kan prøves i en runde
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver

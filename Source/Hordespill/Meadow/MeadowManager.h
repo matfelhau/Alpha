@@ -3,12 +3,11 @@
 #include "CoreMinimal.h"
 #include "ElementEffects.h"
 #include "GameFramework/Actor.h"
-#include "InstancePool.h"
 #include "MeadowSim.h"
 #include "MeadowManager.generated.h"
 
+class AHordeGameMode;
 class AHordeManager;
-class UInstancedStaticMeshComponent;
 class UTexture2D;
 
 /**
@@ -33,6 +32,8 @@ public:
 	void ResetForRun();
 	/** Et angrep traff her. Elementer som gresset ikke svarer paa ennaa, gjoer ingenting. */
 	void Strike(const FVector2f& Center, float Radius, EHordeEffect Effect, int32 Heat);
+	/** Et slag eller en kule traff en fiende her. */
+	static void HitGrass(const AHordeGameMode& GameMode, const FVector& Location, EHordeEffect Effect);
 	const FMeadowSim& GetSim() const { return Sim; }
 
 protected:
@@ -45,11 +46,9 @@ private:
 	void FindWarnings(const AHordeManager& Horde);
 	/** Hvor mye ilden her skal synes, 0..1. Lav der en Lancer sikter, og dempet under bosskamper. */
 	float GetShown(const FVector2f& Position) const;
-	void DrawFlames(const FVector2f& Player);
 	/** Sender rutene til materialene og blomstene. Roed er brent gress, groenn er gloed. */
 	void SendTexture();
 
-	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ConeMesh;
 	UPROPERTY() TObjectPtr<UTexture2D> Texture;
 
 	/** Strekket en fiende sikter langs. */
@@ -61,9 +60,7 @@ private:
 	TArray<FLane> Lanes;
 	float Calm = 1.f;
 
-	FInstancePool Cones;
 	FMeadowSim Sim;
-	float Clock = 0.f;
 	float BurnClock = 0.f;
 	float TextureClock = 0.f;
 	int32 RunSeed = 1;

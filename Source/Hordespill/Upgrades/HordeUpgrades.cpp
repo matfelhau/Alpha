@@ -6,6 +6,9 @@
 #include "../HordeRoster.h"
 #include "../IldriPawn.h"
 #include "../Meny/MenyActor.h"
+#include "../Meny/MenyFigurer.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogUpgrades, Log, All);
 
@@ -26,8 +29,25 @@ void UHordeUpgrades::ResetForRun()
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const FHordeWeapon* Equipped = Selection ? Selection->GetWeapon(Selection->GetSelected().Id) : nullptr;
 	Weapon.Reset(WeaponRules::GetEffect(Equipped ? Equipped->Id : FName()), Equipped && Selection->IsSignature(Selection->GetSelected().Id, Equipped->Id));
+	Recipe = Equipped ? FusionRules::Find(Selection->GetSelected().Id, Equipped->Id) : nullptr;
+	if (Recipe)
+	{
+		Sim.SetFusion(Recipe->Needs);
+		// -HordeFusion starter runden med kortet paa topp, saa Fusion kommer ved foerste nivaa.
+		if (FParse::Param(FCommandLine::Get(), TEXT("HordeFusion"))) { Sim.Give(Recipe->Needs, UpgradeRules::MaxLevel); }
+	}
 	const AHordeGameMode* GameMode = GetGameMode();
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetHitBonus(Weapon.GetHitBonus()); }
+	SecondChoices = GetSecondChoices(Selection ? Selection->GetElement(Selection->GetSelected().Id) : EHordeElement::Fire);
+	Sim.SetElements(SecondChoices.Num());
+	SetSecond(INDEX_NONE);
+	// -HordeElement2=Bloom starter runden med element nummer to, til bilder og proeving.
+	FString Wanted;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeElement2="), Wanted))
+	{
+		SetSecond(SecondChoices.IndexOfByPredicate([&Wanted](EHordeElement Element) { return MenyFigurer::GetElementName(Element) == Wanted; }));
+		if (Second != INDEX_NONE) { Sim.SetElements(0); }
+	}
 	UpdateFactors();
 }
 
@@ -48,10 +68,37 @@ FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWe
 	return Cards;
 }
 
+TArray<EHordeElement> UHordeUpgrades::GetSecondChoices(EHordeElement Own)
+{
+	// De tre foerste elementene. De andre kan legges til her naar de er proevd i spillet.
+	TArray<EHordeElement> Choices = { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom };
+	Choices.Remove(Own);
+	return Choices;
+}
+
+bool UHordeUpgrades::GetSecondElement(EHordeElement& OutElement) const
+{
+	if (!SecondChoices.IsValidIndex(Second)) { return false; }
+	OutElement = SecondChoices[Second];
+	return true;
+}
+
+void UHordeUpgrades::SetSecond(int32 Choice)
+{
+	Second = Choice;
+	EHordeElement Element = EHordeElement::Fire;
+	const EHordeEffect Effect = GetSecondElement(Element) ? EffectFor(Element) : EHordeEffect::None;
+	const AHordeGameMode* GameMode = GetGameMode();
+	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetSecondEffect(Effect); }
+}
+
 int32 UHordeUpgrades::GetTotalTaken() const
 {
 	int32 Sum = 0;
 	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index) { Sum += Sim.GetTaken(static_cast<EHordeUpgrade>(Index)); }
+	// Disse gir ingen nivaaer, men skal ogsaa vises med en gang.
+	Sum += Sim.HasSecondElement() ? 1 : 0;
+	Sum += Sim.IsFused() ? 1 : 0;
 	return Sum;
 }
 
@@ -86,35 +133,72 @@ void UHordeUpgrades::ShowOffer()
 	TArray<FMenyKort> Cards;
 	for (const FUpgradeOffer& Offer : Sim.GetOffer())
 	{
-		FMenyKort& Card = Cards.Add_GetRef(MakeCard(Offer.Card, GetElement(), Sim.GetTaken(Offer.Card), Offer.GetLevels()));
-		Card.Stars = Offer.Stars;
+		if (Offer.IsElement())
+		{
+			Cards.Add_GetRef(MakeElementCard(SecondChoices[Offer.Element])).Stars = Offer.Stars;
+			continue;
+		}
+		Cards.Add(MakeOfferCard(Offer, Sim.GetTaken(Offer.Card)));
 	}
 	Menu->SetOffer(Cards);
+}
+
+FMenyKort UHordeUpgrades::MakeOfferCard(const FUpgradeOffer& Offer, int32 Level) const
+{
+	if (Offer.bFusion && Recipe) { return MakeFusionCard(*Recipe); }
+	FMenyKort Card = MakeCard(Offer.Card, GetElement(), Level, Offer.GetLevels());
+	Card.Stars = Offer.Stars;
+	return Card;
+}
+
+FMenyKort UHordeUpgrades::MakeFusionCard(const FFusionRecipe& InRecipe)
+{
+	FMenyKort Card;
+	Card.Icon = TEXT("Fusion");
+	Card.Name = InRecipe.Name;
+	Card.Text = InRecipe.Text;
+	Card.MaxLevel = 1;
+	Card.Stars = 5;
+	return Card;
+}
+
+void UHordeUpgrades::Fuse()
+{
+	if (!Recipe) { return; }
+	Weapon.SetFusion(Recipe->Fusion);
+	UE_LOG(LogUpgrades, Display, TEXT("FUSION %s"), Recipe->Name);
 }
 
 void UHordeUpgrades::Take(int32 Index)
 {
 	FUpgradeOffer Taken;
 	if (!Sim.Choose(Index, Taken)) { return; }
+	if (Taken.IsElement())
+	{
+		SetSecond(Taken.Element);
+		UE_LOG(LogUpgrades, Display, TEXT("ELEMENT2 %s"), *MenyFigurer::GetElementName(SecondChoices[Taken.Element]));
+		return;
+	}
+	if (Taken.bFusion) { Fuse(); }
 	Apply(Taken.Card == EHordeUpgrade::Mend ? Taken.GetLevels() : 0);
 	if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(MakeCard(Taken.Card, GetElement(), 0).Icon, Taken.Stars, Taken.Card == EHordeUpgrade::Potency); }
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP kort=%d stjerner=%d nivaa=%d venter=%d"), static_cast<int32>(Taken.Card), Taken.Stars, Sim.GetTaken(Taken.Card), Sim.GetWaiting());
 }
 
-TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count)
+TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count, float FourStars, float FiveStars)
 {
 	int32 Levels[static_cast<int32>(EHordeUpgrade::Count)];
 	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index) { Levels[Index] = Sim.GetTaken(static_cast<EHordeUpgrade>(Index)); }
 	TArray<FMenyKort> Cards;
 	int32 MendLevels = 0;
-	for (const FUpgradeOffer& Gift : Sim.GrantRandom(Count))
+	for (const FUpgradeOffer& Gift : Sim.GrantRandom(Count, FourStars, FiveStars))
 	{
 		int32& Level = Levels[static_cast<int32>(Gift.Card)];
-		FMenyKort& Card = Cards.Add_GetRef(MakeCard(Gift.Card, GetElement(), Level, Gift.GetLevels()));
-		Card.Stars = Gift.Stars;
+		Cards.Add(MakeOfferCard(Gift, Level));
+		if (Gift.bFusion) { Fuse(); }
 		Level += Gift.GetLevels();
 		MendLevels += Gift.Card == EHordeUpgrade::Mend ? Gift.GetLevels() : 0;
-		if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(Card.Icon, Gift.Stars, Gift.Card == EHordeUpgrade::Potency); }
+		if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(Cards.Last().Icon, Gift.Stars, Gift.Card == EHordeUpgrade::Potency); }
 	}
 	Apply(MendLevels);
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP utdelt=%d"), Cards.Num());
@@ -129,6 +213,17 @@ void UHordeUpgrades::Apply(int32 MendLevels)
 	UpdateFactors();
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetEffectStrength(Factors.EffectStrength); }
 	if (Player) { Player->Heal(Player->GetMaxHealth() - HealthBefore + Player->GetMaxHealth() * UpgradeRules::Mend * MendLevels); }
+}
+
+FMenyKort UHordeUpgrades::MakeElementCard(EHordeElement Element)
+{
+	FMenyKort Card;
+	const FString Name = MenyFigurer::GetElementName(Element);
+	Card.Icon = FName(Name);
+	Card.Name = Name;
+	Card.Text = GameText::SecondElementText(MenyFigurer::GetEffectName(Element));
+	Card.MaxLevel = 1;
+	return Card;
 }
 
 FMenyKort UHordeUpgrades::MakeCard(EHordeUpgrade Card, EHordeElement Element, int32 Level, int32 Gain)
@@ -156,6 +251,10 @@ FMenyKort UHordeUpgrades::MakeCard(EHordeUpgrade Card, EHordeElement Element, in
 		{
 		case EHordeElement::Sound: Fill(TEXT("Potency"), GameText::PotencySound, &GameText::PotencySoundText, UpgradeRules::Potency); break;
 		case EHordeElement::Bloom: Fill(TEXT("Potency"), GameText::PotencyBloom, &GameText::PotencyBloomText, UpgradeRules::Potency); break;
+		case EHordeElement::Water: Fill(TEXT("Potency"), GameText::PotencyWater, &GameText::PotencyWaterText, UpgradeRules::Potency); break;
+		case EHordeElement::Time: Fill(TEXT("Potency"), GameText::PotencyTime, &GameText::PotencyTimeText, UpgradeRules::Potency); break;
+		case EHordeElement::Gravity: Fill(TEXT("Potency"), GameText::PotencyGravity, &GameText::PotencyGravityText, UpgradeRules::Potency); break;
+		case EHordeElement::Magnetism: Fill(TEXT("Potency"), GameText::PotencyMagnetism, &GameText::PotencyMagnetismText, UpgradeRules::Potency); break;
 		default: Fill(TEXT("Potency"), GameText::PotencyFire, &GameText::PotencyFireText, UpgradeRules::Potency); break;
 		}
 		break;

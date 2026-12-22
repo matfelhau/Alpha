@@ -1,13 +1,11 @@
 #include "MeadowManager.h"
 
-#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/Texture2D.h"
 #include "Fiender/MonsterSim.h"
 #include "HordeGameMode.h"
 #include "HordeManager.h"
 #include "HordespillTypes.h"
-#include "IldriPawn.h"
 #include "LandskapActor.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -15,15 +13,9 @@
 
 namespace MeadowLook
 {
-	/** Gresset selv er det meste av ilden (M_Gress). Kjeglene er bare enkelte tunger som stikker opp. */
-	constexpr int32 ConesPerCell = 1;
-	constexpr double TongueShare = 0.45;
 	/** Teksturen glattes mellom rutene, saa dette er nok. */
 	constexpr float TextureInterval = 1.f / 20.f;
 	constexpr float BurnInterval = 0.2f;
-	/** Flammene er lavere enn en vanlig fiende, og helt lave ved spilleren. */
-	constexpr double FlameHeight = 44.0;
-	constexpr double PlayerClear = 170.0;
 	/** Saa bredt felt rundt et varsel holdes fritt for flammer. */
 	constexpr float LaneClear = 130.f;
 	constexpr float BossCalm = 0.5f;
@@ -33,7 +25,6 @@ AMeadowManager::AMeadowManager()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Rot"));
-	ConeMesh = FInstancePool::Make(*this, TEXT("GressFlammer"));
 }
 
 void AMeadowManager::BeginPlay()
@@ -44,7 +35,6 @@ void AMeadowManager::BeginPlay()
 	bHasGrass = GameMode && Cast<ALandskapActor>(GameMode->GetArena()) && !FParse::Param(FCommandLine::Get(), TEXT("HordeUtenEng"));
 	if (!bHasGrass) { return; }
 
-	Cones.SetUp(ConeMesh, TEXT("/Engine/BasicShapes/Cone.Cone"), Meadow::MaxBurning * MeadowLook::ConesPerCell);
 	Sim.SetGrass([](const FVector2f& Position) { return Landskap::Path(Position.X, Position.Y) < 0.5f; });
 	Texture = UTexture2D::CreateTransient(Meadow::GridSize, Meadow::GridSize, PF_B8G8R8A8);
 	Texture->SRGB = false;
@@ -74,14 +64,18 @@ void AMeadowManager::Strike(const FVector2f& Center, float Radius, EHordeEffect 
 	if (bHasGrass && Effect == EHordeEffect::Burning) { Sim.Ignite(Center, Radius, Heat); }
 }
 
+void AMeadowManager::HitGrass(const AHordeGameMode& GameMode, const FVector& Location, EHordeEffect Effect)
+{
+	if (AMeadowManager* Meadow = GameMode.GetMeadow()) { Meadow->Strike(FVector2f(FVector2D(Location)), Hordespill::EnemyRadius, Effect, HitHeat); }
+}
+
 void AMeadowManager::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (!bHasGrass) { return; }
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
-	const AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
-	if (!Ildri || !Horde) { return; }
+	if (!Horde) { return; }
 	if (!bLinked)
 	{
 		bLinked = true;
@@ -89,7 +83,6 @@ void AMeadowManager::Tick(float DeltaSeconds)
 		if (ALandskapActor* Land = Cast<ALandskapActor>(GameMode->GetArena())) { Land->SetMeadowTexture(Texture); }
 	}
 
-	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
 	bTextureDirty |= Sim.GetActive().Num() > 0;
 	Sim.Step(DeltaSeconds);
 
@@ -100,7 +93,6 @@ void AMeadowManager::Tick(float DeltaSeconds)
 		if (!GameMode->IsRunOver()) { BurnEnemies(*Horde); }
 	}
 	FindWarnings(*Horde);
-	DrawFlames(FVector2f(FVector2D(Ildri->GetActorLocation())));
 
 	TextureClock += DeltaSeconds;
 	if (bTextureDirty && TextureClock >= MeadowLook::TextureInterval) { SendTexture(); }
@@ -141,36 +133,6 @@ float AMeadowManager::GetShown(const FVector2f& Position) const
 		if (FMeadowSim::DistanceToLane(Position, Lane.Start, Lane.Way) < MeadowLook::LaneClear) { return 0.f; }
 	}
 	return Calm;
-}
-
-void AMeadowManager::DrawFlames(const FVector2f& Player)
-{
-	// Gyllen og svakere enn Trail og Burning, saa evnene og fiendene er det som lyser mest.
-	const FLinearColor Outer = FMath::Lerp(FLinearColor(Hordespill::Orange), FLinearColor(Hordespill::Gold), 0.5f);
-	const FLinearColor Inner(Hordespill::Yellow);
-	Cones.Begin();
-	for (const int32 Cell : Sim.GetActive())
-	{
-		if (Sim.GetFlame(Cell) <= 0.02f) { continue; }
-		const FVector2f Center = FMeadowSim::CellCenter(Cell);
-		const float Flame = Sim.GetFlame(Cell) * GetShown(Center);
-		if (Flame <= 0.02f) { continue; }
-		const double Near = FMath::Clamp(FVector2f::Distance(Center, Player) / MeadowLook::PlayerClear, 0.3, 1.0);
-		for (int32 Part = 0; Part < MeadowLook::ConesPerCell; ++Part)
-		{
-			// Fast tilfeldig plass per rute, saa flammene ikke hopper.
-			const double Seed = FMath::Abs(FMath::Frac(FMath::Sin(Cell * 12.9898 + Part * 78.233) * 43758.5453));
-			if (FMath::Frac(Seed * 5.17) > MeadowLook::TongueShare) { continue; }
-			const double Angle = UE_DOUBLE_TWO_PI * (Seed + Part / static_cast<double>(MeadowLook::ConesPerCell));
-			const double Flicker = 1.0 + 0.3 * FMath::Sin(Clock * (15.0 + 5.0 * Seed) + Cell * 1.7 + Part);
-			const double Tall = MeadowLook::FlameHeight * (0.65 + 0.5 * Seed) * Flame * Near * Flicker;
-			const double Wide = 28.0 * FMath::Sqrt(Flame) * (0.7 + 0.5 * Seed);
-			const bool bInner = Seed < 0.5;
-			const FVector Foot = FVector(Center.X, Center.Y, 0.0) + ElementLook::Around(Angle, 12.0 + 48.0 * FMath::Frac(Seed * 7.31), 0.0);
-			Cones.Push(Foot + FVector(0.0, 0.0, Tall * 0.5), FVector(Wide, Wide, Tall), ElementLook::LeanOut(0.64, 0.22 + 0.1 * FMath::Sin(Clock * 4.0 + Cell)), bInner ? Inner : Outer, bInner ? 0.8f : 0.5f);
-		}
-	}
-	Cones.Flush();
 }
 
 void AMeadowManager::SendTexture()

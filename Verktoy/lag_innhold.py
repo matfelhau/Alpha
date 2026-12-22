@@ -306,9 +306,8 @@ def lag_pp():
     ferdig(mat)
 
 
-# Bakkens farge ut fra plass i verden. Gresset bruker samme kode, så det vokser ut av bakken uten skille.
-# Stien må være lik Landskap::Path i LandskapActor.cpp.
-BAKKE_KODE = r"""
+# Myk støy i verden, uten synlige skjøter. Felles for bakken, asken og kanten av ilden.
+STOY_KODE = r"""
 struct FStoy
 {
 	// Heltall, saa naboruter alltid er enige om hjoernene. Med flyttall blir det synlige skjoeter.
@@ -327,6 +326,11 @@ struct FStoy
 	float Lag(float2 P) { return Myk(P) * 0.55 + Myk(P * 2.1 + 17.0) * 0.3 + Myk(P * 4.3 + 41.0) * 0.15; }
 };
 FStoy S;
+"""
+
+# Bakkens farge ut fra plass i verden. Gresset bruker samme kode, så det vokser ut av bakken uten skille.
+# Stien må være lik Landskap::Path i LandskapActor.cpp.
+BAKKE_KODE = STOY_KODE + r"""
 float2 XY = P.xy;
 float Stor = S.Lag(XY / 1100.0);
 float Liten = S.Lag(XY / 210.0 + 7.0);
@@ -362,7 +366,7 @@ def bakkefarge(mat, plass, sti):
 def brann(mat, plass, kode, beskrivelse, **flere):
     tekstur = node(mat, unreal.MaterialExpressionTextureObjectParameter, -1300, 2300, parameter_name="Brann",
                    texture=EAL.load_asset("/Engine/EngineResources/Black"))
-    return custom(mat, "float4 B = Texture2DSampleLevel(Brann, BrannSampler, (P.xy + %.1f) / 6400.0, 0);" % 3200.0 + kode,
+    return custom(mat, "float4 B = Texture2DSampleLevel(Brann, BrannSampler, (P.xy + %.1f) / 6400.0, 0);\n" % 3200.0 + STOY_KODE + kode,
                   unreal.CustomMaterialOutputType.CMOT_FLOAT2, {"P": plass, "Brann": tekstur, **flere}, beskrivelse)
 
 
@@ -376,18 +380,17 @@ def lag_bakke():
     plass = verdensplass(mat, -1500, 0)
     # Ujevn kant, så rutene ikke synes.
     ild = brann(mat, plass, """
-float Ujevn = 0.5 + 0.25 * sin(P.x * 0.071 + 2.0 * sin(P.y * 0.043)) + 0.25 * sin(P.y * 0.083 + 2.0 * sin(P.x * 0.037));
+float Ujevn = smoothstep(0.25, 0.75, S.Lag(P.xy / 65.0));
 // Stien brenner ikke. Samme midtlinje som i BAKKE_KODE.
 float Gress = smoothstep(130.0, 230.0, abs(P.y - 700.0 * sin(P.x / 1300.0) - 220.0 * sin(P.x / 470.0 + 1.0)));
 return Gress * float2(smoothstep(0.15, 0.75, B.r + (Ujevn - 0.5) * 0.5 * saturate(B.r * 6.0)), saturate((B.g - 0.3) / 0.7) * smoothstep(0.35, 0.9, Ujevn));
 """, "Brent bakke")
     # Svidd kant, og ujevn jord med kull og lys aske inni, så store felt ikke blir flate.
-    koble_ut(custom(mat, """
-float2 Rute = floor(P.xy / 9.0);
-float Korn = frac(sin(dot(Rute, float2(12.99, 78.23))) * 4375.85);
-float Flekk = 0.5 + 0.25 * sin(P.x * 0.031 + 2.0 * sin(P.y * 0.023)) + 0.25 * sin(P.y * 0.037 + 2.0 * sin(P.x * 0.019));
-float3 Jord = Aske.rgb * lerp(0.65, 1.7, Flekk) * lerp(0.8, 1.2, Korn);
-Jord = lerp(Jord, Lys.rgb, step(0.93, Korn) * 0.45);
+    koble_ut(custom(mat, STOY_KODE + """
+float Korn = S.Lag(P.xy / 14.0);
+float Flekk = smoothstep(0.25, 0.75, S.Lag(P.xy / 130.0 + 5.0));
+float3 Jord = Aske.rgb * lerp(0.65, 1.7, Flekk) * lerp(0.75, 1.25, Korn);
+Jord = lerp(Jord, Lys.rgb, smoothstep(0.62, 0.8, Korn) * Flekk * 0.4);
 float3 Kant = lerp(Farge, Svidd.rgb, 0.8 * smoothstep(0.0, 0.35, Ild.r));
 return lerp(Kant, Jord, smoothstep(0.3, 0.9, Ild.r));
 """, f3, {"P": plass, "Farge": bakkefarge(mat, plass, 1.0), "Ild": ild, "Aske": farge(mat, "Aske", srgb("3A2C28"), 2500, "Brann"),
@@ -415,11 +418,15 @@ def lag_gress():
     hoyde = custom(mat, "return saturate((P.z - Fot) / max(Tall, 1.0));", f1, {"P": plass, "Fot": fot, "Tall": tall}, "Hoyde i tua")
     # Regnes per punkt, ikke per piksel. Tuppene er lysere enn bakken.
     bunn = bakkefarge(mat, plass, 0.0)
-    ild = brann(mat, plass, " return B.rg;", "Brent gress")
+    ild = brann(mat, plass, "return B.rg;", "Brent gress")
+    roed = farge(mat, "Roed", srgb("E8501E"), 2900, "Brann")
+    gul = farge(mat, "Gul", srgb("FFC95C"), 3100, "Brann")
     rgb = custom(mat, """
 float3 Groent = Bunn * lerp(0.62, 1.0, H) + Tupp.rgb * (H * H * 0.36);
-return lerp(Groent, Aske.rgb, smoothstep(0.1, 0.6, Ild.r));
-""", f3, {"Bunn": bunn, "H": hoyde, "Ild": ild, "Aske": farge(mat, "Aske", srgb("3A2C28"), 2500, "Brann"), "Tupp": farge(mat, "Tupp", srgb("C9DC6A"), 1900, "Bakke")}, "Gressfarge")
+// Flammene farger selve gresset, og foerst til slutt blir det til aske.
+float3 Varm = lerp(Roed.rgb, Gul.rgb, saturate(H * 1.5 - 0.25));
+return lerp(lerp(Groent, Varm, Ild.g * 0.8), Aske.rgb, smoothstep(0.7, 0.95, Ild.r) * (1.0 - Ild.g));
+""", f3, {"Bunn": bunn, "H": hoyde, "Ild": ild, "Aske": farge(mat, "Aske", srgb("3A2C28"), 2500, "Brann"), "Roed": roed, "Gul": gul, "Tupp": farge(mat, "Tupp", srgb("C9DC6A"), 1900, "Bakke")}, "Gressfarge")
     mellom = node(mat, unreal.MaterialExpressionVertexInterpolator, -200, 0)
     koble(rgb, mellom, "")
     koble_ut(mellom, MP.MP_BASE_COLOR)
@@ -428,7 +435,7 @@ return lerp(Groent, Aske.rgb, smoothstep(0.1, 0.6, Ild.r));
 float Blaff = 0.6 + 0.4 * sin(Tid * 11.0 + P.x * 0.045 + 1.7 * sin(P.y * 0.038 + Tid * 5.0));
 return lerp(Roed.rgb, Gul.rgb, saturate(H * 1.5 - 0.25)) * (Ild.g * Blaff * smoothstep(0.05, 0.5, H));
 """, f3, {"P": plass, "Tid": node(mat, unreal.MaterialExpressionTime, -1300, 950), "H": hoyde, "Ild": ild,
-          "Roed": farge(mat, "Roed", srgb("E8501E"), 2900, "Brann"), "Gul": farge(mat, "Gul", srgb("FFC95C"), 3100, "Brann")}, "Flammer i gresset")
+          "Roed": roed, "Gul": gul}, "Flammer i gresset")
     flammemellom = node(mat, unreal.MaterialExpressionVertexInterpolator, -200, 200)
     koble(flamme, flammemellom, "")
     koble_ut(flammemellom, MP.MP_EMISSIVE_COLOR)
@@ -447,8 +454,8 @@ float Avstand = length(Fra);
 Ut += Fra / max(Avstand, 1.0) * saturate(1.0 - Avstand / 120.0) * 38.0;
 float3 Flytt = float3(Ut, -length(Ut) * 0.35) * (H * H);
 // Flammene strekker tuppene litt. Brent gress synker ned til bakken.
-Flytt.z += Ild.g * H * (12.0 + 8.0 * sin(Tid * 9.0 + P.x * 0.05 + P.y * 0.04));
-return lerp(Flytt, float3(0.0, 0.0, Fot - P.z), smoothstep(0.35, 1.0, Ild.r) * 0.96);
+Flytt.z += Ild.g * H * (22.0 + 12.0 * sin(Tid * 9.0 + P.x * 0.05 + P.y * 0.04));
+return lerp(Flytt, float3(0.0, 0.0, Fot - P.z), smoothstep(0.6, 1.0, Ild.r) * 0.96);
 """, f3, {"P": plass, "Tid": node(mat, unreal.MaterialExpressionTime, -1300, 900), "H": hoyde, "Fot": fot, "Ild": ild,
           "Spiller": farge(mat, "Spiller", unreal.LinearColor(0, 0, -10000, 0), 2100, "Vind")}, "Vind")
     koble_ut(vind, MP.MP_WORLD_POSITION_OFFSET)

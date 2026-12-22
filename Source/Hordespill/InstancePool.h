@@ -43,6 +43,16 @@ namespace ElementLook
 	inline const FColor LeafLight(0xE2, 0xF5, 0x7A);
 	inline const FColor Coral(0xFF, 0x6F, 0x7D);
 
+	inline const FColor Water(0x1E, 0x8C, 0xFF);
+	inline const FColor Foam(0xD2, 0xF6, 0xFF);
+	inline const FColor Violet(0x8A, 0x4D, 0xFF);
+	inline const FColor PaleGold(0xFF, 0xEE, 0xA8);
+	/** Nesten svart, med en lys rand som gjoer den synlig. */
+	inline const FColor Void(0x12, 0x0A, 0x2E);
+	inline const FColor Rim(0xE6, 0xD8, 0xFF);
+	inline const FColor Steel(0xB9, 0xC6, 0xD2);
+	inline const FColor Spark(0x1F, 0xE0, 0xC4);
+
 	inline FVector Around(double Angle, double Radius, double Z) { return FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, Z); }
 	/** En kjegle som peker oppover, med toppen Lean radianer bort fra midten i retningen Angle. */
 	inline FQuat LeanOut(double Angle, double Lean) { return FQuat(FVector(-FMath::Sin(Angle), FMath::Cos(Angle), 0.0), Lean); }
