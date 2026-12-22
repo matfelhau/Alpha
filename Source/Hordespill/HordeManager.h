@@ -8,6 +8,7 @@
 #include "HordeSim.h"
 #include "HordeManager.generated.h"
 
+class ABossManager;
 class AEffectManager;
 class UInstancedStaticMeshComponent;
 
@@ -52,6 +53,7 @@ public:
 	FEnemyShotSim& GetShots() { return Shots; }
 	/** Effekter og blomster paa slagfeltet. */
 	AEffectManager* GetEffects() const { return Effects; }
+	ABossManager* GetBosses() const { return Bosses; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	/** Tar med effektene og blomstene, saa de ikke staar igjen bak menyene. */
@@ -127,6 +129,7 @@ private:
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ShotMesh;
 
 	UPROPERTY() TObjectPtr<AEffectManager> Effects;
+	UPROPERTY() TObjectPtr<ABossManager> Bosses;
 	EHordeEffect ForcedEffect = EHordeEffect::None;
 	bool bEffectOnAll = false;
 

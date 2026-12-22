@@ -1,5 +1,6 @@
 #include "HordeManager.h"
 
+#include "BossManager.h"
 #include "Async/ParallelFor.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
@@ -106,6 +107,7 @@ void AHordeManager::BeginPlay()
 	}
 	bEffectOnAll = FParse::Param(FCommandLine::Get(), TEXT("HordeEffektAlle"));
 	Effects = GetWorld()->SpawnActor<AEffectManager>();
+	Bosses = GetWorld()->SpawnActor<ABossManager>();
 
 	RunSeed = static_cast<int32>(FPlatformTime::Cycles() & 0x7fffffff);
 	Sim.Reset(RunSeed);
@@ -205,6 +207,7 @@ void AHordeManager::ResetForRun()
 	Brain.Reset();
 	Shots.Reset();
 	if (Effects) { Effects->ResetForRun(); }
+	if (Bosses) { Bosses->ResetForRun(); }
 }
 
 bool AHordeManager::FindNearest(const FVector& From, float Range, FVector& OutLocation, FVector& OutVelocity) const
@@ -278,6 +281,7 @@ void AHordeManager::SetActorHiddenInGame(bool bNewHidden)
 {
 	Super::SetActorHiddenInGame(bNewHidden);
 	if (Effects) { Effects->SetActorHiddenInGame(bNewHidden); }
+	if (Bosses) { Bosses->SetActorHiddenInGame(bNewHidden); }
 }
 
 // --- Per rute ---
@@ -306,6 +310,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 	}
 	else if (bChase)
 	{
+		if (Bosses) { Sim.SetSpawnScale(Bosses->GetSpawnScale()); }
 		Sim.UpdateSpawning(GameMode->GetRunTime(), PlayerPosition);
 	}
 
@@ -314,6 +319,8 @@ void AHordeManager::Tick(float DeltaSeconds)
 		for (int32 Index = 0; Index < Sim.Num(); ++Index) { Sim.ApplyEffect(Index, ForcedEffect); }
 	}
 	Brain.Step(DeltaSeconds, PlayerPosition, Sim, Shots, bChase);
+	// Fast bestand er til maaling og bilder, uten bosser.
+	if (Bosses && FixedPopulation < 0 && GameMode) { Bosses->BeforeStep(DeltaSeconds, GameMode->GetRunTime(), PlayerPosition, bChase, Sim, Shots, Ildri); }
 	Sim.Step(DeltaSeconds, PlayerPosition, bChase);
 	HandleDeaths();
 
@@ -334,6 +341,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 		Effects->Update(DeltaSeconds, Sim);
 	}
 	Sim.ClearWaves();
+	if (Bosses) { Bosses->Update(DeltaSeconds, Sim); }
 }
 
 void AHordeManager::Draw()
