@@ -1,3 +1,4 @@
+#include "Components/SceneComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/SkeletalMesh.h"
@@ -283,6 +284,40 @@ bool FRosterMenuChoiceTest::RunTest(const FString&)
 			TestTrue(TEXT("elementet gjelder fra neste runde"), Pawn->GetElement() == Element);
 		}
 		TestEqual(TEXT("livet er uendret"), Pawn->GetHealth(), Health);
+	}
+	Game->Shutdown();
+	GEngine->DestroyWorldContext(World);
+	World->DestroyWorld(false);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRosterSimpleFigureTest, "Hordespill.Figurer.ReservefigurenErstattes", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FRosterSimpleFigureTest::RunTest(const FString&)
+{
+	const FHordeCharacter* Aurora = UHordeRoster::Get().Find(TEXT("aurora"));
+	const FHordeCharacter* Lyric = UHordeRoster::Get().Find(TEXT("lyric"));
+	if (!TestTrue(TEXT("Aurora og Lyric finnes"), Aurora && Lyric)) { return false; }
+	UGameInstance* Game = NewObject<UGameInstance>(GEngine);
+	Game->InitializeStandalone();
+	UWorld* World = Game->GetWorld();
+	AIldriPawn* Pawn = World->SpawnActor<AIldriPawn>();
+	if (TestNotNull(TEXT("spilleren"), Pawn))
+	{
+		auto CountParts = [Pawn]() { TInlineComponentArray<USceneComponent*> Parts(Pawn); return Parts.Num(); };
+		Pawn->ShowCharacter(*Aurora, true);
+		TestTrue(TEXT("reservefiguren vises naar modellen ikke kan bygges"), Pawn->IsShowingSimple());
+		const int32 Simple = CountParts();
+		Pawn->ShowCharacter(*Lyric, true);
+		TestEqual(TEXT("ingen gamle deler blir igjen"), CountParts(), Simple);
+
+		// Kan en modell bygges paa denne maskinen, skal den overta etter reservefiguren.
+		UIldriFigure* Probe = NewObject<UIldriFigure>(Pawn);
+		Probe->SetupAttachment(Pawn->GetRootComponent());
+		Probe->RegisterComponent();
+		const bool bCanBuild = Probe->Build(*Lyric);
+		if (!bCanBuild) { AddInfo(TEXT("Verken modell eller mannequin finnes her, saa overgangen til en modell er ikke proevd")); }
+		Pawn->ShowCharacter(*Lyric, false);
+		TestEqual(TEXT("reservefiguren er borte naar modellen virker"), Pawn->IsShowingSimple(), !bCanBuild);
 	}
 	Game->Shutdown();
 	GEngine->DestroyWorldContext(World);
