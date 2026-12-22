@@ -14,9 +14,11 @@ namespace RekordSide
 	inline constexpr float RowWidth = 970.f;
 	inline constexpr int32 NumRows = 5;
 	inline constexpr float Left = 100.f;
-	inline constexpr float CardTop = 812.f;
-	inline constexpr float CardHeight = 172.f;
-	inline constexpr float CardGap = 12.f;
+	inline constexpr float CardTop = 826.f;
+	inline constexpr float CardHeight = 148.f;
+	inline constexpr float CardGap = 9.f;
+	/** Det markerte kortet er saa mye hoeyere, oppe og nede. */
+	inline constexpr float CardLift = 10.f;
 
 	/** Den foerste raden som vises, saa den markerte alltid er synlig. */
 	HORDESPILL_API int32 GetFirstRow(int32 Marked, int32 Count);
