@@ -9,7 +9,10 @@
 #include "Engine/World.h"
 #include "Evner/BlazeManager.h"
 #include "Evner/GardenManager.h"
+#include "Evner/InkManager.h"
+#include "Evner/NightManager.h"
 #include "Evner/PetalManager.h"
+#include "Evner/RainManager.h"
 #include "Evner/TeamManager.h"
 #include "FireballManager.h"
 #include "GameText.h"
@@ -18,6 +21,7 @@
 #include "HordeRoster.h"
 #include "IldriPawn.h"
 #include "LandskapActor.h"
+#include "Meadow/MeadowManager.h"
 #include "Meny/Lag/RundeLagSystem.h"
 #include "Meny/MenyActor.h"
 #include "PickupManager.h"
@@ -60,9 +64,13 @@ TArray<AActor*> AHordeGameMode::GetRunActors() const
 	Actors.Add(Chords.Get());
 	Actors.Add(Slashes.Get());
 	Actors.Add(Abilities.Get());
+	Actors.Add(Meadow.Get());
 	Actors.Add(Garden.Get());
 	Actors.Add(Blaze.Get());
 	Actors.Add(Petals.Get());
+	Actors.Add(Rain.Get());
+	Actors.Add(Night.Get());
+	Actors.Add(Ink.Get());
 	Actors.Add(Team.Get());
 	Actors.Add(Pickups.Get());
 	return Actors;
@@ -80,9 +88,13 @@ void AHordeGameMode::StartPlay()
 	Chords = World->SpawnActor<AChordManager>();
 	Slashes = World->SpawnActor<ASlashManager>();
 	Abilities = World->SpawnActor<AAbilityManager>();
+	Meadow = World->SpawnActor<AMeadowManager>();
 	Garden = World->SpawnActor<AGardenManager>();
 	Blaze = World->SpawnActor<ABlazeManager>();
 	Petals = World->SpawnActor<APetalManager>();
+	Rain = World->SpawnActor<ARainManager>();
+	Night = World->SpawnActor<ANightManager>();
+	Ink = World->SpawnActor<AInkManager>();
 	Team = World->SpawnActor<ATeamManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
@@ -311,9 +323,13 @@ void AHordeGameMode::RestartRun()
 	Chords->ResetForRun();
 	Slashes->ResetForRun();
 	Abilities->ResetForRun();
+	Meadow->ResetForRun();
 	Garden->ResetForRun();
 	Blaze->ResetForRun();
 	Petals->ResetForRun();
+	Rain->ResetForRun();
+	Night->ResetForRun();
+	Ink->ResetForRun();
 	Team->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
