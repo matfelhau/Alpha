@@ -61,6 +61,9 @@ public:
 	float GetRunTime() const;
 	int32 GetKills() const;
 	int32 GetLevel() const;
+	/** Starlight fra runden som nettopp ble ferdig. */
+	int32 GetReward() const;
+	const struct FWallet& GetWallet() const;
 
 	// Fra tastatur, mus og kontroller.
 	void Move(int32 Step);
@@ -83,6 +86,17 @@ public:
 	void MoveOption(int32 Step);
 	/** Hvor mange det er aa velge mellom paa fanen som vises. */
 	int32 GetNumOptions() const;
+
+	// Shoppen
+	void MoveShopTab(int32 Step) { Flow.MoveShopTab(Step); }
+	void ShowShopTab(EMenybutikk Tab) { Flow.ShowShopTab(Tab); }
+	/** Kjoeper varen paa denne plassen. Skjer ikke noe hvis den ikke kan kjoepes. */
+	void BuyItem(int32 Index);
+	/** Moonglass som er valgt til veksling. Aldri mer enn spilleren har. */
+	int32 GetExchange() const;
+	void MoveExchange(int32 Step);
+	void SetExchangePercent(int32 Percent);
+	void ConfirmExchange();
 
 	void NotifyPlayerDied();
 
@@ -140,6 +154,7 @@ private:
 	FMenyInnstillinger InUse;
 	TArray<FIntPoint> Resolutions;
 	bool bVolumeChanged = false;
+	int32 WantedExchange = 0;
 	TArray<FMenyKort> Offer;
 	int32 OfferNumber = 0;
 	int32 PodiumFigure = INDEX_NONE;

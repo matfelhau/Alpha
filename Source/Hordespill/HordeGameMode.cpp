@@ -13,6 +13,7 @@
 #include "LandskapActor.h"
 #include "Meny/MenyActor.h"
 #include "PickupManager.h"
+#include "Shop/HordeProgress.h"
 #include "Upgrades/HordeUpgrades.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -126,6 +127,7 @@ void AHordeGameMode::NotifyPlayerDied()
 {
 	if (bRunOver) { return; }
 	bRunOver = true;
+	RewardRun();
 	Upgrades->NotifyPlayerDied();
 	UE_LOG(LogHordespill, Display, TEXT("RUNDE SLUTT tid=%.1f drept=%d levende=%d"), RunTime, Horde->GetKillCount(), Horde->GetAliveCount());
 	if (Menu) { Menu->NotifyPlayerDied(); }
@@ -143,6 +145,20 @@ void AHordeGameMode::NotifyLevelsGained(int32 Levels)
 	if (BenchCounts.Num() == 0 && !bRunOver) { Upgrades->AddLevels(Levels); }
 }
 
+void AHordeGameMode::RewardRun()
+{
+	if (bRewarded || !Menu) { return; }
+	bRewarded = true;
+	if (UHordeProgress* Progress = UHordeProgress::Get(this)) { Progress->EndRun(RunTime); }
+}
+
+void AHordeGameMode::EndPlay(const EEndPlayReason::Type Reason)
+{
+	// Vinduet kan lukkes midt i en runde.
+	RewardRun();
+	Super::EndPlay(Reason);
+}
+
 void AHordeGameMode::OpenPauseMenu()
 {
 	if (Menu) { Menu->Back(); }
@@ -151,10 +167,14 @@ void AHordeGameMode::OpenPauseMenu()
 
 void AHordeGameMode::RestartRun()
 {
+	// En runde som avbrytes fra pausen, teller ogsaa.
+	RewardRun();
 	RunTime = 0.f;
 	bRunOver = false;
-	// Foerst, saa figuren starter med vanlig liv.
-	Upgrades->ResetForRun();
+	bRewarded = false;
+	// Foerst, saa figuren starter med riktig liv.
+	UHordeProgress* Progress = Menu ? UHordeProgress::Get(this) : nullptr;
+	Upgrades->ResetForRun(Progress ? TConstArrayView<EHordeUpgrade>(Progress->BeginRun()) : TConstArrayView<EHordeUpgrade>());
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
 	Chords->ResetForRun();

@@ -16,6 +16,7 @@
 #include "../IldriPawn.h"
 #include "../LandskapActor.h"
 #include "../PickupManager.h"
+#include "../Shop/HordeProgress.h"
 #include "../Upgrades/HordeUpgrades.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
@@ -115,6 +116,10 @@ namespace MenyActorPriv
 			{ TEXT("10_back_in_main"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::MainMenu); return true; } },
 			{ TEXT("11_settings"), 2.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Settings); return Menu.GetFlow().GetSide() == EMenyside::Settings; } },
 			{ TEXT("12_updates"), 2.f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Updates); return true; } },
+			{ TEXT("13_shop_supplies"), 2.f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Shop); return true; } },
+			{ TEXT("13_shop_bought"), 1.f, [](AMenyActor& Menu) { Menu.Confirm(); return true; } },
+			{ TEXT("14_shop_moonglass"), 2.f, [](AMenyActor& Menu) { Menu.MoveShopTab(1); Menu.SetExchangePercent(67); return true; } },
+			{ TEXT("14_shop_exchanged"), 1.f, [](AMenyActor& Menu) { Menu.Confirm(); return true; } },
 		};
 		return Photos;
 	}
@@ -167,6 +172,8 @@ void AMenyActor::BeginPlay()
 	Super::BeginPlay();
 	ShownFigure = MenyFigurer::GetSelected(this);
 	Shot = MenyActorPriv::GetShot(EMenyside::Title);
+	// Bildene skal vise tall, og aldri roere framgangen til spilleren.
+	if (UHordeProgress* Progress = IsPhotographing() ? UHordeProgress::Get(this) : nullptr) { Progress->ShowSample(); }
 	SAssignNew(Widget, SMenyRot, this);
 	if (GEngine && GEngine->GameViewport) { GEngine->GameViewport->AddViewportWidgetContent(Widget.ToSharedRef(), 50); }
 	SetRunActive(false);
@@ -220,6 +227,59 @@ int32 AMenyActor::GetLevel() const
 	return GameMode && GameMode->GetPickups() ? GameMode->GetPickups()->GetProgress().GetLevel() : 1;
 }
 
+int32 AMenyActor::GetReward() const
+{
+	const UHordeProgress* Progress = UHordeProgress::Get(this);
+	return Progress ? Progress->GetLastReward() : 0;
+}
+
+const FWallet& AMenyActor::GetWallet() const
+{
+	static const FWallet Empty;
+	const UHordeProgress* Progress = UHordeProgress::Get(this);
+	return Progress ? Progress->GetWallet() : Empty;
+}
+
+// --- Shoppen ---
+
+void AMenyActor::BuyItem(int32 Index)
+{
+	const TConstArrayView<FShopItem> Items = FWallet::GetItems();
+	if (IsLocked() || Flow.GetSide() != EMenyside::Shop || Flow.GetShopTab() != EMenybutikk::Supplies || !Items.IsValidIndex(Index)) { return; }
+	Flow.Mark(Index);
+	UHordeProgress* Progress = UHordeProgress::Get(this);
+	if (Progress && Progress->Buy(Items[Index].Id)) { UE_LOG(LogMeny, Display, TEXT("MENY kjoep=%d starlight=%d"), Index, GetWallet().Starlight); }
+}
+
+int32 AMenyActor::GetExchange() const
+{
+	return FMath::Clamp(WantedExchange, 0, GetWallet().Moonglass);
+}
+
+void AMenyActor::MoveExchange(int32 Step)
+{
+	if (Step == 0) { return; }
+	WantedExchange = GetExchange() + (Step > 0 ? 1 : -1) * ShopRules::ExchangeStep;
+	WantedExchange = GetExchange();
+}
+
+void AMenyActor::SetExchangePercent(int32 Percent)
+{
+	const int32 Most = GetWallet().Moonglass;
+	const double Wanted = static_cast<double>(Most) * FMath::Clamp(Percent, 0, 100) / 100.0;
+	// Hele steg, men helt til hoeyre er alltid alt.
+	WantedExchange = Percent >= 100 ? Most : FMath::RoundToInt32(Wanted / ShopRules::ExchangeStep) * ShopRules::ExchangeStep;
+}
+
+void AMenyActor::ConfirmExchange()
+{
+	if (IsLocked() || Flow.GetSide() != EMenyside::Shop || Flow.GetShopTab() != EMenybutikk::Moonglass) { return; }
+	UHordeProgress* Progress = UHordeProgress::Get(this);
+	if (!Progress || !Progress->Exchange(GetExchange())) { return; }
+	WantedExchange = 0;
+	UE_LOG(LogMeny, Display, TEXT("MENY vekslet starlight=%d moonglass=%d"), GetWallet().Starlight, GetWallet().Moonglass);
+}
+
 // --- Valg ---
 
 bool AMenyActor::IsLocked() const
@@ -245,6 +305,12 @@ void AMenyActor::Confirm()
 	if (Flow.GetSide() == EMenyside::Characters) { SelectShownFigure(); return; }
 	if (Flow.GetSide() == EMenyside::Upgrade) { PickCard(Flow.GetMarked()); return; }
 	if (Flow.GetSide() == EMenyside::Settings) { ApplyVideo(); return; }
+	if (Flow.GetSide() == EMenyside::Shop)
+	{
+		if (Flow.GetShopTab() == EMenybutikk::Supplies) { BuyItem(Flow.GetMarked()); }
+		else { ConfirmExchange(); }
+		return;
+	}
 	Handle(Flow.Confirm());
 	SyncSide();
 }
@@ -392,6 +458,7 @@ void AMenyActor::SyncSide()
 	if (LastSide == EMenyside::Settings) { CloseSettings(); }
 	LastSide = Flow.GetSide();
 	if (LastSide == EMenyside::Settings) { OpenSettings(); }
+	WantedExchange = 0;
 	SideTime = 0.f;
 	if (LastSide == EMenyside::Characters) { ShownFigure = MenyFigurer::GetSelected(this); }
 	ApplyInput();
@@ -582,7 +649,8 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	const bool bShowOther = Flow.GetSide() == EMenyside::Characters && Figures.IsValidIndex(ShownFigure) && (!WeaponId.IsNone() || !Figures[ShownFigure].bPlayable);
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
-		Pawn->SetActorHiddenInGame(bShowOther);
+		// Shoppen har varene i midten, og figuren ville staatt bak dem.
+		Pawn->SetActorHiddenInGame(bShowOther || Flow.GetSide() == EMenyside::Shop);
 		Pawn->SetLively(Flow.GetSide() == EMenyside::Characters && !bShowOther);
 		Pawn->SetFlameWanted(Flow.GetSide() == EMenyside::Entering || !Flow.IsBeforeRun());
 	}

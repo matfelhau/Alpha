@@ -1,10 +1,11 @@
 #include "MenyFlyt.h"
 
+#include "../Shop/WalletSim.h"
 #include "MenyInnstillinger.h"
 
 TConstArrayView<EMenyvalg> FMenyFlyt::GetChoices(EMenyside Side)
 {
-	static const EMenyvalg Main[] = { EMenyvalg::Play, EMenyvalg::Characters, EMenyvalg::Settings, EMenyvalg::Updates, EMenyvalg::Quit };
+	static const EMenyvalg Main[] = { EMenyvalg::Play, EMenyvalg::Characters, EMenyvalg::Shop, EMenyvalg::Settings, EMenyvalg::Updates, EMenyvalg::Quit };
 	static const EMenyvalg Paused[] = { EMenyvalg::Resume, EMenyvalg::Restart, EMenyvalg::Settings, EMenyvalg::MainMenu };
 	static const EMenyvalg Result[] = { EMenyvalg::Restart, EMenyvalg::MainMenu };
 	switch (Side)
@@ -21,6 +22,7 @@ void FMenyFlyt::Show(EMenyside NewSide)
 	Side = NewSide;
 	Marked = 0;
 	Tab = EMenyfane::Overview;
+	ShopTab = EMenybutikk::Supplies;
 }
 
 int32 FMenyFlyt::GetNumRows() const
@@ -29,6 +31,7 @@ int32 FMenyFlyt::GetNumRows() const
 	{
 	case EMenyside::Upgrade: return NumCards;
 	case EMenyside::Settings: return FMenyInnstillinger::NumRows;
+	case EMenyside::Shop: return ShopTab == EMenybutikk::Supplies ? FWallet::GetItems().Num() : 0;
 	default: return GetChoices(Side).Num();
 	}
 }
@@ -60,6 +63,7 @@ EMenyhandling FMenyFlyt::Choose(EMenyvalg Choice)
 	{
 	case EMenyvalg::Play: Show(EMenyside::Entering); return EMenyhandling::EnterRun;
 	case EMenyvalg::Characters: Show(EMenyside::Characters); return EMenyhandling::None;
+	case EMenyvalg::Shop: Show(EMenyside::Shop); return EMenyhandling::None;
 	case EMenyvalg::Settings:
 		SettingsFrom = Side;
 		Show(EMenyside::Settings);
@@ -91,6 +95,10 @@ EMenyhandling FMenyFlyt::Back()
 		Show(SettingsFrom);
 		Marked = GetChoices(Side).Find(EMenyvalg::Settings);
 		return EMenyhandling::None;
+	case EMenyside::Shop:
+		Show(EMenyside::Main);
+		Marked = GetChoices(Side).Find(EMenyvalg::Shop);
+		return EMenyhandling::None;
 	case EMenyside::Updates:
 		Show(EMenyside::Main);
 		Marked = GetChoices(Side).Find(EMenyvalg::Updates);
@@ -115,6 +123,19 @@ void FMenyFlyt::MoveTab(int32 Step)
 void FMenyFlyt::ShowTab(EMenyfane NewTab)
 {
 	if (Side == EMenyside::Characters) { Tab = NewTab; }
+}
+
+void FMenyFlyt::MoveShopTab(int32 Step)
+{
+	if (Step == 0) { return; }
+	ShowShopTab(static_cast<EMenybutikk>((static_cast<int32>(ShopTab) + (Step > 0 ? 1 : -1) + NumShopTabs) % NumShopTabs));
+}
+
+void FMenyFlyt::ShowShopTab(EMenybutikk NewTab)
+{
+	if (Side != EMenyside::Shop || ShopTab == NewTab) { return; }
+	ShopTab = NewTab;
+	Marked = 0;
 }
 
 void FMenyFlyt::FinishEntering()

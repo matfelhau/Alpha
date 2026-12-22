@@ -24,6 +24,7 @@ public:
 	AHordeGameMode();
 	virtual void StartPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	static AHordeGameMode* Get(const UObject* WorldContext);
 
@@ -55,6 +56,8 @@ public:
 	void RestartRun();
 
 private:
+	/** Gir Starlight for runden, en gang. Automatiske kjoeringer gir ingenting. */
+	void RewardRun();
 	void TickBenchmark(float DeltaSeconds);
 	void TickScreenshots();
 	/** Pause til vinduet har fokus, saa runden aldri gaar uten at tastene virker. */
@@ -71,6 +74,7 @@ private:
 	FBeatClock Beat;
 	float RunTime = 0.f;
 	bool bRunOver = false;
+	bool bRewarded = false;
 
 	TArray<int32> BenchCounts;
 	int32 BenchIndex = -1;

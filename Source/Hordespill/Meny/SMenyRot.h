@@ -67,15 +67,29 @@ private:
 	/** Versjonsnummeret nede til hoeyre paa tittelen og i hovedmenyen. */
 	TSharedRef<SWidget> BuildVersionNumber();
 	TSharedRef<SWidget> BuildUpgrade();
+	TSharedRef<SWidget> BuildShop();
+	TSharedRef<SWidget> BuildShopTabs();
+	TSharedRef<SWidget> BuildSupplies();
+	TSharedRef<SWidget> BuildSupply(int32 Index);
+	TSharedRef<SWidget> BuildMoonglass();
+	/** Starlight og Moonglass oppe til hoeyre. */
+	TSharedRef<SWidget> BuildBalance(bool bNames);
+	/** Et bilde fra Content/Meny/Ikoner. */
+	TSharedRef<SWidget> BuildIcon(const TCHAR* File, float Size);
+	/** Et tall som foelger lommeboken. */
+	TSharedRef<SWidget> BuildAmount(const FSlateFontInfo& Font, TFunction<FString(const AMenyActor&)> Value);
+	bool IsShopTab(EMenybutikk Tab) const;
 	TSharedRef<SWidget> BuildCards();
 	TSharedRef<SWidget> BuildList(EMenyside Side, float Width);
 	TSharedRef<SWidget> BuildNumber(const TCHAR* Label, TFunction<FString(const AMenyActor&)> Value);
 	TSharedRef<SWidget> BuildHint(const TCHAR* Key, const TCHAR* Meaning);
-	/** Tasthjelpen nederst, lik paa alle skjermene. */
+	/** Tasthjelpen nederst, lik paa skjermene med liste. */
 	TSharedRef<SWidget> BuildHints(bool bCanGoBack, bool bTabs = false);
 
 	TWeakObjectPtr<AMenyActor> Owner;
 	TArray<FPage> Pages;
+	/** Bildene maa leve like lenge som det som tegner dem. */
+	TMap<FString, TSharedPtr<struct FSlateBrush>> Icons;
 	TSharedPtr<SScrollBox> Updates;
 	EMenyside RefreshedSide = EMenyside::Title;
 	TSharedPtr<SBox> Cards;

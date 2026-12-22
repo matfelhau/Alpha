@@ -3,12 +3,15 @@
 #include "CoreMinimal.h"
 
 /** Skjermene fra spillet aapnes til runden er i gang, og veien tilbake. */
-enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result, Upgrade, Settings, Updates };
+enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result, Upgrade, Settings, Updates, Shop };
 
-enum class EMenyvalg : uint8 { Play, Characters, Settings, Updates, Quit, Resume, Restart, MainMenu };
+enum class EMenyvalg : uint8 { Play, Characters, Shop, Settings, Updates, Quit, Resume, Restart, MainMenu };
 
 /** Fanene paa hver figur, fra venstre. */
 enum class EMenyfane : uint8 { Overview, Weapon, Talents, Awakening };
+
+/** Fanene i shoppen, fra venstre. */
+enum class EMenybutikk : uint8 { Supplies, Moonglass };
 
 /** Det spillet maa gjoere etter et valg. Skjermbyttet er allerede gjort. */
 enum class EMenyhandling : uint8 { None, EnterRun, RestartRun, Pause, Resume, LeaveRun, Quit };
@@ -18,8 +21,8 @@ class HORDESPILL_API FMenyFlyt
 {
 public:
 	EMenyside GetSide() const { return Side; }
-	/** Tittel, hovedmeny, figurer, versjonsloggen eller paa vei inn. */
-	bool IsBeforeRun() const { return Side < EMenyside::Playing || Side == EMenyside::Updates || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Main); }
+	/** Tittel, hovedmeny, figurer, shoppen, versjonsloggen eller paa vei inn. */
+	bool IsBeforeRun() const { return Side < EMenyside::Playing || Side == EMenyside::Updates || Side == EMenyside::Shop || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Main); }
 	/** Runden er i gang, men skal staa helt stille. */
 	bool IsHoldingRun() const { return Side == EMenyside::Paused || Side == EMenyside::Upgrade || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Paused); }
 	/** Valgene paa skjermen, ovenfra og ned. Tom for skjermer uten liste. */
@@ -43,6 +46,12 @@ public:
 	void MoveTab(int32 Step);
 	void ShowTab(EMenyfane NewTab);
 
+	/** Er Supplies hver gang shoppen aapnes. */
+	EMenybutikk GetShopTab() const { return ShopTab; }
+	static constexpr int32 NumShopTabs = 2;
+	void MoveShopTab(int32 Step);
+	void ShowShopTab(EMenybutikk NewTab);
+
 	/** Kamerareisen inn i runden er ferdig. */
 	void FinishEntering();
 	void PlayerDied();
@@ -54,13 +63,14 @@ public:
 
 private:
 	void Show(EMenyside NewSide);
-	/** Antall ting aa markere paa skjermen: valg, kort eller innstillinger. */
+	/** Antall ting aa markere paa skjermen: valg, kort, varer eller innstillinger. */
 	int32 GetNumRows() const;
 
 	EMenyside Side = EMenyside::Title;
 	/** Innstillingene aapnes baade fra hovedmenyen og fra pausen. */
 	EMenyside SettingsFrom = EMenyside::Main;
 	EMenyfane Tab = EMenyfane::Overview;
+	EMenybutikk ShopTab = EMenybutikk::Supplies;
 	int32 Marked = 0;
 	/** Kort som venter paa et valg. 0 = ingen. */
 	int32 NumCards = 0;

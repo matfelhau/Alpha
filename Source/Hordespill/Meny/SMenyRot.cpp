@@ -1,6 +1,8 @@
 #include "SMenyRot.h"
 
 #include "../GameText.h"
+#include "../Shop/WalletSim.h"
+#include "Brushes/SlateDynamicImageBrush.h"
 #include "InputCoreTypes.h"
 #include "MenyActor.h"
 #include "MenyFigurer.h"
@@ -10,7 +12,10 @@
 #include "SMenyKort.h"
 #include "SMenySkyver.h"
 #include "SMenyTegning.h"
+#include "SMenyVare.h"
+#include "Misc/Paths.h"
 #include "Styling/CoreStyle.h"
+#include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SDPIScaler.h"
@@ -31,6 +36,7 @@ namespace
 		{
 		case EMenyvalg::Play: return GameText::Play;
 		case EMenyvalg::Characters: return GameText::Characters;
+		case EMenyvalg::Shop: return GameText::Shop;
 		case EMenyvalg::Settings: return GameText::Settings;
 		case EMenyvalg::Updates: return GameText::Updates;
 		case EMenyvalg::Quit: return GameText::Quit;
@@ -80,6 +86,25 @@ namespace
 		});
 	}
 
+	/** En fane med gyllen strek og ruter under naar den vises. */
+	TSharedRef<SWidget> BuildTabLabel(const TSharedRef<SWidget>& Label, TFunction<bool()> IsShown)
+	{
+		return SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f) [ Label ]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SMenyTegning).Size(FVector2D(1.0, 14.0)).Draw([IsShown](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+				{
+					if (!IsShown()) { return; }
+					const FVector2f Size = Geometry.GetLocalSize();
+					const FVector2f Middle = Size * 0.5f;
+					DrawGradient(Out, Layer, Geometry, FVector2f(0.f, Middle.Y - 0.75f), FVector2f(Middle.X, 1.5f), Gold(0.f), Gold(0.9f * Fade), true);
+					DrawGradient(Out, Layer, Geometry, FVector2f(Middle.X, Middle.Y - 0.75f), FVector2f(Middle.X, 1.5f), Gold(0.9f * Fade), Gold(0.f), true);
+					DrawDiamond(Out, Layer + 1, Geometry, Middle, 5.f, Gold(Fade));
+				})
+			];
+	}
+
 	const TCHAR* GetTabName(EMenyfane Tab)
 	{
 		switch (Tab)
@@ -114,6 +139,7 @@ void SMenyRot::Construct(const FArguments& Args, AMenyActor* InOwner)
 	AddPage(Stack, EMenyside::Upgrade, BuildUpgrade());
 	AddPage(Stack, EMenyside::Settings, BuildSettings());
 	AddPage(Stack, EMenyside::Updates, BuildUpdates());
+	AddPage(Stack, EMenyside::Shop, BuildShop());
 	Stack->AddSlot()
 	[
 		SNew(SMenyTegning).Draw([this](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float)
@@ -252,6 +278,19 @@ FReply SMenyRot::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 			if (!Event.IsRepeat() || FMenyInnstillinger::IsVolume(Row)) { Owner->ChangeSetting(Row, bMore ? 1 : -1); }
 			return FReply::Handled();
 		}
+	}
+	if (GetSide() == EMenyside::Shop)
+	{
+		const bool bLess = Key == EKeys::A || Key == EKeys::Left || Key == EKeys::Gamepad_DPad_Left || Key == EKeys::Gamepad_LeftStick_Left;
+		const bool bMore = Key == EKeys::D || Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right || Key == EKeys::Gamepad_LeftStick_Right;
+		if (bLess || bMore)
+		{
+			if (IsShopTab(EMenybutikk::Moonglass)) { Owner->MoveExchange(bMore ? 1 : -1); }
+			else { Owner->Move(bMore ? 1 : -1); }
+			return FReply::Handled();
+		}
+		if (!Event.IsRepeat() && (Key == EKeys::Q || Key == EKeys::Gamepad_LeftShoulder)) { Owner->MoveShopTab(-1); return FReply::Handled(); }
+		if (!Event.IsRepeat() && (Key == EKeys::E || Key == EKeys::Gamepad_RightShoulder)) { Owner->MoveShopTab(1); return FReply::Handled(); }
 	}
 	if (Event.IsRepeat()) { return FReply::Handled(); }
 	if (Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom) { Owner->Confirm(); return FReply::Handled(); }
@@ -392,6 +431,7 @@ TSharedRef<SWidget> SMenyRot::BuildMain()
 		[
 			BuildHints(true)
 		]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 100.f, 130.f, 0.f) [ BuildBalance(false) ]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 60.f, 48.f) [ BuildVersionNumber() ];
 }
 
@@ -470,22 +510,7 @@ TSharedRef<SWidget> SMenyRot::BuildTabs()
 		Label->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([IsShown] { return FSlateColor(IsShown() ? Gold() : Cream(0.7f)); }));
 		Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f)
 		[
-			Clickable(
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f) [ Label ]
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					SNew(SMenyTegning).Size(FVector2D(1.0, 14.0)).Draw([IsShown](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
-					{
-						if (!IsShown()) { return; }
-						const FVector2f Size = Geometry.GetLocalSize();
-						const FVector2f Middle = Size * 0.5f;
-						DrawGradient(Out, Layer, Geometry, FVector2f(0.f, Middle.Y - 0.75f), FVector2f(Middle.X, 1.5f), Gold(0.f), Gold(0.9f * Fade), true);
-						DrawGradient(Out, Layer, Geometry, FVector2f(Middle.X, Middle.Y - 0.75f), FVector2f(Middle.X, 1.5f), Gold(0.9f * Fade), Gold(0.f), true);
-						DrawDiamond(Out, Layer + 1, Geometry, Middle, 5.f, Gold(Fade));
-					})
-				],
-				[Tab](AMenyActor& Menu) { Menu.ShowTab(Tab); })
+			Clickable(BuildTabLabel(Label, IsShown), [Tab](AMenyActor& Menu) { Menu.ShowTab(Tab); })
 		];
 	}
 	return Row;
@@ -768,7 +793,14 @@ TSharedRef<SWidget> SMenyRot::BuildResult()
 				+ SHorizontalBox::Slot().AutoWidth() [ BuildNumber(GameText::Level, [](const AMenyActor& Menu) { return FString::FromInt(Menu.GetLevel()); }) ]
 				+ SHorizontalBox::Slot().AutoWidth() [ BuildNumber(GameText::Kills, [](const AMenyActor& Menu) { return FString::FromInt(Menu.GetKills()); }) ]
 			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 50.f, 0.f, 0.f) [ BuildList(EMenyside::Result, 420.f) ]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 30.f, 0.f, 0.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ BuildIcon(TEXT("starlight_80"), 48.f) ]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12.f, 0.f) [ BuildAmount(Heading(32.f, 20), [](const AMenyActor& Menu) { return GameText::Reward(Menu.GetReward()); }) ]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Text(GameText::Starlight, Body(18.f), Gold()) ]
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 36.f, 0.f, 0.f) [ BuildList(EMenyside::Result, 420.f) ]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(34.f, 0.f, 0.f, 48.f) [ BuildHints(false) ];
 }
@@ -851,6 +883,244 @@ TSharedRef<SWidget> SMenyRot::BuildSettings()
 				.Visibility_Lambda([this] { return Owner.IsValid() && Owner->HasPendingVideo() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 				[ BuildHint(GameText::KeyEnter, GameText::Apply) ]
 			]
+			+ SHorizontalBox::Slot().AutoWidth() [ Clickable(BuildHint(GameText::KeyEscape, GameText::Back), [](AMenyActor& Menu) { Menu.Back(); }) ]
+		];
+}
+
+// --- Shoppen ---
+
+bool SMenyRot::IsShopTab(EMenybutikk Tab) const
+{
+	return Owner.IsValid() && Owner->GetFlow().GetShopTab() == Tab;
+}
+
+TSharedRef<SWidget> SMenyRot::BuildIcon(const TCHAR* File, float Size)
+{
+	TSharedPtr<FSlateBrush>& Brush = Icons.FindOrAdd(File);
+	if (!Brush)
+	{
+		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("Meny/Ikoner") / File + TEXT(".png"));
+		Brush = MakeShared<FSlateDynamicImageBrush>(FName(*Path), FVector2f(Size, Size));
+	}
+	return SNew(SBox).WidthOverride(Size).HeightOverride(Size) [ SNew(SImage).Image(Brush.Get()).Visibility(EVisibility::HitTestInvisible) ];
+}
+
+TSharedRef<SWidget> SMenyRot::BuildAmount(const FSlateFontInfo& Font, TFunction<FString(const AMenyActor&)> Value)
+{
+	const TSharedRef<STextBlock> Number = Text(FString(), Font, Cream());
+	Number->SetText(TAttribute<FText>::CreateLambda([this, Value] { return Owner.IsValid() ? T(Value(*Owner)) : FText::GetEmpty(); }));
+	return Number;
+}
+
+TSharedRef<SWidget> SMenyRot::BuildBalance(bool bNames)
+{
+	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+	auto Add = [this, bNames, &Row](const TCHAR* Icon, const TCHAR* Name, float Left, TFunction<FString(const AMenyActor&)> Value)
+	{
+		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(Left, 0.f, 12.f, 0.f) [ BuildIcon(Icon, 44.f) ];
+		Row->AddSlot().AutoWidth().VAlign(VAlign_Center) [ BuildAmount(Body(20.f, EWeight::SemiBold), Value) ];
+		if (bNames) { Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(12.f, 0.f, 0.f, 0.f) [ Text(Name, Body(16.f), Cream(0.72f)) ]; }
+	};
+	Add(TEXT("starlight_80"), GameText::Starlight, 0.f, [](const AMenyActor& Menu) { return FString::FormatAsNumber(Menu.GetWallet().Starlight); });
+	Add(TEXT("moonglass_80"), GameText::Moonglass, 40.f, [](const AMenyActor& Menu) { return FString::FormatAsNumber(Menu.GetWallet().Moonglass); });
+	return Row;
+}
+
+TSharedRef<SWidget> SMenyRot::BuildShopTabs()
+{
+	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+	for (const EMenybutikk Tab : { EMenybutikk::Supplies, EMenybutikk::Moonglass })
+	{
+		const TSharedRef<STextBlock> Label = Text(Tab == EMenybutikk::Supplies ? GameText::Supplies : GameText::Moonglass, Body(20.f, EWeight::Medium), Cream());
+		Label->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([this, Tab] { return FSlateColor(IsShopTab(Tab) ? Gold() : Cream(0.7f)); }));
+		Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 50.f, 0.f)
+		[
+			Clickable(BuildTabLabel(Label, [this, Tab] { return IsShopTab(Tab); }), [Tab](AMenyActor& Menu) { Menu.ShowShopTab(Tab); })
+		];
+	}
+	return Row;
+}
+
+TSharedRef<SWidget> SMenyRot::BuildSupply(int32 Index)
+{
+	const FShopItem& Item = FWallet::GetItems()[Index];
+	const EShopItem Id = Item.Id;
+	auto Symbol = [](const TCHAR* Icon) -> TSharedRef<SWidget>
+	{
+		return SNew(SMenyTegning).Size(FVector2D(150.0, 150.0)).Draw([Name = FName(Icon)](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+		{
+			DrawUpgrade(Out, Layer, Geometry, Geometry.GetLocalSize() * 0.5f, 72.f, Name, Gold(Fade));
+		});
+	};
+	TSharedRef<SWidget> Picture = SNullWidget::NullWidget;
+	const TCHAR* Name = TEXT("");
+	const TCHAR* Description = TEXT("");
+	FString Amount;
+	switch (Id)
+	{
+	case EShopItem::BoonPower: Picture = Symbol(TEXT("Power")); Name = GameText::BoonPower; Description = GameText::BoonPowerText; Amount = GameText::OneRun; break;
+	case EShopItem::BoonVitality: Picture = Symbol(TEXT("Vitality")); Name = GameText::BoonVitality; Description = GameText::BoonVitalityText; Amount = GameText::OneRun; break;
+	case EShopItem::Embers: Picture = BuildIcon(TEXT("embers_320"), 180.f); Name = GameText::Embers; Description = GameText::EmbersText; Amount = GameText::Times(ShopRules::EmbersAmount); break;
+	default: Picture = BuildIcon(TEXT("shards_320"), 180.f); Name = GameText::Shard; Description = GameText::ShardText; Amount = GameText::Times(1); break;
+	}
+	const TSharedRef<SHorizontalBox> Price = SNew(SHorizontalBox);
+	if (Item.bReady)
+	{
+		Price->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f) [ BuildIcon(TEXT("starlight_80"), 44.f) ];
+		const TSharedRef<STextBlock> Number = Text(FString::FormatAsNumber(Item.Price), Body(22.f, EWeight::SemiBold), Cream());
+		Number->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([this, Id] { return FSlateColor(Cream(Owner.IsValid() && Owner->GetWallet().CanBuy(Id) ? 1.f : 0.5f)); }));
+		Price->AddSlot().AutoWidth().VAlign(VAlign_Center) [ Number ];
+	}
+	else
+	{
+		Price->AddSlot().AutoWidth().VAlign(VAlign_Center) [ Text(GameText::ComingSoon, Body(18.f, EWeight::Medium), Cream(0.65f)) ];
+	}
+	return SNew(SMenyVare)
+		.Marked_Lambda([this, Index] { return Owner.IsValid() && Owner->GetFlow().GetMarked() == Index; })
+		.Usable_Lambda([this, Id] { return Owner.IsValid() && Owner->GetWallet().CanBuy(Id); })
+		.Picture() [ Picture ]
+		.Name(Name)
+		.Amount(Amount)
+		.Description(Description)
+		.Status_Lambda([this, Id, Cost = Item.Price, bReady = Item.bReady]
+		{
+			if (!Owner.IsValid()) { return FText::GetEmpty(); }
+			const FWallet& Wallet = Owner->GetWallet();
+			return T(bReady && Wallet.Starlight < Cost ? FString(GameText::NotEnough) : GameText::Owned(Wallet.GetOwned(Id)));
+		})
+		.Price() [ Price ]
+		.OnMark_Lambda([this, Index] { if (Owner.IsValid()) { Owner->Mark(Index); } })
+		.OnPress_Lambda([this, Index] { if (Owner.IsValid()) { Owner->BuyItem(Index); } });
+}
+
+TSharedRef<SWidget> SMenyRot::BuildSupplies()
+{
+	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+	for (int32 Index = 0; Index < FWallet::GetItems().Num(); ++Index)
+	{
+		Row->AddSlot().AutoWidth().Padding(Index > 0 ? 40.f : 0.f, 0.f, 0.f, 0.f) [ BuildSupply(Index) ];
+	}
+	return Row;
+}
+
+TSharedRef<SWidget> SMenyRot::BuildMoonglass()
+{
+	auto Frame = [](float Glow) -> TSharedRef<SWidget>
+	{
+		return SNew(SMenyTegning).Draw([Glow](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+		{
+			DrawCard(Out, Layer, Geometry, Geometry.GetLocalSize(), Glow, Fade, false);
+		});
+	};
+	auto Arrow = [this](const TCHAR* Sign, int32 Step)
+	{
+		return Clickable(SNew(SBox).WidthOverride(44.f).HeightOverride(56.f).HAlign(HAlign_Center).VAlign(VAlign_Center) [ Text(Sign, Heading(34.f, 0), Gold()) ],
+			[Step](AMenyActor& Menu) { Menu.MoveExchange(Step); });
+	};
+	auto Chosen = [](const AMenyActor& Menu) { return FString::FormatAsNumber(Menu.GetExchange()); };
+	const TSharedRef<SWidget> Exchange = SNew(SBox).WidthOverride(1660.f).HeightOverride(152.f)
+	[
+		SNew(SOverlay)
+		+ SOverlay::Slot() [ Frame(1.f) ]
+		+ SOverlay::Slot().VAlign(VAlign_Center).Padding(44.f, 0.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ BuildIcon(TEXT("moonglass_80"), 72.f) ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(16.f, 0.f, 0.f, 0.f) [ SNew(SBox).WidthOverride(170.f) [ BuildAmount(Heading(35.f, 20), Chosen) ] ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 24.f, 0.f)
+			[
+				SNew(SMenyTegning).Size(FVector2D(72.0, 24.0)).Draw([](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+				{
+					DrawArrow(Out, Layer, Geometry, FVector2f(2.f, 12.f), 66.f, Gold(Fade));
+				})
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ BuildIcon(TEXT("starlight_80"), 76.f) ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14.f, 0.f, 0.f, 0.f) [ SNew(SBox).WidthOverride(170.f) [ BuildAmount(Heading(35.f, 20), Chosen) ] ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Arrow(TEXT("\u2039"), -1) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				SNew(SMenySkyver)
+				.Percent_Lambda([this]
+				{
+					const int32 Most = Owner.IsValid() ? Owner->GetWallet().Moonglass : 0;
+					return Most > 0 ? FMath::RoundToInt32(100.0 * Owner->GetExchange() / Most) : 0;
+				})
+				.OnChange_Lambda([this](int32 Percent) { if (Owner.IsValid()) { Owner->SetExchangePercent(Percent); } })
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 44.f, 0.f) [ Arrow(TEXT("\u203a"), 1) ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SBox).WidthOverride(320.f).HeightOverride(60.f)
+				[
+					SNew(SMenyKnapp)
+					.Centered(true)
+					.Size(20.f)
+					.Text(T(GameText::Exchange))
+					.Usable_Lambda([this] { return Owner.IsValid() && Owner->GetExchange() > 0; })
+					.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->ConfirmExchange(); } })
+				]
+			]
+		]
+	];
+
+	// Bare til aa se paa. Ingenting her kan kjoepes, og det finnes ingen betaling bak.
+	struct FPack { const TCHAR* Icon; int32 Amount; int32 Price; };
+	static const FPack Packs[] = { { TEXT("moon_1_320"), 100, 10 }, { TEXT("moon_2_320"), 500, 50 }, { TEXT("moon_3_320"), 1000, 100 }, { TEXT("moon_4_320"), 3000, 300 } };
+	const TSharedRef<SHorizontalBox> Shelf = SNew(SHorizontalBox);
+	for (const FPack& Pack : Packs)
+	{
+		Shelf->AddSlot().AutoWidth().Padding(&Pack == Packs ? 0.f : 40.f, 0.f, 0.f, 0.f)
+		[
+			SNew(SBox).WidthOverride(385.f).HeightOverride(310.f)
+			[
+				SNew(SOverlay)
+				+ SOverlay::Slot() [ Frame(0.f) ]
+				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ BuildIcon(Pack.Icon, 165.f) ]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 2.f, 0.f, 8.f) [ Text(FString::FormatAsNumber(Pack.Amount), Heading(33.f, 20), Cream()) ]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::Kroner(Pack.Price), Body(18.f, EWeight::Medium), Cream(0.6f)) ]
+				]
+			]
+		];
+	}
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f) [ Text(GameText::Exchange, Heading(27.f, 30), Gold()) ]
+		+ SVerticalBox::Slot().AutoHeight() [ Exchange ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 34.f, 0.f, 12.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Bottom) [ Text(GameText::GetMoonglass, Heading(27.f, 30), Gold()) ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom) [ Text(GameText::NotForSale, Body(18.f), Cream(0.85f)) ]
+		]
+		+ SVerticalBox::Slot().AutoHeight() [ Shelf ];
+}
+
+TSharedRef<SWidget> SMenyRot::BuildShop()
+{
+	auto Shown = [this](EMenybutikk Tab) { return TAttribute<EVisibility>::CreateLambda([this, Tab] { return IsShopTab(Tab) ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; }); };
+	auto Hint = [this, Shown](const TCHAR* Key, const TCHAR* Meaning, EMenybutikk Tab) { return SNew(SBox).Visibility(Shown(Tab)) [ BuildHint(Key, Meaning) ]; };
+	return SNew(SOverlay)
+		+ SOverlay::Slot() [ Veil(0.5f, 0.f, 0.35f, 0.72f) ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(130.f, 84.f, 0.f, 0.f)
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::Shop, Heading(48.f, 60), Cream()) ]
+			+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 12.f, 0.f, 14.f) [ Rule(820.f, false) ]
+			+ SVerticalBox::Slot().AutoHeight() [ BuildShopTabs() ]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 100.f, 130.f, 0.f) [ BuildBalance(true) ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(130.f, 340.f, 0.f, 0.f) [ SNew(SBox).Visibility(Shown(EMenybutikk::Supplies)) [ BuildSupplies() ] ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(130.f, 304.f, 0.f, 0.f) [ SNew(SBox).WidthOverride(1660.f).Visibility(Shown(EMenybutikk::Moonglass)) [ BuildMoonglass() ] ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(130.f, 0.f, 0.f, 48.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeysTabs, GameText::HintMove, EMenybutikk::Supplies) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeysTabs, GameText::HintChange, EMenybutikk::Moonglass) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysOption, GameText::HintTabs) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeyEnter, GameText::Buy, EMenybutikk::Supplies) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeyEnter, GameText::Exchange, EMenybutikk::Moonglass) ]
 			+ SHorizontalBox::Slot().AutoWidth() [ Clickable(BuildHint(GameText::KeyEscape, GameText::Back), [](AMenyActor& Menu) { Menu.Back(); }) ]
 		];
 }

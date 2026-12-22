@@ -20,9 +20,10 @@ AHordeGameMode* UHordeUpgrades::GetGameMode() const
 	return GetTypedOuter<AHordeGameMode>();
 }
 
-void UHordeUpgrades::ResetForRun()
+void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 {
 	Sim.Reset(FMath::Rand());
+	for (const EHordeUpgrade Boon : Boons) { Sim.Grant(Boon); }
 	UpdateFactors();
 }
 

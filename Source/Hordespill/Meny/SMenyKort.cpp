@@ -72,16 +72,7 @@ int32 SMenyKort::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 {
 	const FVector2f Size = Geometry.GetLocalSize();
 	const float Fade = Style.GetColorAndOpacityTint().A;
-	DrawBox(Out, Layer, Geometry, FVector2f::ZeroVector, Size, Ink(0.86f * Fade));
-	DrawGradient(Out, Layer + 1, Geometry, FVector2f::ZeroVector, FVector2f(Size.X, Size.Y * 0.6f), Gold((0.08f + 0.2f * Glow) * Fade), Gold(0.f), false);
-	const FLinearColor Line = Gold((0.4f + 0.6f * Glow) * Fade);
-	const float Thick = 1.5f + Glow;
-	DrawBox(Out, Layer + 2, Geometry, FVector2f::ZeroVector, FVector2f(Size.X, Thick), Line);
-	DrawBox(Out, Layer + 2, Geometry, FVector2f(0.f, Size.Y - Thick), FVector2f(Size.X, Thick), Line);
-	DrawBox(Out, Layer + 2, Geometry, FVector2f::ZeroVector, FVector2f(Thick, Size.Y), Line);
-	DrawBox(Out, Layer + 2, Geometry, FVector2f(Size.X - Thick, 0.f), FVector2f(Thick, Size.Y), Line);
-	DrawDiamond(Out, Layer + 3, Geometry, FVector2f(Size.X * 0.5f, 0.f), 6.f + 3.f * Glow, Gold(Fade));
-	DrawDiamond(Out, Layer + 3, Geometry, FVector2f(Size.X * 0.5f, Size.Y), 6.f + 3.f * Glow, Gold(Fade));
+	DrawCard(Out, Layer, Geometry, Size, Glow, Fade);
 	return SCompoundWidget::OnPaint(Args, Geometry, Culling, Out, Layer + 4, Style, bParentEnabled);
 }
 

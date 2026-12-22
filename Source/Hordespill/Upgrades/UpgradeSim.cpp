@@ -49,6 +49,13 @@ bool FUpgradeSim::Choose(int32 Index, EHordeUpgrade& OutTaken)
 	return true;
 }
 
+bool FUpgradeSim::Grant(EHordeUpgrade Card)
+{
+	if (Card >= EHordeUpgrade::Mend || GetTaken(Card) >= GetMaxLevel(Card)) { return false; }
+	++Taken[static_cast<int32>(Card)];
+	return true;
+}
+
 FUpgradeFactors FUpgradeSim::GetFactors() const
 {
 	auto Factor = [this](EHordeUpgrade Card, float PerLevel) { return 1.f + PerLevel * GetTaken(Card); };

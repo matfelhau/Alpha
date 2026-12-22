@@ -67,6 +67,9 @@ public:
 	/** Tar kortet og legger fram neste tilbud. false hvis plassen er tom. */
 	bool Choose(int32 Index, EHordeUpgrade& OutTaken);
 
+	/** Et nivaa utenom valgene, f.eks. fra shoppen. false paa hoeyeste nivaa. */
+	bool Grant(EHordeUpgrade Card);
+
 	int32 GetTaken(EHordeUpgrade Card) const { return Taken[static_cast<int32>(Card)]; }
 	/** 0 = uten tak. */
 	static int32 GetMaxLevel(EHordeUpgrade Card) { return Card == EHordeUpgrade::Mend ? 0 : UpgradeRules::MaxLevel; }
