@@ -23,7 +23,8 @@ public:
 
 	/** Suger inn alt som ligger paa bakken. Kortene for nivaaene venter til alt er framme. */
 	void PullAll();
-	bool IsPullingAll() const { return Sim.IsPullingAll(); }
+	/** Ogsaa i ruten der det siste kommer fram. */
+	bool IsPullingAll() const { return bPulling; }
 
 	/** Nivaaet runden starter paa, til Training Ground. Gir ingen kort. */
 	void SetLevel(int32 Level) { Progress.Reset(Level); }
@@ -55,6 +56,7 @@ private:
 	int32 LastDrawn = 0;
 	/** Nivaaer fra PullAll som ikke har gitt kort ennaa. */
 	int32 WaitingLevels = 0;
+	bool bPulling = false;
 	/** Saa lenge til kortene kan komme. Tallet skal rekke aa telle ferdig. */
 	float LevelWait = 0.f;
 	float Clock = 0.f;

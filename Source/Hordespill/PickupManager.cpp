@@ -79,6 +79,7 @@ void APickupManager::ResetForRun()
 	Progress.Reset();
 	WaitingLevels = 0;
 	LevelWait = 0.f;
+	bPulling = false;
 	LevelUpAge = 1000.f;
 	Draw();
 	DrawLevelUp();
@@ -127,8 +128,10 @@ void APickupManager::Tick(float DeltaSeconds)
 	Collected.Reset();
 	Sim.Step(DeltaSeconds, FVector2f(FVector2D(Ildri->GetActorLocation())), Ildri->IsAlive() && !GameMode->IsRunOver(), Collected, GameMode->GetFactors().PickupRadius);
 	int32 Exp = 0;
+	bPulling = Sim.IsPullingAll();
 	for (const FPickup& Item : Collected)
 	{
+		bPulling |= Item.bCalled;
 		if (Item.Type == EPickupType::Exp) { Exp += Item.Value; }
 	}
 	const int32 Levels = Exp > 0 ? Progress.Add(Exp) : 0;
@@ -141,7 +144,7 @@ void APickupManager::Tick(float DeltaSeconds)
 	Draw();
 	DrawLevelUp();
 	// Til slutt, for kortene stopper runden. Suges alt inn, skal tallet telles ferdig foerst.
-	LevelWait = Sim.IsPullingAll() ? PickupLook::CountTime : FMath::Max(0.f, LevelWait - DeltaSeconds);
+	LevelWait = bPulling ? PickupLook::CountTime : FMath::Max(0.f, LevelWait - DeltaSeconds);
 	if (WaitingLevels > 0 && LevelWait <= 0.f)
 	{
 		const int32 Ready = WaitingLevels;

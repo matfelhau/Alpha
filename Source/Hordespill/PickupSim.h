@@ -31,6 +31,8 @@ struct FPickup
 	int32 Value = 1;
 	/** Suges inn av PullAll, uansett hvor langt unna den ligger. */
 	bool bCalled = false;
+	/** Sekunder siden PullAll. */
+	float CallTime = 0.f;
 	EPickupType Type = EPickupType::Exp;
 };
 
@@ -42,6 +44,9 @@ public:
 	static constexpr int32 MaxSplit = 5;
 	/** Spretter ut av fienden saa lenge, og kan ikke plukkes opp foer det. */
 	static constexpr float HopTime = 0.3f;
+
+	/** Fra PullAll til alt er framme, uansett avstand. */
+	static constexpr float PullAllSeconds = 1.6f;
 
 	explicit FPickupSim(int32 Seed = 1) : Random(Seed) {}
 

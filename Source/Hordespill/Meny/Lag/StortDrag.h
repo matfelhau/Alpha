@@ -17,7 +17,7 @@ public:
 	static constexpr float FadeSeconds = 0.4f;
 
 	void Reset() { *this = FStortDrag(); }
-	/** Gained er EXP i denne ruten, ToNext det nivaaet hun er paa trenger. bPulling: alt paa bakken suges inn. */
+	/** Gained er EXP i denne ruten, ToNext det nivaaet hun er paa trenger. bPulling: alt paa bakken suges inn, ogsaa i ruten der det siste kom. */
 	void Update(float DeltaSeconds, int32 Gained, int32 ToNext, bool bPulling);
 
 	bool IsBig() const { return bBig; }
