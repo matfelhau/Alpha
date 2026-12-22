@@ -42,6 +42,7 @@ public:
 	void AddCameraKick(float Strength);
 	/** For autotest: styrer bevegelse uten tastatur. */
 	void SetAutopilot(bool bEnabled) { bAutopilot = bEnabled; }
+	bool IsAutopilot() const { return bAutopilot; }
 	void SetInvulnerable(bool bEnabled) { bInvulnerable = bEnabled; }
 	/** Flammen er tegnet for spillkameraet, saa den tennes foerst paa vei inn i runden. */
 	void SetFlameWanted(bool bWanted) { bFlameWanted = bWanted; }
@@ -56,6 +57,8 @@ private:
 	void OnRestartPressed();
 	void OnConfirmPressed();
 	void OnQuitPressed();
+	/** Q og E. Se AAbilityManager. */
+	void OnAbilityPressed(int32 Slot);
 	void TryRestartAfterDeath();
 
 	FVector ReadMoveInput() const;
@@ -82,6 +85,7 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> RestartAction;
 	UPROPERTY() TObjectPtr<UInputAction> ConfirmAction;
 	UPROPERTY() TObjectPtr<UInputAction> QuitAction;
+	UPROPERTY() TArray<TObjectPtr<UInputAction>> AbilityActions;
 
 	/** Null hvis mannequinen mangler; da brukes den enkle figuren under. */
 	UPROPERTY() TObjectPtr<UIldriFigure> Figure;

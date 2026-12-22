@@ -7,6 +7,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "../AbilityManager.h"
 #include "../FireballManager.h"
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
@@ -322,7 +323,7 @@ void AMenyActor::SetRunActive(bool bActive)
 {
 	const AHordeGameMode* GameMode = GetGameMode();
 	if (!GameMode) { return; }
-	for (AActor* Actor : { static_cast<AActor*>(GameMode->GetHorde()), static_cast<AActor*>(GameMode->GetFireballs()), static_cast<AActor*>(GameMode->GetPickups()) })
+	for (AActor* Actor : { static_cast<AActor*>(GameMode->GetHorde()), static_cast<AActor*>(GameMode->GetFireballs()), static_cast<AActor*>(GameMode->GetPickups()), static_cast<AActor*>(GameMode->GetAbilities()) })
 	{
 		if (!Actor) { continue; }
 		Actor->SetActorTickEnabled(bActive);

@@ -23,8 +23,8 @@ namespace
 		static const TArray<FFigureText> Texts = {
 			{ TEXT("aurora"), TEXT("Set the whole field ablaze."), {
 				{ TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true },
-				{ TEXT("FireTrail"), TEXT("Fire Trail"), TEXT("Leaves burning ground behind her."), false },
-				{ TEXT("Explosion"), TEXT("Explosion"), TEXT("Blasts everything around her."), false } } },
+				{ TEXT("Trail"), TEXT("Trail"), TEXT("Leaves a path of her element behind her."), true },
+				{ TEXT("Burst"), TEXT("Burst"), TEXT("Blasts everything around her. Hits harder on marked enemies."), true } } },
 			{ TEXT("lyric"), TEXT("Play on the beat."), {
 				{ TEXT("PowerChord"), TEXT("Power Chord"), TEXT("A ring of sound bursts out on every beat."), false },
 				{ TEXT("Drop"), TEXT("Drop"), TEXT("Hit the beat to build a chain of stronger rings."), false },

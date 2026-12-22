@@ -6,6 +6,7 @@
 #include "HordeGameMode.generated.h"
 
 class AIldriPawn;
+class AAbilityManager;
 class AHordeManager;
 class AChordManager;
 class AFireballManager;
@@ -31,6 +32,7 @@ public:
 	AHordeManager* GetHorde() const { return Horde; }
 	AFireballManager* GetFireballs() const { return Fireballs; }
 	APickupManager* GetPickups() const { return Pickups; }
+	AAbilityManager* GetAbilities() const { return Abilities; }
 	/** Takten i spillet, felles for angrep og musikk. */
 	const FBeatClock& GetBeat() const { return Beat; }
 
@@ -56,6 +58,7 @@ private:
 	UPROPERTY() TObjectPtr<AHordeManager> Horde;
 	UPROPERTY() TObjectPtr<AFireballManager> Fireballs;
 	UPROPERTY() TObjectPtr<AChordManager> Chords;
+	UPROPERTY() TObjectPtr<AAbilityManager> Abilities;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;
 

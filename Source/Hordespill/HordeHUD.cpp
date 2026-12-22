@@ -1,5 +1,6 @@
 #include "HordeHUD.h"
 
+#include "AbilityManager.h"
 #include "GameText.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
@@ -79,6 +80,7 @@ void AHordeHUD::DrawHUD()
 		DrawHealthBar(*Ildri, DeltaSeconds);
 		DrawCounters(*GameMode);
 		DrawExp(*GameMode, DeltaSeconds);
+		DrawAbilities(*GameMode);
 		DrawHint(GameMode->GetRunTime());
 	}
 	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()))
@@ -182,6 +184,38 @@ void AHordeHUD::DrawExp(const AHordeGameMode& GameMode, float DeltaSeconds)
 	{
 		const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
 		PutText(GameText::LevelUp(Progress.GetLevel()), ScreenW * 0.5f, ScreenH * 0.27f, 52.f * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
+	}
+}
+
+void AHordeHUD::DrawAbilities(const AHordeGameMode& GameMode)
+{
+	using namespace HordeHUDPriv;
+	const AAbilityManager* Abilities = GameMode.GetAbilities();
+	const AIldriPawn* Ildri = GameMode.GetIldri();
+	if (!Abilities || !Ildri) { return; }
+	FLinearColor Element(Hordespill::Orange);
+	if (Ildri->GetElement() == EHordeElement::Sound) { Element = FLinearColor(ElementLook::Pink); }
+	else if (Ildri->GetElement() == EHordeElement::Bloom) { Element = FLinearColor(FColor(0x6F, 0xB8, 0x2A)); }
+
+	const TCHAR* const Keys[AAbilityManager::NumSlots] = { GameText::TrailKey, GameText::BurstKey };
+	const float Side = 62.f * Unit;
+	const float Edge = FMath::Max(1.f, 3.f * Unit);
+	const float Top = ScreenH - 96.f * Unit;
+	for (int32 Index = 0; Index < AAbilityManager::NumSlots; ++Index)
+	{
+		const AAbilityManager::FSlot& Slot = Abilities->GetSlot(Index);
+		if (!Slot.IsUsed()) { continue; }
+		const float Left = ScreenW * 0.5f + 300.f * Unit + Index * (Side + 18.f * Unit);
+		const bool bReady = Slot.Cooldown.IsReady();
+		const float Blink = FMath::Clamp(1.f - Slot.ReadyAge / 0.35f, 0.f, 1.f);
+		DrawRect(Tinted(bReady ? Hordespill::Gold : Hordespill::Navy, bReady ? 1.f : 0.85f), Left - Edge, Top - Edge, Side + 2.f * Edge, Side + 2.f * Edge);
+		DrawRect(Tinted(Hordespill::Navy, 0.95f), Left, Top, Side, Side);
+		// Fylles nedenfra mens den kjoeles ned.
+		const float Fill = Side * Slot.Cooldown.GetFraction();
+		const FLinearColor Shade = FMath::Lerp(Element, FLinearColor(Hordespill::Cream), Blink * 0.8f).CopyWithNewOpacity(bReady ? 1.f : 0.45f);
+		DrawRect(Shade, Left, Top + Side - Fill, Side, Fill);
+		PutText(bReady ? FString(Keys[Index]) : GameText::Seconds(Slot.Cooldown.Left), Left + Side * 0.5f, Top + Side * 0.5f, 26.f, Tinted(Hordespill::Cream, bReady ? 1.f : 0.8f), true, true);
+		if (!bReady) { PutText(Keys[Index], Left + Side - 11.f * Unit, Top + 12.f * Unit, 11.f, Tinted(Hordespill::Cream, 0.8f), true, true); }
 	}
 }
 

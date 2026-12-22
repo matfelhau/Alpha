@@ -25,6 +25,8 @@ private:
 	void DrawFps();
 	/** EXP-maaler langs toppen, og nivaa. */
 	void DrawExp(const AHordeGameMode& GameMode, float DeltaSeconds);
+	/** Q og E til hoeyre for livslinja, med nedkjoeling. */
+	void DrawAbilities(const AHordeGameMode& GameMode);
 	void DrawHint(float RunTime);
 	void DrawEdges(const FLinearColor& Tint, float Strength);
 	void DrawDeathScreen(const AHordeGameMode& GameMode);

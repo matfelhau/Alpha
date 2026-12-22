@@ -19,6 +19,11 @@ namespace GameText
 	inline FString LevelUp(int32 Number) { return FString::Printf(TEXT("Level %d!"), Number); }
 	inline FString Fps(int32 Number) { return FString::Printf(TEXT("%d FPS"), Number); }
 
+	// Evnene under spillet
+	inline const TCHAR* const TrailKey = TEXT("Q");
+	inline const TCHAR* const BurstKey = TEXT("E");
+	inline FString Seconds(float Left) { return FString::Printf(TEXT("%d"), FMath::CeilToInt32(Left)); }
+
 	// Hint i starten
 	inline const TCHAR* const MoveHint = TEXT("WASD or arrow keys to move   \u2022   Attacks fire on their own");
 	inline const TCHAR* const KeyHint = TEXT("R: new run   \u2022   Esc: pause");
