@@ -45,7 +45,7 @@ def draw(scale, clickable):
 def main():
     folder = Path(__file__).resolve().parent.parent / "Content" / "Meny" / "Peker"
     folder.mkdir(parents=True, exist_ok=True)
-    for name, clickable in (("peker", False), ("peker_valg", True)):
+    for name, clickable in (("peker_vanlig", False), ("peker_valg", True)):
         for suffix, scale in SCALES.items():
             draw(scale, clickable).save(folder / f"{name}{suffix}.png")
 

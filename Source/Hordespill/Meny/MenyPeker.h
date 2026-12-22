@@ -10,8 +10,8 @@ namespace MenyPeker
 	/** Der klikket treffer, som andel av bildet. Maa stemme med spissen i Verktoy/lag_musepeker.py. */
 	inline const FVector2D HotSpot(4.0 / 48.0, 4.0 / 48.0);
 
-	/** Bildene under Content, uten endelse. Den lyse vises over det som kan klikkes, og i runden. */
-	inline const TCHAR* const Dark = TEXT("Meny/Peker/peker");
+	/** Bildene under Content, uten endelse. Unreal tar med alle filer som begynner likt, saa det ene navnet kan ikke vaere starten paa det andre. Den lyse vises over det som kan klikkes, og i runden. */
+	inline const TCHAR* const Dark = TEXT("Meny/Peker/peker_vanlig");
 	inline const TCHAR* const Bright = TEXT("Meny/Peker/peker_valg");
 
 	/** Laster bildene. false naar et mangler, og da staar Windows-pekeren der. */
