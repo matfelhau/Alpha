@@ -55,6 +55,18 @@ namespace MenyDeler
 		});
 	}
 
+	TSharedRef<SWidget> ReadingVeil()
+	{
+		return SNew(SMenyTegning).Draw([](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+		{
+			constexpr float Solid = 940.f;
+			constexpr float Soft = 320.f;
+			const float High = Geometry.GetLocalSize().Y;
+			DrawBox(Out, Layer, Geometry, FVector2f::ZeroVector, FVector2f(Solid, High), Ink(0.8f * Fade));
+			DrawGradient(Out, Layer, Geometry, FVector2f(Solid, 0.f), FVector2f(Soft, High), Ink(0.8f * Fade), Ink(0.f), true);
+		});
+	}
+
 	TSharedRef<SWidget> Hint(const TCHAR* Key, const TCHAR* Meaning)
 	{
 		return SNew(SHorizontalBox)
