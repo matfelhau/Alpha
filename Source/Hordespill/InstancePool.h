@@ -16,11 +16,16 @@ struct FInstancePool
 
 	/** Kalles i BeginPlay. MeshPath er en av grunnformene i /Engine/BasicShapes. */
 	void SetUp(UInstancedStaticMeshComponent* InMesh, const TCHAR* MeshPath, int32 Count);
+	/** Det samme naar meshen og materialene alt er satt. */
+	void SetUp(UInstancedStaticMeshComponent* InMesh, int32 Count);
 	bool IsSetUp() const { return Mesh != nullptr; }
+	bool IsFull() const { return Used >= Transforms.Num(); }
 
 	void Begin() { Used = 0; }
 	/** Diameter i cm langs lokale akser. Er poolen full, hoppes delen over. */
 	void Push(const FVector& Location, const FVector& Diameter, const FQuat& Rotation, const FLinearColor& Color, float Glow);
+	/** Som over, for former som har sine egne maal. */
+	void Push(const FTransform& Transform, const FLinearColor& Color, float Glow);
 	void Flush();
 
 private:

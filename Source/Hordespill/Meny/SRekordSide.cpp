@@ -4,6 +4,7 @@
 #include "../Shop/HordeProgress.h"
 #include "Engine/World.h"
 #include "FiendeModell.h"
+#include "FiendeRamme.h"
 #include "InputCoreTypes.h"
 #include "MenyActor.h"
 #include "MenyDeler.h"
@@ -205,7 +206,7 @@ FMenyUtsnitt SRekordSide::GetView() const
 		return View;
 	}
 	// Fienden i Field Guide staar midt i rammen til venstre.
-	if (Choice.GetTab() == ERekordfane::FieldGuide) { View.Shot = FVector(800.0, -0.27, 62.0); }
+	if (Choice.GetTab() == ERekordfane::FieldGuide) { View.Shot = FiendeRamme::Shot; }
 	View.bEmpty = true;
 	return View;
 }

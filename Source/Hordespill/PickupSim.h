@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Math/RandomStream.h"
 
-/** Det fiender kan slippe. Nye typer: legg til her, i PickupRules (PickupSim.cpp) og i PickupLooks (PickupManager.cpp). */
+/** Det fiender kan slippe. Nye typer: legg til her, i PickupRules (PickupSim.cpp) og i Draw (PickupManager.cpp). */
 enum class EPickupType : uint8
 {
 	Exp,

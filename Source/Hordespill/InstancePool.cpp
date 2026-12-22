@@ -30,9 +30,14 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor& Owner, const TCHAR* N
 
 void FInstancePool::SetUp(UInstancedStaticMeshComponent* InMesh, const TCHAR* MeshPath, int32 Count)
 {
+	if (UStaticMesh* Shape = LoadObject<UStaticMesh>(nullptr, MeshPath)) { InMesh->SetStaticMesh(Shape); }
+	if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Hordespill::ToonInstancedMaterialPath)) { InMesh->SetMaterial(0, Material); }
+	SetUp(InMesh, Count);
+}
+
+void FInstancePool::SetUp(UInstancedStaticMeshComponent* InMesh, int32 Count)
+{
 	Mesh = InMesh;
-	if (UStaticMesh* Shape = LoadObject<UStaticMesh>(nullptr, MeshPath)) { Mesh->SetStaticMesh(Shape); }
-	if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Hordespill::ToonInstancedMaterialPath)) { Mesh->SetMaterial(0, Material); }
 	Transforms.Init(InstancePoolPriv::Hidden, Count);
 	Data.Init(0.f, Count * Hordespill::ToonCustomDataFloats);
 	Mesh->SetNumCustomDataFloats(Hordespill::ToonCustomDataFloats);
@@ -41,9 +46,14 @@ void FInstancePool::SetUp(UInstancedStaticMeshComponent* InMesh, const TCHAR* Me
 
 void FInstancePool::Push(const FVector& Location, const FVector& Diameter, const FQuat& Rotation, const FLinearColor& Color, float Glow)
 {
-	if (Used >= Transforms.Num()) { return; }
 	// Grunnformene er 100 cm.
-	Transforms[Used] = FTransform(Rotation, Location, Diameter / 100.0);
+	Push(FTransform(Rotation, Location, Diameter / 100.0), Color, Glow);
+}
+
+void FInstancePool::Push(const FTransform& Transform, const FLinearColor& Color, float Glow)
+{
+	if (IsFull()) { return; }
+	Transforms[Used] = Transform;
 	float* Values = &Data[Used * Hordespill::ToonCustomDataFloats];
 	Values[0] = Color.R;
 	Values[1] = Color.G;
