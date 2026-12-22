@@ -29,7 +29,13 @@ FString WeaponRules::GetText(EWeaponEffect Effect)
 
 FString WeaponRules::GetSignatureText(EWeaponEffect Effect, const FString& Character)
 {
-	return Effect == EWeaponEffect::FirstHit ? GameText::WeaponWave(Character) : FString();
+	switch (Effect)
+	{
+	case EWeaponEffect::FirstHit: return GameText::WeaponWave(Character);
+	case EWeaponEffect::WideFourth: return GameText::WeaponFullChain(Character);
+	case EWeaponEffect::Execute: return GameText::WeaponHarvest(Character, FMath::RoundToInt32((HarvestArea - 1.f) * 100.f));
+	default: return FString();
+	}
 }
 
 void FWeaponSim::Reset(EWeaponEffect InEffect, bool bInSignature)
@@ -40,11 +46,12 @@ void FWeaponSim::Reset(EWeaponEffect InEffect, bool bInSignature)
 	Attacks = 0;
 }
 
-FWeaponAttack FWeaponSim::NextAttack()
+FWeaponAttack FWeaponSim::NextAttack(bool bFullChain)
 {
 	++Attacks;
 	FWeaponAttack Attack;
-	if (Effect == EWeaponEffect::WideFourth && Attacks % WeaponRules::WideEvery == 0) { Attack.Area = WeaponRules::WideFactor; }
+	const int32 WideEvery = bSignature && bFullChain ? WeaponRules::WideEveryFullChain : WeaponRules::WideEvery;
+	if (Effect == EWeaponEffect::WideFourth && Attacks % WideEvery == 0) { Attack.Area = WeaponRules::WideFactor; }
 	Attack.bFullCircle = Effect == EWeaponEffect::FullCircleFifth && Attacks % WeaponRules::FullCircleEvery == 0;
 	Attack.bWave = bSignature && Effect == EWeaponEffect::FirstHit && Attacks % WeaponRules::WaveEvery == 0;
 	switch (Fusion)
