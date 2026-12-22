@@ -273,12 +273,17 @@ FName UpgradeRules::GetGoodWith(EHordeUpgrade Card, const TArray<FName>& Abiliti
 	static const FMatch Matches[] = {
 		{ EHordeUpgrade::Power, TEXT("Burst") },
 		{ EHordeUpgrade::Power, TEXT("Harvest") },
+		{ EHordeUpgrade::Power, TEXT("Flashpoint") },
 		{ EHordeUpgrade::Tempo, TEXT("PowerChord") },
+		{ EHordeUpgrade::Tempo, TEXT("PetalRing") },
 		{ EHordeUpgrade::Reach, TEXT("RadiantArc") },
 		{ EHordeUpgrade::Reach, TEXT("Reap") },
+		{ EHordeUpgrade::Reach, TEXT("FlareKick") },
 		{ EHordeUpgrade::Potency, TEXT("Trail") },
 		{ EHordeUpgrade::Potency, TEXT("PowerChord") },
 		{ EHordeUpgrade::Potency, TEXT("Overgrowth") },
+		{ EHordeUpgrade::Potency, TEXT("WildfireDash") },
+		{ EHordeUpgrade::Potency, TEXT("PetalRing") },
 	};
 	for (const FMatch& Match : Matches)
 	{

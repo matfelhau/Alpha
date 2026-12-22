@@ -310,6 +310,7 @@ FMenyKort UHordeUpgrades::MakeCard(EHordeUpgrade Card, EHordeElement Element, in
 		case EHordeElement::Time: Fill(TEXT("Potency"), GameText::PotencyTime, &GameText::PotencyTimeText); break;
 		case EHordeElement::Gravity: Fill(TEXT("Potency"), GameText::PotencyGravity, &GameText::PotencyGravityText); break;
 		case EHordeElement::Magnetism: Fill(TEXT("Potency"), GameText::PotencyMagnetism, &GameText::PotencyMagnetismText); break;
+		case EHordeElement::Ink: Fill(TEXT("Potency"), GameText::PotencyInk, &GameText::PotencyInkText); break;
 		default: Fill(TEXT("Potency"), GameText::PotencyFire, &GameText::PotencyFireText); break;
 		}
 		break;

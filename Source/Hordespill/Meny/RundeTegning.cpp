@@ -114,6 +114,40 @@ void RundeTegning::DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center
 			Arc(P(FMath::Sin(Angle), FMath::Cos(Angle)) * 0.65f, 0.34f, 0.f, 1.f);
 		}
 	}
+	else if (Icon == TEXT("WildfireDash"))
+	{
+		// En flamme med fart bak.
+		Path({ P(-0.1f, 0.8f), P(0.35f, 0.75f), P(0.8f, 0.3f), P(0.75f, -0.2f), P(0.4f, -0.05f), P(0.55f, -0.9f), P(-0.05f, -0.35f), P(-0.25f, 0.3f), P(-0.1f, 0.8f) });
+		Path({ P(-1.f, -0.3f), P(-0.45f, -0.3f) });
+		Path({ P(-1.f, 0.2f), P(-0.55f, 0.2f) });
+		Path({ P(-0.9f, 0.7f), P(-0.4f, 0.7f) });
+	}
+	else if (Icon == TEXT("Flashpoint"))
+	{
+		TArray<FVector2f> Star;
+		for (int32 Corner = 0; Corner <= 16; ++Corner)
+		{
+			const float Angle = Corner * UE_PI / 8.f;
+			Star.Add(Center + P(FMath::Sin(Angle), -FMath::Cos(Angle)) * (Radius * (Corner % 2 == 0 ? 1.05f : 0.5f)));
+		}
+		Stroke(Pen, Star, Tint, Thickness);
+		Arc(P(0.f, 0.f), 0.2f, 0.f, 1.f);
+	}
+	else if (Icon == TEXT("SafeGarden"))
+	{
+		// Et hjerte med en ring av hage rundt.
+		Path({ P(0.f, 0.5f), P(-0.45f, 0.05f), P(-0.42f, -0.28f), P(-0.18f, -0.38f), P(0.f, -0.15f), P(0.18f, -0.38f), P(0.42f, -0.28f), P(0.45f, 0.05f), P(0.f, 0.5f) });
+		for (int32 Part = 0; Part < 6; ++Part) { Arc(P(0.f, 0.f), 1.f, Part / 6.f + 0.03f, Part / 6.f + 0.13f); }
+	}
+	else if (Icon == TEXT("GoldenHour"))
+	{
+		// En virvel: bred oeverst og smal nederst.
+		Path({ P(-0.95f, -0.85f), P(0.f, -0.65f), P(0.95f, -0.85f) });
+		Path({ P(-0.7f, -0.35f), P(0.05f, -0.15f), P(0.75f, -0.35f) });
+		Path({ P(-0.45f, 0.15f), P(0.05f, 0.3f), P(0.5f, 0.15f) });
+		Path({ P(-0.2f, 0.6f), P(0.05f, 0.7f), P(0.28f, 0.6f) });
+		Path({ P(0.05f, 0.7f), P(0.f, 1.05f) });
+	}
 	else if (Icon == TEXT("Skull"))
 	{
 		Arc(P(0.f, -0.15f), 0.85f, -0.36f, 0.36f);

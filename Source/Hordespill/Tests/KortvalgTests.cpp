@@ -138,6 +138,8 @@ bool FKortPasserTest::RunTest(const FString&)
 	TestTrue(TEXT("Reach og sveipet"), UpgradeRules::GetGoodWith(EHordeUpgrade::Reach, Aurora) == TEXT("RadiantArc"));
 	TestTrue(TEXT("Power og Burst"), UpgradeRules::GetGoodWith(EHordeUpgrade::Power, Aurora) == TEXT("Burst"));
 	TestTrue(TEXT("Tempo og ringene"), UpgradeRules::GetGoodWith(EHordeUpgrade::Tempo, Lyric) == TEXT("PowerChord"));
+	TestTrue(TEXT("Reach og sparket"), UpgradeRules::GetGoodWith(EHordeUpgrade::Reach, { TEXT("FlareKick") }) == TEXT("FlareKick"));
+	TestTrue(TEXT("Tempo og bladringen"), UpgradeRules::GetGoodWith(EHordeUpgrade::Tempo, { TEXT("PetalRing") }) == TEXT("PetalRing"));
 	TestTrue(TEXT("Ikke en evne hun mangler"), UpgradeRules::GetGoodWith(EHordeUpgrade::Power, Lyric) == FName());
 	for (const EHordeUpgrade Card : { EHordeUpgrade::Swift, EHordeUpgrade::Magnet, EHordeUpgrade::Vitality, EHordeUpgrade::Mend })
 	{

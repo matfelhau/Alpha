@@ -66,7 +66,7 @@ private:
 class FExpProgress
 {
 public:
-	void Reset() { Level = 1; Exp = 0; }
+	void Reset(int32 StartLevel = 1) { Level = StartLevel; Exp = 0; }
 	/** Returnerer hvor mange nivaaer det ga. Resten tas med videre. */
 	int32 Add(int32 Amount);
 	/** EXP som trengs for aa komme fra Level til Level + 1. */

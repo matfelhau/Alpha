@@ -202,6 +202,7 @@ void AIldriPawn::ResetForRun()
 	FacingYaw = 180.f; // mot kameraet
 	CastFacingTime = 0.f;
 	HitProtection = 0.f;
+	DashMove.Reset();
 	TimeSinceDeath = 0.f;
 	CastPose = 0.f;
 	TimeSinceCast = TimeToCast = FIldriFigureState::NoCast;
@@ -235,6 +236,7 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		RestartAction = NewObject<UInputAction>(this, TEXT("IldriRestart"));
 		ConfirmAction = NewObject<UInputAction>(this, TEXT("IldriConfirm"));
 		QuitAction = NewObject<UInputAction>(this, TEXT("IldriQuit"));
+		TrainingAction = NewObject<UInputAction>(this, TEXT("IldriTraining"));
 
 		// X = hoeyre, Y = opp paa skjermen. Motsatte taster nuller hverandre ut.
 		MoveAction->ValueType = EInputActionValueType::Axis2D;
@@ -264,6 +266,8 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		InputMapping->MapKey(ConfirmAction, EKeys::Gamepad_FaceButton_Bottom);
 		InputMapping->MapKey(ConfirmAction, EKeys::Gamepad_Special_Right);
 		InputMapping->MapKey(QuitAction, EKeys::Escape);
+		InputMapping->MapKey(TrainingAction, EKeys::T);
+		InputMapping->MapKey(TrainingAction, EKeys::Gamepad_Special_Left);
 
 		const FKey AbilityKeys[AAbilityManager::NumSlots][2] = { { EKeys::Q, EKeys::Gamepad_LeftShoulder }, { EKeys::E, EKeys::Gamepad_RightShoulder } };
 		for (int32 Slot = 0; Slot < AAbilityManager::NumSlots; ++Slot)
@@ -293,6 +297,7 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	Enhanced->BindAction(RestartAction, ETriggerEvent::Started, this, &AIldriPawn::OnRestartPressed);
 	Enhanced->BindAction(ConfirmAction, ETriggerEvent::Started, this, &AIldriPawn::OnConfirmPressed);
 	Enhanced->BindAction(QuitAction, ETriggerEvent::Started, this, &AIldriPawn::OnQuitPressed);
+	Enhanced->BindAction(TrainingAction, ETriggerEvent::Started, this, &AIldriPawn::OnTrainingPressed);
 	for (int32 Slot = 0; Slot < AbilityActions.Num(); ++Slot) { Enhanced->BindAction(AbilityActions[Slot].Get(), ETriggerEvent::Started, this, &AIldriPawn::OnAbilityPressed, Slot); }
 	for (int32 Helper = 0; Helper < HelperActions.Num(); ++Helper) { Enhanced->BindAction(HelperActions[Helper].Get(), ETriggerEvent::Started, this, &AIldriPawn::OnHelperPressed, Helper); }
 }
@@ -323,6 +328,12 @@ void AIldriPawn::TryRestartAfterDeath()
 void AIldriPawn::OnQuitPressed()
 {
 	if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->OpenPauseMenu(); }
+}
+
+void AIldriPawn::OnTrainingPressed()
+{
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (GameMode && GameMode->GetTraining() && GameMode->GetMenu()) { GameMode->GetMenu()->OpenPage(TEXT("training")); }
 }
 
 void AIldriPawn::OnAbilityPressed(int32 Slot)
@@ -362,8 +373,8 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	// I naerkamp maa hun helt inntil, men ikke saa naer at de skader henne.
-	const bool bMelee = UHordeSelection::HasAbility(this, TEXT("RadiantArc")) || UHordeSelection::HasAbility(this, TEXT("Reap"));
-	const bool bRings = UHordeSelection::HasAbility(this, TEXT("PowerChord"));
+	const bool bMelee = UHordeSelection::HasAbility(this, TEXT("RadiantArc")) || UHordeSelection::HasAbility(this, TEXT("Reap")) || UHordeSelection::HasAbility(this, TEXT("FlareKick"));
+	const bool bRings = UHordeSelection::HasAbility(this, TEXT("PowerChord")) || UHordeSelection::HasAbility(this, TEXT("PetalRing"));
 	const float AvoidRange = bMelee ? 280.f : bRings ? 380.f : 650.f;
 	FVector EnemyLocation = FVector::ZeroVector;
 	FVector EnemyVelocity = FVector::ZeroVector;
@@ -387,7 +398,7 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 
 bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, bool bShot)
 {
-	if (Damage <= 0.f || bInvulnerable || !IsAlive() || HitProtection > 0.f) { return false; }
+	if (Damage <= 0.f || bInvulnerable || !IsAlive() || HitProtection > 0.f || DashMove.IsRunning()) { return false; }
 
 	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	FRundeTreff Hit;
@@ -403,6 +414,8 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, boo
 	AddCameraKick(0.8f);
 	if (GameMode) { GameMode->GetRunLog().AddHit(); }
 
+	// Paa Training Ground reiser hun seg med en gang.
+	if (!IsAlive() && GameMode && GameMode->GetTraining()) { Health = GetMaxHealth(); }
 	if (!IsAlive())
 	{
 		TimeSinceDeath = 0.f;
@@ -455,6 +468,14 @@ double AIldriPawn::GetSweepHeight() const
 	return Figure ? Figure->GetHandHeight() : GetActorLocation().Z;
 }
 
+void AIldriPawn::Dash(float Distance, float Time)
+{
+	if (!IsAlive()) { return; }
+	const bool bMoving = MoveVelocity.SizeSquared2D() > FMath::Square(40.0);
+	const FVector Way = bMoving ? MoveVelocity.GetSafeNormal2D() : FRotator(0.0, FacingYaw, 0.0).Vector();
+	DashMove.Begin(FVector2f(FVector2D(Way)), Distance, Time);
+}
+
 void AIldriPawn::AddCameraKick(float Strength)
 {
 	const float Kick = FMath::Clamp(Strength, 0.f, 1.f);
@@ -491,7 +512,8 @@ void AIldriPawn::TickMovement(float DeltaSeconds)
 	const float Speed = Hordespill::PlayerSpeed * (GameMode ? GameMode->GetFactors().MoveSpeed : 1.f);
 	MoveVelocity = FMath::VInterpConstantTo(OldVelocity, Input * Speed, DeltaSeconds, Speed / IldriPawnPriv::AccelerationTime);
 
-	FVector Location = GetActorLocation() + (OldVelocity + MoveVelocity) * (0.5 * DeltaSeconds);
+	const FVector2f Rush = IsAlive() ? DashMove.Step(DeltaSeconds) : FVector2f(0.f, 0.f);
+	FVector Location = GetActorLocation() + (OldVelocity + MoveVelocity) * (0.5 * DeltaSeconds) + FVector(Rush.X, Rush.Y, 0.0);
 	const double Limit = Hordespill::ArenaHalfSize - Hordespill::PlayerRadius;
 	if (FMath::Abs(Location.X) > Limit) { Location.X = FMath::Clamp(Location.X, -Limit, Limit); MoveVelocity.X = 0.0; }
 	if (FMath::Abs(Location.Y) > Limit) { Location.Y = FMath::Clamp(Location.Y, -Limit, Limit); MoveVelocity.Y = 0.0; }
