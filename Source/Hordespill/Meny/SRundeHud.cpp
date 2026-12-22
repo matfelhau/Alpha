@@ -262,6 +262,7 @@ namespace RundeHudPriv
 void SRundeHud::Construct(const FArguments& Args, const TSharedRef<const FRundeVisning>& InView)
 {
 	View = InView;
+	Layers = Args._Layers;
 	SetVisibility(EVisibility::HitTestInvisible);
 }
 
@@ -274,8 +275,10 @@ int32 SRundeHud::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 	const FGeometry Page = Geometry.MakeChild(Size / Scale, FSlateLayoutTransform(Scale));
 	// Det som hoerer til verden, ligger under resten av skjermen.
 	const FPen World{ Out, Layer, Page, Size.X / Scale, Size.Y / Scale, View->Shown };
-	constexpr int32 Above = 5;
-	const FPen Pen{ Out, Layer + Above, Page, World.W, World.H, World.Fade };
+	// Tallene og buene bruker de fem foerste.
+	constexpr int32 Own = 5;
+	const int32 Above = FRundeLagListe::Draw(Layers.Under, FPen{ Out, Layer + Own, Page, World.W, World.H, World.Fade }, *View);
+	const FPen Pen{ Out, Above, Page, World.W, World.H, World.Fade };
 
 	DrawNumbers(World, *View);
 	DrawHits(World, *View);
@@ -290,5 +293,5 @@ int32 SRundeHud::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 	const float Kills = Put(Pen, RundeTekst::Grouped(View->Kills), Body(21.f, EWeight::SemiBold), Pen.W - 48.f, 60.f, EAlign::Right, Cream());
 	DrawIcon(Pen, TEXT("Skull"), FVector2f(Pen.W - 48.f - Kills - 28.f, 60.f), 12.5f, Gold(Pen.Fade), 2.1f);
 	if (View->Fps > 0) { Put(Pen, GameText::Fps(View->Fps), Body(10.f), Pen.W - 16.f, Pen.H - 14.f, EAlign::Right, Cream(0.6f)); }
-	return Layer + Above + 6;
+	return FRundeLagListe::Draw(Layers.Over, FPen{ Out, Above + 6, Page, Pen.W, Pen.H, Pen.Fade }, *View);
 }

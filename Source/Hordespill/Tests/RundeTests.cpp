@@ -123,7 +123,7 @@ bool FRundeSkjultTest::RunTest(const FString&)
 	Flow.Choose(EMenyvalg::Settings);
 	TestTrue(TEXT("Settings fra hovedmenyen"), Hidden(Flow) && !Flow.IsShowingCover());
 	Flow.Back();
-	Flow.Choose(EMenyvalg::Play);
+	Flow.StartRun();
 	TestTrue(TEXT("Paa vei inn"), Hidden(Flow) && !Flow.IsShowingCover());
 	Flow.FinishEntering();
 	TestTrue(TEXT("Synlig i runden"), !Hidden(Flow) && !Flow.IsShowingCover());

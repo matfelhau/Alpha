@@ -38,7 +38,8 @@ void AHordeHUD::BeginPlay()
 	const TSharedRef<FRundeVisning> NewView = MakeShared<FRundeVisning>();
 	View = NewView;
 	if (!FApp::CanEverRender() || !GEngine || !GEngine->GameViewport) { return; }
-	SAssignNew(Meters, SRundeHud, NewView);
+	Layers = FRundeLagListe::Make();
+	SAssignNew(Meters, SRundeHud, NewView).Layers(Layers);
 	// Under menyene.
 	GEngine->GameViewport->AddViewportWidgetContent(Meters.ToSharedRef(), 10);
 }
@@ -112,6 +113,7 @@ void AHordeHUD::DrawHUD()
 		ReadPowerups(*GameMode);
 		ReadBoss(*GameMode, DeltaSeconds);
 		ReadArrows(*GameMode, *Ildri);
+		Layers.Read({ *this, *GameMode, *Ildri, DeltaSeconds, FVector2f(ScreenW, ScreenH) });
 		DrawLevelUp(*GameMode);
 		DrawWarning(*GameMode);
 		DrawHint(GameMode->GetRunTime());

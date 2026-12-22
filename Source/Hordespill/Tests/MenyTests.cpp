@@ -35,7 +35,7 @@ bool FMenyMarkeringTest::RunTest(const FString&)
 	Flow.Move(1);
 	TestEqual(TEXT("Tittelen har ingen liste"), Flow.GetMarked(), 0);
 	Flow.Confirm();
-	const TConstArrayView<EMenyvalg> Choices = FMenyFlyt::GetChoices(EMenyside::Main);
+	const TArray<EMenyvalg> Choices = FMenyFlyt::GetChoices(EMenyside::Main);
 	Flow.Move(-1);
 	TestTrue(TEXT("Opp fra toppen gaar til Quit"), Choices[Flow.GetMarked()] == EMenyvalg::Quit);
 	for (int32 Step = 0; Step < 10; ++Step)
@@ -61,8 +61,8 @@ bool FMenyTilbakeTest::RunTest(const FString&)
 	TestTrue(TEXT("Characters"), Flow.GetSide() == EMenyside::Characters);
 	TestTrue(TEXT("Play finnes ikke der"), Flow.Choose(EMenyvalg::Play) == EMenyhandling::None);
 	Flow.Back();
-	TestTrue(TEXT("Tilbake med Characters markert"), Flow.GetSide() == EMenyside::Main && Flow.GetMarked() == 1);
-	Flow.Choose(EMenyvalg::Play);
+	TestTrue(TEXT("Tilbake med Characters markert"), Flow.GetSide() == EMenyside::Main && FMenyFlyt::GetChoices(EMenyside::Main)[Flow.GetMarked()] == EMenyvalg::Characters);
+	Flow.StartRun();
 	Flow.FinishEntering();
 	TestTrue(TEXT("Esc gir pause"), Flow.Back() == EMenyhandling::Pause && Flow.GetSide() == EMenyside::Paused);
 	TestTrue(TEXT("Esc igjen fortsetter"), Flow.Back() == EMenyhandling::Resume && Flow.GetSide() == EMenyside::Playing);
@@ -72,8 +72,8 @@ bool FMenyTilbakeTest::RunTest(const FString&)
 	TestTrue(TEXT("Ny runde"), Flow.Choose(EMenyvalg::Restart) == EMenyhandling::RestartRun && Flow.GetSide() == EMenyside::Playing);
 	Flow.PlayerDied();
 	TestTrue(TEXT("Characters finnes ikke paa resultatet"), Flow.Choose(EMenyvalg::Characters) == EMenyhandling::None && Flow.GetSide() == EMenyside::Result);
-	Flow.Move(1);
-	TestTrue(TEXT("Hovedmenyen er det andre valget"), Flow.Confirm() == EMenyhandling::LeaveRun && Flow.GetSide() == EMenyside::Main);
+	Flow.Mark(FMenyFlyt::GetChoices(EMenyside::Result).Find(EMenyvalg::MainMenu));
+	TestTrue(TEXT("Hovedmenyen kan velges"), Flow.Confirm() == EMenyhandling::LeaveRun && Flow.GetSide() == EMenyside::Main);
 	return true;
 }
 
@@ -103,12 +103,12 @@ bool FMenyFaneTest::RunTest(const FString&)
 	Flow.Choose(EMenyvalg::Characters);
 	TestTrue(TEXT("Starter paa Overview"), Flow.GetTab() == EMenyfane::Overview);
 	Flow.MoveTab(-1);
-	TestTrue(TEXT("Venstre fra den foerste gaar til den siste"), Flow.GetTab() == EMenyfane::Awakening);
+	TestTrue(TEXT("Venstre fra den foerste gaar til den siste"), Flow.GetTab() == FMenyFlyt::GetTabs().Last());
 	Flow.MoveTab(1);
 	Flow.MoveTab(1);
-	TestTrue(TEXT("Hoeyre gaar en om gangen"), Flow.GetTab() == EMenyfane::Weapon);
+	TestTrue(TEXT("Hoeyre gaar en om gangen"), Flow.GetTab() == FMenyFlyt::GetTabs()[1]);
 	Flow.MoveTab(0);
-	TestTrue(TEXT("Null flytter ikke"), Flow.GetTab() == EMenyfane::Weapon);
+	TestTrue(TEXT("Null flytter ikke"), Flow.GetTab() == FMenyFlyt::GetTabs()[1]);
 	Flow.Back();
 	Flow.Choose(EMenyvalg::Characters);
 	TestTrue(TEXT("Overview igjen naar siden aapnes paa nytt"), Flow.GetTab() == EMenyfane::Overview);
@@ -122,7 +122,7 @@ bool FMenyKortTest::RunTest(const FString&)
 	Flow.OfferUpgrade(3);
 	TestTrue(TEXT("Ingen kort foer runden"), Flow.GetSide() == EMenyside::Title);
 	Flow.Confirm();
-	Flow.Choose(EMenyvalg::Play);
+	Flow.StartRun();
 	Flow.FinishEntering();
 	TestFalse(TEXT("Runden gaar"), Flow.IsHoldingRun());
 	Flow.OfferUpgrade(0);
