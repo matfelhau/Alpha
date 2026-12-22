@@ -359,7 +359,7 @@ FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f&
 	return Hit;
 }
 
-void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit)
+void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, FReaches Reaches, TFunctionRef<void(const FHordeSimHit&)> OnHit)
 {
 	if (AliveCount == 0) { return; }
 	EnsureGrid();
@@ -377,7 +377,7 @@ void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage,
 			const float Reach = FMath::Max(0.f, Radius) + Radii[Index];
 			if (!IsAlive(Index) || Offset.SizeSquared() > Reach * Reach) { continue; }
 			const int32 Slot = States[Index].Slot;
-			if (Struck[Slot]) { continue; }
+			if (Struck[Slot] || !Reaches(Offset, Radii[Index])) { continue; }
 			Struck[Slot] = true;
 			FVector2f Direction;
 			SimSplitLength(Offset, States[Index].Facing * -1.f, Direction);

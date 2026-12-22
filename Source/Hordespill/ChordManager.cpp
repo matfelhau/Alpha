@@ -81,7 +81,7 @@ void AChordManager::Tick(float DeltaSeconds)
 	bool bKilled = false;
 	auto Strike = [&](FChordRing& Ring, float Radius)
 	{
-		Horde->HitInCircle(FVector(FVector2D(Ring.Center), 0.0), Radius, Settings.Damage, Settings.Knockback, Ring.Struck, [&](const FHordeHit& Hit)
+		Horde->HitInCircle(FVector(FVector2D(Ring.Center), 0.0), Radius, Settings.Damage, Settings.Knockback, Ring.Struck, [](const FVector2f&, float) { return true; }, [&](const FHordeHit& Hit)
 		{
 			bHit = true;
 			bKilled |= Hit.bKilled;

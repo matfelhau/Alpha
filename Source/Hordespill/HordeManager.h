@@ -30,7 +30,7 @@ public:
 	/** Foerste levende fiende som en kule med Radius treffer langs Start->End (XY). Gir skade og dytt. */
 	FHordeHit HitAlongSegment(const FVector& Start, const FVector& End, float Radius, float Damage, float Knockback);
 	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Se FHordeSim::HitInCircle. */
-	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit);
+	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, FHordeSim::FReaches Reaches, TFunctionRef<void(const FHordeHit&)> OnHit);
 	int32 GetAliveCount() const;
 	int32 GetKillCount() const;
 	/** For ytelsestest: hold bestanden paa Count (etterfyll straks). -1 = vanlig, voksende horde. */

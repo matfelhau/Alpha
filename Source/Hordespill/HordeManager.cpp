@@ -145,9 +145,9 @@ FHordeHit AHordeManager::HitAlongSegment(const FVector& Start, const FVector& En
 	return Hit;
 }
 
-void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit)
+void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, FHordeSim::FReaches Reaches, TFunctionRef<void(const FHordeHit&)> OnHit)
 {
-	Sim.HitInCircle(FVector2f(FVector2D(Center)), Radius, Damage, Knockback, Struck, [this, &OnHit](const FHordeSimHit& SimHit)
+	Sim.HitInCircle(FVector2f(FVector2D(Center)), Radius, Damage, Knockback, Struck, Reaches, [this, &OnHit](const FHordeSimHit& SimHit)
 	{
 		if (SimHit.bKilled) { DropReward(SimHit.EnemyPosition); }
 		FHordeHit Hit;

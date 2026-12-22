@@ -72,8 +72,10 @@ public:
 	int32 FindNearest(const FVector2f& From, float Range) const;
 	/** Foerste levende fiende langs Start->End. Knockback er startfart paa dyttet i cm/s. */
 	FHordeSimHit HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback);
-	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Merker dem, saa samme angrep treffer hver fiende en gang. */
-	void HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit);
+	/** Avstand fra midten av angrepet og fiendens radius. false sparer fienden. */
+	using FReaches = TFunctionRef<bool(const FVector2f& Offset, float EnemyRadius)>;
+	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Merker dem, saa samme angrep treffer hver fiende en gang. Reaches kan snevre inn formen. */
+	void HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, TBitArray<>& Struck, FReaches Reaches, TFunctionRef<void(const FHordeSimHit&)> OnHit);
 	/** Naermeste levende fiende som beroerer spilleren, ellers INDEX_NONE. */
 	int32 FindTouching(const FVector2f& PlayerPosition) const;
 
