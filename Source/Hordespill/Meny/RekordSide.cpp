@@ -2,6 +2,7 @@
 
 #include "../GameText.h"
 #include "../HordeRoster.h"
+#include "FiendeRamme.h"
 #include "MenyFigurer.h"
 #include "MenyStil.h"
 #include "RekordVisning.h"
@@ -22,6 +23,14 @@ namespace
 		Put(Pen, Title, Heading(48.f, 40), RekordSide::Left, 102.f, EAlign::Left, Cream());
 		DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(RekordSide::Left + 7.f, 156.f), 7.f, Gold(Pen.Fade));
 		DrawGradient(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(RekordSide::Left + 22.f, 155.f), FVector2f(Width, 1.5f), Gold(0.9f * Pen.Fade), Gold(0.f), true);
+	}
+
+	/** Som Fit, men med vanlig skrift. */
+	FSlateFontInfo FitBody(const FString& Line, float Size, float Width)
+	{
+		float Tall = 0.f;
+		const float Wide = Measure(Line, Body(Size), Tall);
+		return Body(Wide > Width ? Size * Width / Wide : Size);
 	}
 
 	void DrawVeil(const FPen& Pen, float From, float To, float Strength)
@@ -170,52 +179,61 @@ void RekordSide::DrawFieldGuide(const FPen& Pen, const FRekordVisning& View, int
 {
 	if (!View.Enemies.IsValidIndex(Marked)) { return; }
 	const FRekordFiende& Enemy = View.Enemies[Marked];
-	const float Right = Pen.W - 120.f;
-	const float Start = Right - 620.f;
+	constexpr float Column = 620.f;
+	const float Right = Pen.W - 100.f;
+	const float Start = Right - Column;
 
-	DrawVeil(Pen, 0.f, 520.f, 0.75f);
-	DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Start - 300.f, 0.f), FVector2f(260.f, Pen.H), Ink(0.f), Ink(0.86f * Pen.Fade), true);
-	DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Start - 40.f, 0.f), FVector2f(Pen.W - Start + 40.f, Pen.H), Ink(0.86f * Pen.Fade));
-	DrawGradient(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(0.f, Pen.H - 420.f), FVector2f(Pen.W, 420.f), Ink(0.f), Ink(0.92f * Pen.Fade), false);
-	DrawTitle(Pen, GameText::FieldGuide, 420.f);
-	// Mellom fanene og kortene.
-	const FVector2f Frame(Pen.W * 0.365f, 480.f);
-	DrawDiamondLine(Pen.Out, Pen.Layer + 1, Pen.Geometry, Frame, 300.f, Gold(0.35f * Pen.Fade), 1.5f);
-	DrawDiamondLine(Pen.Out, Pen.Layer + 1, Pen.Geometry, Frame, 268.f, Gold(0.16f * Pen.Fade), 1.5f);
+	// Engen er lys rundt fienden, og flatene med tekst er tette.
+	DrawVeil(Pen, 0.f, 420.f, 0.45f);
+	DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Start - 170.f, 0.f), FVector2f(130.f, Pen.H), Ink(0.f), Ink(0.92f * Pen.Fade), true);
+	DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Start - 40.f, 0.f), FVector2f(Pen.W - Start + 40.f, Pen.H), Ink(0.92f * Pen.Fade));
+	constexpr float Shade = 780.f;
+	constexpr float Dark = 960.f;
+	DrawGradient(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(0.f, Shade), FVector2f(Pen.W, Dark - Shade), Ink(0.f), Ink(0.88f * Pen.Fade), false);
+	DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(0.f, Dark), FVector2f(Pen.W, FMath::Max(0.f, Pen.H - Dark)), Ink(0.88f * Pen.Fade));
+
+	Put(Pen, GameText::FieldGuide, Heading(58.f, 40), Left, 122.f, EAlign::Left, Cream());
+	DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left + 7.f, 190.f), 8.f, Gold(Pen.Fade));
+	DrawGradient(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left + 20.f, 189.f), FVector2f(420.f, 2.f), Gold(0.9f * Pen.Fade), Gold(0.f), true);
 	if (!Enemy.bMet)
 	{
-		DrawDiamond(Pen.Out, Pen.Layer + 1, Pen.Geometry, Frame, 268.f, Ink(0.6f * Pen.Fade));
-		Put(Pen, TEXT("?"), Heading(150.f, 0), Frame.X, Frame.Y, EAlign::Center, Gold());
+		// Rammen bak en kjent fiende staar i verdenen, se AFiendeModell. Her er det ingen modell, saa den tegnes paa flaten.
+		const FVector2f Frame(Pen.W * 0.5f * (1.f + static_cast<float>(FiendeRamme::Shot.Y)), FiendeRamme::CenterY);
+		DrawDiamond(Pen.Out, Pen.Layer + 1, Pen.Geometry, Frame, FiendeRamme::InnerRadius, Ink(0.6f * Pen.Fade));
+		DrawDiamondLine(Pen.Out, Pen.Layer + 2, Pen.Geometry, Frame, FiendeRamme::Radius, Gold(0.8f * Pen.Fade), 2.f);
+		DrawDiamondLine(Pen.Out, Pen.Layer + 2, Pen.Geometry, Frame, FiendeRamme::InnerRadius, Gold(0.35f * Pen.Fade), 1.5f);
+		Put(Pen, TEXT("?"), Heading(170.f, 0), Frame.X, Frame.Y, EAlign::Center, Gold());
 	}
 
 	const bool bBoss = EnemyKinds::IsBoss(Enemy.Kind);
-	Put(Pen, bBoss ? GameText::BossLabel : GameText::Enemy, Body(16.5f, EWeight::Medium), Start, 188.f, EAlign::Left, Gold());
-	Put(Pen, Enemy.Name, Fit(Enemy.Name, 54.f, 620.f), Start - 2.f, 242.f, EAlign::Left, Cream());
-	Put(Pen, Enemy.Text, Body(18.f), Start, 305.f, EAlign::Left, Cream(0.85f));
-	DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Start + 7.f, 350.f), 7.f, Gold(Pen.Fade));
-	DrawGradient(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Start + 22.f, 349.f), FVector2f(598.f, 1.5f), Gold(0.9f * Pen.Fade), Gold(0.f), true);
+	Put(Pen, bBoss ? GameText::BossLabel : GameText::Enemy, Body(21.f, EWeight::Medium), Start + 2.f, 97.f, EAlign::Left, Gold());
+	Put(Pen, Enemy.Name, Fit(Enemy.Name, 64.f, Column), Start - 3.f, 162.f, EAlign::Left, Cream());
+	Put(Pen, Enemy.Text, FitBody(Enemy.Text, 21.f, Column), Start, 239.f, EAlign::Left, Cream(0.92f));
+	DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Start + 7.f, 282.f), 8.f, Gold(Pen.Fade));
+	DrawGradient(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Start + 20.f, 281.f), FVector2f(Column - 20.f, 2.f), Gold(0.9f * Pen.Fade), Gold(0.f), true);
 	if (Enemy.bMet)
 	{
 		const FString Count = RundeTekst::Grouped(Enemy.Kills);
-		const float Wide = Put(Pen, Count, Fit(Count, 82.f, 270.f), Start, 452.f, EAlign::Left, Gold());
-		const float At = Start + FMath::Max(Wide, 100.f) + 46.f;
-		Put(Pen, GameText::Defeated, Body(19.f, EWeight::Medium), At, 425.f, EAlign::Left, Cream());
+		const float Wide = Put(Pen, Count, Fit(Count, 99.f, 240.f), Start - 2.f, 395.f, EAlign::Left, Gold());
+		const float At = Start + FMath::Max(Wide, 130.f) + 46.f;
+		Put(Pen, GameText::Defeated, Body(23.f, EWeight::SemiBold), At, 351.f, EAlign::Left, Cream());
 		for (int32 Index = 0; Index < RecordRules::NumMarks; ++Index)
 		{
-			const FVector2f Center(Right - 14.f - 28.f * (RecordRules::NumMarks - 1 - Index), 422.f);
-			if (Index < Enemy.Marks) { DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, 6.f, Gold(Pen.Fade)); }
-			DrawDiamondLine(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, 9.f, Gold((Index < Enemy.Marks ? 1.f : 0.5f) * Pen.Fade), 1.5f);
+			const FVector2f Center(Right - 12.f - 34.f * (RecordRules::NumMarks - 1 - Index), 349.f);
+			if (Index < Enemy.Marks) { DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, 7.f, Gold(Pen.Fade)); }
+			DrawDiamondLine(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, 11.f, Gold((Index < Enemy.Marks ? 1.f : 0.6f) * Pen.Fade), 1.5f);
 		}
 		const float Share = Enemy.NextMark > 0 ? static_cast<float>(Enemy.Kills) / Enemy.NextMark : 1.f;
-		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(At, 457.f), FVector2f(Right - At, 5.f), Cream(0.16f * Pen.Fade));
-		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, FVector2f(At, 457.f), FVector2f((Right - At) * FMath::Clamp(Share, 0.f, 1.f), 5.f), Gold(Pen.Fade));
-		Put(Pen, Enemy.NextMark > 0 ? GameText::ToNextMark(RundeTekst::Grouped(Enemy.NextMark - Enemy.Kills)) : FString(GameText::AllMarks), Body(14.5f), At, 486.f, EAlign::Left, Cream(0.78f));
+		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(At, 384.f), FVector2f(Right - At, 9.f), Cream(0.2f * Pen.Fade));
+		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, FVector2f(At, 384.f), FVector2f((Right - At) * FMath::Clamp(Share, 0.f, 1.f), 9.f), Gold(Pen.Fade));
+		const FString Next = Enemy.NextMark > 0 ? GameText::ToNextMark(RundeTekst::Grouped(Enemy.NextMark - Enemy.Kills)) : FString(GameText::AllMarks);
+		Put(Pen, Next, FitBody(Next, 18.5f, Right - At), At, 425.f, EAlign::Left, Cream(0.86f));
 		for (int32 Index = 0; Index < Enemy.Facts.Num(); ++Index)
 		{
-			const float Y = 560.f + 56.f * Index;
-			Put(Pen, Enemy.Facts[Index].Key, Body(17.f), Start, Y, EAlign::Left, Cream(0.85f));
-			Put(Pen, Enemy.Facts[Index].Value, Body(18.f, EWeight::SemiBold), Right, Y, EAlign::Right, Cream());
-			DrawGradient(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Start, Y + 27.f), FVector2f(620.f, 1.5f), Gold(0.4f * Pen.Fade), Gold(0.12f * Pen.Fade), true);
+			const float Y = 523.f + 64.f * Index;
+			Put(Pen, Enemy.Facts[Index].Key, Body(20.f), Start, Y, EAlign::Left, Cream(0.86f));
+			Put(Pen, Enemy.Facts[Index].Value, Body(21.5f, EWeight::SemiBold), Right, Y, EAlign::Right, Cream());
+			DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Start, Y + 28.f), FVector2f(Column, 1.5f), Gold(0.35f * Pen.Fade));
 		}
 	}
 
@@ -223,24 +241,28 @@ void RekordSide::DrawFieldGuide(const FPen& Pen, const FRekordVisning& View, int
 	for (int32 Index = 0; Index < View.Enemies.Num(); ++Index)
 	{
 		const FRekordFiende& Card = View.Enemies[Index];
-		const FVector2f Place(Left + (CardWide + CardGap) * Index, CardTop);
 		const bool bMarked = Index == Marked;
-		if (bMarked) { DrawGradient(Pen.Out, Pen.Layer + 2, Pen.Geometry, Place, FVector2f(CardWide, CardHeight), Gold(0.26f * Pen.Fade), Gold(0.03f * Pen.Fade), false); }
-		const float Line = bMarked ? 2.f : 1.f;
-		const FLinearColor Border = Gold((bMarked ? 1.f : 0.35f) * Pen.Fade);
-		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, Place, FVector2f(CardWide, Line), Border);
-		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, Place + FVector2f(0.f, CardHeight - Line), FVector2f(CardWide, Line), Border);
-		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, Place, FVector2f(Line, CardHeight), Border);
-		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, Place + FVector2f(CardWide - Line, 0.f), FVector2f(Line, CardHeight), Border);
+		const float Lift = bMarked ? CardLift : 0.f;
+		const FVector2f Place(Left + (CardWide + CardGap) * Index, CardTop - Lift);
+		const FVector2f Size(CardWide, CardHeight + 2.f * Lift);
+		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Place, Size, Ink((bMarked ? 1.f : 0.9f) * Pen.Fade));
+		DrawGradient(Pen.Out, Pen.Layer + 3, Pen.Geometry, Place, FVector2f(Size.X, Size.Y * 0.65f), Gold((bMarked ? 0.36f : 0.09f) * Pen.Fade), Gold(0.f), false);
+		const float Line = bMarked ? 3.f : 1.5f;
+		const FLinearColor Border = Gold((bMarked ? 1.f : 0.4f) * Pen.Fade);
+		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, Place, FVector2f(Size.X, Line), Border);
+		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, Place + FVector2f(0.f, Size.Y - Line), FVector2f(Size.X, Line), Border);
+		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, Place, FVector2f(Line, Size.Y), Border);
+		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, Place + FVector2f(Size.X - Line, 0.f), FVector2f(Line, Size.Y), Border);
 
 		const float Middle = Place.X + CardWide * 0.5f;
-		Put(Pen, Card.Name, Body(15.f, EWeight::Medium), Middle, CardTop + 42.f, EAlign::Center, !Card.bMet ? Cream(0.45f) : bMarked ? Gold() : Cream());
-		Put(Pen, Card.bMet ? RundeTekst::Grouped(Card.Kills) : FString(TEXT("?")), Heading(27.f, 0), Middle, CardTop + 88.f, EAlign::Center, Card.bMet ? Cream() : Cream(0.45f));
+		const FString Kills = Card.bMet ? RundeTekst::Grouped(Card.Kills) : FString(TEXT("?"));
+		Put(Pen, Card.Name, Body(18.f, EWeight::Medium), Middle, CardTop + 34.f, EAlign::Center, !Card.bMet ? Cream(0.55f) : bMarked ? Gold() : Cream());
+		Put(Pen, Kills, Fit(Kills, 31.5f, CardWide - 24.f), Middle, CardTop + 76.f, EAlign::Center, Card.bMet ? Cream() : Cream(0.55f));
 		for (int32 Mark = 0; Card.bMet && Mark < RecordRules::NumMarks; ++Mark)
 		{
-			const FVector2f Center(Middle + 20.f * (Mark - 0.5f * (RecordRules::NumMarks - 1)), CardTop + 134.f);
+			const FVector2f Center(Middle + 24.f * (Mark - 0.5f * (RecordRules::NumMarks - 1)), CardTop + 123.f);
 			if (Mark < Card.Marks) { DrawDiamond(Pen.Out, Pen.Layer + 3, Pen.Geometry, Center, 6.f, Gold(Pen.Fade)); }
-			else { DrawDiamondLine(Pen.Out, Pen.Layer + 3, Pen.Geometry, Center, 6.f, Gold(0.45f * Pen.Fade), 1.2f); }
+			DrawDiamondLine(Pen.Out, Pen.Layer + 3, Pen.Geometry, Center, 8.f, Gold((Mark < Card.Marks ? 1.f : 0.5f) * Pen.Fade), 1.2f);
 		}
 	}
 }
