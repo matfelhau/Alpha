@@ -68,13 +68,13 @@ bool FSkadetallHordeTest::RunTest(const FString&)
 	const FVector2f Far(5000.f, 0.f);
 	FHordeSim Sim(7);
 	Sim.AddEnemy(FVector2f(0.f, 0.f), EHordeKind::Thornback);
-	TBitArray<> Struck;
+	TBitArray<> Struck(false, FHordeSim::MaxSlots);
 	auto Ignore = [](const FHordeSimHit&) {};
 	Sim.HitInCircle(FVector2f(0.f, 0.f), 50.f, 5.f, 0.f, EHordeEffect::None, Struck, Ignore);
 	TestEqual(TEXT("Ingen merker naar ingen spoer"), Sim.GetMarks().Num(), 0);
 
 	Sim.SetMarking(true);
-	Struck.Reset();
+	Struck.Init(false, FHordeSim::MaxSlots);
 	Sim.HitInCircle(FVector2f(0.f, 0.f), 50.f, 5.f, 0.f, EHordeEffect::Burning, Struck, Ignore);
 	if (!TestEqual(TEXT("Ett treff"), Sim.GetMarks().Num(), 1)) { return false; }
 	TestTrue(TEXT("Skaden og kilden"), Sim.GetMarks()[0].Amount == 5.f && Sim.GetMarks()[0].Source == EHordeDamage::Basic && !Sim.GetMarks()[0].bBurn);
@@ -90,7 +90,7 @@ bool FSkadetallHordeTest::RunTest(const FString&)
 	Sim.ClearMarks();
 	for (int32 Hit = 0; Hit < 2 * FHordeSim::MaxMarks; ++Hit)
 	{
-		Struck.Reset();
+		Struck.Init(false, FHordeSim::MaxSlots);
 		Sim.HitInCircle(Sim.GetPosition(0), 50.f, 0.01f, 0.f, EHordeEffect::None, Struck, Ignore);
 	}
 	TestEqual(TEXT("Listen har et tak"), Sim.GetMarks().Num(), FHordeSim::MaxMarks);
