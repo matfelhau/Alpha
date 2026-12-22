@@ -129,19 +129,3 @@ float FPuddleSim::GetLakeSize() const
 	if (!HasLake()) { return 0.f; }
 	return FMath::Min(1.f, LakeAge / 0.35f) * FMath::Clamp((Stillwater.Time - LakeAge) / 0.5f, 0.f, 1.f);
 }
-
-void FFrostSim::Begin(const FVector2f& Center, TArray<FFrozen>&& Wet)
-{
-	Frozen = MoveTemp(Wet);
-	Next = 0;
-	Age = 0.f;
-	for (FFrozen& One : Frozen) { One.Time = Settings.FreezeTime + FMath::Min(Settings.MaxSpread, FMath::Sqrt(FVector2f::DistSquared(One.Position, Center)) / Settings.Speed); }
-	Frozen.Sort([](const FFrozen& A, const FFrozen& B) { return A.Time < B.Time; });
-}
-
-void FFrostSim::Step(float DeltaSeconds, TFunctionRef<void(const FFrozen&)> Shatter)
-{
-	if (!IsRunning() || !(DeltaSeconds > 0.f)) { return; }
-	Age += DeltaSeconds;
-	while (IsRunning() && Frozen[Next].Time <= Age) { Shatter(Frozen[Next++]); }
-}

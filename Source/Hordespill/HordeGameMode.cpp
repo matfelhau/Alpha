@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "Evner/BlazeManager.h"
 #include "Evner/GardenManager.h"
+#include "Evner/InkManager.h"
 #include "Evner/NightManager.h"
 #include "Evner/PetalManager.h"
 #include "Evner/RainManager.h"
@@ -62,6 +63,7 @@ TArray<AActor*> AHordeGameMode::GetRunActors() const
 	Actors.Add(Petals.Get());
 	Actors.Add(Rain.Get());
 	Actors.Add(Night.Get());
+	Actors.Add(Ink.Get());
 	Actors.Add(Team.Get());
 	Actors.Add(Pickups.Get());
 	return Actors;
@@ -84,6 +86,7 @@ void AHordeGameMode::StartPlay()
 	Petals = World->SpawnActor<APetalManager>();
 	Rain = World->SpawnActor<ARainManager>();
 	Night = World->SpawnActor<ANightManager>();
+	Ink = World->SpawnActor<AInkManager>();
 	Team = World->SpawnActor<ATeamManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
@@ -224,6 +227,7 @@ void AHordeGameMode::RestartRun()
 	Petals->ResetForRun();
 	Rain->ResetForRun();
 	Night->ResetForRun();
+	Ink->ResetForRun();
 	Team->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();

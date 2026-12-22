@@ -2,7 +2,7 @@
 
 FName TeamRules::GetAssist(const TArray<FName>& Abilities)
 {
-	static const FName Known[] = { FName(TEXT("Burst")), FName(TEXT("Encore")), FName(TEXT("Overgrowth")), FName(TEXT("Flashpoint")), FName(TEXT("SafeGarden")), FName(TEXT("Drizzle")), FName(TEXT("Nightfall")) };
+	static const FName Known[] = { FName(TEXT("Burst")), FName(TEXT("Encore")), FName(TEXT("Overgrowth")), FName(TEXT("Flashpoint")), FName(TEXT("SafeGarden")), FName(TEXT("Drizzle")), FName(TEXT("Nightfall")), FName(TEXT("SecondDraft")) };
 	for (const FName& Ability : Abilities)
 	{
 		for (const FName& Name : Known)

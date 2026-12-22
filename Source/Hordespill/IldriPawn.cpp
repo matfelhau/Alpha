@@ -374,7 +374,7 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 	const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	// I naerkamp maa hun helt inntil, men ikke saa naer at de skader henne.
 	const bool bMelee = UHordeSelection::HasAbility(this, TEXT("RadiantArc")) || UHordeSelection::HasAbility(this, TEXT("Reap")) || UHordeSelection::HasAbility(this, TEXT("FlareKick"));
-	const bool bRings = UHordeSelection::HasAbility(this, TEXT("PowerChord")) || UHordeSelection::HasAbility(this, TEXT("PetalRing")) || UHordeSelection::HasAbility(this, TEXT("Drizzle")) || UHordeSelection::HasAbility(this, TEXT("Nightfall"));
+	const bool bRings = UHordeSelection::HasAbility(this, TEXT("PowerChord")) || UHordeSelection::HasAbility(this, TEXT("PetalRing")) || UHordeSelection::HasAbility(this, TEXT("Drizzle")) || UHordeSelection::HasAbility(this, TEXT("Nightfall")) || UHordeSelection::HasAbility(this, TEXT("LongStroke"));
 	const float AvoidRange = bMelee ? 280.f : bRings ? 380.f : 650.f;
 	FVector EnemyLocation = FVector::ZeroVector;
 	FVector EnemyVelocity = FVector::ZeroVector;
