@@ -136,4 +136,35 @@ bool FWeaponSwapTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FElementChoiceTest, "Hordespill.Figurer.ElementKanVelges", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FElementChoiceTest::RunTest(const FString&)
+{
+	const FName Aurora(TEXT("aurora"));
+	const FName Lyric(TEXT("lyric"));
+	const FName Juniper(TEXT("juniper"));
+	UHordeSelection* Selection = NewObject<UHordeSelection>(NewObject<UGameInstance>(GEngine));
+	int32 Changes = 0;
+	Selection->OnElementChanged.AddLambda([&](FName Who, EHordeElement What)
+	{
+		++Changes;
+		TestTrue(TEXT("varselet sier hvem og hva"), Who == Aurora && What == Selection->GetElement(Aurora));
+	});
+	TestTrue(TEXT("Aurora starter med Fire"), Selection->GetElement(Aurora) == EHordeElement::Fire);
+	TestEqual(TEXT("Aurora kan velge mellom tre"), Selection->GetElementsFor(Aurora).Num(), 3);
+	TestTrue(TEXT("Aurora velger Sound"), Selection->SetElement(Aurora, EHordeElement::Sound));
+	TestTrue(TEXT("samme igjen"), Selection->SetElement(Aurora, EHordeElement::Sound));
+	TestTrue(TEXT("Sound er valgt"), Selection->GetElement(Aurora) == EHordeElement::Sound);
+	TestEqual(TEXT("ett varsel"), Changes, 1);
+	TestFalse(TEXT("et element som ikke finnes"), Selection->SetElement(Aurora, static_cast<EHordeElement>(250)));
+	TestTrue(TEXT("valget staar"), Selection->GetElement(Aurora) == EHordeElement::Sound);
+
+	TestFalse(TEXT("Lyric kan ikke bytte"), Selection->SetElement(Lyric, EHordeElement::Fire));
+	TestFalse(TEXT("Juniper kan ikke bytte"), Selection->SetElement(Juniper, EHordeElement::Sound));
+	TestTrue(TEXT("Lyric er Sound"), Selection->GetElement(Lyric) == EHordeElement::Sound && Selection->GetElementsFor(Lyric).Num() == 1);
+	TestTrue(TEXT("Juniper er Bloom"), Selection->GetElement(Juniper) == EHordeElement::Bloom && Selection->GetElementsFor(Juniper).Num() == 1);
+	TestFalse(TEXT("ukjent figur"), Selection->SetElement(TEXT("finnes-ikke"), EHordeElement::Fire));
+	TestEqual(TEXT("ingen flere varsler"), Changes, 1);
+	return true;
+}
+
 #endif

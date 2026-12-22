@@ -112,6 +112,33 @@ bool UHordeSelection::EquipWeapon(FName CharacterId, FName WeaponId)
 	return bUsable;
 }
 
+EHordeElement UHordeSelection::GetElement(FName CharacterId) const
+{
+	if (const EHordeElement* Chosen = ChosenElements.Find(CharacterId)) { return *Chosen; }
+	const FHordeCharacter* Character = UHordeRoster::Get().Find(CharacterId);
+	return Character ? Character->Element : EHordeElement::Fire;
+}
+
+TArray<EHordeElement> UHordeSelection::GetElementsFor(FName CharacterId) const
+{
+	const FHordeCharacter* Character = UHordeRoster::Get().Find(CharacterId);
+	if (!Character) { return {}; }
+	TArray<EHordeElement> Usable = Character->Elements;
+	if (!Usable.Contains(Character->Element)) { Usable.Insert(Character->Element, 0); }
+	return Usable;
+}
+
+bool UHordeSelection::SetElement(FName CharacterId, EHordeElement Element)
+{
+	if (!GetElementsFor(CharacterId).Contains(Element)) { return false; }
+	if (GetElement(CharacterId) != Element)
+	{
+		ChosenElements.Add(CharacterId, Element);
+		OnElementChanged.Broadcast(CharacterId, Element);
+	}
+	return true;
+}
+
 bool UHordeSelection::StartRun(FName Id)
 {
 	AHordeGameMode* GameMode = AHordeGameMode::Get(GetGameInstance());

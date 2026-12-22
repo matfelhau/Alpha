@@ -67,10 +67,10 @@ namespace
 bool UIldriFigure::Build(const FHordeCharacter& Character)
 {
 	if (!BuildModel(Character) && !BuildMannequin()) { return false; }
-	if (Character.Element == EHordeElement::Fire) { BuildFlame(); }
 	CharacterId = Character.Id;
 	SetUpHand(Character.Hand);
 	UHordeSelection* Selection = UHordeSelection::Get(this);
+	if ((Selection ? Selection->GetElement(CharacterId) : Character.Element) == EHordeElement::Fire) { BuildFlame(); }
 	SetWeapon(Selection ? Selection->GetWeapon(CharacterId) : UHordeRoster::Get().FindWeapon(Character.DefaultWeapon));
 	if (Selection)
 	{

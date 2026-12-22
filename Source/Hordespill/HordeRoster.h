@@ -73,7 +73,10 @@ struct FHordeCharacter
 	UPROPERTY(Config) FName Id;
 	/** Vises i menyene, paa engelsk. */
 	UPROPERTY(Config) FString Name;
+	/** Elementet fra start. Spillet skal spoerre UHordeSelection::GetElement, for spilleren kan ha byttet. */
 	UPROPERTY(Config) EHordeElement Element = EHordeElement::Fire;
+	/** Det figuren kan velge mellom. Tom = bare Element. */
+	UPROPERTY(Config) TArray<EHordeElement> Elements;
 	/** Id i vaapenlisten. Tom = ikke noe vaapen fra start. */
 	UPROPERTY(Config) FName DefaultWeapon;
 	UPROPERTY(Config) FHordeHandMount Hand;
@@ -141,8 +144,9 @@ private:
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnHordeSelectionChanged, const FHordeCharacter&);
 /** Figurens id og vaapenets. Vaapenet er None naar figuren ikke har noe. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnHordeWeaponChanged, FName, FName);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnHordeElementChanged, FName, EHordeElement);
 
-/** Hvilken figur spilleren har valgt, og vaapenet til hver figur. Varer til spillet lukkes. */
+/** Hvilken figur spilleren har valgt, og vaapenet og elementet til hver figur. Varer til spillet lukkes. */
 UCLASS()
 class HORDESPILL_API UHordeSelection : public UGameInstanceSubsystem
 {
@@ -168,8 +172,17 @@ public:
 	FOnHordeSelectionChanged OnSelectionChanged;
 	FOnHordeWeaponChanged OnWeaponChanged;
 
+	/** Valgt element, ellers figurens eget. Runden som gaar, bruker AIldriPawn::GetElement. */
+	EHordeElement GetElement(FName CharacterId) const;
+	/** Tom bare for en ukjent figur. */
+	TArray<EHordeElement> GetElementsFor(FName CharacterId) const;
+	/** Gjelder fra neste runde. false hvis figuren ikke kan bruke elementet, og da endres ingenting. */
+	bool SetElement(FName CharacterId, EHordeElement Element);
+	FOnHordeElementChanged OnElementChanged;
+
 private:
 	FName SelectedId;
 	/** Bare det som er byttet. */
 	TMap<FName, FName> Equipped;
+	TMap<FName, EHordeElement> ChosenElements;
 };
