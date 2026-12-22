@@ -1,10 +1,29 @@
 [
 	{
+		"version": "v8",
+		"date": "2026-12-22",
+		"title": "Abilities for everyone, and sound",
+		"changes": [
+			"Lyric's Drop and Encore, Juniper's Overgrowth and Harvest",
+			"Four new fighters to try: Tamsin, Isolde, Sable and Clementine",
+			"Every weapon has its own effect in a run",
+			"New looks for the horde",
+			"Sounds for attacks, pickups, bosses and menus",
+			"Damage numbers, danger warnings and arrows to bosses",
+			"See what defeated you, your build and your run"
+		]
+	},
+	{
 		"version": "v7",
 		"date": "2026-12-22",
-		"title": "Trail and Burst",
+		"title": "Trail, Burst and boss chests",
 		"changes": [
-			"Aurora's Trail (Q) and Burst (E), in the element you choose"
+			"Aurora's Trail (Q) and Burst (E), in the element you choose",
+			"Defeated bosses leave a chest with powerups",
+			"The horde changes shape during the run",
+			"Main menu shows the character you will play",
+			"Results screen shows damage in numbers",
+			"Characters flash white when hit instead of vanishing"
 		]
 	},
 	{

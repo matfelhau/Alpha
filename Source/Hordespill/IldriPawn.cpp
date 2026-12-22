@@ -138,30 +138,25 @@ void AIldriPawn::ShowSelected()
 	const FHordeCharacter& Character = Selection->GetSelected();
 	const EHordeElement Chosen = Selection->GetElement(Character.Id);
 	if (ShownId == Character.Id && Element == Chosen && (Figure || FigureRoot)) { return; }
-	ShownId = Character.Id;
 	Element = Chosen;
-	if (Figure)
-	{
-		// Kropp, haar og vaapen er egne komponenter og forsvinner ikke av seg selv.
-		TArray<USceneComponent*> Parts;
-		Figure->GetChildrenComponents(true, Parts);
-		for (USceneComponent* Part : Parts) { Part->DestroyComponent(); }
-		Figure->DestroyComponent();
-		Figure = nullptr;
-	}
-	if (FigureRoot) { return; }
+	ShowCharacter(Character, FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")));
+}
+
+void AIldriPawn::ShowCharacter(const FHordeCharacter& Character, bool bSimple)
+{
+	ShownId = Character.Id;
+	ClearFigure();
 	Figure = NewObject<UIldriFigure>(this);
 	Figure->SetupAttachment(Capsule);
 	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
 	Figure->RegisterComponent();
-	if (!FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")) && Figure->Build(Character))
+	if (!bSimple && Figure->Build(Character))
 	{
 		// Tegneseriestilen med en gang. Landskapet merker nye deler bare to ganger i sekundet, og til da er hun moerk.
 		ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part) { Part->SetRenderCustomDepth(true); });
 		return;
 	}
-	Figure->DestroyComponent();
-	Figure = nullptr;
+	ClearFigure();
 	BuildFigure();
 }
 
@@ -177,8 +172,27 @@ void AIldriPawn::ShowChoice()
 	TickPaint();
 }
 
+void AIldriPawn::ClearFigure()
+{
+	// Kropp, haar, vaapen og ledd er egne komponenter og forsvinner ikke av seg selv.
+	for (USceneComponent* Root : { static_cast<USceneComponent*>(Figure.Get()), FigureRoot.Get() })
+	{
+		if (!Root) { continue; }
+		TArray<USceneComponent*> Parts;
+		Root->GetChildrenComponents(true, Parts);
+		for (USceneComponent* Part : Parts) { Part->DestroyComponent(); }
+		Root->DestroyComponent();
+	}
+	Figure = nullptr;
+	FigureRoot = BodyPivot = HeadPivot = LeftLeg = RightLeg = LeftArm = RightArm = FlamePivot = LanternPivot = nullptr;
+	TailPivots.Reset();
+	CapePivots.Reset();
+	Paints.Reset();
+}
+
 void AIldriPawn::ResetForRun()
 {
+	Hits.Reset();
 	ShowSelected();
 	// Autopilot og usaarbarhet er testflagg og beholdes mellom runder.
 	Health = GetMaxHealth();
@@ -356,13 +370,23 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 
 // --- Liv ---
 
-bool AIldriPawn::TakeHit(float Damage, const FVector& From)
+bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, bool bShot)
 {
 	if (Damage <= 0.f || bInvulnerable || !IsAlive() || HitProtection > 0.f) { return false; }
 
+	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	FRundeTreff Hit;
+	Hit.Time = GameMode ? GameMode->GetRunTime() : 0.f;
+	Hit.Before = Health;
 	Health = FMath::Max(0.f, Health - Damage);
+	Hit.After = Health;
+	Hit.From = FVector2f(FVector2D(From));
+	Hit.Kind = Kind;
+	Hit.bShot = bShot;
+	Hits.Add(Hit);
 	HitProtection = IldriPawnPriv::HitProtectionTime;
 	AddCameraKick(0.8f);
+	if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->GetRunLog().AddHit(); }
 
 	if (!IsAlive())
 	{
@@ -371,7 +395,9 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From)
 		const FVector ToEnemy = From - GetActorLocation();
 		if (ToEnemy.SizeSquared2D() > 1.0) { FacingYaw = static_cast<float>(ToEnemy.Rotation().Yaw); }
 		AddCameraKick(1.f);
-		if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->NotifyPlayerDied(); }
+		const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
+		Hits.SetSurrounded(Horde && Horde->IsSurrounding(GetActorLocation()));
+		if (GameMode) { GameMode->NotifyPlayerDied(); }
 	}
 	return true;
 }
@@ -392,6 +418,7 @@ void AIldriPawn::NotifyCast(const FVector& Direction)
 		CastFacingTime = IldriPawnPriv::CastFacingHold;
 	}
 	CastPose = 1.f;
+	++CastCount;
 	TimeSinceCast = 0.f;
 	LanternHeat = FMath::Min(1.f, LanternHeat + 0.3f);
 }

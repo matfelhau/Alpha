@@ -1,8 +1,11 @@
 #include "AbilityManager.h"
 
+#include "ChordManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "Evner/GardenManager.h"
 #include "GameFramework/PlayerController.h"
+#include "GameText.h"
 #include "HordeGameMode.h"
 #include "HordeHUD.h"
 #include "HordeManager.h"
@@ -16,6 +19,12 @@ namespace AbilityLook
 {
 	const FName TrailName(TEXT("Trail"));
 	const FName BurstName(TEXT("Burst"));
+	const FName DropName(TEXT("Drop"));
+	const FName EncoreName(TEXT("Encore"));
+	const FName OvergrowthName(TEXT("Overgrowth"));
+	const FName HarvestName(TEXT("Harvest"));
+	/** Automatiske kjoeringer venter til hagen er stor nok til aa synes. */
+	constexpr int32 AutoHarvest = 40;
 
 	constexpr float PressMemory = 0.15f;
 	constexpr float BurstTime = 0.42f;
@@ -79,6 +88,9 @@ void AAbilityManager::SetUpSlots()
 {
 	bSlotsReady = true;
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const AChordManager* Chords = GameMode ? GameMode->GetChords() : nullptr;
+	const AGardenManager* Garden = GameMode ? GameMode->GetGarden() : nullptr;
 	for (int32 Index = 0; Index < NumSlots; ++Index)
 	{
 		FSlot& Slot = Slots[Index];
@@ -89,6 +101,10 @@ void AAbilityManager::SetUpSlots()
 		// Evner som ikke er bygget ennaa, vises ikke.
 		if (Ability == AbilityLook::TrailName) { Slot.Cooldown.Length = Trail.GetSettings().Cooldown; }
 		else if (Ability == AbilityLook::BurstName) { Slot.Cooldown.Length = Burst.Cooldown; }
+		else if (Ability == AbilityLook::DropName && Chords) { Slot.Cooldown.Length = 0.f; }
+		else if (Ability == AbilityLook::EncoreName && Chords) { Slot.Cooldown.Length = Chords->GetSettings().EncoreCooldown; }
+		else if (Ability == AbilityLook::OvergrowthName && Garden) { Slot.Cooldown.Length = Garden->GetOvergrowth().Cooldown; }
+		else if (Ability == AbilityLook::HarvestName && Garden) { Slot.Cooldown.Length = Garden->GetHarvest().Cooldown; }
 		else { continue; }
 		Slot.Ability = Ability;
 	}
@@ -132,8 +148,15 @@ void AAbilityManager::Tick(float DeltaSeconds)
 		if (!Slot.IsUsed()) { continue; }
 		// Tempo gjoer ventetiden kortere.
 		if (bFighting) { Slot.Cooldown.Step(DeltaSeconds * Factors.AttackSpeed); }
-		// Automatiske kjoeringer bruker alt saa snart det er klart.
-		if (bFighting && (Pressed[Index] > 0.f || Ildri->IsAutopilot()) && Slot.Cooldown.TryUse())
+		if (Slot.Ability == AbilityLook::DropName)
+		{
+			// Tidspunktet for trykket er hele evnen, saa det huskes aldri til senere.
+			const bool bPress = Ildri->IsAutopilot() ? GameMode->GetBeat().GetPassed() > 0 : Pressed[Index] > 0.f;
+			if (bFighting && bPress) { Use(Slot.Ability, *Ildri, *Horde, Factors); }
+			Pressed[Index] = 0.f;
+			continue;
+		}
+		if (bFighting && (Pressed[Index] > 0.f || Ildri->IsAutopilot()) && CanUse(Slot.Ability, Ildri->IsAutopilot()) && Slot.Cooldown.TryUse())
 		{
 			Pressed[Index] = 0.f;
 			Use(Slot.Ability, *Ildri, *Horde, Factors);
@@ -156,10 +179,20 @@ void AAbilityManager::Tick(float DeltaSeconds)
 	}
 }
 
+bool AAbilityManager::CanUse(FName Ability, bool bAuto) const
+{
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (Ability == AbilityLook::EncoreName) { return GameMode->GetChords()->CanEncore(); }
+	if (Ability == AbilityLook::HarvestName) { return GameMode->GetGarden()->GetFlowerCount() >= (bAuto ? AbilityLook::AutoHarvest : 1); }
+	// Automatiske kjoeringer bruker resten saa snart det er klart.
+	return true;
+}
+
 void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors)
 {
 	const FVector2f Position(FVector2D(Ildri.GetActorLocation()));
 	const EHordeEffect Effect = EffectFor(Ildri.GetElement());
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (Ability == AbilityLook::TrailName)
 	{
 		TrailEffect = Effect;
@@ -172,20 +205,38 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 		Bursts.Add({ Position, Effect, Burst.Radius * Factors.Area, 0.f });
 		Ildri.AddCameraKick(Hits > 0 ? 0.45f : 0.2f);
 	}
+	else if (Ability == AbilityLook::DropName) { GameMode->GetChords()->PressDrop(); }
+	else if (Ability == AbilityLook::EncoreName) { GameMode->GetChords()->PlayEncore(); }
+	else if (Ability == AbilityLook::OvergrowthName) { GameMode->GetGarden()->Overgrow(Position); }
+	else if (Ability == AbilityLook::HarvestName) { GameMode->GetGarden()->Harvest(Position); }
 }
 
 void AAbilityManager::ShowSlots(float Speed) const
 {
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	AHordeHUD* Hud = Player ? Player->GetHUD<AHordeHUD>() : nullptr;
-	if (!Hud) { return; }
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (!Hud || !GameMode) { return; }
 	static const TCHAR* const Keys[NumSlots] = { TEXT("Q"), TEXT("E") };
 	const float Pace = FMath::Max(0.01f, Speed);
 	TArray<FRundeEvne> Shown;
 	for (int32 Index = 0; Index < NumSlots; ++Index)
 	{
 		const FSlot& Slot = Slots[Index];
-		if (Slot.IsUsed()) { Shown.Add({ Slot.Ability, Keys[Index], Slot.Cooldown.Length / Pace, Slot.Cooldown.Left / Pace }); }
+		if (!Slot.IsUsed()) { continue; }
+		FRundeEvne& Ability = Shown.AddDefaulted_GetRef();
+		Ability.Icon = Slot.Ability;
+		Ability.Key = Keys[Index];
+		Ability.Cooldown = Slot.Cooldown.Length / Pace;
+		Ability.Left = Slot.Cooldown.Left / Pace;
+		if (Slot.Ability == AbilityLook::DropName)
+		{
+			const FBeatClock& Beat = GameMode->GetBeat();
+			const int32 Chain = GameMode->GetChords()->GetDrop().GetChain();
+			if (Chain > 0) { Ability.Badge = GameText::Chain(Chain); }
+			Ability.Pulse = 1.f - Beat.GetTimeToNext() / Beat.GetBeatLength();
+		}
+		else if (Slot.Ability == AbilityLook::HarvestName) { Ability.Badge = FString::FromInt(GameMode->GetGarden()->GetFlowerCount()); }
 	}
 	Hud->SetAbilities(Shown);
 }

@@ -55,6 +55,8 @@ private:
 
 	void SetUpSlots();
 	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
+	/** false naar det ikke er noe aa bruke den paa, saa ventetiden ikke kastes bort. */
+	bool CanUse(FName Ability, bool bAuto) const;
 	/** Rutene for Q og E under spillet. Tom naar figuren ikke har noen. */
 	void ShowSlots(float Speed) const;
 	void DrawTrail();
