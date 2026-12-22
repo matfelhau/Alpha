@@ -30,12 +30,15 @@ bool FVersjonFilTest::RunTest(const FString&)
 	const TArray<FMenyVersjon>& Versions = MenyVersjoner::All();
 	if (!TestTrue(TEXT("Config/Versions.json kan leses"), Versions.Num() > 0)) { return false; }
 	TestEqual(TEXT("Den oeverste er versjonen som spilles"), MenyVersjoner::GetCurrent(), Versions[0].Version);
-	for (int32 Index = 0; Index < Versions.Num(); ++Index)
+	int32 Major = 0, Minor = 0;
+	for (int32 Index = Versions.Num() - 1; Index >= 0; --Index)
 	{
 		const FMenyVersjon& Version = Versions[Index];
 		TestTrue(TEXT("Alle feltene er fylt ut"), !Version.Date.IsEmpty() && !Version.Title.IsEmpty() && Version.Changes.Num() > 0);
-		// Nyeste oeverst, og ingen er hoppet over: v3, v2, v1.
-		TestEqual(TEXT("Versjonene teller ned til v1"), Version.Version, FString::Printf(TEXT("v%d"), Versions.Num() - Index));
+		// Nedenfra og opp er neste enten et nytt helt tall eller en liten retting: v1, v2, v2.1, v3.
+		if (Version.Version == FString::Printf(TEXT("v%d.%d"), Major, Minor + 1)) { ++Minor; continue; }
+		Minor = 0;
+		TestEqual(TEXT("Ingen versjoner er hoppet over"), Version.Version, FString::Printf(TEXT("v%d"), ++Major));
 	}
 	return true;
 }

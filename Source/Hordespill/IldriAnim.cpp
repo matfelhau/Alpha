@@ -24,7 +24,9 @@ namespace
 			LeavingWeight = Anim->LeavingWeight;
 			Run = Anim->Run;
 			Fall = Anim->Fall;
-			Throw = Anim->Cast;
+			ThrowOld = Anim->CastOld;
+			ThrowNew = Anim->CastNew;
+			CastTwist = Anim->CastTwist;
 			CastBones = Anim->CastBones;
 			CastAfter = Anim->CastAfter;
 			CastBefore = Anim->CastBefore;
@@ -76,7 +78,7 @@ namespace
 				const FAnimationPoseData RunningData(Running);
 				FAnimationPoseData OutputData(Output);
 				FAnimationRuntime::BlendTwoPosesTogether(StandingData, RunningData, 1.f - RunWeight, OutputData);
-				if (Throw && CastWeight > 0.01f) { AddThrow(Output); }
+				if (ThrowOld && ThrowNew && CastWeight > 0.01f) { AddThrow(Output); }
 
 				// Haanden som holder flammen. +X er hennes venstre, +Y er framover.
 				FVector Upper = FMath::Lerp(FVector(0.50, 0.42, -0.72), FVector(0.22, 0.96, 0.02), CastPose);
@@ -138,8 +140,8 @@ namespace
 		{
 			FPoseContext After(this);
 			FPoseContext Before(this);
-			Sample(Throw, CastAfter, false, After);
-			Sample(Throw, CastBefore, false, Before);
+			Sample(ThrowOld, CastAfter, false, After);
+			Sample(ThrowNew, CastBefore, false, Before);
 			for (const FName Name : CastBones)
 			{
 				const FCompactPoseBoneIndex Bone = FindBone(Name);
@@ -147,6 +149,11 @@ namespace
 				const FQuat Arm = FQuat::Slerp(After.Pose[Bone].GetRotation(), Before.Pose[Bone].GetRotation(), CastMix);
 				Output.Pose[Bone].SetRotation(FQuat::Slerp(Output.Pose[Bone].GetRotation(), Arm, CastWeight).GetNormalized());
 			}
+			const FCompactPoseBoneIndex First = CastBones.Num() > 0 ? FindBone(CastBones[0]) : FCompactPoseBoneIndex(INDEX_NONE);
+			if (!First.IsValid() || FMath::IsNearlyZero(CastTwist)) { return; }
+			const FQuat Now = ComponentRotation(Output, First);
+			const FQuat Turned = FQuat(FVector::UpVector, FMath::DegreesToRadians(CastTwist * CastWeight)) * Now;
+			Output.Pose[First].SetRotation((Output.Pose[First].GetRotation() * Now.Inverse() * Turned).GetNormalized());
 		}
 
 		static void Sample(const UAnimSequence* Sequence, double Time, bool bLoop, FPoseContext& Context)
@@ -186,7 +193,9 @@ namespace
 		float LeavingWeight = 0.f;
 		const UAnimSequence* Run = nullptr;
 		const UAnimSequence* Fall = nullptr;
-		const UAnimSequence* Throw = nullptr;
+		const UAnimSequence* ThrowOld = nullptr;
+		const UAnimSequence* ThrowNew = nullptr;
+		float CastTwist = 0.f;
 		TArray<FName> CastBones;
 		float CastAfter = 0.f;
 		float CastBefore = 0.f;

@@ -510,8 +510,14 @@ void FHordeSim::ForEachInCircle(const FVector2f& Center, float Radius, VisitType
 
 void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit, EHordeDamage Source)
 {
+	HitInCircle(Center, Radius, Damage, Knockback, Effect, Struck, [](const FVector2f&, float) { return true; }, OnHit, Source);
+}
+
+void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, FReaches Reaches, TFunctionRef<void(const FHordeSimHit&)> OnHit, EHordeDamage Source)
+{
 	ForEachInCircle(Center, Radius, [&](int32 Index)
 	{
+		if (!Reaches(Positions[Index] - Center, Radii[Index])) { return; }
 		const int32 Slot = States[Index].Slot;
 		if (Struck[Slot]) { return; }
 		Struck[Slot] = true;
