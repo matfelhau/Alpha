@@ -183,7 +183,11 @@ void ASlashManager::Tick(float DeltaSeconds)
 	if (Wave.Step(DeltaSeconds) && bFighting)
 	{
 		Horde->HitInCircle(FVector(FVector2D(Wave.GetCenter()), 0.0), Wave.GetRadius(), Wave.GetDamage(), WaveNumbers::Knockback, EffectFor(Ildri->GetElement()), Wave.GetStruck(),
-			[this](const FVector2f& Offset, float EnemyRadius) { return Wave.Reaches(Offset, EnemyRadius); }, [](const FHordeHit&) {});
+			[this](const FVector2f& Offset, float EnemyRadius) { return Wave.Reaches(Offset, EnemyRadius); },
+			[&](const FHordeHit& Hit)
+			{
+				if (AMeadowManager* Meadow = GameMode->GetMeadow()) { Meadow->Strike(FVector2f(FVector2D(Hit.Location)), Hordespill::EnemyRadius, EffectFor(Ildri->GetElement()), AMeadowManager::HitHeat); }
+			});
 	}
 	if (Sim.Advance(DeltaSeconds) && bFighting)
 	{
