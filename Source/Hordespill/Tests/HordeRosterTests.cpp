@@ -1,7 +1,9 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
 #include "HordeRoster.h"
+#include "IldriPawn.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -246,6 +248,37 @@ bool FElementChoiceTest::RunTest(const FString&)
 	TestTrue(TEXT("Juniper er Bloom"), Selection->GetElement(Juniper) == EHordeElement::Bloom && Selection->GetElementsFor(Juniper).Num() == 1);
 	TestFalse(TEXT("ukjent figur"), Selection->SetElement(TEXT("finnes-ikke"), EHordeElement::Fire));
 	TestEqual(TEXT("ingen flere varsler"), Changes, 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRosterMenuChoiceTest, "Hordespill.Figurer.ValgVisesUtenNyRunde", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FRosterMenuChoiceTest::RunTest(const FString&)
+{
+	UGameInstance* Game = NewObject<UGameInstance>(GEngine);
+	Game->InitializeStandalone();
+	UWorld* World = Game->GetWorld();
+	UHordeSelection* Selection = Game->GetSubsystem<UHordeSelection>();
+	AIldriPawn* Pawn = World->SpawnActor<AIldriPawn>();
+	if (TestNotNull(TEXT("valget"), Selection) && TestNotNull(TEXT("spilleren"), Pawn))
+	{
+		if (!Pawn->HasActorBegunPlay()) { Pawn->DispatchBeginPlay(); }
+		const float Health = Pawn->GetHealth();
+		for (const TCHAR* Id : { TEXT("lyric"), TEXT("juniper"), TEXT("aurora") })
+		{
+			// Uten modellene paa maskinen kan ikke alle velges.
+			if (!Selection->SelectCharacter(Id)) { AddInfo(FString(Id) + TEXT(" mangler modellen")); continue; }
+			TestEqual(TEXT("figuren som vises"), Pawn->GetShownId(), FName(Id));
+		}
+		for (const EHordeElement Element : { EHordeElement::Bloom, EHordeElement::Fire })
+		{
+			TestTrue(TEXT("elementet kan velges"), Selection->SetElement(TEXT("aurora"), Element));
+			TestTrue(TEXT("elementet som vises"), Pawn->GetElement() == Element);
+		}
+		TestEqual(TEXT("livet er uendret"), Pawn->GetHealth(), Health);
+	}
+	Game->Shutdown();
+	GEngine->DestroyWorldContext(World);
+	World->DestroyWorld(false);
 	return true;
 }
 
