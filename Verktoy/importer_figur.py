@@ -19,7 +19,7 @@ KILDE = os.path.join(ROT, "Import")
 GLOW_MAKS = 16.0
 # Figur: målmappe, FBX, farger, hvor mye animasjonene må vris for å stå rett vei, og maske for figur_lys.hlsl.
 FIGURER = {
-    "aurora": ("V4", "aurora_v4/Aurora_v4.fbx", "aurora_v4/Aurora_v4_farger.png", 90.0, "aurora_v4/Aurora_v4_maske.png"),
+    "aurora": ("V5", "aurora_v5/Aurora_v5.fbx", "aurora_v5/Aurora_v5_farger.png", 90.0, "aurora_v5/Aurora_v5_maske.png"),
     "lyric": ("Lyric", "lyric_v1/Lyric_v1.fbx", "lyric_v1/Lyric_v1_basefarge.png", 0.0),
     "juniper": ("Juniper", "juniper_v1/Juniper_v1.fbx", "juniper_v1/Juniper_v1_basefarge.png", 0.0),
 }
