@@ -127,9 +127,7 @@ EMenyhandling FMenyFlyt::Choose(EMenyvalg Choice)
 		NumCards = 0;
 		Show(EMenyside::Playing);
 		return EMenyhandling::RestartRun;
-	case EMenyvalg::MainMenu:
-		NumCards = 0;
-		Show(EMenyside::Main); return EMenyhandling::LeaveRun;
+	case EMenyvalg::MainMenu: return LeaveRun();
 	case EMenyvalg::Quit: return EMenyhandling::Quit;
 	default: return EMenyhandling::None;
 	}
@@ -149,6 +147,16 @@ EMenyhandling FMenyFlyt::StartRun()
 	if (GetRoot() != EMenyside::Main) { return EMenyhandling::None; }
 	Show(EMenyside::Entering);
 	return EMenyhandling::EnterRun;
+}
+
+EMenyhandling FMenyFlyt::LeaveRun(FName ThenPage)
+{
+	const EMenyside Root = GetRoot();
+	if (Root != EMenyside::Playing && Root != EMenyside::Paused && Root != EMenyside::Result) { return EMenyhandling::None; }
+	NumCards = 0;
+	Show(EMenyside::Main);
+	Open(ThenPage);
+	return EMenyhandling::LeaveRun;
 }
 
 EMenyhandling FMenyFlyt::Back()

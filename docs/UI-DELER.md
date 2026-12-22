@@ -19,7 +19,7 @@ static const TMeldt<FMenySide> Meldt(FMenySide{ .Id = TEXT("records"), .Title = 
 - `Order` er plassen. De faste valgene og fanene står på 10, 20, 30 og så videre.
 - `Build` kalles hver gang siden åpnes. Les tallene der, eller med lambda. Skal deler byttes ut mens siden er oppe, kall `Menu.RebuildPage()`. Bytter du dem i `Tick`, blinker de.
 - Tastene kommer til `OnKeyDown` på det `Build` lager, også Esc. Svar `FReply::Unhandled()` på det du ikke bruker, så går Esc tilbake. Ikke la delen ta tastaturet selv (`SupportsKeyboardFocus`). Mus kommer som vanlig i Slate.
-- `Menu.OpenPage(Id)` åpner en side fra hvor som helst, også midt i runden. Da står runden til siden lukkes. `Menu.Back()` går tilbake, og `Menu.StartRun()` starter runden.
+- `Menu.OpenPage(Id)` åpner en side fra hvor som helst, også midt i runden. Da står runden til siden lukkes. `Menu.Back()` går tilbake, og `Menu.StartRun()` starter runden. `Menu.LeaveRun("min-side")` forlater runden fra en side som ligger over runden, pausen eller resultatet, og åpner `min-side` oppå hovedmenyen. Siden vises med en gang, men selve runden byttes først når skjermen er svart, så les ikke tall fra runden der.
 - `View` flytter kameraet og dreier figuren. `Subject` setter en annen figur eller et våpen der, og `bEmpty` lar det stå tomt. `bBeforeRun` gjør at Play går innom siden først.
 - Sider med valg i hovedmenyen, og faner, kommer med i `-MenyBilder` av seg selv.
 - `Meny/MenyDeler.h` har overskrift, strek, slør, tasthjelp og en ferdig side (`Frame`). Farger og skrift er i `Meny/MenyStil.h`.
