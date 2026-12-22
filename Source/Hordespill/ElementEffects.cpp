@@ -9,6 +9,7 @@ EHordeEffect EffectFor(EHordeElement Element)
 	case EHordeElement::Fire: return EHordeEffect::Burning;
 	case EHordeElement::Sound: return EHordeEffect::Resonance;
 	case EHordeElement::Bloom: return EHordeEffect::Rooted;
+	case EHordeElement::Water: return EHordeEffect::Soaked;
 	}
 	return EHordeEffect::None;
 }

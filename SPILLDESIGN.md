@@ -11,13 +11,14 @@
 
 | Figur | Element | Våpen | Grunnangrep | Evner |
 |---|---|---|---|---|
-| Aurora | Fire, Sound eller Bloom | First Light, sverd | Radiant Arc: bredt sveip med armen i valgt element, hvert tredje er større | ikke bestemt |
+| Aurora | Fire, Sound, Bloom eller Water | First Light, sverd | Radiant Arc: bredt sveip med armen i valgt element, hvert tredje er større | ikke bestemt |
 | Lyric Valentine | Sound | Heartbreaker, gitarøks | Power Chord: lydring på hvert slag i en fast takt | Drop: trykk på takten bygger en kjede som gjør ringene sterkere. Encore: de siste ringene spilles om igjen samtidig |
 | Juniper Vale | Bloom | Last Harvest, ljå | Reap: bredt sveip med armen, med løv og blomsterblader, og fiender hun dreper, blir blomster | Overgrowth: hagen vokser og holder fiender fast. Harvest: sprenger alle blomstene i en kjedereaksjon |
-- Hvert element legger en effekt på fienden. Disse tre prøves først:
+- Hvert element legger en effekt på fienden. De tre første prøves først:
   - Fire, Burning: tar skade hvert sekund
   - Sound, Resonance: hvert treff lader, og det femte sender ut en sjokkbølge
   - Bloom, Rooted: holder fienden fast, og den blir til en blomst når den dør
+  - Water, Soaked: gjør fienden tregere, og en våt fiende dyttes lenger. Bosser bremses bare litt. Tallene, og at Aurora kan velge Water, er valgt av Claude
 - Angrepene kommer fra kroppen, aldri fra våpenet. Våpen er passive og vises bare på Weapon-fanen
 - Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
 - Ved nytt nivå stopper runden, og spilleren velger ett av tre kort. Hvert kort kan tas flere ganger og blir sterkere

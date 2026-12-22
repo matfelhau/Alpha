@@ -1,5 +1,7 @@
 #include "HordeSim.h"
 
+#include "SoakedRules.h"
+
 namespace
 {
 	constexpr float SimMaxFrameTime = 0.1f;
@@ -542,6 +544,7 @@ bool FHordeSim::HasEffect(int32 Index, EHordeEffect Effect) const
 	case EHordeEffect::Burning: return On.Burn > 0.f;
 	case EHordeEffect::Resonance: return On.Charges > 0;
 	case EHordeEffect::Rooted: return On.Root > 0.f;
+	case EHordeEffect::Soaked: return On.Soak > 0.f;
 	}
 	return false;
 }
@@ -617,6 +620,7 @@ void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 			On.RootAge = 0.f;
 		}
 		break;
+	case EHordeEffect::Soaked: On.Soak = SoakedRules::Time; break;
 	}
 }
 
@@ -628,12 +632,13 @@ void FHordeSim::LoseHealth(FHordeEnemyState& State, float Damage, EHordeDamage S
 
 bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect, EHordeDamage Source)
 {
+	const float WetPush = SoakedRules::GetPushFactor(Effects[Index].Soak, EffectStrength);
 	ApplyEffect(Index, Effect);
 	FHordeEnemyState& State = States[Index];
 	const FHordeEffects& On = Effects[Index];
 	FVector2f& Push = Pushes[Index];
 	// Roettene holder, uansett hvor hardt den treffes.
-	Push = On.Root > 0.f ? FVector2f(0.f, 0.f) : Push + Direction * (Knockback * EnemyKinds::Get(State.Kind).KnockScale);
+	Push = On.Root > 0.f ? FVector2f(0.f, 0.f) : Push + Direction * (Knockback * WetPush * EnemyKinds::Get(State.Kind).KnockScale);
 	FVector2f ClampedDirection;
 	const float PushLength = SimSplitLength(Push, FVector2f(0.f, 0.f), ClampedDirection);
 	Push = ClampedDirection * FMath::Min(PushLength, SimMaxPush);
@@ -713,6 +718,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 		FHordeEffects& On = Effects[Index];
 		On.WaveGuard = FMath::Max(0.f, On.WaveGuard - H);
 		On.RootGuard = FMath::Max(0.f, On.RootGuard - H);
+		On.Soak = FMath::Max(0.f, On.Soak - H);
 		// Resten rommer hoeyst ett bilde. Den som har vaert ute av sporet lenge, begynner paa null.
 		On.TrailGuard -= H;
 		if (On.TrailGuard < -SimMaxFrameTime) { On.TrailGuard = 0.f; }
@@ -864,8 +870,11 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 		Separation = SeparationDirection * FMath::Min(SeparationLength, MaxSeparation);
 
 		// I koe: brems og gli rundt den som staar foran. Uten dette presses horden sammen til en klump.
-		const float FullSpeed = bDriven ? DriveSpeed : KindSpeed * State.SpeedScale * (bChase ? 1.f : 0.3f);
-		FVector2f Desired = bDriven ? State.Drive : Direction * FullSpeed;
+		// En fiende som stormer, holder farten, saa den gaar like langt som varselet viser.
+		const float Soak = Effects[Index].Soak;
+		const float WetSpeed = Soak > 0.f && !State.bThroughPlayer ? SoakedRules::GetSpeedFactor(Soak, EffectStrength, EnemyKinds::Get(State.Kind).RootScale) : 1.f;
+		const float FullSpeed = WetSpeed * (bDriven ? DriveSpeed : KindSpeed * State.SpeedScale * (bChase ? 1.f : 0.3f));
+		FVector2f Desired = bDriven ? State.Drive * WetSpeed : Direction * FullSpeed;
 		if (Blocked > 0.f && !State.bThroughPlayer)
 		{
 			const float Side = FMath::Abs(BlockedSide) > 0.15f ? FMath::Sign(BlockedSide) : (State.Variation < 0.5f ? -1.f : 1.f);

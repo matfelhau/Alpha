@@ -26,7 +26,7 @@ public:
 	const FFlowerSim& GetFlowers() const { return Flowers; }
 
 	/** Farge og glow paa en fiende med disse effektene. Base er fargen uten. */
-	static FLinearColor TintBody(const FLinearColor& Base, bool bBurning, int32 Charges, bool bRooted, float& OutGlow);
+	static FLinearColor TintBody(const FLinearColor& Base, const FShownEffects& On, float& OutGlow);
 
 protected:
 	virtual void BeginPlay() override;

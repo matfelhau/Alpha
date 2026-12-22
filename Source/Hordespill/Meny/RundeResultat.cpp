@@ -90,13 +90,12 @@ FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
 	if (const ABossManager* Bosses = Horde->GetBosses()) { Result.Bosses = Group(Bosses->GetDefeatedNames()); }
 
 	const TArray<FMenyEvne> Abilities = MenyFigurer::GetAbilities(UHordeSelection::Get(&GameMode), MenyFigurer::GetSelected(&GameMode));
-	const TCHAR* const Effect = Result.Element == EHordeElement::Sound ? GameText::Resonance : Result.Element == EHordeElement::Bloom ? GameText::Rooted : GameText::Burning;
 	TArray<TPair<FString, double>> Damage;
 	// Skaden horden faar av bossen, er ikke spillerens og er ikke med.
 	Damage.Emplace(Abilities.IsValidIndex(0) ? Abilities[0].Name : FString(GameText::Attack), Horde->GetDamageDone(EHordeDamage::Basic));
 	Damage.Emplace(Abilities.IsValidIndex(1) ? Abilities[1].Name : FString(GameText::Attack), Horde->GetDamageDone(EHordeDamage::Trail));
 	Damage.Emplace(Abilities.IsValidIndex(2) ? Abilities[2].Name : FString(GameText::Attack), Horde->GetDamageDone(EHordeDamage::Burst));
-	Damage.Emplace(FString(Effect), Horde->GetDamageDone(EHordeDamage::Effect));
+	Damage.Emplace(FString(MenyFigurer::GetEffectName(Result.Element)), Horde->GetDamageDone(EHordeDamage::Effect));
 	Result.Damage = GetShares(Damage);
 	return Result;
 }
