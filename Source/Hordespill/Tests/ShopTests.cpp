@@ -279,6 +279,36 @@ bool FShopFailedSaveTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTalentStoreTest, "Hordespill.Talents.KjoepetLagres", ShopTest::Flags)
+bool FTalentStoreTest::RunTest(const FString&)
+{
+	using namespace ShopTest;
+	const FName Aurora(TEXT("aurora"));
+	const TSharedRef<FBadDisk> Disk = MakeShared<FBadDisk>();
+	const FString Main(Slot);
+	FWallet Start;
+	Start.Starlight = 100;
+	FProgressStore(Main, Disk).Write({ Start });
+	UHordeProgress* Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
+	Progress->Open(FProgressStore(Main, Disk));
+	TestFalse(TEXT("Uten Embers gaar det ikke"), Progress->UpgradeTalent(Aurora, 1));
+	TestTrue(TEXT("Embers kjoepes i shoppen"), Progress->Buy(EShopItem::Embers));
+
+	AddExpectedMessage(TEXT("kunne ikke lagres"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	Disk->Refused = Main;
+	TestFalse(TEXT("Et kjoep som ikke lagres, gjelder ikke"), Progress->UpgradeTalent(Aurora, 1));
+	TestTrue(TEXT("og ingenting er trukket"), Progress->GetWallet().Embers == ShopRules::EmbersAmount && Progress->GetTalents().GetLevel(Aurora, 1) == 1);
+	Disk->Refused.Reset();
+	TestTrue(TEXT("Kjoept"), Progress->UpgradeTalent(Aurora, 1));
+	TestFalse(TEXT("En figur som ikke er ferdig, kan ikke oppgraderes"), Progress->UpgradeTalent(TEXT("isolde"), 0));
+
+	const FProgress Read = FProgressStore(Main, Disk).Read();
+	TestEqual(TEXT("Nivaaet er der etter en ny start"), Read.Talents.GetLevel(Aurora, 1), 2);
+	TestEqual(TEXT("De andre er uroert"), Read.Talents.GetLevel(Aurora, 0), 1);
+	TestEqual(TEXT("Prisen er trukket en gang"), Read.Wallet.Embers, ShopRules::EmbersAmount - TalentRules::GetPrice(1));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShopFlowTest, "Hordespill.Shop.Siden", ShopTest::Flags)
 bool FShopFlowTest::RunTest(const FString&)
 {

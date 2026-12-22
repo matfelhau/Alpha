@@ -18,6 +18,7 @@
 #include "../IldriPawn.h"
 #include "../LandskapActor.h"
 #include "../PickupManager.h"
+#include "../Shop/HordeProgress.h"
 #include "../Upgrades/HordeUpgrades.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
@@ -450,7 +451,10 @@ FTalentVisning AMenyActor::GetTalents() const
 {
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
 	if (!Figures.IsValidIndex(ShownFigure) || Figures[ShownFigure].bUndecided) { return FTalentVisning(); }
-	return FTalentVisning::Read(Figures[ShownFigure].Id, MenyFigurer::GetAbilities(UHordeSelection::Get(this), ShownFigure), TalentBook, TalentEmbers, ShownTalent, bTalentSample);
+	const UHordeProgress* Progress = bTalentSample ? nullptr : UHordeProgress::Get(this);
+	FTalentVisning View = FTalentVisning::Read(Figures[ShownFigure].Id, MenyFigurer::GetAbilities(UHordeSelection::Get(this), ShownFigure), Progress ? Progress->GetTalents() : SampleTalents, Progress ? Progress->GetWallet().Embers : SampleEmbers, ShownTalent, bTalentSample);
+	View.bSaveFailed = Progress && Progress->HasSaveFailed();
+	return View;
 }
 
 void AMenyActor::MarkTalent(int32 Index)
@@ -463,17 +467,18 @@ void AMenyActor::UpgradeTalent()
 	const FTalentVisning View = GetTalents();
 	if (!View.Rows.IsValidIndex(View.Marked)) { return; }
 	const FName Figure = MenyFigurer::All()[ShownFigure].Id;
-	if (TalentBook.Upgrade(Figure, View.Marked, TalentEmbers, View.Rows[View.Marked].bReady))
+	UHordeProgress* Progress = bTalentSample ? nullptr : UHordeProgress::Get(this);
+	if (Progress && Progress->UpgradeTalent(Figure, View.Marked))
 	{
-		UE_LOG(LogMeny, Display, TEXT("MENY talent=%s/%d nivaa=%d"), *Figure.ToString(), View.Marked, TalentBook.GetLevel(Figure, View.Marked));
+		UE_LOG(LogMeny, Display, TEXT("MENY talent=%s/%d nivaa=%d"), *Figure.ToString(), View.Marked, Progress->GetTalents().GetLevel(Figure, View.Marked));
 	}
 }
 
 void AMenyActor::ShowSampleTalents(const TArray<int32>& Levels, int32 Embers)
 {
 	bTalentSample = true;
-	TalentEmbers = Embers;
-	for (int32 Index = 0; Index < Levels.Num(); ++Index) { TalentBook.SetLevel(MenyFigurer::All()[ShownFigure].Id, Index, Levels[Index]); }
+	SampleEmbers = Embers;
+	for (int32 Index = 0; Index < Levels.Num(); ++Index) { SampleTalents.SetLevel(MenyFigurer::All()[ShownFigure].Id, Index, Levels[Index]); }
 }
 
 void AMenyActor::OpenSettings()

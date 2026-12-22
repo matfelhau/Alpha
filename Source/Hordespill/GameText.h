@@ -200,7 +200,7 @@ namespace GameText
 	inline const TCHAR* const TalentsSoon = TEXT("Upgrading talents is coming soon.");
 	inline const TCHAR* const Upgrade = TEXT("Upgrade");
 	inline const TCHAR* const MaxLevel = TEXT("Max level");
-	inline const TCHAR* const NotEnoughEmbers = TEXT("Not enough Embers");
+	inline const TCHAR* const NotEnoughEmbers = TEXT("Not enough Embers. Get more in the Shop.");
 	inline FString EmbersCount(int32 Count) { return FString::FormatAsNumber(Count) + TEXT(" Embers"); }
 	inline FString MoreDamage(int32 Percent) { return FString::Printf(TEXT("+%d%% damage"), Percent); }
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");

@@ -59,7 +59,7 @@
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver
-- Prisene på talents (Talents/TalentSim.h) og hva nivå 3 og 5 gjør med hver evne (Meny/TalentVisning.cpp)
+- Prisene på talents (Talents/TalentSim.h) og hva nivå 3 og 5 gjør med hver evne (tall i Talents/TalentEffects.h, tekst i Meny/TalentVisning.cpp)
 - Senere kort skal endre hvordan angrep virker, ikke bare øke tall
 - To riktige oppgraderinger kan smelte sammen til en sterkere
 - Runder på 10-15 minutter med bølger, minibosser og sluttboss

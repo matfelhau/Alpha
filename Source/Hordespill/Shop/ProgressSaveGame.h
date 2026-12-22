@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
 #include "../Summon/SummonSim.h"
+#include "../Talents/TalentSim.h"
 #include "WalletSim.h"
 #include "ProgressSaveGame.generated.h"
 
@@ -21,6 +22,7 @@ struct FProgress
 {
 	FWallet Wallet;
 	FSummonBook Summons;
+	FTalentBook Talents;
 };
 
 /** Framgangen spilleren beholder mellom rundene, slik den ligger i filen. */
@@ -30,13 +32,15 @@ class HORDESPILL_API UProgressSaveGame : public USaveGame
 	GENERATED_BODY()
 
 public:
-	static constexpr int32 CurrentVersion = 1;
+	static constexpr int32 CurrentVersion = 2;
 
 	/** Okes naar innholdet endres slik at en eldre utgave av spillet ikke forstaar det. */
 	UPROPERTY() int32 Version = 0;
 	UPROPERTY() FWallet Wallet;
 	/** Tom i filer fra foer Summon fantes. */
 	UPROPERTY() FSummonBook Summons;
+	/** Fra versjon 2. Tom i eldre filer. */
+	UPROPERTY() FTalentBook Talents;
 
 	static FString GetBackup(const FString& Slot) { return Slot + TEXT("_Backup"); }
 	static FString GetUnreadable(const FString& Slot) { return Slot + TEXT("_Unreadable"); }

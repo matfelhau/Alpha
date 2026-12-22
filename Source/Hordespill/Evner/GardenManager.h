@@ -23,6 +23,8 @@ public:
 	/** Blomster som staar naa. */
 	int32 GetFlowerCount() const;
 
+	/** Ved rundestart, med talentene. */
+	void SetSettings(const FOvergrowthSettings& Vines, const FHarvestSettings& Harvesting) { Overgrowth.SetSettings(Vines); Chain.SetSettings(Harvesting); }
 	const FOvergrowthSettings& GetOvergrowth() const { return Overgrowth.GetSettings(); }
 	const FHarvestSettings& GetHarvest() const { return Chain.GetSettings(); }
 

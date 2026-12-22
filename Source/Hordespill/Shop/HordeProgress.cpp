@@ -96,6 +96,12 @@ bool UHordeProgress::Temper(FName Weapon)
 	return Next.Summons.Temper(Next.Wallet, Weapon) && Commit(Next);
 }
 
+bool UHordeProgress::UpgradeTalent(FName Figure, int32 Talent)
+{
+	FProgress Next = Progress;
+	return Next.Talents.Upgrade(Figure, Talent, Next.Wallet.Embers, TalentRules::IsReady(Figure, Talent)) && Commit(Next);
+}
+
 const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 {
 	// En premie fra forrige runde kan vente paa aa bli lagret.
@@ -121,6 +127,7 @@ void UHordeProgress::ShowSample()
 	bSaveFailed = false;
 	Progress = FProgress();
 	Progress.Wallet.Starlight = 1240;
+	Progress.Wallet.Embers = 240;
 	Progress.Wallet.Moonglass = 300;
 	Progress.Wallet.VitalityBoons = 1;
 	Progress.Wallet.Shards = 26;
