@@ -300,6 +300,8 @@ bool FDangerPayTest::RunTest(const FString&)
 	using namespace ShopTest;
 	UHordeProgress* Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
 	Progress->Open(FProgressStore(FString(Slot), MakeShared<FBadDisk>()));
+	FRunRecord Run;
+	Run.Seconds = 600.f;
 	Progress->EndRun(Run, 1.5f);
 	TestEqual(TEXT("Halvannen gang saa mye"), Progress->GetLastReward(), 225);
 	Progress->EndRun(Run);
