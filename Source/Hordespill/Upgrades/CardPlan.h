@@ -11,6 +11,9 @@ public:
 	static constexpr int32 Num = static_cast<int32>(EHordeUpgrade::Mend);
 	static constexpr int32 MaxFavourites = 3;
 
+	/** Navnet paa kortet i lagringen. Bare kort med nivaaer. */
+	static const TCHAR* GetKey(EHordeUpgrade Card);
+
 	FCardPlan();
 
 	const TArray<EHordeUpgrade>& GetOrder() const { return Order; }

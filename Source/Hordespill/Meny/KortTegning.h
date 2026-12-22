@@ -14,6 +14,8 @@ namespace KortTegning
 {
 	/** Hele skjermen naar en powerup har naadd toppen. */
 	void DrawMaxed(const RundeTegning::FPen& Pen, const FMenyKort& Card, const FKortOeyeblikk& Moment);
+	/** Tegnet paa kortet i ruteren sin: powerup, element, naerbilde eller to elementer. */
+	void DrawCardIcon(const RundeTegning::FPen& Pen, const FMenyKort& Card, const FVector2f& Center, float Radius);
 	/** Straalene bak kortet med 5 stjerner. Flaten er like stor som kortet. */
 	void DrawRevealRays(const RundeTegning::FPen& Pen, const FKortOeyeblikk& Moment);
 	/** De fem stjernene under kortet, en etter en. */

@@ -130,6 +130,8 @@ public:
 	/** Et spesialkort kan komme i resten av runden. bNow = i det neste tilbudet det er plass i. Tas hoeyst en gang. */
 	void AddSpecial(int32 Card, bool bNow = false);
 	const TArray<int32>& GetSpecials() const { return Specials; }
+	/** Kortet er ikke med i bunken, og kommer aldri i runden. Kalles etter Reset. Koster ikke et Banish. */
+	void LeaveOut(EHordeUpgrade Card) { Banished[static_cast<int32>(Card)] = true; }
 	/** Nivaaer utenom valgene, bare til proevekjoeringer og tester. */
 	void Give(EHordeUpgrade Card, int32 Levels);
 	/** Hele tallet fra FExpProgress::Add. Hvert nivaa gir ett valg. */

@@ -53,7 +53,12 @@ void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetHitBonus(Weapon.GetHitBonus()); }
 	if (Selection)
 	{
-		for (const int32 Card : SpecialRules::GetStarting(Selection->GetSelected().Id, Selection->GetHelpers())) { Sim.AddSpecial(Card); }
+		for (const int32 Card : SpecialRules::GetStarting(Selection->GetSelected().Id, Selection->GetHelpers())) { AddSpecial(Card); }
+		const FName Character = Selection->GetSelected().Id;
+		for (const FDeckCard& Card : FCardDeck::GetCards(Character))
+		{
+			if (Card.IsLeveled() && !UCardPlanStore::Get().GetDeck().IsIn(Character, Card)) { Sim.LeaveOut(Card.Card); }
+		}
 	}
 	// -HordeKort=LastToll legger kortet i det foerste tilbudet, til bilder og proeving.
 	FString Special;
@@ -114,19 +119,26 @@ void UHordeUpgrades::SetSecond(int32 Choice)
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetSecondEffect(Effect); }
 }
 
+void UHordeUpgrades::AddSpecial(int32 Card, bool bNow)
+{
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	if (Card == INDEX_NONE || (Selection && !UCardPlanStore::Get().GetDeck().IsIn(Selection->GetSelected().Id, { EHordeUpgrade::Count, Card }))) { return; }
+	Sim.AddSpecial(Card, bNow);
+}
+
 void UHordeUpgrades::AddReactionCard()
 {
 	EHordeElement Element = EHordeElement::Fire;
 	if (!GetSecondElement(Element)) { return; }
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const EHordeElement Own = Selection ? Selection->GetElement(Selection->GetSelected().Id) : EHordeElement::Fire;
-	if (ReactionRules::Find(EffectFor(Own), EffectFor(Element)) == EHordeReaction::Wildfire) { Sim.AddSpecial(SpecialRules::Find(ESpecialKind::Reaction, TEXT("Wildfire"))); }
+	if (ReactionRules::Find(EffectFor(Own), EffectFor(Element)) == EHordeReaction::Wildfire) { AddSpecial(SpecialRules::Find(ESpecialKind::Reaction, TEXT("Wildfire"))); }
 }
 
 void UHordeUpgrades::AddBossCard(EHordeKind Boss)
 {
 	const TCHAR* Owner = Boss == EHordeKind::Bellwether ? TEXT("Bellwether") : Boss == EHordeKind::MotherLantern ? TEXT("MotherLantern") : TEXT("");
-	Sim.AddSpecial(SpecialRules::Find(ESpecialKind::Boss, Owner), true);
+	AddSpecial(SpecialRules::Find(ESpecialKind::Boss, Owner), true);
 }
 
 int32 UHordeUpgrades::GetTotalTaken() const

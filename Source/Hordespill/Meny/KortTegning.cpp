@@ -7,6 +7,7 @@
 #include "MenyActor.h"
 #include "MenyFigurer.h"
 #include "MenyStil.h"
+#include "Portrett.h"
 #include "RundeTegning.h"
 
 using namespace MenyStil;
@@ -39,6 +40,29 @@ void KortTegning::DrawMaxed(const FPen& Pen, const FMenyKort& Card, const FKortO
 	const FPen Words{ Pen.Out, Pen.Layer + 6, Pen.Geometry, Pen.W, Pen.H, Fade };
 	Put(Words, GameText::Maxed(Card.Name), Heading(78.f, 30), Center.X, Center.Y + 420.f, EAlign::Center, Gold());
 	Put(Words, Card.Text, Body(30.f, EWeight::Medium), Center.X, Center.Y + 505.f, EAlign::Center, Cream());
+}
+
+void KortTegning::DrawCardIcon(const FPen& Pen, const FMenyKort& Card, const FVector2f& Center, float Radius)
+{
+	auto Element = [&](EHordeElement Kind, const FVector2f& Place, float Size)
+	{
+		DrawElement(Pen.Out, Pen.Layer, Pen.Geometry, Place, Size, MenyFigurer::GetElementName(Kind), MenyFigurer::GetTint(Kind).CopyWithNewOpacity(Pen.Fade));
+	};
+	if (Card.Pair.Num() == 2)
+	{
+		// Ett tegn til hver side, i hver sin farge.
+		for (int32 Side = 0; Side < 2; ++Side) { Element(Card.Pair[Side], Center + FVector2f(Radius * (Side - 0.5f), 0.f), Radius * 0.55f); }
+		return;
+	}
+	if (Card.bSpecial)
+	{
+		const bool bPortrait = !Card.Portrait.IsNone() && Portrett::Draw(Pen.Out, Pen.Layer, Pen.Geometry, Card.Portrait, Center, Radius, 1.f, Pen.Fade);
+		DrawDiamondLine(Pen.Out, Pen.Layer + 1, Pen.Geometry, Center, Radius, Gold(Pen.Fade), 2.f);
+		if (!bPortrait) { DrawIcon(FPen{ Pen.Out, Pen.Layer + 1, Pen.Geometry, Pen.W, Pen.H, Pen.Fade }, Card.Icon, Center, Radius * 0.42f, Gold(Pen.Fade), 3.f); }
+		return;
+	}
+	if (Card.Element.IsSet()) { Element(*Card.Element, Center, Radius); }
+	else { DrawUpgrade(Pen.Out, Pen.Layer, Pen.Geometry, Center, Radius, Card.Icon, Gold(Pen.Fade)); }
 }
 
 void KortTegning::DrawRevealRays(const FPen& Pen, const FKortOeyeblikk& Moment)

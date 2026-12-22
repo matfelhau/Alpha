@@ -1,9 +1,9 @@
 #include "SMenyKort.h"
 
 #include "../GameText.h"
+#include "KortTegning.h"
 #include "MenyFigurer.h"
 #include "MenyStil.h"
-#include "Portrett.h"
 #include "RundeTegning.h"
 #include "SMenyTegning.h"
 #include "Widgets/Layout/SBox.h"
@@ -65,28 +65,10 @@ TAttribute<EVisibility> SMenyKort::ShownOn(EFace Face) const
 
 TSharedRef<SWidget> SMenyKort::BuildIcon(float Size) const
 {
-	return SNew(SMenyTegning).Size(FVector2D(Size, Size)).Draw([Icon = Card.Icon, Element = Card.Element, Portrait = Card.Portrait, Pair = Card.Pair, bSpecial = Card.bSpecial](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+	return SNew(SMenyTegning).Size(FVector2D(Size, Size)).Draw([Shown = Card](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
 	{
-		const FVector2f Center = Geometry.GetLocalSize() * 0.5f;
-		const float Radius = Center.X - 4.f;
-		if (Pair.Num() == 2)
-		{
-			// Ett tegn til hver side, i hver sin farge.
-			for (int32 Side = 0; Side < 2; ++Side) { DrawElement(Out, Layer, Geometry, Center + FVector2f(Radius * (Side - 0.5f), 0.f), Radius * 0.55f, MenyFigurer::GetElementName(Pair[Side]), MenyFigurer::GetTint(Pair[Side]).CopyWithNewOpacity(Fade)); }
-		}
-		else if (bSpecial)
-		{
-			if (!Portrait.IsNone() && Portrett::Draw(Out, Layer, Geometry, Portrait, Center, Radius, 1.f, Fade))
-			{
-				DrawDiamondLine(Out, Layer + 1, Geometry, Center, Radius, Gold(Fade), 2.f);
-				return;
-			}
-			DrawDiamondLine(Out, Layer, Geometry, Center, Radius, Gold(Fade), 2.f);
-			const FVector2f Size = Geometry.GetLocalSize();
-			RundeTegning::DrawIcon(RundeTegning::FPen{ Out, Layer + 1, Geometry, Size.X, Size.Y, Fade }, Icon, Center, Radius * 0.42f, Gold(Fade), 3.f);
-		}
-		else if (Element.IsSet()) { DrawElement(Out, Layer, Geometry, Center, Radius, MenyFigurer::GetElementName(*Element), MenyFigurer::GetTint(*Element).CopyWithNewOpacity(Fade)); }
-		else { DrawUpgrade(Out, Layer, Geometry, Center, Radius, Icon, Gold(Fade)); }
+		const FVector2f Full = Geometry.GetLocalSize();
+		KortTegning::DrawCardIcon(RundeTegning::FPen{ Out, Layer, Geometry, Full.X, Full.Y, Fade }, Shown, Full * 0.5f, Full.X * 0.5f - 4.f);
 	});
 }
 

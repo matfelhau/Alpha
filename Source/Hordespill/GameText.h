@@ -442,6 +442,13 @@ namespace GameText
 	}
 
 	// Rekkefoelgen og favorittene spilleren velger foer runden
+	// Bunken. Se Upgrades/CardDeck.h.
+	inline const TCHAR* const YourDeck = TEXT("Your Deck");
+	inline FString DeckCount(int32 Cards, int32 All) { return FString::Printf(TEXT("%d / %d"), Cards, All); }
+	inline const TCHAR* const HintDeck = TEXT("In / out");
+	inline const TCHAR* const KeysAll = TEXT("W A S D");
+	inline FString DeckFull(int32 Least, int32 Powerups) { return FString::Printf(TEXT("Keep at least %d cards, and %d of them powerups with levels"), Least, Powerups); }
+
 	inline const TCHAR* const CardPlan = TEXT("Card Plan");
 	inline const TCHAR* const AutoPick = TEXT("Auto Pick");
 	inline const TCHAR* const AutoPickText = TEXT("Picks the highest card on your list for you.");

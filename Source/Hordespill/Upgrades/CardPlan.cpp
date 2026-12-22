@@ -7,6 +7,11 @@ namespace
 	static_assert(UE_ARRAY_COUNT(Names) == FCardPlan::Num, "Et navn per kort med nivaaer");
 }
 
+const TCHAR* FCardPlan::GetKey(EHordeUpgrade Card)
+{
+	return Names[static_cast<int32>(Card)];
+}
+
 FCardPlan::FCardPlan()
 {
 	Read(FString(), FString());

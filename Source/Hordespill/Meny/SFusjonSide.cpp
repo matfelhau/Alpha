@@ -209,7 +209,7 @@ private:
 		DrawDiamond(Out, Layer + 4, Geometry, Icon, 108.f, Tint.CopyWithNewOpacity((0.18f + 0.25f * Strength) * Fade));
 		DrawDiamondLine(Out, Layer + 4, Geometry, Icon, 108.f, Tint.CopyWithNewOpacity(Strength * Fade), 2.f);
 		const RundeTegning::FPen Pen{ Out, Layer + 5, Geometry, Size.X, Size.Y, Fade };
-		KortTegning::DrawFusion(Pen, Choice->Fusion, Icon, 46.f, Tint.CopyWithNewOpacity(0.4f + 0.6f * Strength), 4.f);
+		KortTegning::DrawFusion(Pen, Choice->Fusion, Icon, 46.f, Tint.CopyWithNewOpacity((0.4f + 0.6f * Strength) * Fade), 4.f);
 		RundeTegning::Put(Pen, Choice->Name, Heading(54.f, 20), 300.f, 92.f, RundeTegning::EAlign::Left, Tint.CopyWithNewOpacity(0.5f + 0.5f * Strength));
 	}
 
@@ -275,7 +275,7 @@ private:
 			if (!Choice) { continue; }
 			const float Side = Index == 0 ? -1.f : 1.f;
 			const bool bMarked = Choice == Path.Recipe;
-			RundeTegning::Stroke(Pen, { FVector2f(Center.X + 150.f * Side, 412.f), FVector2f(Center.X + 0.5f * (PanelGap + PanelWidth) * Side, PanelTop - 14.f) }, Gold(bMarked ? 1.f : 0.4f), bMarked ? 4.f + 3.f * Done : 2.f);
+			RundeTegning::Stroke(Pen, { FVector2f(Center.X + 150.f * Side, 412.f), FVector2f(Center.X + 0.5f * (PanelGap + PanelWidth) * Side, PanelTop - 14.f) }, Gold((bMarked ? 1.f : 0.4f) * Fade), bMarked ? 4.f + 3.f * Done : 2.f);
 		}
 		Put(Pen, GameText::ChooseOne, Body(21.f, EWeight::Medium), Center.X, PanelTop + PanelHeight + 40.f, EAlign::Center, Cream(0.8f));
 	}

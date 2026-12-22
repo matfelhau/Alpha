@@ -9,6 +9,7 @@ void UCardPlanStore::PostInitProperties()
 {
 	Super::PostInitProperties();
 	Plan.Read(Order, Favourites);
+	Deck.Read(DeckOut);
 }
 
 void UCardPlanStore::SetPlan(const FCardPlan& NewPlan)
@@ -16,6 +17,13 @@ void UCardPlanStore::SetPlan(const FCardPlan& NewPlan)
 	Plan = NewPlan;
 	Order = Plan.WriteOrder();
 	Favourites = Plan.WriteFavourites();
+	SaveConfig();
+}
+
+void UCardPlanStore::SetDeck(const FCardDeck& NewDeck)
+{
+	Deck = NewDeck;
+	DeckOut = Deck.Write();
 	SaveConfig();
 }
 

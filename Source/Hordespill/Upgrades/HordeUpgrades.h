@@ -95,6 +95,8 @@ private:
 	EHordeElement GetElement() const;
 	void UpdateFactors();
 	void SetSecond(int32 Choice);
+	/** Legger spesialkortet i bunken, hvis spilleren har det med. */
+	void AddSpecial(int32 Card, bool bNow = false);
 	/** Kortet til reaksjonen mellom de to elementene spilleren har, hvis de har en. */
 	void AddReactionCard();
 	AHordeGameMode* GetGameMode() const;
