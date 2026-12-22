@@ -219,7 +219,7 @@ void AHordeHUD::ReadArrows(const AHordeGameMode& GameMode, const AIldriPawn& Ild
 	const AHordeManager* Horde = GameMode.GetHorde();
 	const ABossManager* Bosses = Horde ? Horde->GetBosses() : nullptr;
 	EHordeKind Kind = EHordeKind::Count;
-	FVector2f Place;
+	FVector2f Place(0.f, 0.f);
 	if (Bosses && Bosses->GetBossPlace(Kind, Place))
 	{
 		// Navnet er alt lest av ReadBoss.
