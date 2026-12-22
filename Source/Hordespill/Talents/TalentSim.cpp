@@ -12,8 +12,9 @@ float TalentRules::GetDamage(int32 Level)
 
 bool TalentRules::IsReady(FName Figure, int32 Talent)
 {
-	// Ingen ennaa. Legg til figuren og plassen naar nivaa 2 til 5 virker i runden (#59).
-	return false;
+	// Nivaa 3 og 5 staar i TalentEffects. Legg til en figur her foerst naar alle tre virker der.
+	static const FName Figures[] = { TEXT("aurora"), TEXT("lyric"), TEXT("juniper") };
+	return Talent >= 0 && Talent < NumTalents && MakeArrayView(Figures).Contains(Figure);
 }
 
 int32 FTalentBook::GetLevel(FName Figure, int32 Talent) const

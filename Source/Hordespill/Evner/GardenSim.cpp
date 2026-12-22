@@ -86,5 +86,6 @@ void FHarvestSim::Step(float DeltaSeconds, FFlowerSim& Garden, TFunctionRef<void
 		// Kan ha visnet fordi hagen ble full. Den gaar av likevel.
 		Garden.Pick(Fuse.Id);
 		Burst(Fuse.Position, Marks);
+		if (Settings.RegrowEvery > 0 && Next % Settings.RegrowEvery == 0) { Garden.Plant(Fuse.Position); }
 	}
 }

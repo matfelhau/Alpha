@@ -24,7 +24,8 @@ class HORDESPILL_API UHordeUpgrades : public UObject
 public:
 	/** Null i automatiske kjoeringer. Da velges kortene av seg selv, saa runden aldri stopper. */
 	void SetMenu(AMenyActor* InMenu);
-	void ResetForRun();
+	/** Boons er kort runden starter med paa nivaa 1. */
+	void ResetForRun(TConstArrayView<EHordeUpgrade> Boons = {});
 	void AddLevels(int32 Levels);
 	/** Valgene som venter, forsvinner. Resultatet skal vises i stedet. */
 	void NotifyPlayerDied() { Sim.DropChoices(); }
