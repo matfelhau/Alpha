@@ -1,6 +1,7 @@
 #include "RundeResultat.h"
 
 #include "../BossManager.h"
+#include "../Evner/TeamManager.h"
 #include "../GameText.h"
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
@@ -121,6 +122,7 @@ FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
 	Damage.Emplace(Abilities.IsValidIndex(0) ? Abilities[0].Name : FString(GameText::Attack), Horde->GetDamageDone(EHordeDamage::Basic));
 	Damage.Emplace(Abilities.IsValidIndex(1) ? Abilities[1].Name : FString(GameText::Attack), Horde->GetDamageDone(EHordeDamage::Trail));
 	Damage.Emplace(Abilities.IsValidIndex(2) ? Abilities[2].Name : FString(GameText::Attack), Horde->GetDamageDone(EHordeDamage::Burst));
+	if (const ATeamManager* Team = GameMode.GetTeam()) { Team->AddDamage(Damage); }
 	EHordeElement Second = EHordeElement::Fire;
 	const TCHAR* const Effect = MenyFigurer::GetEffectName(Result.Element);
 	const bool bSecond = GameMode.GetUpgrades() && GameMode.GetUpgrades()->GetSecondElement(Second);

@@ -8,6 +8,8 @@
 #include "AbilityManager.generated.h"
 
 class AHordeManager;
+enum class EHordeDamage : uint8;
+enum class EHordeElement : uint8;
 struct FUpgradeFactors;
 class AIldriPawn;
 class UInstancedStaticMeshComponent;
@@ -38,6 +40,8 @@ public:
 	void ResetForRun();
 	/** Trykk paa Q (0) eller E (1). Utloeses i neste rute, etter at spilleren og horden er flyttet. */
 	void Press(int32 Slot);
+	/** Evnen til en hjelper i laget, der hun staar. Hun har sin egen ventetid, i ATeamManager. */
+	void UseAssist(FName Ability, const FVector2f& Position, EHordeElement Element, EHordeDamage Source);
 	const FSlot& GetSlot(int32 Slot) const { return Slots[Slot]; }
 
 protected:
@@ -55,6 +59,7 @@ private:
 
 	void SetUpSlots();
 	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
+	void UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source);
 	/** false naar det ikke er noe aa bruke den paa, saa ventetiden ikke kastes bort. */
 	bool CanUse(FName Ability, bool bAuto) const;
 	/** Rutene for Q og E under spillet. Tom naar figuren ikke har noen. */

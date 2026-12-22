@@ -16,6 +16,7 @@ class AFireballManager;
 class AGardenManager;
 class APickupManager;
 class ASlashManager;
+class ATeamManager;
 class AMenyActor;
 class UHordeUpgrades;
 
@@ -43,6 +44,7 @@ public:
 	APickupManager* GetPickups() const { return Pickups; }
 	AAbilityManager* GetAbilities() const { return Abilities; }
 	AGardenManager* GetGarden() const { return Garden; }
+	ATeamManager* GetTeam() const { return Team; }
 	/** Alt som hoerer til runden, bortsett fra spilleren. Menyene skjuler og stopper det. */
 	TArray<AActor*> GetRunActors() const;
 	/** Powerup-kortene i denne runden. Null foer StartPlay. */
@@ -92,6 +94,7 @@ private:
 	UPROPERTY() TObjectPtr<ASlashManager> Slashes;
 	UPROPERTY() TObjectPtr<AAbilityManager> Abilities;
 	UPROPERTY() TObjectPtr<AGardenManager> Garden;
+	UPROPERTY() TObjectPtr<ATeamManager> Team;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;
 	UPROPERTY() TObjectPtr<UHordeUpgrades> Upgrades;
