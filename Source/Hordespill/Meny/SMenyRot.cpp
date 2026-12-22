@@ -883,7 +883,7 @@ TSharedRef<SWidget> SMenyRot::BuildVersion(const FMenyVersjon& Version, bool bLa
 			SNew(SMenyTegning).Size(FVector2D(44.0, 40.0)).Draw([bLast](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
 			{
 				constexpr float X = 12.f;
-				constexpr float Y = 21.f;
+				constexpr float Y = 28.f;
 				if (!bLast) { DrawBox(Out, Layer, Geometry, FVector2f(X - 0.75f, Y + 14.f), FVector2f(1.5f, FMath::Max(0.f, Geometry.GetLocalSize().Y - 28.f)), Gold(0.45f * Fade)); }
 				DrawDiamond(Out, Layer + 1, Geometry, FVector2f(X, Y), 5.f, Gold(Fade));
 				DrawDiamondLine(Out, Layer + 1, Geometry, FVector2f(X, Y), 10.f, Gold(0.8f * Fade), 1.2f);

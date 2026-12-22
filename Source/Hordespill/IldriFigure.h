@@ -115,7 +115,7 @@ private:
 	bool bMannequin = false;
 	bool bCanBlink = false;
 	bool bClothDrawn = false;
-	FFigurHvile Rest;
+	FFigurHvile Resting;
 	TArray<double> ActLengths;
 	float Yaw = 0.f;
 	float StepRest = 0.f;

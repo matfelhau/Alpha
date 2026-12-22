@@ -511,13 +511,13 @@ void UIldriFigure::UpdateFigure(const FIldriFigureState& State, float DeltaSecon
 	Anim->DeathTime = State.bAlive ? -1.f : State.TimeSinceDeath * FallRate;
 	if (Anim->Idle)
 	{
-		Rest.Step(DeltaSeconds, State.bLively, Anim->Idle->GetPlayLength(), ActLengths);
+		Resting.Step(DeltaSeconds, State.bLively, Anim->Idle->GetPlayLength(), ActLengths);
 		auto GetSequence = [this](int32 Clip) { return Anim->Acts.IsValidIndex(Clip) ? Anim->Acts[Clip] : Anim->Idle; };
-		Anim->Standing = GetSequence(Rest.GetClip());
-		Anim->IdleTime = Rest.GetTime();
-		Anim->Leaving = GetSequence(Rest.GetOldClip());
-		Anim->LeavingTime = Rest.GetOldTime();
-		Anim->LeavingWeight = Rest.GetOldWeight();
+		Anim->Standing = GetSequence(Resting.GetClip());
+		Anim->IdleTime = Resting.GetTime();
+		Anim->Leaving = GetSequence(Resting.GetOldClip());
+		Anim->LeavingTime = Resting.GetOldTime();
+		Anim->LeavingWeight = Resting.GetOldWeight();
 	}
 	if (Anim->Run) { Anim->RunTime = FMath::Fmod(Anim->RunTime + DeltaSeconds * RunRate, static_cast<double>(Anim->Run->GetPlayLength())); }
 
