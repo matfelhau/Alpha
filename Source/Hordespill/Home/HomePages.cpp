@@ -311,6 +311,7 @@ namespace
 			View.Element = Each.bUndecided ? FString() : MenyFigurer::GetElementName(Element);
 			View.Tint = MenyFigurer::GetTint(Element);
 			View.Tip = HomeText::GetTip(Each.Id, Tip++);
+			View.bFigureShown = TMeldt<FMenyTillegg>::All().ContainsByPredicate([](const FMenyTillegg& Part) { return Part.Id == FName(TEXT("entrance")); });
 			const FSlateBrush* Portrait = HomePictures::FindPortrait(Each.Id);
 			return SNew(SHomeFlate).Draw([Owner = FOwner(&Menu), View, Portrait](const RundeTegning::FPen& Pen) mutable
 			{
