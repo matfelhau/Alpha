@@ -539,7 +539,7 @@ namespace GameText
 	inline FString SetAttackGives(int32 Percent) { return FString::Printf(TEXT("+%d%% damage"), Percent); }
 	inline FString SetSpeedGives(int32 Percent) { return FString::Printf(TEXT("+%d%% attack speed"), Percent); }
 	inline FString SetLifeGives(int32 Percent) { return FString::Printf(TEXT("+%d%% max health"), Percent); }
-	inline FString MoreToGo(int32 Cards) { return FString::Printf(TEXT("%d more to go"), Cards); }
+	inline FString MoreToGo(int32 Count) { return FString::Printf(TEXT("%d more to go"), Count); }
 	inline FString SetComplete(const TCHAR* Name) { return FString::Printf(TEXT("%s set complete"), Name); }
 
 	// Fusion-kortene. Se Upgrades/FusionRules.h.
