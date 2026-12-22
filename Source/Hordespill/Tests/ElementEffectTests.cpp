@@ -228,6 +228,27 @@ bool FEffectMixTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEffectStrengthTest, "Hordespill.Effekter.StyrkenGjelderAlleTreOgNullstilles", ElementTest::Flags)
+bool FEffectStrengthTest::RunTest(const FString& Parameters)
+{
+	using namespace ElementTest;
+	FHordeSim Sim(1);
+	Sim.AddEnemy(FVector2f(0.f, 0.f));
+	Sim.AddEnemy(FVector2f(150.f, 0.f));
+	Sim.SetEffectStrength(1.5f);
+	HitFirst(Sim, 0.f, EHordeEffect::Rooted);
+	TestEqual(TEXT("Holder lenger"), Sim.GetEffects(0).Root, RootTime * 1.5f);
+	for (int32 Hit = 0; Hit < MaxCharges; ++Hit) { HitFirst(Sim, 0.f, EHordeEffect::Resonance); }
+	Sim.Step(0.001f, FarAway, true);
+	TestEqual(TEXT("Sterkere boelge"), Sim.GetState(1).Health, Hordespill::EnemyHealth - WaveDamage * 1.5f, 0.01f);
+	HitFirst(Sim, 0.f, EHordeEffect::Burning);
+	Run(Sim, 1.f);
+	TestEqual(TEXT("Sterkere brann"), Sim.GetState(0).Health, Hordespill::EnemyHealth - BurnPerSecond * 1.5f, 0.03f);
+	Sim.Reset(1);
+	TestEqual(TEXT("Ny runde har vanlig styrke"), Sim.GetEffectStrength(), 1.f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEffectReuseTest, "Hordespill.Effekter.NyeFienderArverIngenting", ElementTest::Flags)
 bool FEffectReuseTest::RunTest(const FString& Parameters)
 {

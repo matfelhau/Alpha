@@ -191,7 +191,7 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 		if (On.Root > 0.f)
 		{
 			// Skyter opp av bakken og griper innover. Synker igjen rett foer den slipper.
-			const double Up = FMath::Min(1.0, (ElementEffects::RootTime - On.Root) / 0.12) * FMath::Min(1.0, On.Root / 0.2);
+			const double Up = FMath::Min(1.0, On.RootAge / 0.12) * FMath::Min(1.0, On.Root / 0.2);
 			for (int32 Vine = 0; Vine < Vines; ++Vine)
 			{
 				const double Angle = Phase + UE_DOUBLE_TWO_PI * Vine / Vines;

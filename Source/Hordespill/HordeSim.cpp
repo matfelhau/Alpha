@@ -46,6 +46,7 @@ void FHordeSim::Reset(int32 Seed)
 	States.Reset();
 	Effects.Reset();
 	StruckWaves.Reset();
+	EffectStrength = 1.f;
 	PendingWaves.Reset();
 	Dying.Reset();
 	Deaths.Reset();
@@ -421,7 +422,11 @@ void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 		On.WaveGuard = WaveGuard;
 		break;
 	case EHordeEffect::Rooted:
-		if (On.Root <= 0.f && On.RootGuard <= 0.f) { On.Root = RootTime; }
+		if (On.Root <= 0.f && On.RootGuard <= 0.f) 
+		{
+			On.Root = RootTime * EffectStrength;
+			On.RootAge = 0.f;
+		}
 		break;
 	}
 }
@@ -493,7 +498,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 				On.WaveGuard = WaveGuard;
 				FVector2f Direction;
 				SimSplitLength(Positions[Index] - Wave.Position, States[Index].Facing * -1.f, Direction);
-				Hurt(Index, Direction, WaveDamage * Wave.Strength, WaveKnockback * Wave.Strength, EHordeEffect::None);
+				Hurt(Index, Direction, WaveDamage * EffectStrength * Wave.Strength, WaveKnockback * Wave.Strength, EHordeEffect::None);
 			});
 			StruckWaves.Add(Wave);
 		}
@@ -509,6 +514,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 		if (On.Root > 0.f)
 		{
 			On.Root = FMath::Max(0.f, On.Root - H);
+			On.RootAge += H;
 			if (On.Root <= 0.f) { On.RootGuard = RootGuard; }
 		}
 		if (On.Charges > 0)
@@ -522,7 +528,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 			const float Burned = FMath::Min(H, On.Burn);
 			On.Burn -= Burned;
 			if (!bDamage) { continue; }
-			States[Index].Health -= BurnPerSecond * Burned;
+			States[Index].Health -= BurnPerSecond * EffectStrength * Burned;
 			if (States[Index].Health <= 0.f) { Die(Index, On.Root > 0.f); }
 		}
 	}

@@ -37,6 +37,9 @@ public:
 	/** For ytelsestest: hold bestanden paa Count (etterfyll straks). -1 = vanlig, voksende horde. */
 	void SetFixedPopulation(int32 Count);
 
+	/** 1 er vanlig styrke. Gjelder ut runden, ResetForRun setter 1 igjen. Se FHordeSim::SetEffectStrength. */
+	void SetEffectStrength(float Strength) { Sim.SetEffectStrength(Strength); }
+	float GetEffectStrength() const { return Sim.GetEffectStrength(); }
 	/** Effekter og blomster paa slagfeltet. */
 	AEffectManager* GetEffects() const { return Effects; }
 
