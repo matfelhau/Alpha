@@ -112,6 +112,11 @@ namespace GameText
 	inline FString Bonus(float Factor) { return FString::Printf(TEXT("%+d%%"), FMath::RoundToInt32((Factor - 1.f) * 100.f)); }
 	inline const TCHAR* const NoWeapon = TEXT("No weapon yet");
 	inline const TCHAR* const TalentsSoon = TEXT("Upgrading talents is coming soon.");
+	inline const TCHAR* const Upgrade = TEXT("Upgrade");
+	inline const TCHAR* const MaxLevel = TEXT("Max level");
+	inline const TCHAR* const NotEnoughEmbers = TEXT("Not enough Embers");
+	inline FString EmbersCount(int32 Count) { return FString::FormatAsNumber(Count) + TEXT(" Embers"); }
+	inline FString MoreDamage(int32 Percent) { return FString::Printf(TEXT("+%d%% damage"), Percent); }
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");
 	inline const TCHAR* const KeysTabs = TEXT("A / D");
 	inline const TCHAR* const HintTabs = TEXT("Tabs");
