@@ -22,7 +22,6 @@ namespace
 	const TArray<FFigureText>& GetTexts()
 	{
 		// Sett bReady naar evnen virker i spillet.
-		const FAbilityText Borrowed = { TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true };
 		static const TArray<FFigureText> Texts = {
 			{ TEXT("aurora"), TEXT("Many elements, one will."), {
 				{ TEXT("RadiantArc"), TEXT("Radiant Arc"), TEXT("Sweeps an arc of her element through nearby enemies. Every third sweep is wider and stronger."), true },
@@ -44,9 +43,14 @@ namespace
 				{ TEXT("PetalRing"), TEXT("Petal Ring"), TEXT("Petals circle outward. Enemies they defeat turn into flowers."), true },
 				{ TEXT("SafeGarden"), TEXT("Safe Garden"), TEXT("Grows a garden that heals her and roots enemies at its edge."), true },
 				{ TEXT("GoldenHour"), TEXT("Golden Hour"), TEXT("Every flower joins a golden storm that sweeps through the horde."), true } } },
-			// Evnene til disse to er ikke bygget ennaa, og angrepet er laant.
-			{ TEXT("isolde"), TEXT("Calm as the first snow."), { Borrowed } },
-			{ TEXT("sable"), TEXT("Never seen, always near."), { Borrowed } },
+			{ TEXT("isolde"), TEXT("Calm as the first snow."), {
+				{ TEXT("Drizzle"), TEXT("Drizzle"), TEXT("Rain falls on nearby enemies and leaves puddles where she walks."), true },
+				{ TEXT("Stillwater"), TEXT("Stillwater"), TEXT("Close a ring of puddles to turn it into a lake that slows everyone inside."), true },
+				{ TEXT("FirstFrost"), TEXT("First Frost"), TEXT("Every Soaked enemy freezes and shatters."), true } } },
+			{ TEXT("sable"), TEXT("Never seen, always near."), {
+				{ TEXT("Nightfall"), TEXT("Nightfall"), TEXT("Dark petals spread in front of her. Part of the damage echoes two seconds later."), true },
+				{ TEXT("BorrowedTime"), TEXT("Borrowed Time"), TEXT("For five seconds, her damage is saved instead of dealt, and doubles."), true },
+				{ TEXT("Midnight"), TEXT("Midnight"), TEXT("All saved damage lands at once."), true } } },
 			// Teksten er et forslag. Evnene kommer med #116.
 			{ TEXT("odette"), TEXT("Every line leaves a mark."), {} },
 		};
