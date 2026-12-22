@@ -52,6 +52,8 @@ struct FRunRecord
 	TArray<FBossFight> Fights;
 	/** false naar runden ble avbrutt. */
 	bool bDied = false;
+	/** En runde i historien har en slutt, og kan ikke vaere rekord for lengste tid. */
+	bool bStory = false;
 	/** Til den detaljerte statistikken. */
 	FRunTally Tally;
 };

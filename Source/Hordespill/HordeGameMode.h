@@ -7,6 +7,8 @@
 #include "Meny/RundeLogg.h"
 #include "Math/RandomStream.h"
 #include "Records/RunCounter.h"
+#include "Story/StoryResult.h"
+#include "Story/StorySim.h"
 #include "Upgrades/UpgradeSim.h"
 #include "HordeGameMode.generated.h"
 
@@ -22,6 +24,7 @@ class ARainManager;
 class ANightManager;
 class AInkManager;
 class APickupManager;
+class AStoryManager;
 class ASlashManager;
 class AMeadowManager;
 class ATeamManager;
@@ -99,12 +102,34 @@ public:
 	/** Det som sist ble valgt, ogsaa naar runden er vanlig. */
 	const FTrainingSetup& GetLastTraining() const { return Training; }
 	/** Gjelder fra neste RestartRun. */
-	void SetTraining(const FTrainingSetup& Setup) { Training = Setup; bTraining = true; }
+	void SetTraining(const FTrainingSetup& Setup) { Training = Setup; bTraining = true; EndStory(); }
 	void EndTraining() { bTraining = false; }
+
+	/** Neste runde blir denne i historien. Gjelder fra neste RestartRun, og til EndStory. false naar den ikke finnes. */
+	bool SetStory(int32 Chapter, int32 Run);
+	/** Neste runde blir vanlig. */
+	void EndStory() { StoryChapter = StoryRun = INDEX_NONE; }
+	/** Runden i historien som er valgt, ogsaa foer den starter. null naar neste runde er vanlig. */
+	const FStoryRun* GetChosenStory() const { return StoryData::FindRun(StoryChapter, StoryRun); }
+	int32 GetChosenChapter() const { return StoryChapter; }
+	int32 GetChosenRun() const { return StoryRun; }
+	/** Maalet i runden som er i gang eller nettopp over. null i en vanlig runde. */
+	const FStorySim* GetStory() const { return Story.IsActive() ? &Story : nullptr; }
+	/** Klart naar runden er over. */
+	const FStoryResult& GetStoryResult() const { return StoryResult; }
+	/** Livet naadde 0. true naar hun reiser seg i stedet for aa falle for godt. */
+	bool TryGetUp() { return Story.GetUp(); }
+	/** Maalet er naadd, saa ingenting skal skade spilleren mer. */
+	bool IsSafe() const { return Story.IsCleared(); }
 
 private:
 	/** Gir Starlight for runden, en gang. Automatiske kjoeringer gir ingenting. */
 	void RewardRun();
+	/** Runden er over, enten hun falt eller maalet i historien er avgjort. */
+	void FinishRun();
+	void TickStory(float DeltaSeconds);
+	/** Foerer runden inn i historien, en gang. */
+	void RecordStory();
 	/** Skaden spilleren har gjort i runden. Det horden faar av bossen, er ikke med. */
 	double GetPlayerDamage() const;
 	/** Skaden etter angrep og element. */
@@ -129,6 +154,7 @@ private:
 	UPROPERTY() TObjectPtr<AInkManager> Ink;
 	UPROPERTY() TObjectPtr<ATeamManager> Team;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
+	UPROPERTY() TObjectPtr<AStoryManager> StoryMarks;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;
 	UPROPERTY() TObjectPtr<UHordeUpgrades> Upgrades;
 
@@ -142,6 +168,11 @@ private:
 	bool bTraining = false;
 	/** Hva denne runden startet som. Menyen avslutter treningen foer runden nullstilles. */
 	bool bRunIsTraining = false;
+	/** Valget for neste runde. */
+	int32 StoryChapter = INDEX_NONE;
+	int32 StoryRun = INDEX_NONE;
+	FStorySim Story;
+	FStoryResult StoryResult;
 
 	TArray<int32> BenchCounts;
 	int32 BenchIndex = -1;

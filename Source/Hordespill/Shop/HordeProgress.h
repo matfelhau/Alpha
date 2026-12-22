@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "../Records/StatSaveGame.h"
+#include "../Story/StoryResult.h"
 #include "ProgressSaveGame.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "WalletSim.h"
@@ -42,6 +43,10 @@ public:
 	bool SetSummonTarget(ESummonBanner Banner, FName Target);
 	bool BuyFourStar(FName Weapon);
 	bool Temper(FName Weapon);
+	/** Stjernene og kapitlene. */
+	const FStoryBook& GetStory() const { return Progress.Story; }
+	/** Foerer inn en klart runde i historien og gir belonningen for kapitlet. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
+	void FinishStory(FStoryResult& Result);
 	const FTalentBook& GetTalents() const { return Progress.Talents; }
 	/** Betaler med Embers. Merkes fra neste runde. */
 	bool UpgradeTalent(FName Figure, int32 Talent);
@@ -59,6 +64,8 @@ public:
 	void ShowSample();
 
 private:
+	/** Figurene fra kapitlene som er ferdige, hvis noen mangler. */
+	void GiveStoryFigures();
 	/** Lagrer Next, og lar den gjelde bare hvis det gikk. */
 	bool Commit(const FProgress& Next);
 	bool Save(const FProgress& Next);

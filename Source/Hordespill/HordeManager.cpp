@@ -430,7 +430,8 @@ void AHordeManager::Tick(float DeltaSeconds)
 		const bool bBoss = Bosses && !Bosses->GetNextBossTime(BossTime);
 		Patterns.Step(RunTime, PlayerPosition, bBoss, BossTime, Sim);
 		Sim.SetSpawnScale((Bosses ? Bosses->GetSpawnScale() : 1.f) * Patterns.GetSpawnScale());
-		Sim.UpdateSpawning(RunTime, PlayerPosition);
+		const FStorySim* Story = GameMode->GetStory();
+		Sim.UpdateSpawning(Story ? Story->GetHordeTime(RunTime) : RunTime, PlayerPosition);
 	}
 
 	if (bEffectOnAll && bChase)
