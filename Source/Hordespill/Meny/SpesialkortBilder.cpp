@@ -30,7 +30,7 @@ namespace
 		return FMenyBilde{ .Id = Id, .After = After, .Wait = 1.5f, .Before = [Card = FName(Card)](AMenyActor& Menu) { return ShowSpecial(Menu, Card); } };
 	}
 
-	const TMeldt<FMenyBilde> SignaturePhoto(MakePhoto(TEXT("08_special_signature"), TEXT("08_maxed"), TEXT("SecondDawn")));
+	const TMeldt<FMenyBilde> SignaturePhoto(MakePhoto(TEXT("08_special_signature"), TEXT("08_run_later"), TEXT("SecondDawn")));
 	const TMeldt<FMenyBilde> HelperPhoto(MakePhoto(TEXT("08_special_helper"), TEXT("08_special_signature"), TEXT("CurtainCall")));
 	const TMeldt<FMenyBilde> BossPhoto(MakePhoto(TEXT("08_special_boss"), TEXT("08_special_helper"), TEXT("LastToll")));
 	const TMeldt<FMenyBilde> ReactionPhoto(MakePhoto(TEXT("08_special_reaction"), TEXT("08_special_boss"), TEXT("DrySummer")));
