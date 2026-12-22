@@ -35,7 +35,7 @@ Bare det som er bestemt i SPILLDESIGN.md, eller som Mathias har sagt ja til, bli
 
 ## 3. Levering
 
-- Én PR per oppgave, med `Closes #nr` i teksten.
+- Én PR per oppgave, med `Closes #nr` på en egen linje i teksten. Da lukkes oppgaven når PR-en merges.
 - Ny funksjonalitet har nye tester. En feilretting har en test som viser feilen.
 - Bygg og tester skal være grønne:
   - **Repo og regler** kjører på GitHub for hver PR.
