@@ -11,6 +11,9 @@ void FUpgradeSim::Reset(int32 Seed)
 	bElementTaken = false;
 	FusionNeeds = EHordeUpgrade::Count;
 	bFused = false;
+	Specials.Reset();
+	SpecialDeck.Reset();
+	SpecialDue.Reset();
 	for (bool& bGone : Banished) { bGone = false; }
 	bHolding = false;
 	RerollsLeft = UpgradeRules::Rerolls;
@@ -73,7 +76,7 @@ void FUpgradeSim::DrawOffer(const TArray<FUpgradeOffer>& Replaced)
 {
 	Offer.Reset();
 	if (Waiting <= 0) { return; }
-	const FUpgradeOffer* Kept = Replaced.FindByPredicate([](const FUpgradeOffer& Entry) { return Entry.IsElement(); });
+	const FUpgradeOffer* Kept = Replaced.FindByPredicate([](const FUpgradeOffer& Entry) { return Entry.IsElement() || Entry.IsSpecial(); });
 	if (Kept) { Offer.Add(*Kept); }
 	// Reroll er det samme valget, og teller ikke.
 	if (Replaced.Num() == 0) { ++NumOffers; }
@@ -85,6 +88,7 @@ void FUpgradeSim::DrawOffer(const TArray<FUpgradeOffer>& Replaced)
 		Offer.Add(Card);
 	}
 	if (IsFusionReady()) { Offer.Add(MakeFusion()); }
+	if (Replaced.Num() == 0) { DrawSpecial(); }
 	TArray<EHordeUpgrade> Deck = GetDeck();
 	// Det sparte kortet kommer en gang, hvis det fortsatt er plass til flere nivaaer.
 	if (bHolding && Deck.Contains(Held.Card))
@@ -109,6 +113,29 @@ void FUpgradeSim::DrawOffer(const TArray<FUpgradeOffer>& Replaced)
 	}
 	if (Offer.Num() < UpgradeRules::CardsPerOffer) { Offer.Add({ EHordeUpgrade::Mend }); }
 	DrawStars(FirstNew);
+}
+
+void FUpgradeSim::AddSpecial(int32 Card, bool bNow)
+{
+	if (Card == INDEX_NONE || Specials.Contains(Card)) { return; }
+	SpecialDeck.AddUnique(Card);
+	if (bNow) { SpecialDue.AddUnique(Card); }
+}
+
+void FUpgradeSim::DrawSpecial()
+{
+	// Aldri sammen med Fusion eller et element, saa det alltid ligger to vanlige kort ved siden av.
+	if (Offer.Num() > 0 || SpecialDeck.Num() == 0) { return; }
+	FUpgradeOffer Card;
+	Card.Stars = SpecialRules::Stars;
+	if (SpecialDue.Num() > 0)
+	{
+		Card.Special = SpecialDue[0];
+		SpecialDue.RemoveAt(0);
+	}
+	else if (NumOffers >= SpecialRules::From && Random.FRand() < SpecialRules::Chance) { Card.Special = SpecialDeck[Random.RandRange(0, SpecialDeck.Num() - 1)]; }
+	else { return; }
+	Offer.Add(Card);
 }
 
 bool FUpgradeSim::IsElementReady() const
@@ -145,6 +172,15 @@ bool FUpgradeSim::Choose(int32 Index, FUpgradeOffer& OutTaken)
 	{
 		// Gir ingen nivaaer.
 		bElementTaken = true;
+		--Waiting;
+		DrawOffer();
+		return true;
+	}
+	if (OutTaken.IsSpecial())
+	{
+		Specials.Add(OutTaken.Special);
+		SpecialDeck.Remove(OutTaken.Special);
+		SpecialDue.Remove(OutTaken.Special);
 		--Waiting;
 		DrawOffer();
 		return true;
@@ -308,5 +344,6 @@ FUpgradeFactors FUpgradeSim::GetFactors() const
 	Result.MaxHealth = Factor(EHordeUpgrade::Vitality);
 	Result.EffectStrength = Factor(EHordeUpgrade::Potency);
 	Sets.Apply(Result);
+	for (const int32 Card : Specials) { SpecialRules::Apply(Card, Result); }
 	return Result;
 }

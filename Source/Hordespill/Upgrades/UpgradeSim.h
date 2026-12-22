@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "CardSets.h"
 #include "Math/RandomStream.h"
+#include "SpecialCards.h"
 
 /** Kortene man velger mellom ved nytt nivaa. Nye kort: legg til her, i UpgradeSim.cpp og i GameText.h. */
 enum class EHordeUpgrade : uint8
@@ -31,9 +32,23 @@ struct FUpgradeOffer
 	bool IsElement() const { return Element != INDEX_NONE; }
 	/** Fusion av Card og vaapenet. Gir ingen nivaaer, og har alltid 5 stjerner. */
 	bool bFusion = false;
+	/** Plassen i SpecialRules::GetCards. Slike kort gir ingen nivaaer. INDEX_NONE for alle andre, og da gjelder Card. */
+	int32 Special = INDEX_NONE;
+	bool IsSpecial() const { return Special != INDEX_NONE; }
 	/** 3 stjerner gir ett nivaa, 4 gir to og 5 gir tre. */
-	int32 GetLevels() const { return bFusion ? 0 : Stars - 2; }
-	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars && Element == Other.Element && bFusion == Other.bFusion; }
+	int32 GetLevels() const { return bFusion || IsSpecial() ? 0 : Stars - 2; }
+	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars && Element == Other.Element && bFusion == Other.bFusion && Special == Other.Special; }
+};
+
+/** Det et Helper-kort gir en av hjelperne. */
+struct FHelperBoost
+{
+	/** Figuren. Tom = ledig plass. */
+	FName Id;
+	/** Ganges med ventetiden. */
+	float Wait = 1.f;
+	/** Hver saa mange besoek bruker hun evnen to ganger. 0 = aldri. */
+	int32 TwiceEvery = 0;
 };
 
 /** Det alle nivaaene gir til sammen. Faktorer er 1 uten kort. */
@@ -46,6 +61,15 @@ struct FUpgradeFactors
 	float PickupRadius = 1.f;
 	float MaxHealth = 1.f;
 	float EffectStrength = 1.f;
+
+	// Spesialkortene. Tallene bak staar i SpecialRules.
+	/** Annenhver gang spilleren bruker denne evnen, gaar den av en gang til. Tom = ingen. */
+	FName TwiceAbility;
+	FHelperBoost Helpers[2];
+	/** Ganges med hvor langt en reaksjon naar. */
+	float ReactionReach = 1.f;
+	bool bToll = false;
+	bool bLanternDust = false;
 };
 
 /** Alle tallene for kortene. Oekningen legges til for hvert nivaa: tre Power gir 1 + 3 * 0,2. */
@@ -99,6 +123,9 @@ public:
 	/** Naar Needs er paa topp, kommer Fusion foerst i hvert tilbud, eller i en kiste, til den er tatt. Kalles etter Reset. */
 	void SetFusion(EHordeUpgrade Needs) { FusionNeeds = Needs; }
 	bool IsFused() const { return bFused; }
+	/** Et spesialkort kan komme i resten av runden. bNow = i det neste tilbudet det er plass i. Tas hoeyst en gang. */
+	void AddSpecial(int32 Card, bool bNow = false);
+	const TArray<int32>& GetSpecials() const { return Specials; }
 	/** Nivaaer utenom valgene, bare til proevekjoeringer og tester. */
 	void Give(EHordeUpgrade Card, int32 Levels);
 	/** Hele tallet fra FExpProgress::Add. Hvert nivaa gir ett valg. */
@@ -126,7 +153,7 @@ public:
 	/** Kortet som er spart til neste nivaa. Count = ingen. */
 	EHordeUpgrade GetHeld() const { return bHolding ? Held.Card : EHordeUpgrade::Count; }
 	/** Vanlige kort med nivaaer kan fjernes og spares. */
-	static bool IsLeveled(const FUpgradeOffer& Entry) { return !Entry.bFusion && !Entry.IsElement() && GetMaxLevel(Entry.Card) > 0; }
+	static bool IsLeveled(const FUpgradeOffer& Entry) { return !Entry.bFusion && !Entry.IsElement() && !Entry.IsSpecial() && GetMaxLevel(Entry.Card) > 0; }
 	/** Count tilfeldige kort utenom valgene, med de samme sjansene for stjerner. Ulike kort saa langt det gaar. Er alt paa topp, blir det Mend. */
 	TArray<FUpgradeOffer> GrantRandom(int32 Count, float FourStars = UpgradeRules::FourStars, float FiveStars = UpgradeRules::FiveStars);
 
@@ -138,12 +165,14 @@ public:
 	const FCardSets& GetSets() const { return Sets; }
 
 private:
-	/** Replaced er tilbudet som byttes ut med Reroll: de kortene skal helst ikke komme igjen, men Fusion og elementet blir liggende. */
+	/** Replaced er tilbudet som byttes ut med Reroll: de kortene skal helst ikke komme igjen, men Fusion, elementet og spesialkortet blir liggende. */
 	void DrawOffer(const TArray<FUpgradeOffer>& Replaced = {});
 	/** Stjernene til kortene fra First og ut. De foer har alt sine. */
 	void DrawStars(int32 First);
 	bool IsElementReady() const;
 	bool IsFusionReady() const;
+	/** Legger et spesialkort i tilbudet, hvis det er tur til det. */
+	void DrawSpecial();
 	FUpgradeOffer MakeFusion() const;
 	/** Kortene som ikke er paa topp. Uten Mend. */
 	TArray<EHordeUpgrade> GetDeck() const;
@@ -166,6 +195,10 @@ private:
 	/** Count = ingen Fusion med dette vaapenet. */
 	EHordeUpgrade FusionNeeds = EHordeUpgrade::Count;
 	bool bFused = false;
+	/** Spesialkortene spilleren har tatt, de som kan komme, og de som skal komme foerst. */
+	TArray<int32> Specials;
+	TArray<int32> SpecialDeck;
+	TArray<int32> SpecialDue;
 	bool Banished[static_cast<int32>(EHordeUpgrade::Count)] = {};
 	FUpgradeOffer Held;
 	bool bHolding = false;

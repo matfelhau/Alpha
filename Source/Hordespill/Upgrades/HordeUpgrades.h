@@ -7,10 +7,12 @@
 #include "../Weapons/WeaponSim.h"
 #include "HordeUpgrades.generated.h"
 
+class ABossCardManager;
 class AHordeGameMode;
 class AMenyActor;
 class FRundeLogg;
 enum class EHordeElement : uint8;
+enum class EHordeKind : uint8;
 struct FMenyKort;
 enum class EKortvalg : uint8;
 struct FHordeWeaponStats;
@@ -36,6 +38,13 @@ public:
 	int32 GetTaken(EHordeUpgrade Card) const { return Sim.GetTaken(Card); }
 	int32 GetTotalTaken() const;
 	const FCardSets& GetSets() const { return Sim.GetSets(); }
+	/** Bossen er slaatt, og kortet hennes kommer ved neste nivaa. */
+	void AddBossCard(EHordeKind Boss);
+	/** Legger kortet i neste tilbud, til bilder. Id er noekkelen i SpecialRules. */
+	void OfferSpecial(FName Id) { Sim.AddSpecial(SpecialRules::FindById(Id), true); }
+	/** Spesialkortene spilleren har tatt, som plasser i SpecialRules::GetCards. */
+	const TArray<int32>& GetSpecials() const { return Sim.GetSpecials(); }
+	static FMenyKort MakeSpecialCard(int32 Card);
 	/** Element nummer to i denne runden. false naar spilleren ikke har tatt noe. */
 	bool GetSecondElement(EHordeElement& OutElement) const;
 	/** De som kan bli nummer to for en med Own. */
@@ -79,9 +88,13 @@ private:
 	EHordeElement GetElement() const;
 	void UpdateFactors();
 	void SetSecond(int32 Choice);
+	/** Kortet til reaksjonen mellom de to elementene spilleren har, hvis de har en. */
+	void AddReactionCard();
 	AHordeGameMode* GetGameMode() const;
 
 	TWeakObjectPtr<AMenyActor> Menu;
+	/** Finnes foerst naar spilleren har tatt et kort fra en boss. */
+	TWeakObjectPtr<ABossCardManager> BossCards;
 	FUpgradeSim Sim;
 	FUpgradeFactors Factors;
 	FWeaponSim Weapon;

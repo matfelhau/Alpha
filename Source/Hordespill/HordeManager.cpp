@@ -308,9 +308,11 @@ void AHordeManager::HandleReactions(float DeltaSeconds, bool bActive)
 {
 	if (Effects)
 	{
+		const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+		const float Reach = GameMode ? GameMode->GetFactors().ReactionReach : 1.f;
 		for (const FHordeReactionEvent& Event : Sim.GetReactions())
 		{
-			if (Event.Reaction == EHordeReaction::Wildfire) { Wildfire.Ignite(Event.Position, WildfireRules::IgniteRadius, Effects->GetFlowers()); }
+			if (Event.Reaction == EHordeReaction::Wildfire) { Wildfire.Ignite(Event.Position, WildfireRules::IgniteRadius * Reach, Effects->GetFlowers()); }
 		}
 		Wildfire.Step(DeltaSeconds, Effects->EditFlowers(), Sim, bActive);
 	}

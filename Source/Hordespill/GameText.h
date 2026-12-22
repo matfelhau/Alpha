@@ -296,6 +296,18 @@ namespace GameText
 	inline const TCHAR* const Mend = TEXT("Mend");
 	inline FString MendText(int32 Percent) { return FString::Printf(TEXT("Restore %d%% of your health."), Percent); }
 
+	// Spesialkortene. Navnene staar i Upgrades/SpecialCards.cpp.
+	inline FString TwiceText(const TCHAR* Ability) { return FString::Printf(TEXT("Every second %s goes off again at half strength"), Ability); }
+	inline FString HelperSoonerText(const TCHAR* Helper, int32 Percent) { return FString::Printf(TEXT("%s is ready to help %d%% sooner"), Helper, Percent); }
+	inline FString HelperTwiceText(const TCHAR* Helper, const TCHAR* Ability) { return FString::Printf(TEXT("Every third visit, %s uses %s twice"), Helper, Ability); }
+	inline FString TollText(int32 Seconds) { return FString::Printf(TEXT("Every %d seconds a bell tolls and pushes enemies away from you"), Seconds); }
+	inline const TCHAR* const LanternDustText = TEXT("Soft light drifts around you and hurts enemies that come close");
+	inline FString DrySummerText(int32 Percent) { return FString::Printf(TEXT("Wildfire catches flowers %d%% further away"), Percent); }
+	inline FString CardOnlyFor(const TCHAR* Character) { return FString::Printf(TEXT("%s only"), Character); }
+	inline FString CardFrom(const TCHAR* Boss) { return FString::Printf(TEXT("From %s"), Boss); }
+	inline const TCHAR* const HelperCard = TEXT("Helper card");
+	inline const TCHAR* const ReactionCard = TEXT("Reaction card");
+
 	// Settene. Se Upgrades/CardSets.h.
 	inline const TCHAR* const SetAttack = TEXT("Attack");
 	inline const TCHAR* const SetSpeed = TEXT("Speed");
