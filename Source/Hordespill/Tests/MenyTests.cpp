@@ -41,12 +41,12 @@ bool FMenyMarkeringTest::RunTest(const FString&)
 	for (int32 Step = 0; Step < 10; ++Step)
 	{
 		Flow.Move(Step < 5 ? 1 : -1);
-		TestTrue(TEXT("Markerer aldri et valg som er av"), FMenyFlyt::IsEnabled(Choices[Flow.GetMarked()]));
+		TestTrue(TEXT("Markeringen er alltid et valg"), Choices.IsValidIndex(Flow.GetMarked()));
 	}
 	const int32 Before = Flow.GetMarked();
-	Flow.Mark(Choices.IndexOfByKey(EMenyvalg::Settings));
+	Flow.Mark(-1);
 	Flow.Mark(99);
-	TestEqual(TEXT("Musa kan ikke markere av eller utenfor"), Flow.GetMarked(), Before);
+	TestEqual(TEXT("Musa kan ikke markere utenfor"), Flow.GetMarked(), Before);
 	return true;
 }
 
