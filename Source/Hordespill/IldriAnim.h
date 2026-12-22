@@ -32,6 +32,8 @@ public:
 	FName HandBone;
 	FName HeadBone;
 	float HeadScale = 1.f;
+	/** Hvilken haand som holder flammen. */
+	bool bRightHand = false;
 
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;

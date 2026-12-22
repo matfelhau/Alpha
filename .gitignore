@@ -12,3 +12,9 @@ Content/Characters/
 # Den ferdige figuren, til opphavet er avklart
 Content/Figur/
 Import/
+Meshy_*
+# Meshys editor-plugin og det den importerer
+Plugins/meshy/
+Content/MeshyImports/
+# Skogpakken fra Fab (StyleHex), lisensen tillater ikke deling
+Content/StyleHex_Studio/

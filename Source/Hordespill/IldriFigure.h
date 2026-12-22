@@ -87,6 +87,7 @@ private:
 	float FallRate = 1.f;
 	/** Mannequinen har malt drakt og myke flater, en ferdig modell har alt selv. */
 	bool bMannequin = false;
+	bool bCanBlink = false;
 	bool bClothDrawn = false;
 	float Yaw = 0.f;
 	float StepRest = 0.f;

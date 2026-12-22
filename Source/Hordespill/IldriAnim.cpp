@@ -30,6 +30,7 @@ namespace
 			Hand = Anim->HandBone;
 			HeadName = Anim->HeadBone;
 			HeadScale = Anim->HeadScale;
+			Mirror = Anim->bRightHand ? -1.0 : 1.0;
 		}
 
 		virtual bool Evaluate(FPoseContext& Output) override
@@ -49,9 +50,11 @@ namespace
 				FAnimationPoseData OutputData(Output);
 				FAnimationRuntime::BlendTwoPosesTogether(StandingData, RunningData, 1.f - RunWeight, OutputData);
 
-				// Venstre haand holder flammen. +X er hennes venstre, +Y er framover.
-				const FVector Upper = FMath::Lerp(FVector(0.50, 0.42, -0.72), FVector(0.22, 0.96, 0.02), CastPose);
-				const FVector Lower = FMath::Lerp(FVector(0.28, 0.86, 0.42), FVector(0.02, 1.0, 0.12), CastPose);
+				// Haanden som holder flammen. +X er hennes venstre, +Y er framover.
+				FVector Upper = FMath::Lerp(FVector(0.50, 0.42, -0.72), FVector(0.22, 0.96, 0.02), CastPose);
+				FVector Lower = FMath::Lerp(FVector(0.28, 0.86, 0.42), FVector(0.02, 1.0, 0.12), CastPose);
+				Upper.X *= Mirror;
+				Lower.X *= Mirror;
 				AimBone(Output, UpperArm, LowerArm, Upper.GetSafeNormal());
 				AimBone(Output, LowerArm, Hand, Lower.GetSafeNormal());
 			}
@@ -105,6 +108,7 @@ namespace
 		FName Hand;
 		FName HeadName;
 		float HeadScale = 1.f;
+		double Mirror = 1.0;
 	};
 }
 
