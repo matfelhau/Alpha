@@ -67,6 +67,8 @@ struct FUpgradeFactors
 	FName TwiceAbility;
 	/** Annenhver bruk av denne er raskere klar igjen. Tom = ingen. */
 	FName SoonerAbility;
+	/** Ganges med ventetiden de gangene. */
+	float SoonerWait = 1.f;
 	FHelperBoost Helpers[2];
 	/** Ganges med hvor langt en reaksjon naar. */
 	float ReactionReach = 1.f;

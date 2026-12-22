@@ -23,7 +23,7 @@ enum class ESpecialEffect : uint8
 	Twice,
 	/** Det samme for Encore, der det bare blir en ring til. */
 	ExtraRing,
-	/** Annenhver bruk er raskere klar igjen. For evner som bruker opp det de virker paa. */
+	/** Annenhver bruk er raskere klar igjen. For evner som bruker opp det de virker paa, eller bare kan vaere i gang en om gangen. */
 	Sooner,
 	/** Hjelperen er raskere klar igjen. */
 	HelperSooner,

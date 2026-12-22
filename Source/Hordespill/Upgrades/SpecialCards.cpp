@@ -9,21 +9,21 @@ TConstArrayView<FSpecialCard> SpecialRules::GetCards()
 	static const FSpecialCard Cards[] = {
 		{ TEXT("SecondDawn"), EKind::Signature, EEffect::Twice, TEXT("aurora"), TEXT("Burst"), TEXT("Second Dawn") },
 		{ TEXT("OneMoreSong"), EKind::Signature, EEffect::ExtraRing, TEXT("lyric"), TEXT("Encore"), TEXT("One More Song") },
-		{ TEXT("SecondSpring"), EKind::Signature, EEffect::Twice, TEXT("juniper"), TEXT("Overgrowth"), TEXT("Second Spring") },
-		{ TEXT("SlowBurn"), EKind::Signature, EEffect::Sooner, TEXT("tamsin"), TEXT("Flashpoint"), TEXT("Slow Burn") },
-		{ TEXT("LateSummer"), EKind::Signature, EEffect::Sooner, TEXT("clementine"), TEXT("GoldenHour"), TEXT("Late Summer") },
+		{ TEXT("EarlySpring"), EKind::Signature, EEffect::Sooner, TEXT("juniper"), TEXT("Overgrowth"), TEXT("Early Spring") },
+		{ TEXT("QuickMatch"), EKind::Signature, EEffect::Sooner, TEXT("tamsin"), TEXT("Flashpoint"), TEXT("Quick Match") },
+		{ TEXT("LongSummer"), EKind::Signature, EEffect::Sooner, TEXT("clementine"), TEXT("GoldenHour"), TEXT("Long Summer") },
 		{ TEXT("BlackIce"), EKind::Signature, EEffect::Sooner, TEXT("isolde"), TEXT("FirstFrost"), TEXT("Black Ice") },
 		{ TEXT("StolenMinute"), EKind::Signature, EEffect::Sooner, TEXT("sable"), TEXT("BorrowedTime"), TEXT("Stolen Minute") },
-		{ TEXT("ThirdDraft"), EKind::Signature, EEffect::Twice, TEXT("odette"), TEXT("SecondDraft"), TEXT("Third Draft") },
+		{ TEXT("QuickHand"), EKind::Signature, EEffect::Sooner, TEXT("odette"), TEXT("SecondDraft"), TEXT("Quick Hand") },
 
-		{ TEXT("EarlyLight"), EKind::Helper, EEffect::HelperSooner, TEXT("aurora"), TEXT("Burst"), TEXT("Early Light") },
+		{ TEXT("EarlyLight"), EKind::Helper, EEffect::HelperTwice, TEXT("aurora"), TEXT("Burst"), TEXT("Early Light") },
 		{ TEXT("CurtainCall"), EKind::Helper, EEffect::HelperTwice, TEXT("lyric"), TEXT("Encore"), TEXT("Curtain Call") },
 		{ TEXT("FreshCuttings"), EKind::Helper, EEffect::HelperSooner, TEXT("juniper"), TEXT("Overgrowth"), TEXT("Fresh Cuttings") },
 		{ TEXT("ShortFuse"), EKind::Helper, EEffect::HelperSooner, TEXT("tamsin"), TEXT("Flashpoint"), TEXT("Short Fuse") },
 		{ TEXT("OpenGate"), EKind::Helper, EEffect::HelperSooner, TEXT("clementine"), TEXT("SafeGarden"), TEXT("Open Gate") },
 		{ TEXT("SteadyRain"), EKind::Helper, EEffect::HelperSooner, TEXT("isolde"), TEXT("Drizzle"), TEXT("Steady Rain") },
-		{ TEXT("LongShadows"), EKind::Helper, EEffect::HelperTwice, TEXT("sable"), TEXT("Nightfall"), TEXT("Long Shadows") },
-		{ TEXT("CarbonCopy"), EKind::Helper, EEffect::HelperTwice, TEXT("odette"), TEXT("SecondDraft"), TEXT("Carbon Copy") },
+		{ TEXT("EarlyDusk"), EKind::Helper, EEffect::HelperSooner, TEXT("sable"), TEXT("Nightfall"), TEXT("Early Dusk") },
+		{ TEXT("FreshInk"), EKind::Helper, EEffect::HelperSooner, TEXT("odette"), TEXT("SecondDraft"), TEXT("Fresh Ink") },
 
 		{ TEXT("LastToll"), EKind::Boss, EEffect::Toll, TEXT("Bellwether"), nullptr, TEXT("Last Toll") },
 		{ TEXT("LanternDust"), EKind::Boss, EEffect::LanternDust, TEXT("MotherLantern"), nullptr, TEXT("Lantern Dust") },
@@ -73,7 +73,10 @@ void SpecialRules::Apply(int32 Card, FUpgradeFactors& Factors)
 	{
 	case ESpecialEffect::Twice:
 	case ESpecialEffect::ExtraRing: Factors.TwiceAbility = Row.Ability; break;
-	case ESpecialEffect::Sooner: Factors.SoonerAbility = Row.Ability; break;
+	case ESpecialEffect::Sooner:
+		Factors.SoonerAbility = Row.Ability;
+		Factors.SoonerWait = SoonerWait;
+		break;
 	case ESpecialEffect::HelperSooner:
 	case ESpecialEffect::HelperTwice:
 		for (FHelperBoost& Boost : Factors.Helpers)
