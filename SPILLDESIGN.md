@@ -40,6 +40,7 @@
 - Skjermen under runden viser rekken av drap uten pause, det spilleren plukker opp, et lite kart over horden, og korte setninger fra figuren. Etter pause og kortvalg telles det ned fra tre før runden går videre. Alle fem kan slås av
 - Valutaer: Starlight tjenes i runder. Moonglass er premium og veksles én til én til Starlight, bare den veien. Trekk og Shards tar bare Starlight som er tjent i runder. Embers er til Talents og Shards til våpen
 - Shop i hovedmenyen. Moonglass vises, men kan ikke kjøpes ennå, og ingen betaling er koblet til. Priser og belønninger er forslag og står i Source/Hordespill/Shop/WalletSim.h
+- Danger Level: horden blir sterkere i fem nivåer utover i runden, og hvert nivå gir mer Starlight for tiden man overlever der. Break the Boss: skade tett på bossen fyller en linje, og da velter den og tar mer skade i noen sekunder. Linjen tømmes når spilleren trekker seg unna. Final Hit: det siste treffet på bossen vises i sakte film, tett på. Tallene er valgt av Claude, og bossene har fått 20 % mer liv så brudd ikke gjør kampen lettere
 - Play går innom Prepare før runden. Der velger spilleren figur, element og to hjelpere, og ser bossene som kommer og beste tid
 - Fra Characters åpnes egne sider for hver figur: snu henne og velge positur (Pose), se evnene i bruk (Watch), historien (Story), båndet (Bond) og elementet (Element), og samlingen av alle våpen og figurer (Weapons, Collection)
 - Bond øker når figuren spilles, og åpner bare historier og positurer. Det gjør aldri angrepene sterkere

@@ -279,6 +279,19 @@ bool FShopFailedSaveTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDangerPayTest, "Hordespill.Shop.FarligereRunderGirMer", ShopTest::Flags)
+bool FDangerPayTest::RunTest(const FString&)
+{
+	using namespace ShopTest;
+	UHordeProgress* Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
+	Progress->Open(FProgressStore(FString(Slot), MakeShared<FBadDisk>()));
+	Progress->EndRun(600.f, 1.5f);
+	TestEqual(TEXT("Halvannen gang saa mye"), Progress->GetLastReward(), 300);
+	Progress->EndRun(600.f);
+	TestEqual(TEXT("Uten fare som foer"), Progress->GetLastReward(), 200);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTalentStoreTest, "Hordespill.Talents.KjoepetLagres", ShopTest::Flags)
 bool FTalentStoreTest::RunTest(const FString&)
 {

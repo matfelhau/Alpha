@@ -111,6 +111,9 @@ void AHordeManager::BeginPlay()
 	{
 		for (FKindDraw& Kind : Kinds) { Kind.Parts[0].Mesh->SetCastShadow(false); }
 	}
+	// -HordeFare=4 starter paa det nivaaet, til proever og bilder.
+	int32 DangerStart = 1;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeFare="), DangerStart)) { SetDangerStart(DangerStart); Danger.Reset(); }
 	// -HordeBlanding: den faste bestanden fra -HordeBench faar med alle monstrene.
 	bMixedPopulation = FParse::Param(FCommandLine::Get(), TEXT("HordeBlanding"));
 
@@ -231,6 +234,7 @@ void AHordeManager::ResetForRun()
 	Sim.Reset(++RunSeed);
 	Brain.Reset();
 	Patterns.Reset(RunSeed);
+	Danger.Reset();
 	Shots.Reset();
 	Scrap.Reset();
 	Wildfire.Reset();
@@ -336,6 +340,8 @@ void AHordeManager::HandleDeaths()
 	{
 		if (Death.bFlower && Effects) { Effects->AddFlower(Death.Position); }
 		if (Death.bScrap) { Scrap.Drop(Death.Position); }
+		// Paa Training Ground kommer bossen igjen og igjen, uten opptrinn.
+		if (Bosses && bRewards && EnemyKinds::IsBoss(Death.Kind)) { Bosses->NoteFinalHit(Death.LastHit); }
 		if (Chests && bRewards && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
 	}
 	Sim.ClearDeaths();
@@ -404,6 +410,8 @@ void AHordeManager::Tick(float DeltaSeconds)
 	else if (bChase)
 	{
 		const float RunTime = GameMode->GetRunTime();
+		Danger.Step(RunTime);
+		Sim.SetStrength(Danger.GetStrength());
 		float BossTime = UE_BIG_NUMBER;
 		const bool bBoss = Bosses && !Bosses->GetNextBossTime(BossTime);
 		Patterns.Step(RunTime, PlayerPosition, bBoss, BossTime, Sim);
@@ -429,9 +437,9 @@ void AHordeManager::Tick(float DeltaSeconds)
 		if (Toucher != INDEX_NONE) { Ildri->TakeHit(Sim.GetTouchDamage(Toucher), HordeTo3D(Sim.GetPosition(Toucher), 0.f), Sim.GetState(Toucher).Kind); }
 	}
 	// Kula flyr videre naar hun ikke kunne ta skade. Lange hakk gaar i sakte film, som resten av horden.
-	Shots.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), PlayerPosition, bHunt, [Ildri](const FEnemyShot& Shot)
+	Shots.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), PlayerPosition, bHunt, [this, Ildri](const FEnemyShot& Shot)
 	{
-		return Ildri->TakeHit(Shot.Damage, HordeTo3D(Shot.Position - Shot.Velocity * 0.1f, 0.f), Shot.Kind, true);
+		return Ildri->TakeHit(Shot.Damage * Sim.GetDamageScale(Shot.Kind), HordeTo3D(Shot.Position - Shot.Velocity * 0.1f, 0.f), Shot.Kind, true);
 	});
 	DrawClock = FMath::Fmod(DrawClock + DeltaSeconds, 60.f);
 	Draw();

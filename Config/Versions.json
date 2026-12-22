@@ -1,5 +1,16 @@
 [
 	{
+		"version": "v12",
+		"date": "2026-12-22",
+		"title": "Danger",
+		"changes": [
+			"Danger Level: the horde grows stronger as the run goes on, and every level pays more Starlight",
+			"Break the Boss: hit hard up close to fill the new bar, and the boss falls over and takes more damage",
+			"Bosses have a little more health",
+			"Final Hit: the blow that fells a boss plays in slow motion, up close"
+		]
+	},
+	{
 		"version": "v11",
 		"date": "2026-12-22",
 		"title": "Shop, Summon and Talents",

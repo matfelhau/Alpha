@@ -215,7 +215,7 @@ void AHordeGameMode::RewardRun()
 	bRewarded = true;
 	// Trening gir ikke Starlight, og bruker ikke opp boons.
 	if (bRunIsTraining) { return; }
-	if (UHordeProgress* Progress = UHordeProgress::Get(this)) { Progress->EndRun(RunTime); }
+	if (UHordeProgress* Progress = UHordeProgress::Get(this)) { Progress->EndRun(RunTime, Horde->GetDanger().GetAverageReward()); }
 }
 
 void AHordeGameMode::EndPlay(const EEndPlayReason::Type Reason)

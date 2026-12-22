@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "BreakSim.h"
 #include "EnemyKinds.h"
 #include "Math/RandomStream.h"
 #include "Templates/Function.h"
@@ -18,6 +19,8 @@ enum class EBossMove : uint8
 	Charge,
 	/** Utslitt og ufarlig aa beroere. */
 	Pant,
+	/** Veltet av spilleren. Gjelder begge bossene. Ligger stille og tar mer skade. */
+	Broken,
 	/** Reiser seg foer stampet som sender ut ringene. */
 	Toll,
 	Glide,
@@ -168,6 +171,8 @@ public:
 	bool Observe(const FHordeSim& Sim);
 
 	const FBossView& GetView() const { return View; }
+	/** Linjen som velter bossen. */
+	const FBossBreak& GetBreak() const { return Break; }
 	const TArray<FBossRing>& GetRings() const { return Rings; }
 	/** Hvor mye av den vanlige horden som skal komme inn naa. */
 	float GetSpawnScale() const { return View.IsActive() ? BossTuning::SpawnScale : 1.f; }
@@ -199,6 +204,8 @@ private:
 	/** Neste Move. Tiden som gikk over, tas med, saa alt varer like lenge ved alle bildefrekvenser. */
 	void Enter(EBossMove Move, float Length);
 
+	/** true saa lenge bossen ligger nede. Da gjoer den ingenting annet. */
+	bool StepBreak(float DeltaSeconds, const FContext& On);
 	void StepBellwether(const FContext& On);
 	void AimLane(const FContext& On);
 	void StartToll(const FContext& On);
@@ -216,6 +223,9 @@ private:
 	float PickSide(const FVector2f& Center, float Angle, float Offset, float Distance);
 
 	FBossView View;
+	FBossBreak Break;
+	/** Andelen av livet den hadde forrige gang, 0..1. */
+	float LastHealth = 1.f;
 	TArray<FBossRing> Rings;
 	FRandomStream Random;
 	FVector2f LastPlayer = FVector2f(0.f, 0.f);

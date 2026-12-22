@@ -82,6 +82,7 @@ void FHordeSim::Reset(int32 Seed)
 	ClearLure();
 	Marks.Reset();
 	EffectStrength = 1.f;
+	Strength = FHordeStrength();
 	PendingWaves.Reset();
 	Dying.Reset();
 	Deaths.Reset();
@@ -127,8 +128,8 @@ bool FHordeSim::AddEnemy(const FVector2f& Position, EHordeKind Kind)
 
 	FHordeEnemyState State;
 	State.Kind = Kind;
-	State.Health = Stats.Health;
-	State.MaxHealth = Stats.Health;
+	State.MaxHealth = Stats.Health * (EnemyKinds::IsBoss(Kind) ? 1.f : Strength.Health);
+	State.Health = State.MaxHealth;
 	State.Variation = Random.FRand();
 	State.SpeedScale = static_cast<float>(Random.FRandRange(0.85, 1.15));
 	State.Phase = Random.FRand();
@@ -757,6 +758,7 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 		Effects[Index].InkGiven += Given;
 		InkPool += Given;
 	}
+	State.LastHit = Taken;
 	LoseHealth(State, Taken, Source);
 	AddMark(Index, Taken, Source, false);
 	if (Gives(EHordeEffect::Echo)) { Effects[Index].EchoDamage += EchoRules::GetDamage(Taken, EffectStrength); }
@@ -789,7 +791,7 @@ void FHordeSim::Die(int32 Index, bool bFlower)
 	--AliveCount;
 	--AliveByKind[static_cast<int32>(State.Kind)];
 	++KillCount;
-	Deaths.Add({ Positions[Index], bFlower, State.Kind, Effects[Index].Magnet > 0.f });
+	Deaths.Add({ Positions[Index], bFlower, State.Kind, Effects[Index].Magnet > 0.f, State.LastHit });
 	if (Dying.Num() >= MaxDying)
 	{
 		ReleaseSlot(Dying[0].Slot, Dying[0].Kind);

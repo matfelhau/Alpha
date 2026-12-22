@@ -56,6 +56,8 @@ public:
 	bool IsDashing() const { return DashMove.IsRunning(); }
 	/** Kort kameraristing, Strength 0..1. */
 	void AddCameraKick(float Strength);
+	/** Flytter kameraet inn mot et sted paa bakken. Amount 0 er vanlig, 1 er helt inne. Settes hver rute. */
+	void SetCloseUp(const FVector2f& Place, float Amount) { CloseUpPlace = Place; CloseUp = Amount; }
 	/** For autotest: styrer bevegelse uten tastatur. */
 	void SetAutopilot(bool bEnabled) { bAutopilot = bEnabled; }
 	bool IsAutopilot() const { return bAutopilot; }
@@ -179,6 +181,8 @@ private:
 
 	// Kamera.
 	FVector CameraFocus = FVector::ZeroVector;
+	FVector2f CloseUpPlace = FVector2f(0.f, 0.f);
+	float CloseUp = 0.f;
 	float ShakeLevel = 0.f;
 	float ShakeTime = 0.f;
 };
