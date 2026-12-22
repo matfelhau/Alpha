@@ -20,6 +20,8 @@
   - Bloom, Rooted: holder fienden fast, og den blir til en blomst når den dør
 - Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
 - Ved nytt nivå stopper runden, og spilleren velger ett av tre kort. Hvert kort kan tas flere ganger og blir sterkere
+- Kortene har 3, 4 eller 5 stjerner, som gir ett, to eller tre nivåer. Sjansen for 5 øker til den kommer, senest på det tiende valget
+- Talents: hver av de tre evnene til en figur går fra nivå 1 til 5 og betales med Embers. Nivå 2 og 4 gir 15 % mer skade hver, nivå 3 og 5 endrer evnen
 
 ## Forkastet
 - Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk
@@ -28,6 +30,7 @@
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver
+- Prisene på talents (Talents/TalentSim.h) og hva nivå 3 og 5 gjør med hver evne (Meny/TalentVisning.cpp)
 - Senere kort skal endre hvordan angrep virker, ikke bare øke tall
 - To riktige oppgraderinger kan smelte sammen til en sterkere
 - Runder på 10-15 minutter med bølger, minibosser og sluttboss

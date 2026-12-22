@@ -40,6 +40,8 @@ struct FMenyFigur
 	FString Tagline;
 	TArray<FMenyEvne> Abilities;
 	bool bPlayable = false;
+	/** Bare navn, tekst og modell er klare. Siden viser verken element, vaapen eller evner. */
+	bool bUndecided = false;
 };
 
 namespace MenyFigurer

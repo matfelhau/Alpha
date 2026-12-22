@@ -88,11 +88,17 @@ namespace GameText
 	inline FString Bonus(float Factor) { return FString::Printf(TEXT("%+d%%"), FMath::RoundToInt32((Factor - 1.f) * 100.f)); }
 	inline const TCHAR* const NoWeapon = TEXT("No weapon yet");
 	inline const TCHAR* const TalentsSoon = TEXT("Upgrading talents is coming soon.");
+	inline const TCHAR* const Upgrade = TEXT("Upgrade");
+	inline const TCHAR* const MaxLevel = TEXT("Max level");
+	inline const TCHAR* const NotEnoughEmbers = TEXT("Not enough Embers");
+	inline FString EmbersCount(int32 Count) { return FString::FormatAsNumber(Count) + TEXT(" Embers"); }
+	inline FString MoreDamage(int32 Percent) { return FString::Printf(TEXT("+%d%% damage"), Percent); }
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");
 	inline const TCHAR* const KeysTabs = TEXT("A / D");
 	inline const TCHAR* const HintTabs = TEXT("Tabs");
 	inline const TCHAR* const KeysOption = TEXT("Q / E");
 	inline const TCHAR* const HintChange = TEXT("Change");
+	inline const TCHAR* const Undecided = TEXT("Element and abilities are still in the works.");
 	inline const TCHAR* const InDevelopment = TEXT("In development");
 	// Innstillingene
 	inline const TCHAR* const Audio = TEXT("Audio");
@@ -135,7 +141,7 @@ namespace GameText
 	inline const TCHAR* const Magnet = TEXT("Magnet");
 	inline FString MagnetText(int32 Percent) { return FString::Printf(TEXT("You pull in EXP from %d%% farther away."), Percent); }
 	inline const TCHAR* const Vitality = TEXT("Vitality");
-	inline FString VitalityText(int32 Percent) { return FString::Printf(TEXT("Your maximum health grows by %d%%, and you heal the same amount."), Percent); }
+	inline FString VitalityText(int32 Percent) { return FString::Printf(TEXT("Gain %d%% max health and heal the same amount."), Percent); }
 	inline const TCHAR* const PotencyFire = TEXT("Kindling");
 	inline FString PotencyFireText(int32 Percent) { return FString::Printf(TEXT("Burning deals %d%% more damage."), Percent); }
 	inline const TCHAR* const PotencySound = TEXT("Overdrive");
