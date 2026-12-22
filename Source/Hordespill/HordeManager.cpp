@@ -233,6 +233,7 @@ void AHordeManager::ResetForRun()
 	Shots.Reset();
 	Scrap.Reset();
 	Wildfire.Reset();
+	Events = FHordeHendelser();
 	if (Effects) { Effects->ResetForRun(); }
 	if (Bosses) { Bosses->ResetForRun(); }
 	if (Chests) { Chests->ResetForRun(); }
@@ -408,7 +409,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 	// Fast bestand er til maaling og bilder, uten bosser.
 	if (Bosses && FixedPopulation < 0 && GameMode) { Bosses->BeforeStep(DeltaSeconds, GameMode->GetRunTime(), PlayerPosition, bChase, Sim, Shots, Ildri); }
 	Sim.Step(DeltaSeconds, PlayerPosition, bChase);
-	Scrap.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), Sim, bChase);
+	Events.ScrapHits += Scrap.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), Sim, bChase);
 	HandleReactions(FMath::Min(DeltaSeconds, HordeMaxShotFrame), bChase);
 	HandleDeaths();
 
@@ -430,6 +431,8 @@ void AHordeManager::Tick(float DeltaSeconds)
 		for (const FHordeEcho& Echo : Sim.GetEchoes()) { Effects->AddEcho(Echo); }
 		Effects->Update(DeltaSeconds, Sim, Scrap, Wildfire);
 	}
+	Events.Waves += Sim.GetWaves().Num();
+	Events.Echoes += Sim.GetEchoes().Num();
 	Sim.ClearWaves();
 	Sim.ClearEchoes();
 
