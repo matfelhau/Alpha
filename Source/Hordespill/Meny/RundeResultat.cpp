@@ -76,6 +76,23 @@ TArray<FRundePowerup> RundeResultat::GetPowerups(const UHordeUpgrades* Upgrades,
 		Powerup.Level = Level;
 		Powerup.bElement = Card == EHordeUpgrade::Potency;
 	}
+	EHordeElement Second = EHordeElement::Fire;
+	if (Upgrades && Upgrades->GetSecondElement(Second))
+	{
+		const FMenyKort Shown = UHordeUpgrades::MakeElementCard(Second);
+		FRundePowerup& Powerup = Powerups.AddDefaulted_GetRef();
+		Powerup.Icon = Shown.Icon;
+		Powerup.Name = Shown.Name;
+		Powerup.Level = 1;
+	}
+	if (const FFusionRecipe* Fusion = Upgrades ? Upgrades->GetFusion() : nullptr)
+	{
+		const FMenyKort Shown = UHordeUpgrades::MakeFusionCard(*Fusion);
+		FRundePowerup& Powerup = Powerups.AddDefaulted_GetRef();
+		Powerup.Icon = Shown.Icon;
+		Powerup.Name = Shown.Name;
+		Powerup.Level = 1;
+	}
 	return Powerups;
 }
 
@@ -100,14 +117,16 @@ FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
 	if (const ABossManager* Bosses = Horde->GetBosses()) { Result.Bosses = Group(Bosses->GetDefeatedNames()); }
 
 	const TArray<FMenyEvne> Abilities = MenyFigurer::GetAbilities(UHordeSelection::Get(&GameMode), MenyFigurer::GetSelected(&GameMode));
-	const TCHAR* const Effect = Result.Element == EHordeElement::Sound ? GameText::Resonance : Result.Element == EHordeElement::Bloom ? GameText::Rooted : GameText::Burning;
 	TArray<TPair<FString, double>> Damage;
 	// Skaden horden faar av bossen, er ikke spillerens og er ikke med.
 	Damage.Emplace(Abilities.IsValidIndex(0) ? Abilities[0].Name : FString(GameText::Attack), Horde->GetDamageDone(EHordeDamage::Basic));
 	Damage.Emplace(Abilities.IsValidIndex(1) ? Abilities[1].Name : FString(GameText::Attack), Horde->GetDamageDone(EHordeDamage::Trail));
 	Damage.Emplace(Abilities.IsValidIndex(2) ? Abilities[2].Name : FString(GameText::Attack), Horde->GetDamageDone(EHordeDamage::Burst));
 	if (const ATeamManager* Team = GameMode.GetTeam()) { Team->AddDamage(Damage); }
-	Damage.Emplace(FString(Effect), Horde->GetDamageDone(EHordeDamage::Effect));
+	EHordeElement Second = EHordeElement::Fire;
+	const TCHAR* const Effect = MenyFigurer::GetEffectName(Result.Element);
+	const bool bSecond = GameMode.GetUpgrades() && GameMode.GetUpgrades()->GetSecondElement(Second);
+	Damage.Emplace(bSecond ? GameText::BothEffects(Effect, MenyFigurer::GetEffectName(Second)) : FString(Effect), Horde->GetDamageDone(EHordeDamage::Effect));
 	Result.Damage = GetShares(Damage);
 	return Result;
 }

@@ -157,7 +157,28 @@ bool FUpgradeCardTest::RunTest(const FString&)
 	const FString Fire = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Fire, 0).Text;
 	const FString Sound = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Sound, 0).Text;
 	const FString Bloom = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Bloom, 0).Text;
-	TestTrue(TEXT("Hvert element har sin tekst"), Fire.Contains(TEXT("Burning")) && Sound.Contains(TEXT("Resonance")) && Bloom.Contains(TEXT("Roots")));
+	const FString Water = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Water, 0).Text;
+	const FString Time = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Time, 0).Text;
+	const FString Gravity = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Gravity, 0).Text;
+	const FString Magnetism = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Magnetism, 0).Text;
+	TestTrue(TEXT("Hvert element har sin tekst"), Fire.Contains(TEXT("Burning")) && Sound.Contains(TEXT("Resonance")) && Bloom.Contains(TEXT("Roots")) && Water.Contains(TEXT("Soaked")) && Time.Contains(TEXT("Echoes")) && Gravity.Contains(TEXT("Crushed")) && Magnetism.Contains(TEXT("Magnetized")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSecondElementCardTest, "Hordespill.Powerups.KortetViserElementNummerTo", UpgradeTest::Flags)
+bool FSecondElementCardTest::RunTest(const FString&)
+{
+	for (const EHordeElement Own : { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom, EHordeElement::Water })
+	{
+		const TArray<EHordeElement> Choices = UHordeUpgrades::GetSecondChoices(Own);
+		TestTrue(TEXT("Aldri sitt eget element"), Choices.Num() >= 2 && !Choices.Contains(Own));
+		for (const EHordeElement Element : Choices)
+		{
+			const FMenyKort Card = UHordeUpgrades::MakeElementCard(Element);
+			TestTrue(TEXT("Navn, tegn og tekst"), !Card.Name.IsEmpty() && Card.Icon == FName(Card.Name) && Card.MaxLevel == 1);
+		}
+	}
+	TestTrue(TEXT("Teksten sier hvilken effekt"), UHordeUpgrades::MakeElementCard(EHordeElement::Bloom).Text.Contains(TEXT("Rooted")));
 	return true;
 }
 

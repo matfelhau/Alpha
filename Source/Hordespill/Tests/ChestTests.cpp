@@ -21,10 +21,10 @@ bool FChestManyTest::RunTest(const FString& Parameters)
 	}
 	Sim.Step(ChestRules::LandTime + 0.01f);
 	int32 Count = 0;
-	EHordeKind Boss = EHordeKind::Count;
-	TestTrue(TEXT("Den femte foerst"), Sim.TryOpen(FVector2f(2000.f, 0.f), Count, Boss));
-	TestTrue(TEXT("Det var den femte"), Boss == EHordeKind::MotherLantern);
-	for (int32 Index = 0; Index < 4; ++Index) { TestTrue(TEXT("Ingen premier er tapt"), Sim.TryOpen(FVector2f(-2000.f + 1000.f * Index, 0.f), Count, Boss)); }
+	FHordeChest Opened;
+	TestTrue(TEXT("Den femte foerst"), Sim.TryOpen(FVector2f(2000.f, 0.f), Count, Opened));
+	TestTrue(TEXT("Det var den femte"), Opened.Boss == EHordeKind::MotherLantern);
+	for (int32 Index = 0; Index < 4; ++Index) { TestTrue(TEXT("Ingen premier er tapt"), Sim.TryOpen(FVector2f(-2000.f + 1000.f * Index, 0.f), Count, Opened)); }
 	TestEqual(TEXT("Alle er aapnet"), Sim.GetChests().Num(), 0);
 	TestEqual(TEXT("Plassen blir staaende"), ChestRules::GetDrawRoom(Room, 0), Room);
 	return true;
@@ -36,16 +36,16 @@ bool FChestOpenTest::RunTest(const FString& Parameters)
 	const FVector2f Place(500.f, -300.f);
 	FChestSim Sim(4);
 	int32 Count = 0;
-	EHordeKind Boss = EHordeKind::Count;
-	TestFalse(TEXT("Ingen kiste ennaa"), Sim.TryOpen(Place, Count, Boss));
+	FHordeChest Opened;
+	TestFalse(TEXT("Ingen kiste ennaa"), Sim.TryOpen(Place, Count, Opened));
 	Sim.Drop(Place, EHordeKind::Bellwether);
-	TestFalse(TEXT("Kan ikke aapnes foer den har landet"), Sim.TryOpen(Place, Count, Boss));
+	TestFalse(TEXT("Kan ikke aapnes foer den har landet"), Sim.TryOpen(Place, Count, Opened));
 	Sim.Step(ChestRules::LandTime + 0.01f);
-	TestFalse(TEXT("Ikke paa avstand"), Sim.TryOpen(Place + FVector2f(ChestRules::OpenDistance + 5.f, 0.f), Count, Boss));
-	TestTrue(TEXT("Aapnes naar man staar ved den"), Sim.TryOpen(Place + FVector2f(ChestRules::OpenDistance - 5.f, 0.f), Count, Boss));
+	TestFalse(TEXT("Ikke paa avstand"), Sim.TryOpen(Place + FVector2f(ChestRules::OpenDistance + 5.f, 0.f), Count, Opened));
+	TestTrue(TEXT("Aapnes naar man staar ved den"), Sim.TryOpen(Place + FVector2f(ChestRules::OpenDistance - 5.f, 0.f), Count, Opened));
 	TestTrue(TEXT("En, tre eller fem"), Count == 1 || Count == 3 || Count == 5);
-	TestTrue(TEXT("Vet hvilken boss"), Boss == EHordeKind::Bellwether);
-	TestFalse(TEXT("Bare en gang"), Sim.TryOpen(Place, Count, Boss));
+	TestTrue(TEXT("Vet hvilken boss"), Opened.Boss == EHordeKind::Bellwether);
+	TestFalse(TEXT("Bare en gang"), Sim.TryOpen(Place, Count, Opened));
 
 	// En kiste i kanten kan alltid naas, og to kister er uavhengige.
 	Sim.Drop(FVector2f(2999.f, -2999.f), EHordeKind::MotherLantern);
@@ -53,7 +53,7 @@ bool FChestOpenTest::RunTest(const FString& Parameters)
 	Sim.Step(1.f);
 	constexpr float Reach = Hordespill::ArenaHalfSize - Hordespill::PlayerRadius;
 	TestTrue(TEXT("Hjoernet kan naas"), FMath::Abs(Sim.GetChests()[0].Position.X) < Reach && FMath::Abs(Sim.GetChests()[0].Position.Y) < Reach);
-	TestTrue(TEXT("Den ene"), Sim.TryOpen(Place, Count, Boss));
+	TestTrue(TEXT("Den ene"), Sim.TryOpen(Place, Count, Opened));
 	TestEqual(TEXT("Den andre staar igjen"), Sim.GetChests().Num(), 1);
 	Sim.Reset(5);
 	TestEqual(TEXT("Ny runde rydder"), Sim.GetChests().Num(), 0);

@@ -1,5 +1,9 @@
 #include "HordeSim.h"
 
+#include "EchoRules.h"
+#include "ScrapSim.h"
+#include "SoakedRules.h"
+
 namespace
 {
 	constexpr float SimMaxFrameTime = 0.1f;
@@ -70,6 +74,8 @@ void FHordeSim::Reset(int32 Seed)
 	States.Reset();
 	Effects.Reset();
 	StruckWaves.Reset();
+	StruckEchoes.Reset();
+	Reactions.Reset();
 	Marks.Reset();
 	EffectStrength = 1.f;
 	PendingWaves.Reset();
@@ -359,7 +365,7 @@ void FHordeSim::EnsureGrid() const
 	}
 }
 
-int32 FHordeSim::FindNearest(const FVector2f& From, float Range) const
+int32 FHordeSim::FindNearest(const FVector2f& From, float Range, EHordeEffect Needs) const
 {
 	if (AliveCount == 0 || Range <= 0.f) { return INDEX_NONE; }
 	EnsureGrid();
@@ -373,7 +379,7 @@ int32 FHordeSim::FindNearest(const FVector2f& From, float Range) const
 	for (const int32 Index : LargeItems)
 	{
 		const float Squared = FVector2f::DistSquared(Positions[Index], From);
-		if (Squared <= BestSquared && IsAlive(Index))
+		if (Squared <= BestSquared && IsAlive(Index) && (Needs == EHordeEffect::None || HasEffect(Index, Needs)))
 		{
 			Best = Index;
 			BestSquared = Squared;
@@ -397,7 +403,7 @@ int32 FHordeSim::FindNearest(const FVector2f& From, float Range) const
 				for (int32 Place = CellStart[Cell]; Place < CellStart[Cell + 1]; ++Place)
 				{
 					const float Squared = FVector2f::DistSquared(CellPositions[Place], From);
-					if (Squared <= BestSquared && IsAlive(CellItems[Place]))
+					if (Squared <= BestSquared && IsAlive(CellItems[Place]) && (Needs == EHordeEffect::None || HasEffect(CellItems[Place], Needs)))
 					{
 						Best = CellItems[Place];
 						BestSquared = Squared;
@@ -561,6 +567,10 @@ bool FHordeSim::HasEffect(int32 Index, EHordeEffect Effect) const
 	case EHordeEffect::Burning: return On.Burn > 0.f;
 	case EHordeEffect::Resonance: return On.Charges > 0;
 	case EHordeEffect::Rooted: return On.Root > 0.f;
+	case EHordeEffect::Soaked: return On.Soak > 0.f;
+	case EHordeEffect::Echo: return On.Echo > 0.f;
+	case EHordeEffect::Crushed: return On.Crush > 0.f;
+	case EHordeEffect::Magnetized: return On.Magnet > 0.f;
 	}
 	return false;
 }
@@ -636,6 +646,27 @@ void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 			On.RootAge = 0.f;
 		}
 		break;
+	case EHordeEffect::Soaked: On.Soak = SoakedRules::Time; break;
+	case EHordeEffect::Echo:
+		if (On.Echo <= 0.f)
+		{
+			On.Echo = EchoRules::Delay;
+			On.EchoDamage = 0.f;
+		}
+		break;
+	case EHordeEffect::Crushed: On.Crush = CrushedRules::Time; break;
+	case EHordeEffect::Magnetized: On.Magnet = MagnetRules::Time; break;
+	}
+	if (Effect != EHordeEffect::None && On.ReactGuard <= 0.f) { React(Index); }
+}
+
+void FHordeSim::React(int32 Index)
+{
+	for (const FReactionRow& Row : ReactionRules::GetTable())
+	{
+		if (!HasEffect(Index, Row.First) || !HasEffect(Index, Row.Second)) { continue; }
+		Effects[Index].ReactGuard = ReactionRules::Guard;
+		if (Reactions.Num() < MaxReactions) { Reactions.Add({ Row.Reaction, Positions[Index] }); }
 	}
 }
 
@@ -647,12 +678,18 @@ void FHordeSim::LoseHealth(FHordeEnemyState& State, float Damage, EHordeDamage S
 
 bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect, EHordeDamage Source)
 {
+	const float WetPush = SoakedRules::GetPushFactor(Effects[Index].Soak, EffectStrength);
 	ApplyEffect(Index, Effect);
+	// Bare angrepene til spilleren, ellers ville brannen i hagen holdt alle fast.
+	const bool bAttack = Source == EHordeDamage::Basic || Source == EHordeDamage::Trail || Source == EHordeDamage::Burst;
+	const EHordeEffect Also = bAttack && Effect != EHordeEffect::None && SecondEffect != Effect ? SecondEffect : EHordeEffect::None;
+	ApplyEffect(Index, Also);
+	auto Gives = [Effect, Also](EHordeEffect Wanted) { return Effect == Wanted || Also == Wanted; };
 	FHordeEnemyState& State = States[Index];
 	const FHordeEffects& On = Effects[Index];
 	FVector2f& Push = Pushes[Index];
 	// Roettene holder, uansett hvor hardt den treffes.
-	Push = On.Root > 0.f ? FVector2f(0.f, 0.f) : Push + Direction * (Knockback * EnemyKinds::Get(State.Kind).KnockScale);
+	Push = On.Root > 0.f ? FVector2f(0.f, 0.f) : Push + Direction * (Knockback * WetPush * EnemyKinds::Get(State.Kind).KnockScale);
 	FVector2f ClampedDirection;
 	const float PushLength = SimSplitLength(Push, FVector2f(0.f, 0.f), ClampedDirection);
 	Push = ClampedDirection * FMath::Min(PushLength, SimMaxPush);
@@ -660,9 +697,12 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	const bool bBasic = Source == EHordeDamage::Basic;
 	const float FirstHit = bBasic && !State.bHitBefore ? HitBonus.FirstHit : 1.f;
 	State.bHitBefore |= bBasic;
-	const float Dealt = Damage * State.HurtScale * FirstHit;
-	LoseHealth(State, Dealt, Source);
-	AddMark(Index, Dealt, Source, false);
+	// Bosser som tramper, faar ikke hjelp av klyngen.
+	const float Crowded = On.Crush > 0.f && Source != EHordeDamage::Other ? CrushedRules::GetDamageFactor(On.Crowd, EffectStrength) : 1.f;
+	const float Taken = Damage * State.HurtScale * FirstHit * Crowded;
+	LoseHealth(State, Taken, Source);
+	AddMark(Index, Taken, Source, false);
+	if (Gives(EHordeEffect::Echo)) { Effects[Index].EchoDamage += EchoRules::GetDamage(Taken, EffectStrength); }
 	if (bBasic && State.Health > 0.f && State.Health < State.MaxHealth * HitBonus.ExecuteBelow && !EnemyKinds::IsBoss(State.Kind)) { LoseHealth(State, State.Health, Source); }
 	State.Flash = 1.f;
 	// Uten dytt heller ingen stans: sporet skal ikke bremse. Store fiender stopper ikke opp for hvert treff.
@@ -670,11 +710,11 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	if (State.Health > 0.f) { return false; }
 
 	// Drept foer full ladning: svakere boelge, saa et sterkere vaapen aldri fjerner den. Bare fra lydtreff, saa boelger ikke starter nye.
-	if (Effect == EHordeEffect::Resonance && On.Charges > 0)
+	if (Gives(EHordeEffect::Resonance) && On.Charges > 0)
 	{
 		PendingWaves.Add({ Positions[Index], static_cast<float>(On.Charges) / ElementEffects::MaxCharges });
 	}
-	Die(Index, Effect == EHordeEffect::Rooted || On.Root > 0.f);
+	Die(Index, Gives(EHordeEffect::Rooted) || On.Root > 0.f);
 	return true;
 }
 
@@ -692,7 +732,7 @@ void FHordeSim::Die(int32 Index, bool bFlower)
 	--AliveCount;
 	--AliveByKind[static_cast<int32>(State.Kind)];
 	++KillCount;
-	Deaths.Add({ Positions[Index], bFlower, State.Kind });
+	Deaths.Add({ Positions[Index], bFlower, State.Kind, Effects[Index].Magnet > 0.f });
 	if (Dying.Num() >= MaxDying)
 	{
 		ReleaseSlot(Dying[0].Slot, Dying[0].Kind);
@@ -741,6 +781,14 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 		FHordeEffects& On = Effects[Index];
 		On.WaveGuard = FMath::Max(0.f, On.WaveGuard - H);
 		On.RootGuard = FMath::Max(0.f, On.RootGuard - H);
+		On.Soak = FMath::Max(0.f, On.Soak - H);
+		On.Magnet = FMath::Max(0.f, On.Magnet - H);
+		On.ReactGuard = FMath::Max(0.f, On.ReactGuard - H);
+		if (On.Crush > 0.f)
+		{
+			On.Crush = FMath::Max(0.f, On.Crush - H);
+			if (On.Crush <= 0.f) { On.Crowd = 0; }
+		}
 		if (On.Root > 0.f)
 		{
 			On.Root = FMath::Max(0.f, On.Root - H);
@@ -751,6 +799,23 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 		{
 			On.ChargeLeft -= H;
 			if (On.ChargeLeft <= 0.f) { On.Charges = 0; }
+		}
+		if (On.Echo > 0.f)
+		{
+			On.Echo = FMath::Max(0.f, On.Echo - H);
+			if (On.Echo <= 0.f && bDamage)
+			{
+				// Tar livet rett ut, ikke gjennom Hurt, saa et ekko aldri starter et nytt.
+				LoseHealth(States[Index], On.EchoDamage, EHordeDamage::Effect);
+				AddMark(Index, On.EchoDamage, EHordeDamage::Effect, false);
+				States[Index].Flash = 1.f;
+				if (StruckEchoes.Num() < MaxEchoes) { StruckEchoes.Add({ Positions[Index], Radii[Index] }); }
+				if (States[Index].Health <= 0.f)
+				{
+					Die(Index, On.Root > 0.f);
+					continue;
+				}
+			}
 		}
 		if (On.Burn > 0.f)
 		{
@@ -811,6 +876,15 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 	StepEffects(H, bChase);
 	EnsureGrid();
 	OldPositions = Positions;
+	bAnyCrushed = false;
+	for (int32 Index = 0; Index < Positions.Num(); ++Index)
+	{
+		// Bosser og andre tunge er ikke med, ellers ble horden dratt etter dem.
+		if (Effects[Index].Crush <= 0.f || EnemyKinds::IsLarge(States[Index].Kind)) { continue; }
+		if (!bAnyCrushed) { Gravity.Reset(); }
+		bAnyCrushed = true;
+		Gravity.Add(Positions[Index]);
+	}
 	const float Steer = FMath::Min(1.f, SimSteerRate * H);
 	const float Turn = FMath::Min(1.f, 10.f * H);
 	const float PushKeep = FMath::Exp(-SimPushDecay * H);
@@ -846,6 +920,8 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 		FVector2f Separation(0.f, 0.f);
 		float Blocked = 0.f;
 		float BlockedSide = 0.f;
+		const bool bCrushed = Effects[Index].Crush > 0.f;
+		int32 Crowd = 0;
 		const int32 X = CellCoord(Position.X);
 		const int32 Y = CellCoord(Position.Y);
 		const int32 MinX = FMath::Max(0, X - 1);
@@ -860,6 +936,7 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 				const FVector2f Offset = Position - CellPositions[Place];
 				const float Contact = Radius + CellRadii[Place];
 				const float Squared = Offset.SizeSquared();
+				if (bCrushed && Squared < FMath::Square(Contact * CrushedRules::NeighbourReach) && Effects[Other].Crush > 0.f) { ++Crowd; }
 				const float Near = Contact * 1.08f;
 				if (Squared >= Near * Near) { continue; }
 
@@ -877,6 +954,7 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 				}
 			}
 		}
+		if (bCrushed) { Effects[Index].Crowd = Crowd; }
 		// De store viker bare for hverandre. Resten av horden maa flytte seg for dem.
 		const bool bLarge = EnemyKinds::IsLarge(State.Kind);
 		if (bLarge)
@@ -902,8 +980,11 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 		Separation = SeparationDirection * FMath::Min(SeparationLength, MaxSeparation);
 
 		// I koe: brems og gli rundt den som staar foran. Uten dette presses horden sammen til en klump.
-		const float FullSpeed = bDriven ? DriveSpeed : KindSpeed * State.SpeedScale * (bChase ? 1.f : 0.3f);
-		FVector2f Desired = bDriven ? State.Drive : Direction * FullSpeed;
+		// En fiende som stormer, holder farten, saa den gaar like langt som varselet viser.
+		const float Soak = Effects[Index].Soak;
+		const float WetSpeed = Soak > 0.f && !State.bThroughPlayer ? SoakedRules::GetSpeedFactor(Soak, EffectStrength, EnemyKinds::Get(State.Kind).RootScale) : 1.f;
+		const float FullSpeed = WetSpeed * (bDriven ? DriveSpeed : KindSpeed * State.SpeedScale * (bChase ? 1.f : 0.3f));
+		FVector2f Desired = bDriven ? State.Drive * WetSpeed : Direction * FullSpeed;
 		if (Blocked > 0.f && !State.bThroughPlayer)
 		{
 			const float Side = FMath::Abs(BlockedSide) > 0.15f ? FMath::Sign(BlockedSide) : (State.Variation < 0.5f ? -1.f : 1.f);
@@ -923,7 +1004,8 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 			Separation = Desired;
 		}
 		Velocity += (Desired - Velocity) * Steer;
-		const FVector2f PushMove = Push * H;
+		FVector2f PushMove = Push * H;
+		if (bCrushed && bAnyCrushed && bChase && !bRooted && !bLarge && !State.bThroughPlayer) { PushMove += Gravity.GetPull(Position, PlayerPosition) * H; }
 		Positions[Index] = Position + Velocity * H + PushMove + Separation;
 		KeepOutOfPlayerAndInArena(Index, PlayerPosition, ReferenceSteps);
 
