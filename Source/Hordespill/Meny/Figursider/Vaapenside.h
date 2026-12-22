@@ -27,8 +27,8 @@ struct FStativvaapen
 class HORDESPILL_API FVaapenside : public FFigurside
 {
 public:
-	/** InFigure er figuren som tar vaapenet i bruk. InEquip er false naar det ikke gikk. */
-	FVaapenside(const FString& InFigure, const TArray<FStativvaapen>& InWeapons, TFunction<bool(FName)> InEquip);
+	/** InFigure er figuren som tar vaapenet i bruk. InEquip er false naar det ikke gikk. InInspect viser et vaapen paa naert hold, og uten den er knappen borte. */
+	FVaapenside(const FString& InFigure, const TArray<FStativvaapen>& InWeapons, TFunction<bool(FName)> InEquip, TFunction<void(const FStativvaapen&)> InInspect = nullptr);
 
 	virtual void Draw(const RundeTegning::FPen& Pen) const override;
 	virtual TArray<FSidefelt> GetFields() const override;
@@ -38,13 +38,16 @@ public:
 
 	/** Signaturvaapenet foerst innenfor samme figur. */
 	static void Sort(TArray<FStativvaapen>& Weapons);
+	enum EAction { Card, Equip, Inspect };
 	const TArray<FStativvaapen>& GetWeapons() const { return Weapons; }
+	/** Markerer et vaapen, saa man kommer tilbake til det man saa paa. */
+	void MarkWeapon(FName Weapon);
 	int32 GetFirst() const { return First; }
 	const FStativvaapen* GetMarked() const { return Weapons.IsValidIndex(Grid.Marked) ? &Weapons[Grid.Marked] : nullptr; }
 
 private:
-	enum EAction { Card, Equip };
 	bool CanEquip() const;
+	bool CanInspect() const;
 	void EquipMarked();
 	float GetStep() const;
 	/** Med mange vaapen vises noen om gangen, og det markerte er alltid med. */
@@ -56,6 +59,7 @@ private:
 	FString Figure;
 	TArray<FStativvaapen> Weapons;
 	TFunction<bool(FName)> OnEquip;
+	TFunction<void(const FStativvaapen&)> OnInspect;
 	FRutenett Grid;
 	int32 First = 0;
 };
