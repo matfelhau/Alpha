@@ -12,6 +12,7 @@
 #include "SMenyKort.h"
 #include "SMenySkyver.h"
 #include "SMenyTegning.h"
+#include "STalentSide.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -412,7 +413,27 @@ TSharedRef<SWidget> SMenyRot::BuildHints(bool bCanGoBack, bool bTabs)
 			[ BuildHint(GameText::KeysOption, GameText::HintChange) ]
 		];
 	}
-	Row->AddSlot().AutoWidth() [ BuildHint(GameText::KeyEnter, GameText::Select) ];
+	if (bTabs)
+	{
+		// Enter oppgraderer paa Talents, og gjoer ikke noe der naar det ikke gaar.
+		auto IsTalents = [this] { return Owner.IsValid() && Owner->GetFlow().GetTab() == EMenyfane::Talents; };
+		Row->AddSlot().AutoWidth()
+		[
+			SNew(SBox)
+			.Visibility_Lambda([IsTalents] { return IsTalents() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+			[ BuildHint(GameText::KeyEnter, GameText::Select) ]
+		];
+		Row->AddSlot().AutoWidth()
+		[
+			SNew(SBox)
+			.Visibility_Lambda([this, IsTalents] { return IsTalents() && Owner->GetTalents().Answer == ETalentAnswer::Ready ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			[ BuildHint(GameText::KeyEnter, GameText::Upgrade) ]
+		];
+	}
+	else
+	{
+		Row->AddSlot().AutoWidth() [ BuildHint(GameText::KeyEnter, GameText::Select) ];
+	}
 	if (bCanGoBack)
 	{
 		// Ser ut som de andre, men kan ogsaa klikkes.
@@ -502,6 +523,11 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 			[
 				SNew(SMenyTegning).Size(FVector2D(76.0, 76.0)).Draw([this, Index, &Figure](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
 				{
+					if (Figure.bUndecided)
+					{
+						DrawUpgrade(Out, Layer, Geometry, Geometry.GetLocalSize() * 0.5f, 35.f, NAME_None, Gold(0.5f * Fade));
+						return;
+					}
 					const EHordeElement Element = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index);
 					DrawElement(Out, Layer, Geometry, Geometry.GetLocalSize() * 0.5f, 35.f, MenyFigurer::GetElementName(Element), MenyFigurer::GetTint(Element).CopyWithNewOpacity((Figure.bPlayable ? 1.f : 0.75f) * Fade));
 				})
@@ -531,6 +557,18 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 180.f, 110.f, 0.f)
 		[
 			SAssignNew(Details, SBox).WidthOverride(560.f)
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 108.f, 130.f, 0.f)
+		[
+			SNew(STextBlock)
+			.Font(Body(18.f, EWeight::SemiBold))
+			.ColorAndOpacity(Cream())
+			.Text_Lambda([this]
+			{
+				if (!Owner.IsValid() || Owner->GetFlow().GetTab() != EMenyfane::Talents) { return FText::GetEmpty(); }
+				const FTalentVisning View = Owner->GetTalents();
+				return View.HasPrices() ? T(GameText::EmbersCount(View.Embers)) : FText::GetEmpty();
+			})
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(100.f, 0.f, 0.f, 48.f)
 		[
@@ -586,6 +624,12 @@ TSharedRef<SWidget> SMenyRot::BuildTabs()
 
 TSharedRef<SWidget> SMenyRot::BuildTab(int32 Index, EMenyfane Tab)
 {
+	if (MenyFigurer::All()[Index].bUndecided)
+	{
+		return SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::ComingSoon, Heading(27.f, 30), Gold()) ]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f) [ Text(GameText::Undecided, Body(18.f), Cream(0.85f)) ];
+	}
 	switch (Tab)
 	{
 	case EMenyfane::Weapon: return BuildWeapons(Index);
@@ -744,40 +788,13 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 
 TSharedRef<SWidget> SMenyRot::BuildTalents(int32 Index)
 {
-	const FLinearColor Tint = MenyFigurer::GetTint(MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index));
-	const TSharedRef<SVerticalBox> Column = SNew(SVerticalBox);
-	for (const FMenyEvne& Ability : MenyFigurer::GetAbilities(UHordeSelection::Get(Owner.Get()), Index))
-	{
-		Column->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 22.f)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0.f, 6.f, 14.f, 0.f)
-			[
-				SNew(SMenyTegning).Size(FVector2D(20.0, 20.0)).Draw([Tint, bReady = Ability.bReady](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
-				{
-					const FVector2f Middle = Geometry.GetLocalSize() * 0.5f;
-					if (bReady) { DrawDiamond(Out, Layer, Geometry, Middle, 6.f, Tint.CopyWithNewOpacity(Fade)); }
-					DrawDiamondLine(Out, Layer + 1, Geometry, Middle, 9.f, Tint.CopyWithNewOpacity(Fade), 1.3f);
-				})
-			]
-			+ SHorizontalBox::Slot().FillWidth(1.f)
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom) [ Text(Ability.Name, Body(21.f, EWeight::SemiBold), Cream(Ability.bReady ? 1.f : 0.8f)) ]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(12.f, 0.f, 0.f, 2.f) [ Text(Ability.bReady ? FString() : FString(GameText::InDevelopment), Body(14.f, EWeight::Medium), Gold(0.85f)) ]
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f, 0.f, 0.f)
-				[
-					SNew(STextBlock).Text(T(Ability.Text)).Font(Body(17.f)).ColorAndOpacity(Cream(0.78f)).WrapTextAt(524.f)
-				]
-			]
-		];
-	}
-	Column->AddSlot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f) [ Text(GameText::TalentsSoon, Body(17.f), Gold(0.85f)) ];
-	return Column;
+	const EHordeElement Element = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index);
+	return SNew(STalentSide)
+		.Element(MenyFigurer::GetElementName(Element))
+		.Tint(MenyFigurer::GetTint(Element))
+		.OnRead_Lambda([this] { return Owner.IsValid() ? Owner->GetTalents() : FTalentVisning(); })
+		.OnMark_Lambda([this](int32 Talent) { if (Owner.IsValid()) { Owner->MarkTalent(Talent); } })
+		.OnUpgrade_Lambda([this] { if (Owner.IsValid()) { Owner->UpgradeTalent(); } });
 }
 
 TSharedRef<SWidget> SMenyRot::BuildAwakening(int32 Index)
