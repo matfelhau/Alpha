@@ -310,13 +310,11 @@ void AInkManager::DrawPage()
 	const FLinearColor Ink(ElementLook::Ink);
 	const FLinearColor Paper(InkLook::Paper);
 	const double Grown = FMath::Clamp(Page.GetAge() / 0.25, 0.0, 1.0);
-	TBitArray<> Held;
-	Held.Init(false, FHordeSim::MaxSlots);
-	for (const FFrozenSim::FFrozen& One : Page.GetFrozen()) { Held[One.Slot] = true; }
+	const TArray<int32> Held = Page.GetHeld();
 	int32 Shown = 0;
 	for (int32 Index = 0; Index < Sim.Num() && Shown < InkLook::MaxFrozen; ++Index)
 	{
-		if (!Sim.IsAlive(Index) || !Held[Sim.GetState(Index).Slot] || !Sim.HasEffect(Index, EHordeEffect::Inked)) { continue; }
+		if (!Sim.IsAlive(Index) || Held[Sim.GetState(Index).Slot] != Sim.GetState(Index).Id || !Sim.HasEffect(Index, EHordeEffect::Inked)) { continue; }
 		++Shown;
 		const FVector2f& Place = Sim.GetPosition(Index);
 		const FVector Ground(Place.X, Place.Y, 0.0);

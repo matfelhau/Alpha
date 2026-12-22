@@ -20,7 +20,7 @@ bool FFrozenSim::Begin(FHordeSim& Horde, EHordeEffect InEffect, const FVector2f&
 	{
 		if (!Horde.HasEffect(Index, Effect) || !Horde.IsAlive(Index)) { continue; }
 		const FVector2f& Place = Horde.GetPosition(Index);
-		Frozen.Add({ Horde.GetState(Index).Slot, Place, Settings.FreezeTime + FMath::Min(Settings.MaxSpread, FMath::Sqrt(FVector2f::DistSquared(Place, Center)) / Settings.Speed) });
+		Frozen.Add({ Horde.GetState(Index).Slot, Horde.GetState(Index).Id, Place, Settings.FreezeTime + FMath::Min(Settings.MaxSpread, FMath::Sqrt(FVector2f::DistSquared(Place, Center)) / Settings.Speed) });
 		// Paa nytt, saa den ikke gaar ut mens de staar stille.
 		Horde.ApplyEffect(Index, Effect);
 	}
@@ -28,22 +28,35 @@ bool FFrozenSim::Begin(FHordeSim& Horde, EHordeEffect InEffect, const FVector2f&
 	return Frozen.Num() > 0;
 }
 
+TArray<int32> FFrozenSim::GetHeld() const
+{
+	TArray<int32> Held;
+	Held.Init(0, FHordeSim::MaxSlots);
+	for (const FFrozen& One : GetFrozen()) { Held[One.Slot] = One.Id; }
+	return Held;
+}
+
 void FFrozenSim::Step(float DeltaSeconds, FHordeSim& Horde, float Factor, EHordeDamage Source, TFunctionRef<void(const FVector2f&)> OnStruck)
 {
 	if (!IsRunning() || !(DeltaSeconds > 0.f)) { return; }
 	Age += DeltaSeconds;
-	TBitArray<> Held;
-	TBitArray<> Due;
-	Held.Init(false, FHordeSim::MaxSlots);
-	Due.Init(false, FHordeSim::MaxSlots);
-	while (IsRunning() && Frozen[Next].Time <= Age) { Due[Frozen[Next++].Slot] = true; }
-	for (const FFrozen& One : GetFrozen()) { Held[One.Slot] = true; }
+	TArray<int32> Due;
+	Due.Init(0, FHordeSim::MaxSlots);
+	while (IsRunning() && Frozen[Next].Time <= Age)
+	{
+		const FFrozen& One = Frozen[Next++];
+		Due[One.Slot] = One.Id;
+	}
+	const TArray<int32> Held = GetHeld();
 	for (int32 Index = 0; Index < Horde.Num(); ++Index)
 	{
 		FHordeEnemyState& State = Horde.EditState(Index);
-		// En ny fiende kan ha faatt samme plass. Den har ikke effekten. De som nettopp doede, har ingen plass lenger.
-		if (!Horde.IsAlive(Index) || (!Held[State.Slot] && !Due[State.Slot]) || !Horde.HasEffect(Index, Effect)) { continue; }
-		if (Held[State.Slot])
+		// De som nettopp doede, har ingen plass lenger.
+		if (!Horde.IsAlive(Index) || !Horde.HasEffect(Index, Effect)) { continue; }
+		// En ny fiende kan ha faatt plassen, og den samme effekten.
+		const bool bHeld = Held[State.Slot] == State.Id;
+		if (!bHeld && Due[State.Slot] != State.Id) { continue; }
+		if (bHeld)
 		{
 			// Bosser og andre store gaar videre, som ved vanlige treff.
 			if (!EnemyKinds::IsLarge(State.Kind)) { State.Stun = FMath::Max(State.Stun, 0.1f); }

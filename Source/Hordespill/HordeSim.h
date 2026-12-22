@@ -24,6 +24,8 @@ struct FHordeEnemyState
 	float Variation = 0.f;
 	/** Fast tegneplass saa lenge fienden lever (og doer), saa instanser ikke bytter plass. */
 	int32 Slot = INDEX_NONE;
+	/** Egen for hver fiende, og brukes aldri om igjen. En plass faar en ny fiende kort etter at den forrige doede. 0 = ingen. */
+	int32 Id = 0;
 	EHordeKind Kind = EHordeKind::Gloamling;
 	/** Ganges med skaden naar den beroerer spilleren, f.eks. mens den stormer. */
 	float TouchScale = 1.f;
@@ -357,6 +359,8 @@ private:
 	TArray<FHordeLeap> Leaps;
 	TArray<FVector2f> StruckBursts;
 	int32 AliveCount = 0;
+	/** Den siste som ble delt ut. Nullstilles ikke mellom rundene. */
+	int32 LastId = 0;
 	int32 KillCount = 0;
 	double DamageDone[static_cast<int32>(EHordeDamage::Count)] = {};
 	float BiggestHit = 0.f;

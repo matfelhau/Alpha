@@ -141,6 +141,7 @@ bool FHordeSim::AddEnemy(const FVector2f& Position, EHordeKind Kind)
 	State.Phase = Random.FRand();
 	State.Facing = SimAngleToVector(State.Variation * UE_TWO_PI);
 	State.Slot = Slots.Pop(EAllowShrinking::No);
+	State.Id = ++LastId;
 
 	Positions.Add(FVector2f(FMath::Clamp(Position.X, -Limit, Limit), FMath::Clamp(Position.Y, -Limit, Limit)));
 	Velocities.Add(FVector2f(0.f, 0.f));

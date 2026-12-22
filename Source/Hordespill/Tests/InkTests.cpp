@@ -122,4 +122,42 @@ bool FFrozenDeadTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFrozenReuseTest, "Hordespill.Blekk.NyFiendePaaSammePlass", InkTest::Flags)
+bool FFrozenReuseTest::RunTest(const FString&)
+{
+	using namespace InkTest;
+	constexpr float Dt = 1.f / 60.f;
+	for (const FFrozenSettings& Settings : { FFrozenSettings(), InkNumbers::GetFinalPage() })
+	{
+		FHordeSim Horde(1);
+		// Langt ute, saa treffet kommer sent.
+		Horde.AddEnemy(FVector2f(1400.f, 0.f), EHordeKind::Thornback);
+		Horde.ApplyEffect(0, EHordeEffect::Inked);
+		const int32 Slot = Horde.GetState(0).Slot;
+		const int32 Id = Horde.GetState(0).Id;
+		FFrozenSim Page(Settings);
+		TestTrue(TEXT("Den gamle stivner"), Page.Begin(Horde, EHordeEffect::Inked, Origin));
+		Horde.HitOne(0, FVector2f(0.f, 0.f), 1.0e6f, 0.f, EHordeEffect::None, EHordeDamage::Basic);
+
+		// Plassen blir ledig naar den er ferdig med aa falle, foer treffet kommer.
+		int32 Struck = 0;
+		auto Step = [&]
+		{
+			Page.Step(Dt, Horde, 1.f, EHordeDamage::Burst, [&Struck](const FVector2f&) { ++Struck; });
+			Horde.Step(Dt, Origin, false);
+		};
+		for (float Time = 0.f; Time < FHordeSim::DeathDuration + 2.f * Dt; Time += Dt) { Step(); }
+		TestTrue(TEXT("En ny kommer foer treffet"), Horde.AddEnemy(FVector2f(1400.f, 0.f), EHordeKind::Thornback) && Page.IsRunning());
+		const int32 New = Horde.Num() - 1;
+		TestTrue(TEXT("Samme plass, men en annen fiende"), Horde.GetState(New).Slot == Slot && Horde.GetState(New).Id != Id);
+		Horde.ApplyEffect(New, EHordeEffect::Inked);
+		TestTrue(TEXT("Den nye staar ikke i listen"), Page.GetHeld()[Slot] == Id);
+		Step();
+		TestEqual(TEXT("Den nye gaar videre"), Horde.GetState(New).Stun, 0.f);
+		for (int32 Frame = 0; Frame < 90; ++Frame) { Step(); }
+		TestTrue(TEXT("og faar ikke sluttskaden"), !Page.IsRunning() && Struck == 0 && Horde.GetState(New).Health == Horde.GetState(New).MaxHealth);
+	}
+	return true;
+}
+
 #endif
