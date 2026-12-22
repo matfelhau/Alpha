@@ -4,6 +4,7 @@
 #include "../Home/MenuScene.h"
 #include "../Home/News.h"
 #include "../Home/Profile.h"
+#include "../Home/MainPlaces.h"
 #include "../Home/TeamSpots.h"
 #include "Misc/AutomationTest.h"
 
@@ -179,7 +180,53 @@ bool FHomeTeamTest::RunTest(const FString&)
 		TestTrue(TEXT("Bak den som spilles"), TeamSpots::GetPlace(Spot).X > 100.f);
 		TestEqual(TEXT("Ser mot kameraet"), TeamSpots::GetYaw(Spot, 0.f), 180.f);
 	}
+	for (int32 Spot = 0; Spot < TeamSpots::Num; ++Spot)
+	{
+		// Bildet er 960 bredt til hver side, og listen slutter ved 908.
+		const float Across = MainPlaces::GetScreenX(TeamSpots::GetPlace(Spot));
+		TestTrue(TEXT("Mellom listen og hoeyre kant"), Across >= -0.06f && Across < 1.f);
+	}
 	TestTrue(TEXT("Den til hoeyre snur seg mot midten"), TeamSpots::GetYaw(0, 1.f) > 180.f && TeamSpots::GetYaw(1, 1.f) < 180.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMainPlacesTest, "Hordespill.Hjem.Hovedmenyen", HomeTest::Flags)
+bool FMainPlacesTest::RunTest(const FString&)
+{
+	for (int32 Count = 1; Count <= 17; ++Count)
+	{
+		const MainPlaces::FRow Play = MainPlaces::GetRow(0, Count);
+		for (int32 Index = 1; Index < Count; ++Index)
+		{
+			const MainPlaces::FRow Row = MainPlaces::GetRow(Index, Count);
+			TestTrue(TEXT("Play er stoerst"), Row.Text < Play.Text && Row.Size.Y < Play.Size.Y);
+			TestTrue(TEXT("Stoerre enn foer"), Row.Text >= 30.f && Row.Size.Y >= 60.f);
+			TestTrue(TEXT("Under Play og over tastene"), Row.Place.Y >= Play.Place.Y + Play.Size.Y && Row.Place.Y + Row.Size.Y <= MainPlaces::ListBottom);
+			TestTrue(TEXT("Til venstre for figuren"), Row.Place.X + Row.Size.X <= 920.f);
+			for (int32 Other = 1; Other < Index; ++Other)
+			{
+				const MainPlaces::FRow Before = MainPlaces::GetRow(Other, Count);
+				TestTrue(TEXT("Ingen ligger oppaa hverandre"), Before.Place.X + Before.Size.X <= Row.Place.X || Before.Place.Y + Before.Size.Y <= Row.Place.Y);
+			}
+		}
+	}
+	TestTrue(TEXT("En kolonne til og med sju under Play"), !MainPlaces::HasColumns(8) && MainPlaces::HasColumns(9));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMainKeysTest, "Hordespill.Hjem.Kolonner", HomeTest::Flags)
+bool FMainKeysTest::RunTest(const FString&)
+{
+	// Fjorten valg: Play, sju til venstre og seks til hoeyre.
+	TestEqual(TEXT("Til hoeyre"), MainPlaces::GetBeside(1, 14, 1), 8);
+	TestEqual(TEXT("og tilbake"), MainPlaces::GetBeside(8, 14, -1), 1);
+	TestEqual(TEXT("Den korte kolonnen"), MainPlaces::GetBeside(7, 14, 1), 13);
+	TestTrue(TEXT("Ytterst staar den stille"), MainPlaces::GetBeside(9, 14, 1) == 9 && MainPlaces::GetBeside(2, 14, -1) == 2);
+	TestTrue(TEXT("Play og en kolonne"), MainPlaces::GetBeside(0, 14, 1) == 0 && MainPlaces::GetBeside(3, 6, 1) == 3);
+	const TArray<FString> Lines = MainPlaces::SplitTitle(TEXT("PROJECT ALPHA"));
+	TestTrue(TEXT("To linjer"), Lines.Num() == 2 && Lines[0] == TEXT("PROJECT") && Lines[1] == TEXT("ALPHA"));
+	TestTrue(TEXT("Ett ord"), MainPlaces::SplitTitle(TEXT("ALPHA")).Num() == 1);
+	TestTrue(TEXT("Figuren staar der kameraet vil"), FMath::IsNearlyEqual(MainPlaces::GetScreenX(FVector2f::ZeroVector), 0.42f, 0.001f));
 	return true;
 }
 
