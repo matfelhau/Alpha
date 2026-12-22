@@ -167,7 +167,7 @@ bool FRundeSideTest::RunTest(const FString&)
 {
 	FMenyFlyt Flow;
 	Flow.Confirm();
-	Flow.Choose(EMenyvalg::Play);
+	Flow.StartRun();
 	Flow.FinishEntering();
 	Flow.ShowRun(true);
 	TestFalse(TEXT("Finnes bare paa resultatet"), Flow.IsShowingRun());

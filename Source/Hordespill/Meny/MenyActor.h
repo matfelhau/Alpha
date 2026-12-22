@@ -13,6 +13,7 @@ class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
 class UStaticMeshComponent;
+struct FMenyUtsnitt;
 struct FRundeResultat;
 
 /** Et kort i oppgraderingsvalget. All tekst paa engelsk. */
@@ -78,6 +79,12 @@ public:
 	void Confirm();
 	void Choose(EMenyvalg Choice);
 	void Back();
+	/** Aapner en side som er meldt inn i MenyMelding.h, fra en meny eller midt i runden. Runden staar til man gaar tilbake. */
+	void OpenPage(FName Id);
+	/** Rett inn i runden fra hovedmenyen eller en side derfra. */
+	void StartRun();
+	/** Bygger siden, tillegget eller fanen som er meldt inn, paa nytt. Trengs bare naar delene i den er byttet ut. */
+	void RebuildPage() { Flow.Renew(); }
 	void ShowFigure(int32 Index);
 	void SelectShownFigure();
 	void MoveTab(int32 Step) { Flow.MoveTab(Step); }
@@ -137,6 +144,10 @@ private:
 	/** Viser eller skjuler horden, og stopper den mens menyen er oppe. */
 	void SetRunActive(bool bActive);
 	void ApplyInput();
+	/** Hvor kameraet skal staa paa skjermen som vises. */
+	FVector GetWantedShot();
+	/** Utsnittet siden som vises, har bedt om. */
+	bool ReadView(FMenyUtsnitt& Out);
 	void TickCamera(float DeltaSeconds);
 	/** Vaapenet alene paa Weapon, og ellers figurer som ikke kan spilles ennaa. */
 	void TickPodium(float DeltaSeconds);
@@ -160,6 +171,7 @@ private:
 	TSharedPtr<FNavigationConfig> OldNavigation;
 	FMenyFlyt Flow;
 	EMenyside LastSide = EMenyside::Title;
+	int32 LastDepth = 0;
 	bool bReady = false;
 	bool bPointerLoaded = false;
 	float SideTime = 0.f;

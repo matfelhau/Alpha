@@ -2,14 +2,13 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
+#include "Meny/RundeLag.h"
 #include "HordeHUD.generated.h"
 
 class AHordeGameMode;
 class AIldriPawn;
-class SBossLag;
 class SRundeHud;
 class UFont;
-class UTexture2D;
 struct FRundeEvne;
 struct FRundeVisning;
 
@@ -52,13 +51,11 @@ private:
 	void DrawDeathScreen(const AHordeGameMode& GameMode);
 
 	UPROPERTY() TObjectPtr<UFont> HudFont;
-	/** Bilde av hver fiende, eller tomt. */
-	UPROPERTY() TArray<TObjectPtr<UTexture2D>> EnemyPictures;
 
 	TSharedPtr<FRundeVisning> View;
 	TSharedPtr<SRundeHud> Meters;
-	/** Bosser og nye fiender, i sitt eget lag. */
-	TSharedPtr<SBossLag> BossLayer;
+	/** Det andre filer har meldt inn, se Meny/RundeLag.h. */
+	FRundeLagListe ExtraLayers;
 
 	float Unit = 1.f;
 	float ScreenW = 0.f;
