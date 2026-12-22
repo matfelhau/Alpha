@@ -99,7 +99,8 @@ namespace MenyActorPriv
 			{ TEXT("03_characters_1"), 2.2f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Characters); return true; } },
 			{ TEXT("04_characters_2"), 2.2f, [](AMenyActor& Menu) { Menu.ShowFigure(1); return true; } },
 			{ TEXT("05_characters_3"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
-			{ TEXT("05_tab_weapon"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); Menu.ShowTab(EMenyfane::Weapon); return true; } },
+			{ TEXT("05_tab_weapon_0"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowTab(EMenyfane::Weapon); return true; } },
+			{ TEXT("05_tab_weapon"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); return true; } },
 			{ TEXT("05_tab_weapon_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
 			{ TEXT("05_element_before"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowTab(EMenyfane::Overview); return true; } },
 			// Uten ventetid: samme bilde som byttet skjer i.

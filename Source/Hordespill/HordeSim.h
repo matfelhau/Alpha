@@ -27,6 +27,8 @@ struct FHordeEnemyState
 	float HurtScale = 1.f;
 	/** Livet den startet med. */
 	float MaxHealth = 0.f;
+	/** Et grunnangrep har truffet den foer. */
+	bool bHitBefore = false;
 
 	// Styres av hjernene (MonsterSim og BossSim), en gang per bilde foer Step.
 	/** Farten den vil ha, cm/s. Brukes bare naar bDriven er satt. Roetter, dytt og koe gjelder fortsatt. */
@@ -83,6 +85,15 @@ enum class EHordeDamage : uint8
 	/** Resten, f.eks. horden som blir trampet ned av en boss. */
 	Other,
 	Count
+};
+
+/** Det vaapenet legger til i grunnangrepene. Standarden endrer ingenting. */
+struct FHordeHitBonus
+{
+	/** Ganges med skaden i det foerste treffet paa hver fiende. */
+	float FirstHit = 1.f;
+	/** Fiender som har mindre enn denne andelen av livet igjen etter et treff, doer. Gjelder ikke bosser. */
+	float ExecuteBelow = 0.f;
 };
 
 /** Hele hordelogikken i ren C++, uten UObject og UWorld. XY i cm. */
@@ -150,6 +161,8 @@ public:
 	/** Hvor sterke effektene er denne runden: brannskade, skaden fra sjokkboelger og hvor lenge roettene holder. Reset setter 1. */
 	void SetEffectStrength(float Strength) { EffectStrength = FMath::Max(0.f, Strength); }
 	float GetEffectStrength() const { return EffectStrength; }
+	/** Gjelder til det settes paa nytt. Reset endrer det ikke. */
+	void SetHitBonus(const FHordeHitBonus& Bonus) { HitBonus = Bonus; }
 	/** Som et treff uten skade. */
 	void ApplyEffect(int32 Index, EHordeEffect Effect);
 
@@ -225,6 +238,7 @@ private:
 
 	FRandomStream Random;
 	float EffectStrength = 1.f;
+	FHordeHitBonus HitBonus;
 	int32 AliveCount = 0;
 	int32 KillCount = 0;
 	double DamageDone[static_cast<int32>(EHordeDamage::Count)] = {};

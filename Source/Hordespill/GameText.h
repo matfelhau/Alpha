@@ -92,6 +92,14 @@ namespace GameText
 	inline const TCHAR* const PassiveEffect = TEXT("Passive effect");
 	/** 1.2 blir +20%. */
 	inline FString Bonus(float Factor) { return FString::Printf(TEXT("%+d%%"), FMath::RoundToInt32((Factor - 1.f) * 100.f)); }
+	// Vaapeneffektene. Se Weapons/WeaponSim.h.
+	inline const TCHAR* const WeaponWideFourth = TEXT("Every fourth basic attack hits twice as wide.");
+	inline const TCHAR* const WeaponFullCircleFifth = TEXT("Every fifth basic attack hits all the way around you.");
+	inline FString WeaponSweepHeal(int32 Enemies) { return FString::Printf(TEXT("Heal a little when one sweep defeats %d or more enemies."), Enemies); }
+	inline const TCHAR* const WeaponFirstHit = TEXT("Your first hit on each enemy deals double damage.");
+	inline FString WeaponWave(const FString& Character) { return FString::Printf(TEXT("With %s: every third sweep sends a wave of the chosen element through the horde."), *Character); }
+	inline FString WeaponExecute(int32 Percent) { return FString::Printf(TEXT("Basic attacks instantly defeat enemies below %d%% health, except bosses."), Percent); }
+	inline const TCHAR* const WeaponPush = TEXT("Your sound rings push enemies far back.");
 	inline const TCHAR* const NoWeapon = TEXT("No weapon yet");
 	inline const TCHAR* const TalentsSoon = TEXT("Upgrading talents is coming soon.");
 	inline const TCHAR* const Upgrade = TEXT("Upgrade");
@@ -151,7 +159,7 @@ namespace GameText
 	inline const TCHAR* const Magnet = TEXT("Magnet");
 	inline FString MagnetText(int32 Percent) { return FString::Printf(TEXT("You pull in EXP from %d%% farther away."), Percent); }
 	inline const TCHAR* const Vitality = TEXT("Vitality");
-	inline FString VitalityText(int32 Percent) { return FString::Printf(TEXT("Gain %d%% max health and heal the same amount."), Percent); }
+	inline FString VitalityText(int32 Percent) { return FString::Printf(TEXT("Gain %d%% max health and heal as much."), Percent); }
 	inline const TCHAR* const PotencyFire = TEXT("Kindling");
 	inline FString PotencyFireText(int32 Percent) { return FString::Printf(TEXT("Burning deals %d%% more damage."), Percent); }
 	inline const TCHAR* const PotencySound = TEXT("Overdrive");

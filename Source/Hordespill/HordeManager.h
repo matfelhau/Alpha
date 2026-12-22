@@ -52,6 +52,8 @@ public:
 	/** 1 er vanlig styrke. Gjelder ut runden, ResetForRun setter 1 igjen. Se FHordeSim::SetEffectStrength. */
 	void SetEffectStrength(float Strength) { Sim.SetEffectStrength(Strength); }
 	float GetEffectStrength() const { return Sim.GetEffectStrength(); }
+	/** Vaapenet i grunnangrepene. Se FHordeSim::SetHitBonus. */
+	void SetHitBonus(const FHordeHitBonus& Bonus) { Sim.SetHitBonus(Bonus); }
 	/** Hvor mye av den vanlige stroemmen som slipper inn, f.eks. mindre under en bosskamp. ResetForRun setter 1. */
 	void SetSpawnScale(float Scale) { Sim.SetSpawnScale(Scale); }
 	/** Til bossene. Styr dem foer horden tikker, og ikke hold paa indekser fra en rute til den neste. */

@@ -23,6 +23,11 @@ AHordeGameMode* UHordeUpgrades::GetGameMode() const
 void UHordeUpgrades::ResetForRun()
 {
 	Sim.Reset(FMath::Rand());
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	const FHordeWeapon* Equipped = Selection ? Selection->GetWeapon(Selection->GetSelected().Id) : nullptr;
+	Weapon.Reset(WeaponRules::GetEffect(Equipped ? Equipped->Id : FName()), Equipped && Selection->IsSignature(Selection->GetSelected().Id, Equipped->Id));
+	const AHordeGameMode* GameMode = GetGameMode();
+	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetHitBonus(Weapon.GetHitBonus()); }
 	UpdateFactors();
 }
 
@@ -35,11 +40,11 @@ void UHordeUpgrades::UpdateFactors()
 	Factors = WithWeapon(Factors, Selection->GetWeaponStats(Selection->GetSelected().Id));
 }
 
-FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWeaponStats& Weapon)
+FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWeaponStats& Stats)
 {
-	Cards.Damage *= Weapon.Damage;
-	Cards.AttackSpeed *= Weapon.AttackSpeed;
-	Cards.Area *= Weapon.Area;
+	Cards.Damage *= Stats.Damage;
+	Cards.AttackSpeed *= Stats.AttackSpeed;
+	Cards.Area *= Stats.Area;
 	return Cards;
 }
 
