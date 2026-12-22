@@ -54,4 +54,8 @@ Et `FMenyTillegg` på `EMenyside::Entering` tegnes over figuren og reisen inn i 
 
 ## Historien
 
-`AHordeGameMode::SetStory(kapittel, runde)` velger en runde i historien, og `EndStory()` gir en vanlig runde igjen. Valget gjelder fra neste runde, og fjernes når spilleren går til hovedmenyen. Start med `StoryTalk::Start(Menu)` i stedet for `Menu.StartRun()`, så kommer samtalen først. `GetStory()` er målet mens runden er i gang, og `GetStoryResult()` er resultatet. Et nytt kapittel er bare nye tall, steder og replikker i `Story/StoryData.cpp`. `-HordeHistorie=1,3` starter kapittel 1, runde 3.
+`AHordeGameMode::SetStory(kapittel, runde)` velger en runde i historien, og `EndStory()` gir en vanlig runde igjen. Valget gjelder fra neste runde, og fjernes når spilleren går til hovedmenyen. Start med `StoryTalk::Start(Menu)` i stedet for `Menu.StartRun()`, så kommer samtalen først. `GetStory()` er målet mens runden er i gang, og `GetStoryResult()` er resultatet. Et nytt kapittel er bare nye tall, steder og replikker i `Story/StoryData.cpp`. `-HordeHistorie=1,3` starter kapittel 1, runde 3. Kartet over historien (`StoryUi/StoryMap`) får stedet av seg selv, og bruker `Content/Meny/Story/place_<nummer>.jpg` (kvadratisk), ellers `chapter_<nummer>.jpg`.
+
+## Boss Rush
+
+`UHordeProgress::IsRushOpen()` sier om modusen er åpen, og `GetRushBosses()` gir bossene spilleren har møtt. `AHordeGameMode::SetBossRush()` velger den for neste runde, på samme måte som `SetStory`, og `EndStory()` gir en vanlig runde igjen. `GetRush()` er framgangen mens runden er i gang, og `GetRushResult()` er resultatet med tid per boss, samlet tid og rekordene fra før. Rekordene ligger i `GetRecords().Rush`. `IsEndless()` er usant i både historien og Boss Rush. `-HordeBossRush` starter med alle bossene.

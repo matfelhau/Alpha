@@ -96,10 +96,23 @@ void FHavenHub::Tick(float DeltaSeconds)
 
 void FHavenHub::DrawBehind(const FPen& Pen) const
 {
-	// Moerkt bare der det staar tekst.
-	DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(0.f, 0.f), FVector2f(Pen.W * 0.36f, Pen.H), Ink(0.86f * Pen.Fade), Ink(0.f), true);
-	DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Pen.W * 0.62f, 0.f), FVector2f(Pen.W * 0.38f, Pen.H), Ink(0.f), Ink(0.92f * Pen.Fade), true);
-	DrawGradient(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(0.f, Pen.H * 0.62f), FVector2f(Pen.W, Pen.H * 0.38f), Ink(0.f), Ink(0.95f * Pen.Fade), false);
+	// Vises det bredere enn 16:9, beskjaeres gresset foran og ikke treet.
+	if (View.Picture) { DrawPicture(Pen, *View.Picture, FVector2f(0.f, 0.f), FVector2f(Pen.W, Pen.H), FVector2f(0.5f, 0.42f)); }
+	// Moerkt bare der det staar tekst. Bildet har mange detaljer, saa der er kantene nesten tette.
+	const FLinearColor Left = Ink((View.Picture ? 0.92f : 0.86f) * Pen.Fade);
+	const FLinearColor Right = Ink(0.92f * Pen.Fade);
+	const float LeftSolid = FMath::RoundToFloat(Pen.W * (View.Picture ? 0.19f : 0.f));
+	const float RightSolid = FMath::RoundToFloat(Pen.W * (View.Picture ? 0.25f : 0.f));
+	const float LeftEnd = FMath::RoundToFloat(Pen.W * (View.Picture ? 0.39f : 0.36f));
+	const float RightStart = FMath::RoundToFloat(Pen.W * 0.62f);
+	if (View.Picture)
+	{
+		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(0.f, 0.f), FVector2f(LeftSolid, Pen.H), Left);
+		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(Pen.W - RightSolid, 0.f), FVector2f(RightSolid, Pen.H), Right);
+	}
+	DrawGradient(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(LeftSolid, 0.f), FVector2f(LeftEnd - LeftSolid, Pen.H), Left, Ink(0.f), true);
+	DrawGradient(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(RightStart, 0.f), FVector2f(Pen.W - RightSolid - RightStart, Pen.H), Ink(0.f), Right, true);
+	DrawGradient(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(0.f, Pen.H * 0.62f), FVector2f(Pen.W, Pen.H * 0.38f), Ink(0.f), Ink(0.95f * Pen.Fade), false);
 }
 
 void FHavenHub::Draw(const FPen& Pen) const

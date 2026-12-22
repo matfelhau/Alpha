@@ -2,6 +2,7 @@
 #include "../Story/StoryBook.h"
 #include "../Story/StorySim.h"
 #include "../StoryUi/StoryDrawing.h"
+#include "../StoryUi/StoryMap.h"
 #include "../StoryUi/StoryText.h"
 #include "Misc/AutomationTest.h"
 
@@ -118,6 +119,62 @@ bool FStoryPageTextTest::RunTest(const FString&)
 	TestTrue(TEXT("Siste sekund vises helt ut"), StoryText::Left(0.2f) == FString(TEXT("0:01 left")));
 	TestTrue(TEXT("Hele minutter skrives som ord"), StoryText::Under(240.f) == FString(TEXT("Under 4 minutes")) && StoryText::Under(210.f) == FString(TEXT("Under 3:30")));
 	TestTrue(TEXT("Kapitlet med bokstaver"), StoryText::ChapterInWords(1) == FString(TEXT("Chapter One")) && StoryText::ChapterInWords(9) == FString(TEXT("Chapter 9")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryPageMapTest, "Hordespill.Storysider.Kartet", StoryPageTest::Flags)
+bool FStoryPageMapTest::RunTest(const FString&)
+{
+	const TArray<FStoryChapter>& Chapters = StoryData::GetChapters();
+	const int32 Made = Chapters.Num();
+	FStoryBook Book;
+	FStoryMapView View = FStoryMapView::Make(Book);
+	if (!TestTrue(TEXT("Alltid minst fem steder"), View.Places.Num() == FMath::Max(Made, FStoryMapView::LeastPlaces))) { return false; }
+	TestTrue(TEXT("Bare det foerste er aapent"), View.Current == 0 && View.IsOpen(0) && !View.IsOpen(1) && !View.IsOpen(-1) && !View.IsOpen(99));
+	TestTrue(TEXT("Det foerste viser hva som er neste"), View.Places[0].Title == Chapters[0].Name && View.Places[0].Next == Chapters[0].Runs[0].Name && View.Places[0].MostStars == Chapters[0].Runs.Num() * StoryStars::PerRun);
+	for (int32 Index = Made; Index < View.Places.Num(); ++Index)
+	{
+		const FMapPlaceView& Place = View.Places[Index];
+		TestTrue(TEXT("Kapitler som ikke finnes, roeper ingenting"), !Place.IsMade() && Place.Next.IsEmpty() && !Place.bOpen && Place.Number == Index + 1 && View.GetLine(Index) == FString(StoryText::ComesLater));
+	}
+	TestTrue(TEXT("Utenfor kartet er linjen tom"), View.GetLine(-1).IsEmpty() && View.GetLine(99).IsEmpty());
+
+	Book.Finish(0, 0, StoryStars::All, 240.f);
+	View = FStoryMapView::Make(Book);
+	TestTrue(TEXT("Stjernene og neste runde foelger med"), View.Places[0].Stars == 3 && !View.Places[0].bDone && View.GetLine(0) == StoryText::NextRound(Chapters[0].Runs[1].Name));
+	for (int32 Run = 1; Run < Chapters[0].Runs.Num(); ++Run) { Book.Finish(0, Run, StoryStars::Cleared, 200.f); }
+	View = FStoryMapView::Make(Book);
+	TestTrue(TEXT("Et ferdig kapittel har hake og kan spilles igjen"), View.Places[0].bDone && View.IsOpen(0) && View.Places[0].Next.IsEmpty() && View.GetLine(0) == FString(StoryText::ChapterCleared));
+
+	FMapPlaceView Shut;
+	Shut.Number = 2;
+	Shut.Title = TEXT("Test");
+	FStoryMapView Later;
+	Later.Places = { FMapPlaceView(), Shut };
+	TestTrue(TEXT("Et laast kapittel sier hva som aapner det"), Later.GetLine(1) == StoryText::FinishChapter(1));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryPageMapMoveTest, "Hordespill.Storysider.KartetStyring", StoryPageTest::Flags)
+bool FStoryPageMapMoveTest::RunTest(const FString&)
+{
+	using namespace StoryMap;
+	TestTrue(TEXT("Til siden stopper i endene"), Move(0, -1, 0, 5) == 0 && Move(0, 1, 0, 5) == 1 && Move(4, 1, 0, 5) == 4 && Move(4, -1, 0, 5) == 3);
+	TestTrue(TEXT("Opp og ned gaar dit naboen ligger"), Move(0, 0, -1, 5) == 1 && Move(0, 0, 1, 5) == 0 && Move(1, 0, 1, 5) == 2 && Move(1, 0, -1, 5) == 1 && Move(4, 0, 1, 5) == 3);
+	for (const int32 Count : { 1, 5, 8 })
+	{
+		for (const float Width : { 1920.f, 2560.f })
+		{
+			for (int32 Place = 0; Place < Count; ++Place)
+			{
+				const FSpot Spot = GetSpot(Place, Count, true, Width);
+				TestEqual(TEXT("Musa treffer stedet"), Find(Spot.Center, Count, 0, Width), Place);
+				TestTrue(TEXT("Stedet er paa skjermen, med plass til navnet"), Spot.Center.X - Spot.Reach > 0.f && Spot.Center.X + Spot.Reach < Width && Spot.Center.Y - Spot.Reach > 0.f && Spot.Center.Y + Spot.Reach < 900.f);
+			}
+		}
+	}
+	const FSpot First = GetSpot(0, 5, false, 1920.f);
+	TestEqual(TEXT("Hjoernet av ruta rundt er utenfor"), Find(First.Center + FVector2f(0.8f * First.Reach, -0.8f * First.Reach), 5, 1, 1920.f), static_cast<int32>(INDEX_NONE));
 	return true;
 }
 

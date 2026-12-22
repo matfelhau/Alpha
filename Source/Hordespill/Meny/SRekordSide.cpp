@@ -4,6 +4,7 @@
 #include "../Shop/HordeProgress.h"
 #include "Engine/World.h"
 #include "FiendeModell.h"
+#include "FiendeRamme.h"
 #include "InputCoreTypes.h"
 #include "MenyActor.h"
 #include "MenyDeler.h"
@@ -190,7 +191,11 @@ void SRekordSide::SyncModel()
 		const FRekordFiende& Enemy = Records.Enemies[Choice.GetMarked()];
 		if (Enemy.bMet) { Wanted = Enemy.Kind; }
 	}
-	if (!Model.IsValid() && Wanted != EHordeKind::Count && Owner.IsValid() && Owner->GetWorld()) { Model = Owner->GetWorld()->SpawnActor<AFiendeModell>(); }
+	if (!Model.IsValid() && Wanted != EHordeKind::Count && Owner.IsValid() && Owner->GetWorld())
+	{
+		Model = Owner->GetWorld()->SpawnActor<AFiendeModell>();
+		if (Model.IsValid()) { Model->SetShownWhile([Menu = Owner] { return Menu.IsValid() && Menu->GetFlow().GetSide() == MenyMelding::GetSide(TEXT("records")).Get(EMenyside::Title); }); }
+	}
 	if (Model.IsValid()) { Model->SetKind(Wanted); }
 }
 
@@ -205,7 +210,7 @@ FMenyUtsnitt SRekordSide::GetView() const
 		return View;
 	}
 	// Fienden i Field Guide staar midt i rammen til venstre.
-	if (Choice.GetTab() == ERekordfane::FieldGuide) { View.Shot = FVector(800.0, -0.27, 62.0); }
+	if (Choice.GetTab() == ERekordfane::FieldGuide) { View.Shot = FiendeRamme::Shot; }
 	View.bEmpty = true;
 	return View;
 }

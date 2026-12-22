@@ -16,9 +16,9 @@
 #include "SMenyTegning.h"
 #include "SMenyVare.h"
 #include "ValutaDeler.h"
+#include "VareTegning.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
-#include "Widgets/SNullWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -49,7 +49,7 @@ void SShopSide::Construct(const FArguments& Args, AMenyActor* InOwner)
 			+ SVerticalBox::Slot().AutoHeight() [ BuildTabs() ]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 100.f, 130.f, 0.f) [ ValutaDeler::Balance(*InOwner, true) ]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(130.f, 340.f, 0.f, 0.f) [ SNew(SBox).Visibility(Shown(EShopTab::Supplies)) [ BuildSupplies() ] ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(130.f, 330.f, 0.f, 0.f) [ SNew(SBox).Visibility(Shown(EShopTab::Supplies)) [ BuildSupplies() ] ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(118.f, 340.f, 0.f, 0.f) [ SNew(SBox).WidthOverride(470.f).Visibility(Shown(EShopTab::Weapons)) [ BuildWeapons() ] ]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 300.f, 130.f, 0.f) [ SNew(SBox).WidthOverride(500.f).Visibility(Shown(EShopTab::Weapons)) [ BuildWeaponDetails() ] ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(130.f, 304.f, 0.f, 0.f) [ SNew(SBox).WidthOverride(1660.f).Visibility(Shown(EShopTab::Moonglass)) [ BuildMoonglass() ] ]
@@ -233,30 +233,42 @@ TSharedRef<SWidget> SShopSide::BuildSupply(int32 Index)
 {
 	const FShopItem& Item = FWallet::GetItems()[Index];
 	const EShopItem Id = Item.Id;
-	auto Symbol = [](const TCHAR* Icon) -> TSharedRef<SWidget>
-	{
-		return SNew(SMenyTegning).Size(FVector2D(150.0, 150.0)).Draw([Name = FName(Icon)](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
-		{
-			DrawUpgrade(Out, Layer, Geometry, Geometry.GetLocalSize() * 0.5f, 72.f, Name, Gold(Fade));
-		});
-	};
-	TSharedRef<SWidget> Picture = SNullWidget::NullWidget;
+	FName Sign;
+	const TCHAR* Image = TEXT("");
+	FLinearColor Tint = VareTegning::GetWarm();
 	const TCHAR* Name = TEXT("");
 	const TCHAR* Description = TEXT("");
 	FString Amount;
 	switch (Id)
 	{
-	case EShopItem::BoonPower: Picture = Symbol(TEXT("Power")); Name = GameText::BoonPower; Description = GameText::BoonPowerText; Amount = GameText::OneRun; break;
-	case EShopItem::BoonVitality: Picture = Symbol(TEXT("Vitality")); Name = GameText::BoonVitality; Description = GameText::BoonVitalityText; Amount = GameText::OneRun; break;
-	case EShopItem::Embers: Picture = ValutaDeler::Icon(TEXT("embers_320"), 180.f); Name = GameText::Embers; Description = GameText::EmbersText; Amount = GameText::Times(ShopRules::EmbersAmount); break;
-	default: Picture = ValutaDeler::Icon(TEXT("shards_320"), 180.f); Name = GameText::Shard; Description = GameText::ShardText; Amount = GameText::Times(1); break;
+	case EShopItem::BoonPower: Sign = TEXT("Power"); Name = GameText::BoonPower; Description = GameText::BoonPowerText; Amount = GameText::OneRun; break;
+	case EShopItem::BoonVitality: Sign = TEXT("Vitality"); Name = GameText::BoonVitality; Description = GameText::BoonVitalityText; Amount = GameText::OneRun; break;
+	case EShopItem::Embers: Image = TEXT("embers_320"); Tint = VareTegning::GetFire(); Name = GameText::Embers; Description = GameText::EmbersText; Amount = GameText::Times(ShopRules::EmbersAmount); break;
+	default: Image = TEXT("shards_320"); Tint = VareTegning::GetShard(); Name = GameText::Shard; Description = GameText::ShardText; Amount = GameText::Times(1); break;
 	}
 	const TSharedRef<SHorizontalBox> Price = SNew(SHorizontalBox);
 	if (Item.bReady)
 	{
-		Price->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f) [ ValutaDeler::Icon(TEXT("starlight_80"), 44.f) ];
+		// Paa den gule stripen faar stjernen moerk kant og tallet moerk farge, ellers drukner de.
+		auto Filled = [this, Id, Index] { return Flow.GetMarked() == Index && GetWallet().CanBuy(Id); };
+		Price->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+		[
+			SNew(SMenyTegning).Size(FVector2D(48.0, 48.0)).Draw([Brush = ValutaDeler::GetBrush(TEXT("starlight_80")), Filled](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+			{
+				const FVector2f Center = FVector2f(Geometry.GetLocalSize()) * 0.5f;
+				if (Filled())
+				{
+					for (int32 Corner = 0; Corner < 8; ++Corner)
+					{
+						const float Angle = UE_PI * 0.25f * Corner;
+						VareTegning::DrawPicture(Out, Layer, Geometry, *Brush, Center + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * 1.8f, 48.f, FLinearColor(0.f, 0.f, 0.f, 0.8f * Fade));
+					}
+				}
+				VareTegning::DrawPicture(Out, Layer + 1, Geometry, *Brush, Center, 48.f, FLinearColor(1.f, 1.f, 1.f, Fade));
+			})
+		];
 		const TSharedRef<STextBlock> Number = Text(FString::FormatAsNumber(Item.Price), Body(22.f, EWeight::SemiBold), Cream());
-		Number->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([this, Id] { return FSlateColor(Cream(GetWallet().CanBuy(Id) ? 1.f : 0.5f)); }));
+		Number->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([this, Id, Filled] { return FSlateColor(Filled() ? FLinearColor(FColor(0x17, 0x18, 0x2E)) : Cream(GetWallet().CanBuy(Id) ? 1.f : 0.5f)); }));
 		Price->AddSlot().AutoWidth().VAlign(VAlign_Center) [ Number ];
 	}
 	else
@@ -266,7 +278,10 @@ TSharedRef<SWidget> SShopSide::BuildSupply(int32 Index)
 	return SNew(SMenyVare)
 		.Marked_Lambda([this, Index] { return Flow.GetMarked() == Index; })
 		.Usable_Lambda([this, Id] { return GetWallet().CanBuy(Id); })
-		.Picture() [ Picture ]
+		.Ready(Item.bReady)
+		.Sign(Sign)
+		.Image(Image)
+		.Tint(Tint)
 		.Name(Name)
 		.Amount(Amount)
 		.Description(Description)
@@ -384,11 +399,11 @@ TSharedRef<SWidget> SShopSide::BuildWeaponDetails()
 
 TSharedRef<SWidget> SShopSide::BuildMoonglass()
 {
-	auto Card = [](float Glow) -> TSharedRef<SWidget>
+	auto Card = [](const FLinearColor& Tint, float Strength, const FLinearColor& Line, float Thickness) -> TSharedRef<SWidget>
 	{
-		return SNew(SMenyTegning).Draw([Glow](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+		return SNew(SMenyTegning).Draw([=](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
 		{
-			DrawCard(Out, Layer, Geometry, Geometry.GetLocalSize(), Glow, Fade, false);
+			VareTegning::DrawFrame(Out, Layer, Geometry, FVector2f::ZeroVector, Geometry.GetLocalSize(), Tint, Strength, Line, Thickness, Fade);
 		});
 	};
 	auto Arrow = [this](const TCHAR* Sign, int32 Step)
@@ -400,12 +415,12 @@ TSharedRef<SWidget> SShopSide::BuildMoonglass()
 	const TSharedRef<SWidget> Row = SNew(SBox).WidthOverride(1660.f).HeightOverride(152.f)
 	[
 		SNew(SOverlay)
-		+ SOverlay::Slot() [ Card(1.f) ]
+		+ SOverlay::Slot() [ Card(VareTegning::GetWarm(), 0.36f, Gold(), 2.5f) ]
 		+ SOverlay::Slot().VAlign(VAlign_Center).Padding(44.f, 0.f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ ValutaDeler::Icon(TEXT("moonglass_80"), 72.f) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(16.f, 0.f, 0.f, 0.f) [ SNew(SBox).WidthOverride(170.f) [ ValutaDeler::Amount(Heading(35.f, 20), Chosen) ] ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ ValutaDeler::Icon(TEXT("moonglass_160"), 108.f) ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(16.f, 0.f, 0.f, 0.f) [ SNew(SBox).WidthOverride(200.f) [ ValutaDeler::Amount(Heading(43.f, 10), Chosen) ] ]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 24.f, 0.f)
 			[
 				SNew(SMenyTegning).Size(FVector2D(72.0, 24.0)).Draw([](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
@@ -413,8 +428,8 @@ TSharedRef<SWidget> SShopSide::BuildMoonglass()
 					DrawArrow(Out, Layer, Geometry, FVector2f(2.f, 12.f), 66.f, Gold(Fade));
 				})
 			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ ValutaDeler::Icon(TEXT("starlight_80"), 76.f) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14.f, 0.f, 0.f, 0.f) [ SNew(SBox).WidthOverride(170.f) [ ValutaDeler::Amount(Heading(35.f, 20), Chosen) ] ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ ValutaDeler::Icon(TEXT("starlight_160"), 100.f) ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14.f, 0.f, 0.f, 0.f) [ SNew(SBox).WidthOverride(200.f) [ ValutaDeler::Amount(Heading(43.f, 10), Chosen) ] ]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Arrow(TEXT("\u2039"), -1) ]
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 			[
@@ -443,22 +458,32 @@ TSharedRef<SWidget> SShopSide::BuildMoonglass()
 	];
 
 	// Bare til aa se paa. Ingenting her kan kjoepes, og det finnes ingen betaling bak.
-	struct FPack { const TCHAR* Icon; int32 Amount; int32 Price; };
-	static const FPack Packs[] = { { TEXT("moon_1_320"), 100, 10 }, { TEXT("moon_2_320"), 500, 50 }, { TEXT("moon_3_320"), 1000, 100 }, { TEXT("moon_4_320"), 3000, 300 } };
+	struct FPack { int32 Moons; int32 Amount; int32 Price; };
+	static const FPack Packs[] = { { 1, 100, 10 }, { 2, 500, 50 }, { 3, 1000, 100 }, { 4, 3000, 300 } };
 	const TSharedRef<SHorizontalBox> Shelf = SNew(SHorizontalBox);
 	for (const FPack& Pack : Packs)
 	{
 		Shelf->AddSlot().AutoWidth().Padding(&Pack == Packs ? 0.f : 40.f, 0.f, 0.f, 0.f)
 		[
-			SNew(SBox).WidthOverride(385.f).HeightOverride(310.f)
+			SNew(SBox).WidthOverride(385.f).HeightOverride(348.f)
 			[
 				SNew(SOverlay)
-				+ SOverlay::Slot() [ Card(0.f) ]
-				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+				+ SOverlay::Slot() [ Card(VareTegning::GetMoon(), 0.16f + 0.03f * Pack.Moons, Gold(0.45f), 1.f) ]
+				+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top)
+				[
+					SNew(SMenyTegning).Size(FVector2D(385.0, 240.0)).Draw([Brush = ValutaDeler::GetBrush(TEXT("moon_320")), Moons = VareTegning::GetMoons(Pack.Moons, FVector2f(192.5f, 126.f))](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+					{
+						for (const FVector2f& Center : Moons.Centers)
+						{
+							VareTegning::DrawMotif(Out, Layer, Geometry, Center, Moons.Radius, VareTegning::GetMoon(), Fade);
+							VareTegning::DrawPicture(Out, Layer + 2, Geometry, *Brush, Center, 1.92f * Moons.Radius, FLinearColor(1.f, 1.f, 1.f, Fade));
+						}
+					})
+				]
+				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 12.f)
 				[
 					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ ValutaDeler::Icon(Pack.Icon, 165.f) ]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 2.f, 0.f, 8.f) [ Text(FString::FormatAsNumber(Pack.Amount), Heading(33.f, 20), Cream()) ]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(FString::FormatAsNumber(Pack.Amount), Heading(37.f, 10), Cream()) ]
 					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::Kroner(Pack.Price), Body(18.f, EWeight::Medium), Cream(0.6f)) ]
 				]
 			]

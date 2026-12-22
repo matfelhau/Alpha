@@ -643,7 +643,7 @@ void AAbilityManager::DrawForms()
 	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
 	const FVector Eye = Controller && Controller->PlayerCameraManager ? Controller->PlayerCameraManager->GetCameraLocation() : FVector(-1500.0, 0.0, 1500.0);
 	TrailForm.Begin(Eye);
-	EffektForm::DrawTrail(TrailForm, TrailEffect, Trail.GetPoints(), Trail.GetSettings().Life, TrailScale, Clock);
+	EffektForm::DrawTrail(TrailForm, TrailEffect, Trail.GetPoints(), Trail.GetEmbers(), Trail.GetSettings().Life, TrailScale, Clock);
 	if (TrailForm.HasShapes() || TrailMesh->IsVisible())
 	{
 		TrailForm.End();

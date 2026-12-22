@@ -9,7 +9,7 @@ enum class EMenyinnstilling : uint8
 	Window, Resolution, Quality, VSync, FrameLimit, TextSize, Compare,
 	DamageNumbers, ScreenShake, CameraDistance, AutoPause,
 	/** Delene av skjermen under runden, i samme rekkefoelge som ERundedel. */
-	KillStreak, Countdown, PickupFeed, Minimap, Callouts, Rings, QuietHud, MoveHud,
+	KillStreak, Countdown, PickupFeed, Minimap, Callouts, Rings, QuietHud, Reactions, BigPull, NearMiss, MoveHud,
 	/** Tastene. Bevegelse er en rad med fire taster. */
 	Move, Ability1, Ability2, Helper1, Helper2, Training, Pause, Restart, ResetKeys,
 	Count
@@ -27,7 +27,7 @@ enum class EMenyskadetall : uint8 { All, Big, Off };
 struct HORDESPILL_API FMenyInnstillinger
 {
 	static constexpr int32 NumRows = static_cast<int32>(EMenyinnstilling::Count);
-	static constexpr int32 NumParts = static_cast<int32>(EMenyinnstilling::QuietHud) - static_cast<int32>(EMenyinnstilling::KillStreak) + 1;
+	static constexpr int32 NumParts = static_cast<int32>(EMenyinnstilling::NearMiss) - static_cast<int32>(EMenyinnstilling::KillStreak) + 1;
 	static constexpr int32 VolumeStep = 5;
 
 	/** Volum i prosent, 0 til 100. */
@@ -52,12 +52,12 @@ struct HORDESPILL_API FMenyInnstillinger
 	bool bAutoPause = true;
 	/** Hvor delene av skjermen under runden staar. */
 	FHudPlass Places;
-	bool Parts[NumParts] = { true, true, true, true, true, true, true };
+	bool Parts[NumParts] = { true, true, true, true, true, true, true, true, true, true };
 
 	/** Radene paa en fane, ovenfra og ned. */
 	static TArray<EMenyinnstilling> GetRows(EMenyinnstillingsfane Tab);
 	/** Plassen i Parts, eller INDEX_NONE. */
-	static int32 GetPart(EMenyinnstilling Row) { return Row >= EMenyinnstilling::KillStreak && Row <= EMenyinnstilling::QuietHud ? static_cast<int32>(Row) - static_cast<int32>(EMenyinnstilling::KillStreak) : INDEX_NONE; }
+	static int32 GetPart(EMenyinnstilling Row) { return Row >= EMenyinnstilling::KillStreak && Row <= EMenyinnstilling::NearMiss ? static_cast<int32>(Row) - static_cast<int32>(EMenyinnstilling::KillStreak) : INDEX_NONE; }
 	/** Ganges med avstanden til kameraet. */
 	static float GetCameraScale(int32 Distance);
 	/** Ganges med skriftstoerrelsen. */

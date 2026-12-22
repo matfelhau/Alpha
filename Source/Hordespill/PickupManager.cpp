@@ -3,30 +3,95 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Evner/EffektMesh.h"
 #include "HordeGameMode.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Materials/MaterialInterface.h"
+#include "MeshDescription.h"
 #include "Meny/Lag/RundeLagSystem.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "StaticMeshAttributes.h"
 
 namespace PickupLook
 {
-	/** Blaatt og fiolett brukes ikke av ild, gulv eller fiender, saa EXP er lett aa finne. */
-	struct FPickupLook { FColor Small, Large; float Glow; float Size; };
-	const FPickupLook PickupLooks[static_cast<int32>(EPickupType::Count)] = {
-		{ FColor(0x36, 0x7E, 0xFF), FColor(0xB0, 0x68, 0xFF), 1.0f, 36.f }, // Exp
-		{ FColor(0xE8, 0x2F, 0x4A), FColor(0xE8, 0x2F, 0x4A), 1.6f, 74.f }, // Lodestone
-	};
+	const FColor LodestoneRed(0xE8, 0x2F, 0x4A);
+	constexpr float LodestoneGlow = 1.6f;
+	constexpr float LodestoneSize = 74.f;
 
-	constexpr int32 PartsPerItem = 2;
-	constexpr int32 MaxDrawn = FPickupSim::MaxItems + 100;
+	/** Er det flere av de store enn dette, tegnes resten som formen under. De smaa har alltid plass. */
+	constexpr int32 MaxCrystals[KrystallForm::NumTiers] = { FPickupSim::MaxItems + 100, 800, 400 };
+	constexpr int32 MaxCones = FPickupSim::MaxItems + 100;
+	/** Saa mye at flatene faar rene farger og ingen ekstra strek fra PP_Toon. */
+	constexpr float CrystalGlow = 0.5f;
+	/** Luft under spissen, i cm. */
+	constexpr float Clearance = 7.f;
 	constexpr int32 RingParts = 32;
 	constexpr float RingTime = 0.7f;
 	/** Fra den siste krystallen fra PullAll er framme, og til kortene kommer. */
 	constexpr float CountTime = 0.8f;
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
+
+	/** Hopper ut av fienden, og loeftes naar den flyr mot spilleren. */
+	float GetHop(const FPickup& Item) { return FMath::Clamp(Item.Age / FPickupSim::HopTime, 0.f, 1.f); }
+	float GetLift(const FPickup& Item)
+	{
+		const float Hop = GetHop(Item);
+		return 70.f * 4.f * Hop * (1.f - Hop) + 5.f * FMath::Sin(Item.Age * 3.f) + (Item.PullTime > 0.f ? FMath::Min(35.f, Item.PullTime * 200.f) : 0.f);
+	}
+
+	/** Bygger formen en gang. Del 0 har fargene i punktene, og del 1 er streken. */
+	UStaticMesh* MakeCrystal(UObject& Owner, KrystallForm::ETier Tier)
+	{
+		const KrystallForm::FShape Shape = KrystallForm::Make(Tier);
+		FMeshDescription Description;
+		FStaticMeshAttributes Attributes(Description);
+		Attributes.Register();
+		TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexPositions();
+		TVertexInstanceAttributesRef<FVector3f> Normals = Attributes.GetVertexInstanceNormals();
+		TVertexInstanceAttributesRef<FVector3f> Tangents = Attributes.GetVertexInstanceTangents();
+		TVertexInstanceAttributesRef<float> Signs = Attributes.GetVertexInstanceBinormalSigns();
+		TVertexInstanceAttributesRef<FVector4f> Colors = Attributes.GetVertexInstanceColors();
+		TPolygonGroupAttributesRef<FName> Slots = Attributes.GetPolygonGroupMaterialSlotNames();
+		UStaticMesh* Mesh = NewObject<UStaticMesh>(&Owner);
+		auto AddPart = [&](const TCHAR* Slot, const TCHAR* MaterialPath, const TArray<KrystallForm::FFace>& Faces)
+		{
+			const FName SlotName(Slot);
+			Mesh->GetStaticMaterials().Add(FStaticMaterial(LoadObject<UMaterialInterface>(nullptr, MaterialPath), SlotName, SlotName));
+			const FPolygonGroupID Group = Description.CreatePolygonGroup();
+			Slots[Group] = SlotName;
+			for (const KrystallForm::FFace& Face : Faces)
+			{
+				// Meshen gjoer om fra lineaert til sRGB, saa fargen maa gaa den andre veien foerst.
+				const FLinearColor Color(FEffektMesh::Paint(KrystallForm::GetColor(Tier, Face.Tone)));
+				TArray<FVertexInstanceID, TInlineAllocator<3>> Corners;
+				for (const FVector& Corner : Face.Corners)
+				{
+					const FVertexID Vertex = Description.CreateVertex();
+					Positions[Vertex] = FVector3f(Corner);
+					const FVertexInstanceID Instance = Description.CreateVertexInstance(Vertex);
+					// Samme retning overalt, saa PP_Toon ikke tegner strek mellom flatene.
+					Normals[Instance] = FVector3f(0.f, 0.f, 1.f);
+					Tangents[Instance] = FVector3f(1.f, 0.f, 0.f);
+					Signs[Instance] = 1.f;
+					Colors[Instance] = FVector4f(Color.R, Color.G, Color.B, Color.A);
+					Corners.Add(Instance);
+				}
+				Description.CreateTriangle(Group, Corners);
+			}
+		};
+		AddPart(TEXT("Flater"), TEXT("/Game/Materialer/M_ToonVertex.M_ToonVertex"), Shape.Faces);
+		// Dette materialet vises bare fra forsiden. Streken er vrengt, saa bare kanten av den synes.
+		AddPart(TEXT("Strek"), Hordespill::ToonInstancedMaterialPath, Shape.Line);
+		UStaticMesh::FBuildMeshDescriptionsParams Params;
+		Params.bFastBuild = true;
+		Params.bMarkPackageDirty = false;
+		Params.bBuildSimpleCollision = false;
+		Params.bCommitMeshDescription = false;
+		Mesh->BuildFromMeshDescriptions({ &Description }, Params);
+		return Mesh;
+	}
 }
 
 APickupManager::APickupManager()
@@ -48,7 +113,10 @@ APickupManager::APickupManager()
 		Mesh->bAffectDistanceFieldLighting = false;
 		return Mesh;
 	};
-	Crystals = Make(TEXT("Krystaller"));
+	const TCHAR* const Names[] = { TEXT("SmaaKrystaller"), TEXT("Krystaller"), TEXT("Klynger") };
+	static_assert(UE_ARRAY_COUNT(Names) == KrystallForm::NumTiers);
+	for (int32 Tier = 0; Tier < KrystallForm::NumTiers; ++Tier) { CrystalMeshes.Add(FInstancePool::Make(*this, Names[Tier])); }
+	ConeMesh = FInstancePool::Make(*this, TEXT("Haler"));
 	Ring = Make(TEXT("Ring"));
 }
 
@@ -65,7 +133,15 @@ void APickupManager::SetUp(UInstancedStaticMeshComponent* Mesh, const TCHAR* Mes
 void APickupManager::BeginPlay()
 {
 	Super::BeginPlay();
-	SetUp(Crystals, TEXT("/Engine/BasicShapes/Cone.Cone"), PickupLook::MaxDrawn * PickupLook::PartsPerItem);
+	// -HordeUtenExpSkygge tegner krystallene uten skygge, til maaling.
+	const bool bShadow = !FParse::Param(FCommandLine::Get(), TEXT("HordeUtenExpSkygge"));
+	for (int32 Tier = 0; Tier < KrystallForm::NumTiers; ++Tier)
+	{
+		CrystalMeshes[Tier]->SetStaticMesh(PickupLook::MakeCrystal(*this, static_cast<KrystallForm::ETier>(Tier)));
+		CrystalMeshes[Tier]->SetCastShadow(bShadow);
+		Crystals[Tier].SetUp(CrystalMeshes[Tier], PickupLook::MaxCrystals[Tier]);
+	}
+	Cones.SetUp(ConeMesh, TEXT("/Engine/BasicShapes/Cone.Cone"), PickupLook::MaxCones);
 	SetUp(Ring, TEXT("/Engine/BasicShapes/Sphere.Sphere"), PickupLook::RingParts);
 	const FLinearColor Gold(Hordespill::Yellow);
 	const float Data[Hordespill::ToonCustomDataFloats] = { Gold.R, Gold.G, Gold.B, 0.f, 2.f };
@@ -135,7 +211,7 @@ void APickupManager::Tick(float DeltaSeconds)
 	while (Sim.Num() < FixedCount)
 	{
 		const float Limit = Hordespill::ArenaHalfSize - 100.f;
-		Sim.Drop(EPickupType::Exp, FVector2f(FMath::FRandRange(-Limit, Limit), FMath::FRandRange(-Limit, Limit)), 1);
+		Sim.Drop(EPickupType::Exp, FVector2f(FMath::FRandRange(-Limit, Limit), FMath::FRandRange(-Limit, Limit)), Sim.Num() % 30 == 0 ? KrystallForm::LargeFrom : Sim.Num() % 8 == 0 ? KrystallForm::MediumFrom : 1);
 	}
 
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
@@ -163,7 +239,7 @@ void APickupManager::Tick(float DeltaSeconds)
 		PullAll();
 		bPulling |= Sim.IsPullingAll();
 		Ildri->AddCameraKick(0.25f);
-		if (URundeLagSystem* Layers = URundeLagSystem::Get(this)) { Layers->NotifyPickup(EPlukk::Lodestone, 0); }
+		if (URundeLagSystem* Hud = URundeLagSystem::Get(this)) { Hud->NotifyPickup(EPlukk::Lodestone, 0); }
 	}
 	const int32 Levels = Exp > 0 ? Progress.Add(Exp) : 0;
 	if (Levels > 0)
@@ -187,62 +263,51 @@ void APickupManager::Tick(float DeltaSeconds)
 
 void APickupManager::Draw()
 {
-	using namespace PickupLook;
-	const TArray<FPickup>& Items = Sim.GetItems();
-	const int32 Count = FMath::Min(Items.Num(), MaxDrawn);
-	const int32 Touched = FMath::Max(Count, LastDrawn);
-	LastDrawn = Count;
-	if (Touched == 0 || !Crystals->GetStaticMesh()) { return; }
-
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	const FVector2f Player = Ildri ? FVector2f(FVector2D(Ildri->GetActorLocation())) : FVector2f(0.f, 0.f);
-	CrystalTransforms.SetNumUninitialized(Touched * PartsPerItem, EAllowShrinking::No);
-	CrystalData.SetNumUninitialized(Touched * PartsPerItem * Hordespill::ToonCustomDataFloats, EAllowShrinking::No);
-	for (int32 Index = 0; Index < Touched; ++Index)
+	for (FInstancePool& Pool : Crystals) { Pool.Begin(); }
+	Cones.Begin();
+	for (const FPickup& Item : Sim.GetItems())
 	{
-		FTransform* Pair = &CrystalTransforms[Index * PartsPerItem];
-		float* Data = &CrystalData[Index * PartsPerItem * Hordespill::ToonCustomDataFloats];
-		if (Index >= Count)
-		{
-			Pair[0] = Pair[1] = Hidden;
-			FMemory::Memzero(Data, sizeof(float) * PartsPerItem * Hordespill::ToonCustomDataFloats);
-			continue;
-		}
-		const FPickup& Item = Items[Index];
-		const FPickupLook& Look = PickupLooks[static_cast<int32>(Item.Type)];
-		const float Rich = FMath::Clamp((Item.Value - 1) / 9.f, 0.f, 1.f);
-		const float Hop = FMath::Clamp(Item.Age / FPickupSim::HopTime, 0.f, 1.f);
-		const float Size = Look.Size * (1.f + 0.6f * Rich) * (0.4f + 0.6f * Hop);
-		// Alder i stedet for indeks gir egen rytme, ogsaa naar plassen i lista endres.
-		const float Height = Size * 1.1f + 70.f * 4.f * Hop * (1.f - Hop) + 5.f * FMath::Sin(Item.Age * 3.f) + (Item.PullTime > 0.f ? FMath::Min(35.f, Item.PullTime * 200.f) : 0.f);
-		const FQuat Spin(FVector::UpVector, static_cast<double>(Item.Age) * 2.2);
-		const FVector Center(Item.Position.X, Item.Position.Y, Height);
-		const FVector Scale(Size * 0.0075, Size * 0.0075, Size * 0.0105);
-		Pair[0] = FTransform(Spin, Center + FVector(0.0, 0.0, Size * 0.52), Scale);
-		Pair[1] = FTransform(Spin * FQuat(FVector::ForwardVector, UE_DOUBLE_PI), Center - FVector(0.0, 0.0, Size * 0.52), Scale);
-		if (Item.bCalled && Item.PullTime > 0.f)
-		{
-			// Nedre halvdel blir en tynn hale, saa krystallene leses som en stroem.
-			const FVector Away = FVector(Item.Position.X - Player.X, Item.Position.Y - Player.Y, 0.0).GetSafeNormal();
-			const double Tail = FMath::Min(260.0, 40.0 + 320.0 * Item.PullTime);
-			Pair[1] = FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Away), Center + Away * Tail * 0.5, FVector(Size * 0.0042, Size * 0.0042, Tail * 0.01));
-		}
-
-		const FLinearColor Color = FMath::Lerp(FLinearColor(Look.Small), FLinearColor(Look.Large), Rich);
-		for (int32 Part = 0; Part < PartsPerItem; ++Part)
-		{
-			// Oevre halvdel lysere, saa formen leses ovenfra.
-			const FLinearColor Shade = Part == 0 ? FMath::Lerp(Color, FLinearColor::White, Item.Type == EPickupType::Lodestone ? 0.9f : 0.16f) : Color;
-			*Data++ = Shade.R;
-			*Data++ = Shade.G;
-			*Data++ = Shade.B;
-			*Data++ = 0.f;
-			*Data++ = Look.Glow;
-		}
+		if (Item.Type == EPickupType::Exp) { DrawExp(Item, Player); }
+		else { DrawLodestone(Item); }
 	}
-	Crystals->SetCustomData(0, Touched * PartsPerItem - 1, TConstArrayView<float>(CrystalData), false);
-	Crystals->BatchUpdateInstancesTransforms(0, CrystalTransforms, false, true, true);
+	for (FInstancePool& Pool : Crystals) { Pool.Flush(); }
+	Cones.Flush();
+}
+
+void APickupManager::DrawExp(const FPickup& Item, const FVector2f& Player)
+{
+	using namespace PickupLook;
+	int32 Tier = static_cast<int32>(KrystallForm::GetTier(Item.Value));
+	while (Tier > 0 && Crystals[Tier].IsFull()) { --Tier; }
+	const KrystallForm::ETier Shape = static_cast<KrystallForm::ETier>(Tier);
+	const double Size = 0.4 + 0.6 * GetHop(Item);
+	const FVector Foot(Item.Position.X, Item.Position.Y, Clearance + GetLift(Item));
+	// Lyset er malt paa, saa de vugger i stedet for aa snurre. Alderen gir hver av dem egen rytme.
+	const FQuat Turn(FVector::UpVector, 0.22 * FMath::Sin(Item.Age * 1.7));
+	const FQuat Lean(FVector::ForwardVector, 0.14 * FMath::Sin(Item.Age * 1.1));
+	Crystals[Tier].Push(FTransform(Lean * Turn, Foot, FVector(Size)), FLinearColor(KrystallForm::GetColor(Shape, KrystallForm::LineTone)), CrystalGlow);
+	if (!Item.bCalled || Item.PullTime <= 0.f) { return; }
+	// En tynn hale, saa krystallene leses som en stroem.
+	const FVector Away = FVector(Item.Position.X - Player.X, Item.Position.Y - Player.Y, 0.0).GetSafeNormal();
+	const double Tail = FMath::Min(260.0, 40.0 + 320.0 * Item.PullTime);
+	const FVector Middle = Foot + FVector(0.0, 0.0, 38.0 * Size);
+	Cones.Push(Middle + Away * Tail * 0.5, FVector(15.0, 15.0, Tail), FQuat::FindBetweenNormals(FVector::UpVector, Away), FLinearColor(KrystallForm::GetColor(Shape, 2)), 1.f);
+}
+
+void APickupManager::DrawLodestone(const FPickup& Item)
+{
+	using namespace PickupLook;
+	const double Size = LodestoneSize * (0.4 + 0.6 * GetHop(Item));
+	const FQuat Spin(FVector::UpVector, static_cast<double>(Item.Age) * 2.2);
+	const FVector Center(Item.Position.X, Item.Position.Y, Size * 1.1 + GetLift(Item));
+	const FVector Diameter(Size * 0.75, Size * 0.75, Size * 1.05);
+	const FLinearColor Color(LodestoneRed);
+	// Oevre halvdel er lysere, saa formen leses ovenfra.
+	Cones.Push(Center + FVector(0.0, 0.0, Size * 0.52), Diameter, Spin, FMath::Lerp(Color, FLinearColor::White, 0.9f), LodestoneGlow);
+	Cones.Push(Center - FVector(0.0, 0.0, Size * 0.52), Diameter, Spin * FQuat(FVector::ForwardVector, UE_DOUBLE_PI), Color, LodestoneGlow);
 }
 
 void APickupManager::DrawLevelUp()

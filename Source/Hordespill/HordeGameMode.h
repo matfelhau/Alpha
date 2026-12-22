@@ -2,12 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "BeatClock.h"
+#include "Challenges/ChallengeSim.h"
 #include "Fiender/TrainingSim.h"
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
 #include "Math/RandomStream.h"
 #include "Records/CardWorth.h"
 #include "Records/RunCounter.h"
+#include "Story/RushResult.h"
 #include "Story/StoryResult.h"
 #include "Story/StorySim.h"
 #include "Upgrades/UpgradeSim.h"
@@ -112,10 +114,14 @@ public:
 	void SetTraining(const FTrainingSetup& Setup) { Training = Setup; bTraining = true; EndStory(); }
 	void EndTraining() { bTraining = false; }
 
+	/** Reglene som gjelder i denne runden. Settes naar runden starter. */
+	const FChallenges& GetChallenges() const { return Challenges; }
+	/** Bare Endless bruker reglene, saa historien slaar dem av. Gjelder fra neste RestartRun. */
+	void SetChallengesAllowed(bool bAllowed) { bChallengesAllowed = bAllowed; }
 	/** Neste runde blir denne i historien. Gjelder fra neste RestartRun, og til EndStory. false naar den ikke finnes. */
 	bool SetStory(int32 Chapter, int32 Run);
 	/** Neste runde blir vanlig. */
-	void EndStory() { StoryChapter = StoryRun = INDEX_NONE; }
+	void EndStory() { StoryChapter = StoryRun = INDEX_NONE; bRushChosen = false; }
 	/** Runden i historien som er valgt, ogsaa foer den starter. null naar neste runde er vanlig. */
 	const FStoryRun* GetChosenStory() const { return StoryData::FindRun(StoryChapter, StoryRun); }
 	int32 GetChosenChapter() const { return StoryChapter; }
@@ -124,10 +130,20 @@ public:
 	const FStorySim* GetStory() const { return Story.IsActive() ? &Story : nullptr; }
 	/** Klart naar runden er over. */
 	const FStoryResult& GetStoryResult() const { return StoryResult; }
+	/** Neste runde blir Boss Rush. Gjelder fra neste RestartRun, og til EndStory. false foer spilleren har moett en boss. */
+	bool SetBossRush();
+	/** Ogsaa foer den starter. */
+	bool IsRushChosen() const { return bRushChosen; }
+	/** Bossene og tidene i runden som er i gang eller nettopp over. null i andre runder. Livet kommer ikke tilbake i den. */
+	const FRushSim* GetRush() const { return Rush.IsActive() ? &Rush : nullptr; }
+	/** Klart naar runden er over. */
+	const FRushResult& GetRushResult() const { return RushResult; }
+	/** Runden har ingen slutt, og kan bli rekord for lengste tid. Usant i historien og Boss Rush. */
+	bool IsEndless() const { return !Story.IsActive() && !Rush.IsActive(); }
 	/** Livet naadde 0. true naar hun reiser seg i stedet for aa falle for godt. */
 	bool TryGetUp() { return Story.GetUp(); }
 	/** Maalet er naadd, saa ingenting skal skade spilleren mer. */
-	bool IsSafe() const { return Story.IsCleared(); }
+	bool IsSafe() const { return Story.IsCleared() || Rush.IsCleared(); }
 
 private:
 	/** Gir Starlight for runden, en gang. Automatiske kjoeringer gir ingenting. */
@@ -137,6 +153,10 @@ private:
 	void TickStory(float DeltaSeconds);
 	/** Foerer runden inn i historien, en gang. */
 	void RecordStory();
+	/** Det samme for Boss Rush. */
+	void RecordRush();
+	/** Bossene i Boss Rush. */
+	TArray<EHordeKind> GetRushBosses() const;
 	/** Skaden spilleren har gjort i runden. Det horden faar av bossen, er ikke med. */
 	double GetPlayerDamage() const;
 	/** Skaden hvert kort har staatt for, foelges mens den gjoeres. */
@@ -181,11 +201,17 @@ private:
 	bool bTraining = false;
 	/** Hva denne runden startet som. Menyen avslutter treningen foer runden nullstilles. */
 	bool bRunIsTraining = false;
+	FChallenges Challenges;
+	bool bChallengesAllowed = true;
 	/** Valget for neste runde. */
 	int32 StoryChapter = INDEX_NONE;
 	int32 StoryRun = INDEX_NONE;
 	FStorySim Story;
 	FStoryResult StoryResult;
+	/** Neste runde er Boss Rush. */
+	bool bRushChosen = false;
+	FRushSim Rush;
+	FRushResult RushResult;
 
 	TArray<int32> BenchCounts;
 	int32 BenchIndex = -1;

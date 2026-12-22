@@ -5,10 +5,15 @@
 #include "../HordespillTypes.h"
 #include "../Records/RecordBook.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PostProcessComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
+#include "FiendeRamme.h"
+#include "Figursider/RomScene.h"
 #include "Materials/MaterialInterface.h"
+#include "MenyStil.h"
 #include "Misc/PackageName.h"
+#include "ProceduralMeshComponent.h"
 
 AFiendeModell::AFiendeModell()
 {
@@ -16,6 +21,15 @@ AFiendeModell::AFiendeModell()
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bTickEvenWhenPaused = true;
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Rot")));
+
+	Blur = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Uskarp"));
+	Blur->SetupAttachment(RootComponent);
+	Blur->bUnbound = true;
+	Blur->bEnabled = false;
+	Blur->Priority = 10.f;
+	// Kameraet i menyen eier blenderen og avstanden. En stoerre brikke gjoer skogen mykere uten aa roere dem.
+	Blur->Settings.bOverride_DepthOfFieldSensorWidth = true;
+	Blur->Settings.DepthOfFieldSensorWidth = 44.f;
 }
 
 void AFiendeModell::SetKind(EHordeKind Kind)
@@ -26,9 +40,10 @@ void AFiendeModell::SetKind(EHordeKind Kind)
 void AFiendeModell::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	SetActorHiddenInGame(IsShown && !IsShown());
 	Clock += DeltaSeconds;
 	// Paa skraa mot kameraet, som staar i -X, med en langsom sving.
-	const FQuat Turn(FVector::UpVector, FMath::DegreesToRadians(180.0 + 28.0 + 14.0 * FMath::Sin(Clock * 0.5)));
+	const FQuat Turn(FVector::UpVector, FMath::DegreesToRadians(180.0 + FiendeRamme::Turn + FiendeRamme::Swing * FMath::Sin(Clock * 0.5)));
 	for (UInstancedStaticMeshComponent* Part : Parts)
 	{
 		Part->SetWorldScale3D(FVector(Scale));
@@ -36,11 +51,36 @@ void AFiendeModell::Tick(float DeltaSeconds)
 	}
 }
 
+void AFiendeModell::ShowFrame()
+{
+	const bool bWanted = Shown != EHordeKind::Count;
+	Blur->bEnabled = bWanted;
+	if (!Frame)
+	{
+		if (!bWanted) { return; }
+		Frame = NewObject<UProceduralMeshComponent>(this);
+		Frame->SetupAttachment(RootComponent);
+		Frame->SetUsingAbsoluteLocation(true);
+		Frame->SetUsingAbsoluteRotation(true);
+		Frame->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Frame->SetCastShadow(false);
+		Frame->bAffectDynamicIndirectLighting = false;
+		Frame->bAffectDistanceFieldLighting = false;
+		Frame->RegisterComponent();
+		ElementRom::FFlate Surface;
+		FiendeRamme::Build(Surface, MenyStil::Gold());
+		Frame->CreateMeshSection(0, Surface.Places, Surface.Triangles, {}, {}, URomScene::Pack(Surface.Colors), {}, false);
+		Frame->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materialer/M_ToonVertex")));
+	}
+	Frame->SetVisibility(bWanted);
+}
+
 void AFiendeModell::Show(EHordeKind Kind)
 {
 	for (UInstancedStaticMeshComponent* Part : Parts) { if (Part) { Part->DestroyComponent(); } }
 	Parts.Reset();
 	Shown = Kind;
+	ShowFrame();
 	if (Kind == EHordeKind::Count) { return; }
 
 	auto AddPart = [this](UStaticMesh* Mesh, const TArray<FTransform>& Places, const FLinearColor& Color, float Glow)
@@ -101,7 +141,6 @@ void AFiendeModell::Show(EHordeKind Kind)
 	for (const UInstancedStaticMeshComponent* Part : Parts) { Box += Part->CalcBounds(FTransform::Identity).GetBox(); }
 	if (!Box.IsValid) { return; }
 	const FVector Size = Box.GetSize();
-	// Den snur seg, saa bredden er den stoerste av lengde og bredde.
-	Scale = FMath::Min(150.0 / FMath::Max(Size.Z, 1.0), 185.0 / FMath::Max3(Size.X, Size.Y, 1.0));
+	Scale = FiendeRamme::GetScale(Size);
 	Base = FVector(Box.GetCenter().X, Box.GetCenter().Y, Box.Min.Z);
 }

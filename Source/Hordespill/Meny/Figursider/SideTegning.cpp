@@ -424,4 +424,5 @@ const FSlateBrush* SideBilder::FindWeapon(FName Weapon) { return FindPicture(FSt
 const FSlateBrush* SideBilder::FindEnemy(FName Enemy) { return FindPicture(FString(TEXT("Fiende/")) + Enemy.ToString()); }
 const FSlateBrush* SideBilder::FindPose(FName Figure, int32 Pose) { return FindPicture(FString::Printf(TEXT("Positur/%s_%d"), *Figure.ToString(), Pose)); }
 const FSlateBrush* SideBilder::FindTrophy(FName Boss) { return FindPicture(FString(TEXT("Trofe/")) + Boss.ToString()); }
+const FSlateBrush* SideBilder::FindBackdrop(FName Name) { return Name.IsNone() ? nullptr : FindPicture(FString(TEXT("Bakgrunn/")) + Name.ToString()); }
 const FSlateBrush* SideBilder::FindFilm(FName Ability, const FString& Element) { return FindPicture(FString::Printf(TEXT("Film/%s_%s"), *Ability.ToString(), *Element)); }

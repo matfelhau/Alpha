@@ -5,11 +5,14 @@
 #include "Components/PointLightComponent.h"
 #include "Engine/Scene.h"
 #include "Engine/StaticMesh.h"
+#include "Evner/EffektForm.h"
+#include "Evner/EffektMesh.h"
 #include "HordeGameMode.h"
 #include "HordeManager.h"
 #include "HordeRoster.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "InstancePool.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 #include "Meadow/MeadowManager.h"
@@ -24,12 +27,12 @@ namespace FireballLook
 	constexpr float CloseRange = 160.f;
 
 	constexpr float BallRadius = 32.f;
-	constexpr int32 TailBlobs = 3;
+	/** Halen bytter bilde saa ofte. */
+	constexpr float FramesPerSecond = 14.f;
 	constexpr int32 PuffRingBlobs = 8;
 	constexpr int32 MaxBlobs =
-		FFireballSim::MaxBalls * (3 + TailBlobs) + FFireballSim::MaxPuffs * (1 + PuffRingBlobs) + FFireballSim::MaxSparks;
+		FFireballSim::MaxPuffs * (1 + PuffRingBlobs) + FFireballSim::MaxSparks;
 
-	constexpr float OuterGlow = 1.2f;
 	constexpr float InnerGlow = 1.7f;
 	constexpr float CoreGlow = 2.4f;
 
@@ -43,11 +46,6 @@ namespace FireballLook
 		Settings.Speed = Hordespill::FireballSpeed;
 		Settings.Range = Hordespill::FireballRange;
 		return Settings;
-	}
-
-	FLinearColor RedOrange()
-	{
-		return FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.55f);
 	}
 
 	/** Kremhvit -> gul -> oransje -> roed. */
@@ -78,6 +76,7 @@ AFireballManager::AFireballManager()
 	Blobs->bReceivesDecals = false;
 	Blobs->bAffectDistanceFieldLighting = false;
 	Blobs->bAffectDynamicIndirectLighting = false;
+	for (int32 Index = 0; Index < EffektForm::CometFrames; ++Index) { CometMeshes.Add(FInstancePool::Make(*this, *FString::Printf(TEXT("Komet%d"), Index))); }
 
 	FireLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("FireLight"));
 	FireLight->SetupAttachment(Blobs);
@@ -108,6 +107,16 @@ void AFireballManager::BeginPlay()
 	Blobs->SetNumCustomDataFloats(Hordespill::ToonCustomDataFloats);
 	Blobs->ClearInstances();
 	Blobs->AddInstances(BlobTransforms, false, false, false);
+
+	Comets.SetNum(CometMeshes.Num());
+	for (int32 Index = 0; Index < Comets.Num(); ++Index)
+	{
+		FEffektMesh Shape(EffektForm::CometRows);
+		Shape.Begin(FVector(0.0, 0.0, 1.0e5));
+		EffektForm::DrawComet(Shape, Index);
+		Shape.End();
+		Comets[Index].SetUp(CometMeshes[Index], Shape, FFireballSim::MaxBalls);
+	}
 }
 
 void AFireballManager::ResetForRun()
@@ -249,40 +258,23 @@ void AFireballManager::DrawAll()
 void AFireballManager::DrawBalls(const FVector& CameraLocation)
 {
 	using namespace FireballLook;
-	const FLinearColor Outer = RedOrange();
-	const FLinearColor Tail = FMath::Lerp(Outer, FLinearColor(Hordespill::Red), 0.6f);
-	const FLinearColor Inner(Hordespill::Yellow);
-	const FLinearColor Core(Hordespill::Cream);
-
+	for (FFormPool& Pool : Comets) { Pool.Begin(); }
 	for (const FFireball& Ball : Sim.GetBalls())
 	{
 		if (!Ball.bActive) { continue; }
 		// Vokser ut av haanden, krymper naar den doer ut.
-		const float Grow = FMath::Min(1.f, 0.5f + Ball.Age / 0.1f);
-		const float Flicker = 1.f + 0.08f * FMath::Sin(Ball.Age * 47.f + Ball.Phase);
-		const float Radius = BallRadius * SizeFactor * Grow * Ball.Fade;
-		const FQuat Rotation = FRotationMatrix::MakeFromX(Ball.Direction).ToQuat();
-		const FVector Side(-Ball.Direction.Y, Ball.Direction.X, 0.0);
-		// Materialet er ugjennomsiktig: lagene skyves mot kamera saa de ses som ringer i hverandre.
+		const double Grow = FMath::Min(1.0, 0.5 + Ball.Age / 0.1);
+		const double Size = BallRadius * SizeFactor * Grow * Ball.Fade / EffektForm::CometRadius;
+		if (Size < 0.02) { continue; }
 		const FVector ToCamera = (CameraLocation - Ball.Position).GetSafeNormal();
-
-		const float OuterSize = 2.f * Radius * Flicker;
-		PushBlob(Ball.Position, FVector(OuterSize * 1.15f, OuterSize, OuterSize), Rotation, Outer, OuterGlow);
-		PushBall(Ball.Position + (ToCamera * 0.55f + Ball.Direction * 0.1f) * Radius, Radius * 0.68f, Inner, InnerGlow);
-		PushBall(Ball.Position + (ToCamera * 0.98f + Ball.Direction * 0.18f) * Radius, Radius * 0.37f, Core, CoreGlow);
-
-		const float TailLength = FMath::Min(1.f, Ball.Age / 0.08f);
-		for (int32 Index = 1; Index <= TailBlobs; ++Index)
-		{
-			const float Step = static_cast<float>(Index);
-			const float Wave = FMath::Sin(Ball.Age * 38.f + Ball.Phase - Step * 1.3f);
-			const float Size = 2.f * Radius * (0.86f - 0.21f * Step) * (1.f + 0.18f * Wave);
-			const FVector Location = Ball.Position
-				- Ball.Direction * (Radius * 0.85f * Step * TailLength)
-				+ Side * (Radius * 0.1f * Step * Wave);
-			PushBlob(Location, FVector(Size * 1.7f, Size, Size), Rotation, FMath::Lerp(Outer, Tail, Step / TailBlobs), OuterGlow);
-		}
+		// Flaten vender mot kameraet. Skjoevet mot det ser den lik ut, men halen gaar ikke ned i bakken.
+		const FQuat Facing = FRotationMatrix::MakeFromZX(ToCamera, Ball.Direction).ToQuat();
+		const FVector Place = Ball.Position + ToCamera * (1.6 * BallRadius * SizeFactor);
+		const double TailLength = FMath::Min(1.0, 0.4 + Ball.Age / 0.13);
+		const int32 Frame = FMath::FloorToInt32(Ball.Age * FramesPerSecond + Ball.Phase) % EffektForm::CometFrames;
+		Comets[Frame].Push(FTransform(Facing, Place, FVector(Size * TailLength, Size, Size)));
 	}
+	for (FFormPool& Pool : Comets) { Pool.Flush(); }
 }
 
 void AFireballManager::DrawPuffs(const FVector& CameraLocation)

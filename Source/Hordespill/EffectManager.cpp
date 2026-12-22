@@ -4,6 +4,8 @@
 #include "Components/SceneComponent.h"
 #include "EchoRules.h"
 #include "Engine/StaticMesh.h"
+#include "Evner/EffektForm.h"
+#include "Evner/EffektMesh.h"
 #include "HordespillTypes.h"
 #include "InkedRules.h"
 #include "Materials/MaterialInterface.h"
@@ -28,8 +30,8 @@ namespace EffectLook
 	const FColor Ink(0x1C, 0x1A, 0x20);
 	const FColor Crimson(0xD0, 0x1A, 0x2A);
 
-	constexpr int32 MaxWaves = 16;
-	constexpr int32 WaveParts = 36;
+	/** Flere ringer enn dette samtidig dekker fiendene. */
+	constexpr int32 MaxWaves = 10;
 	constexpr float WaveTime = 0.38f;
 	constexpr int32 MaxEchoes = 96;
 	constexpr int32 EchoParts = 12;
@@ -46,6 +48,8 @@ namespace EffectLook
 	constexpr int32 ManyEnemies = 500;
 	constexpr int32 MaxBalls = 9000;
 	constexpr int32 MaxCones = 8000;
+	constexpr int32 MaxRoots = 1500;
+	constexpr int32 MaxLargeRoots = 64;
 
 	/** Hvor hoeyt kroppen er mot en vanlig fiende med samme radius, saa flammene sitter paa ryggen. Lampwisp svever. */
 	constexpr double BodyHeight[EnemyKinds::Num] = { 1.0, 0.95, 0.85, 0.75, 1.55, 1.0, 1.0 };
@@ -65,6 +69,8 @@ AEffectManager::AEffectManager()
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Rot"));
 	BallMesh = MakeMesh(TEXT("EffektKuler"));
 	ConeMesh = MakeMesh(TEXT("EffektKjegler"));
+	RootMeshes = { MakeMesh(TEXT("RankerSmaa")), MakeMesh(TEXT("RankerStore")) };
+	for (int32 Index = 0; Index < EffektForm::WaveFrames; ++Index) { WaveMeshes.Add(MakeMesh(*FString::Printf(TEXT("Sjokkboelge%d"), Index))); }
 }
 
 UInstancedStaticMeshComponent* AEffectManager::MakeMesh(const TCHAR* Name)
@@ -89,6 +95,26 @@ void AEffectManager::BeginPlay()
 	Super::BeginPlay();
 	SetUp(Balls, BallMesh, TEXT("/Engine/BasicShapes/Sphere.Sphere"), EffectLook::MaxBalls);
 	SetUp(Cones, ConeMesh, TEXT("/Engine/BasicShapes/Cone.Cone"), EffectLook::MaxCones);
+	// Sett fra kameraet i runden, som alltid har samme vinkel.
+	const FVector Eye(-1.0e5, 0.0, 1.0e5);
+	Roots.SetNum(RootMeshes.Num());
+	for (int32 Index = 0; Index < Roots.Num(); ++Index)
+	{
+		FEffektMesh Shape(EffektForm::RootRows);
+		Shape.Begin(Eye);
+		EffektForm::DrawRoots(Shape, Index == 1);
+		Shape.End();
+		Roots[Index].SetUp(RootMeshes[Index], Shape, Index == 1 ? EffectLook::MaxLargeRoots : EffectLook::MaxRoots);
+	}
+	WaveForms.SetNum(WaveMeshes.Num());
+	for (int32 Index = 0; Index < WaveForms.Num(); ++Index)
+	{
+		FEffektMesh Shape(EffektForm::WaveRows);
+		Shape.Begin(Eye);
+		EffektForm::DrawShockwave(Shape, Index);
+		Shape.End();
+		WaveForms[Index].SetUp(WaveMeshes[Index], Shape, EffectLook::MaxWaves);
+	}
 	Waves.Reserve(EffectLook::MaxWaves);
 	Echoes.Reserve(EffectLook::MaxEchoes);
 }
@@ -144,6 +170,8 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FS
 
 	Balls.Used = 0;
 	Cones.Used = 0;
+	for (FFormPool& Pool : Roots) { Pool.Begin(); }
+	for (FFormPool& Pool : WaveForms) { Pool.Begin(); }
 	DrawWaves();
 	DrawEchoes();
 	DrawLeaps();
@@ -155,6 +183,8 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FS
 	DrawEnemies(Horde);
 	Flush(Balls);
 	Flush(Cones);
+	for (FFormPool& Pool : Roots) { Pool.Flush(); }
+	for (FFormPool& Pool : WaveForms) { Pool.Flush(); }
 
 	// Eldes etter tegningen, saa en ny boelge vises fra starten.
 	for (int32 Index = Waves.Num() - 1; Index >= 0; --Index)
@@ -202,12 +232,7 @@ FLinearColor AEffectManager::TintBody(const FLinearColor& Base, const FShownEffe
 		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Water), 0.55f);
 		OutGlow = 0.3f;
 	}
-	if (On.bRooted)
-	{
-		// Lys og gulhvit, for groent forsvinner mot gresset.
-		Color = FMath::Lerp(Color, FMath::Lerp(FLinearColor(EffectLook::LeafLight), FLinearColor(Hordespill::Cream), 0.5f), 0.7f);
-		OutGlow = 0.3f;
-	}
+	// Rooted staar ikke her: rankene viser det, og fienden beholder sin egen farge.
 	if (On.Charges > 0)
 	{
 		const float Loaded = static_cast<float>(On.Charges) / ElementEffects::MaxCharges;
@@ -227,10 +252,6 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 	using namespace EffectLook;
 	const FLinearColor FlameOuter = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
 	const FLinearColor FlameInner(Hordespill::Yellow);
-	const FLinearColor LeafColor(Leaf);
-	const FLinearColor LeafLightColor(LeafLight);
-	const FLinearColor BudColor(Coral);
-	const FLinearColor CreamColor(Hordespill::Cream);
 	const FLinearColor PinkColor(Pink);
 	const FLinearColor LemonColor(Lemon);
 	const FLinearColor WaterColor(Water);
@@ -245,7 +266,6 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 	const FLinearColor CrimsonColor(Crimson);
 	const bool bMany = Horde.GetAliveCount() > ManyEnemies;
 	const int32 Flames = bMany ? 1 : 3;
-	const int32 Vines = bMany ? 3 : 6;
 	const int32 Drops = bMany ? 2 : 5;
 	const int32 Hours = bMany ? 4 : 8;
 	const int32 Shards = bMany ? 2 : 4;
@@ -357,26 +377,13 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 		}
 		if (On.Root > 0.f)
 		{
-			// Skyter opp av bakken og griper innover. Synker igjen rett foer den slipper.
+			// Skyter opp av bakken. Synker igjen rett foer den slipper.
 			const double Up = FMath::Min(1.0, On.RootAge / 0.12) * FMath::Min(1.0, On.Root / 0.2);
-			// Et skraatt baand av ranker rundt kroppen, saa det leses som at den er bundet.
-			const int32 Knots = bMany && More == 1 ? 0 : 9 * More;
-			for (int32 Knot = 0; Knot < Knots; ++Knot)
-			{
-				const double Angle = Phase + UE_DOUBLE_TWO_PI * Knot / Knots;
-				const FVector Place = Around(Angle, 45.0 * Size, (34.0 + 13.0 * FMath::Sin(Angle * 2.0 + Phase)) * Size);
-				Push(Balls, Ground + Place, FVector(13.0, 36.0, 13.0) * PartSize * Up, FQuat(FVector::UpVector, Angle), Knot % 3 == 0 ? BudColor : LeafColor, 0.8f);
-			}
-			const int32 AllVines = More > 1 ? 6 * More : Vines;
-			// Rotfestet rett utenfor kroppen, ogsaa naar de er tynnere enn den.
-			const double VineLean = 24.0 * PartSize;
-			for (int32 Vine = 0; Vine < AllVines; ++Vine)
-			{
-				const double Angle = Phase + UE_DOUBLE_TWO_PI * Vine / AllVines;
-				const double Tall = (Vine % 2 == 0 ? 74.0 : 56.0) * (More > 1 ? 0.5 * (Size + PartSize) : Size) * Up;
-				Push(Cones, Ground + Around(Angle, 54.0 * Size, Tall * 0.42), FVector(24.0 * PartSize, 24.0 * PartSize, Tall), LeanOut(Angle, -0.55), Vine % 2 == 0 ? LeafColor : LeafLightColor, 0.8f);
-				Push(Balls, Ground + Around(Angle, 54.0 * Size - VineLean, Tall * 0.92), FVector(20.0 * PartSize * Up), FQuat::Identity, Vine % 2 == 0 ? BudColor : CreamColor, 0.9f);
-			}
+			const bool bLarge = Size > MaxPartSize;
+			const double Wide = Horde.GetRadius(Index) / (bLarge ? EffektForm::LargeRootRadius : EffektForm::SmallRootRadius) * (0.6 + 0.4 * Up);
+			// Halvparten er speilvendt, saa blomstene ikke staar paa samme side. Dreies de, ser man rankene fra feil kant.
+			const double Side = State.Variation < 0.5f ? 1.0 : -1.0;
+			Roots[bLarge ? 1 : 0].Push(FTransform(FQuat::Identity, Ground, FVector(Wide, Wide * Side, Wide * FMath::Max(0.02, Up))));
 		}
 	}
 }
@@ -384,25 +391,16 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 void AEffectManager::DrawWaves()
 {
 	using namespace EffectLook;
-	const FLinearColor PinkColor(Pink);
-	// Tynn og lys, saa mange boelger paa en gang ikke dekker de rosa angrepene til Sound.
-	const FLinearColor RingColor = FMath::Lerp(FLinearColor(Lemon), FLinearColor(Hordespill::Cream), 0.5f);
-	for (const FWaveLook& Look : Waves)
+	for (int32 Index = 0; Index < Waves.Num(); ++Index)
 	{
+		const FWaveLook& Look = Waves[Index];
 		const double Time = Look.Age / WaveTime;
 		const double Out = 1.0 - FMath::Square(1.0 - Time);
-		const double Radius = Look.Wave.GetRadius() * (0.15 + 0.85 * Out);
-		const double Thick = (7.0 + 9.0 * Look.Wave.Strength) * (1.0 - Time * Time);
-		const double Length = UE_DOUBLE_TWO_PI * Radius / WaveParts * 1.5;
-		const FVector Center(Look.Wave.Position.X, Look.Wave.Position.Y, 40.0);
-		for (int32 Part = 0; Part < WaveParts; ++Part)
-		{
-			const double Angle = UE_DOUBLE_TWO_PI * Part / WaveParts;
-			const FQuat Turn(FVector::UpVector, Angle);
-			Push(Balls, Center + Around(Angle, Radius, 0.0), FVector(Thick, Length, Thick), Turn, RingColor, 1.8f);
-			// Taggete krone, saa den skiller seg fra den jevne lydringen.
-			if (Part % 4 == 0) { Push(Cones, Center + Around(Angle, Radius, Thick), FVector(Thick, Thick, Thick * 2.6), LeanOut(Angle, 0.5), PinkColor, 1.8f); }
-		}
+		const double Size = Look.Wave.GetRadius() * (0.15 + 0.85 * Out) / EffektForm::WaveRadius;
+		// Full ring til den er framme, saa tynnere og tynnere.
+		const int32 Frame = FMath::Clamp(FMath::FloorToInt32((Time - 0.4) / 0.6 * EffektForm::WaveFrames), 0, EffektForm::WaveFrames - 1);
+		// Litt over hverandre, saa de ikke flimrer der de krysser.
+		WaveForms[Frame].Push(FTransform(FQuat::Identity, FVector(Look.Wave.Position.X, Look.Wave.Position.Y, 30.0 + 1.6 * Index), FVector(Size, Size, 1.0)));
 	}
 }
 
