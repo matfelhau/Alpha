@@ -140,19 +140,26 @@ void FRunCounter::AddHit(EHordeKind Kind, float Damage, bool bShot)
 
 void FRunCounter::AddOffer(TConstArrayView<FName> Keys)
 {
-	for (const FName Key : Keys) { ++Tally.Cards.FindOrAdd(Key).Offered; }
+	for (const FName Key : Keys)
+	{
+		if (Open.Contains(Key)) { continue; }
+		Open.Add(Key);
+		++Tally.Cards.FindOrAdd(Key).Offered;
+	}
 }
 
 void FRunCounter::AddPick(FName Key, int32 Slot, int32 Stars, double Seconds)
 {
+	Open.Reset();
 	FRunCard& Card = Tally.Cards.FindOrAdd(Key);
 	++Card.Picked;
 	Card.BestStars = FMath::Max(Card.BestStars, Stars);
 	Tally.Add(ERunSum::Choices, 1.0);
-	Tally.Add(ERunSum::ChoiceSeconds, FMath::Clamp(Seconds, 0.0, RunStats::MaxChoice));
 	Tally.Add(ERunSum::Stars, Stars);
 	Tally.Add(ERunSum::FiveStars, Stars >= 5 ? 1.0 : 0.0);
-	if (Slot >= 0 && Slot < 3) { Tally.Add(static_cast<ERunSum>(static_cast<int32>(ERunSum::PickedLeft) + Slot), 1.0); }
+	if (Slot < 0 || Slot >= 3) { return; }
+	Tally.Add(ERunSum::ChoiceSeconds, FMath::Clamp(Seconds, 0.0, RunStats::MaxChoice));
+	Tally.Add(static_cast<ERunSum>(static_cast<int32>(ERunSum::PickedLeft) + Slot), 1.0);
 }
 
 void FRunCounter::AddGranted(FName Key, int32 Stars)

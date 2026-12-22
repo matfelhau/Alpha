@@ -88,11 +88,11 @@ namespace
 			if (!Words)
 			{
 				// En ny figur vises med navnene fra listen til teksten er skrevet.
-				for (const FName& Ability : Character.Abilities) { Figure.Abilities.Add({ FName::NameToDisplayString(Ability.ToString(), false), FString(), Figure.bPlayable }); }
+				for (const FName& Ability : Character.Abilities) { Figure.Abilities.Add({ FName::NameToDisplayString(Ability.ToString(), false), FString(), Figure.bPlayable, Ability }); }
 				continue;
 			}
 			Figure.Tagline = Words->Tagline;
-			for (const FAbilityText& Ability : Words->Abilities) { Figure.Abilities.Add({ Ability.Name, Ability.Text, Ability.bReady }); }
+			for (const FAbilityText& Ability : Words->Abilities) { Figure.Abilities.Add({ Ability.Name, Ability.Text, Ability.bReady, Ability.Id }); }
 		}
 		if (List.Num() == 0) { List.AddDefaulted(); }
 		return List;
@@ -205,6 +205,13 @@ TArray<FMenyEvne> MenyFigurer::GetAbilities(UHordeSelection* Selection, int32 Fi
 	const FString Element = GetElementName(GetElement(Selection, Figure));
 	for (FMenyEvne& Ability : Abilities) { Ability.Name.ReplaceInline(TEXT("{Element}"), *Element); }
 	return Abilities;
+}
+
+FString MenyFigurer::GetAbilityName(UHordeSelection* Selection, FName Ability)
+{
+	const TArray<FMenyEvne> Abilities = GetAbilities(Selection, GetSelected(Selection));
+	const FMenyEvne* Found = Abilities.FindByPredicate([Ability](const FMenyEvne& Entry) { return Entry.Id == Ability; });
+	return Found ? Found->Name : FString();
 }
 
 TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Figure)

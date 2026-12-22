@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
+#include "FusionRules.h"
 #include "UpgradeSim.h"
 #include "../Weapons/WeaponSim.h"
 #include "HordeUpgrades.generated.h"
@@ -10,6 +11,7 @@ class AHordeGameMode;
 class AMenyActor;
 enum class EHordeElement : uint8;
 struct FMenyKort;
+enum class EKortvalg : uint8;
 struct FHordeWeaponStats;
 
 /** Kobler kortene til runden: viser dem i menyen, og lar det spilleren velger, virke med en gang. */
@@ -46,18 +48,31 @@ public:
 	/** Navn, tekst og nivaa slik kortet skal vises. Level er nivaaet spilleren har fra foer, og Gain hvor mange kortet gir. */
 	static FMenyKort MakeElementCard(EHordeElement Element);
 	static FMenyKort MakeCard(EHordeUpgrade Card, EHordeElement Element, int32 Level, int32 Gain = 1);
+	/** Det kortet gir til sammen paa dette nivaaet, f.eks. «+60%». Kort uten nivaaer gir en tom tekst. */
+	static FString GetLevelText(EHordeUpgrade Card, int32 Level);
 	static FMenyKort MakeFusionCard(const FFusionRecipe& InRecipe);
 	/** Fusion-en spilleren har tatt i denne runden, eller null. */
 	const FFusionRecipe* GetFusion() const { return Sim.IsFused() ? Recipe : nullptr; }
+	FFusionPath GetFusionPath() const { return { Recipe, Recipe ? Sim.GetTaken(Recipe->Needs) : 0, Sim.IsFused() }; }
+	/** Kortet Auto Pick tok sist. Tallet oeker for hvert. */
+	const FMenyKort& GetAutoPicked() const;
+	int32 GetAutoPicks() const { return AutoPicks; }
+
+	UHordeUpgrades();
 
 private:
 	/** Kortet for et tilbud. Level er nivaaet spilleren har fra foer. */
 	FMenyKort MakeOfferCard(const FUpgradeOffer& Offer, int32 Level) const;
 	void Fuse();
+	void OnChoice(EKortvalg Choice, int32 Index);
 	void OnPicked(int32 Index);
-	/** Tar kortet og lar det virke. */
-	void Take(int32 Index);
+	/** Tar kortet og lar det virke. true naar det naadde toppen. bByPlayer er false naar Auto Pick valgte. */
+	bool Take(int32 Index, bool bByPlayer = true);
+	/** Forteller statistikken hvilke kort som ligger framme. */
+	void CountOffer();
 	void ShowOffer();
+	/** Tar kortene etter listen til spilleren, uten aa stoppe runden. */
+	void PickForPlayer();
 	/** Lar nivaaene virke. MendLevels er nivaaer paa Mend. */
 	void Apply(int32 MendLevels);
 	EHordeElement GetElement() const;
@@ -78,4 +93,9 @@ private:
 	int32 Second = INDEX_NONE;
 	/** Oppskriften til figuren og vaapenet i denne runden, eller null. */
 	const FFusionRecipe* Recipe = nullptr;
+	/** Valg som er tatt i runden. */
+	int32 Round = 0;
+	/** Aldri null. */
+	TSharedPtr<FMenyKort> AutoPicked;
+	int32 AutoPicks = 0;
 };
