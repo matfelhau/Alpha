@@ -89,6 +89,8 @@ namespace GameText
 	inline const TCHAR* const PickupFeed = TEXT("Pickup feed");
 	inline const TCHAR* const Minimap = TEXT("Minimap");
 	inline const TCHAR* const Callouts = TEXT("Character callouts");
+	inline const TCHAR* const Reactions = TEXT("Reaction names");
+	inline const TCHAR* const Wildfire = TEXT("Wildfire");
 
 	// Resultatet
 	inline const TCHAR* const WhatGotYou = TEXT("What got you");

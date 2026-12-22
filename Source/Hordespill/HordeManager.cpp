@@ -228,6 +228,7 @@ void AHordeManager::SetUpPool(FPool& Pool, UInstancedStaticMeshComponent* Mesh, 
 void AHordeManager::ResetForRun()
 {
 	Numbers.Reset();
+	ReactionNames.Reset();
 	Sim.Reset(++RunSeed);
 	Brain.Reset();
 	Patterns.Reset(RunSeed);
@@ -315,6 +316,8 @@ void AHordeManager::HandleReactions(float DeltaSeconds, bool bActive)
 		}
 		Wildfire.Step(DeltaSeconds, Effects->EditFlowers(), Sim, bActive);
 	}
+	ReactionNames.Step(DeltaSeconds);
+	ReactionNames.Add(Sim.GetReactions());
 	Sim.ClearReactions();
 }
 
