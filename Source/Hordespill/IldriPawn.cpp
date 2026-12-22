@@ -364,7 +364,7 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 	const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	// I naerkamp maa hun helt inntil, men ikke saa naer at de skader henne.
 	const bool bMelee = UHordeSelection::HasAbility(this, TEXT("RadiantArc")) || UHordeSelection::HasAbility(this, TEXT("Reap")) || UHordeSelection::HasAbility(this, TEXT("FlareKick"));
-	const bool bRings = UHordeSelection::HasAbility(this, TEXT("PowerChord")) || UHordeSelection::HasAbility(this, TEXT("PetalRing"));
+	const bool bRings = UHordeSelection::HasAbility(this, TEXT("PowerChord")) || UHordeSelection::HasAbility(this, TEXT("PetalRing")) || UHordeSelection::HasAbility(this, TEXT("Drizzle")) || UHordeSelection::HasAbility(this, TEXT("Nightfall"));
 	const float AvoidRange = bMelee ? 280.f : bRings ? 380.f : 650.f;
 	FVector EnemyLocation = FVector::ZeroVector;
 	FVector EnemyVelocity = FVector::ZeroVector;
@@ -379,6 +379,12 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 	else if ((bMelee || bRings) && Horde && Horde->FindNearest(Location, 1500.f, EnemyLocation, EnemyVelocity))
 	{
 		Wish += (EnemyLocation - Location).GetSafeNormal2D() * 2.0;
+	}
+	if (UHordeSelection::HasAbility(this, TEXT("Stillwater")) && GameMode)
+	{
+		// Smaa runder, saa ringen av dammer blir sluttet.
+		const double Turn = GameMode->GetRunTime() * UE_DOUBLE_TWO_PI / 5.0;
+		Wish = Wish * 0.25 + FVector(FMath::Cos(Turn), FMath::Sin(Turn), 0.0) * 2.0;
 	}
 	AutoDirection = FMath::Lerp(AutoDirection, Wish.GetSafeNormal2D(), static_cast<double>(IldriPawnPriv::Approach(7.f, DeltaSeconds)));
 	return AutoDirection.GetSafeNormal2D();
