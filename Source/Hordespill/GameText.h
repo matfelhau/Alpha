@@ -817,6 +817,15 @@ namespace GameText
 	inline const TCHAR* const HintFavourite = TEXT("Favourite / switch");
 	inline const TCHAR* const HintReorder = TEXT("Move card up / down");
 
+	// Reglene foer Endless
+	inline const TCHAR* const MakeItHarder = TEXT("Make it harder");
+	inline const TCHAR* const TwiceTheHorde = TEXT("Twice the horde");
+	inline const TCHAR* const NoHealing = TEXT("No healing");
+	inline const TCHAR* const BossesComeEarly = TEXT("Bosses come early");
+	inline const TCHAR* const EveryoneIsFaster = TEXT("Everyone is faster");
+	inline FString BonusPercent(int32 Percent) { return FString::Printf(TEXT("+%d%%"), Percent); }
+	inline FString BonusStarlight(int32 Percent) { return BonusPercent(Percent) + TEXT(" Starlight"); }
+
 	inline const TCHAR* const SkipEntrance = TEXT("Press any key to skip");
 	inline const TCHAR* const Survive = TEXT("Survive the horde");
 }

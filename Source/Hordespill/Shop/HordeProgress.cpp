@@ -104,6 +104,13 @@ TOptional<FSummonResult> UHordeProgress::GiveCharacter(FName Character)
 	return Result;
 }
 
+bool UHordeProgress::SetChallenge(EChallenge Rule, bool bOn)
+{
+	FProgress Next = Progress;
+	Next.Challenges.Set(Rule, bOn);
+	return Next.Challenges.Chosen == Progress.Challenges.Chosen || Commit(Next);
+}
+
 void UHordeProgress::GiveStoryFigures()
 {
 	for (int32 Chapter = 0; Chapter < StoryData::GetChapters().Num(); ++Chapter)
