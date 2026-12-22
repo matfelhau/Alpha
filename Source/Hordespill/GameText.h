@@ -140,7 +140,7 @@ namespace GameText
 	inline const TCHAR* const Magnet = TEXT("Magnet");
 	inline FString MagnetText(int32 Percent) { return FString::Printf(TEXT("You pull in EXP from %d%% farther away."), Percent); }
 	inline const TCHAR* const Vitality = TEXT("Vitality");
-	inline FString VitalityText(int32 Percent) { return FString::Printf(TEXT("Gain %d%% max health and heal the same amount."), Percent); }
+	inline FString VitalityText(int32 Percent) { return FString::Printf(TEXT("Gain %d%% max health and heal as much."), Percent); }
 	inline const TCHAR* const PotencyFire = TEXT("Kindling");
 	inline FString PotencyFireText(int32 Percent) { return FString::Printf(TEXT("Burning deals %d%% more damage."), Percent); }
 	inline const TCHAR* const PotencySound = TEXT("Overdrive");
