@@ -25,6 +25,11 @@ struct FIldriFigureState
 	static constexpr float NoCast = 100.f;
 	float TimeSinceCast = NoCast;
 	float TimeToCast = NoCast;
+	/** Naerkamp: hvilket sveip, sekundet i animasjonen, og grader fra kroppen til maalet. Negativt sveip = ingen ennaa. */
+	int32 Sweep = -1;
+	int32 SweepCount = 0;
+	float SweepTime = 0.f;
+	float SweepTwist = 0.f;
 	float Flash = 0.f;
 	float TimeSinceDeath = 0.f;
 	/** 0..1, menyene slukker flammen. */
@@ -53,6 +58,8 @@ public:
 	/** Etter flytting eller ny runde: haar og baand starter i ro. */
 	void SnapFigure();
 	FVector GetMuzzle() const;
+	/** Hoeyden haanden er i naa. */
+	double GetHandHeight() const;
 
 private:
 	struct FPoint
@@ -82,6 +89,7 @@ private:
 	void BuildFlame();
 	void SetUpThrow(const FHordeCharacter& Character);
 	void UpdateThrow(const FIldriFigureState& State, float DeltaSeconds);
+	void UpdateSweep(const FIldriFigureState& State, float DeltaSeconds);
 	static void AddStrand(FSurface& Surface, TConstArrayView<FVector> Centers, TConstArrayView<FVector2D> HalfSizes, const FVector& Side, const FLinearColor& Root, const FLinearColor& Tip, float Glow);
 	static void OrientTriangles(FSurface& Surface, int32 FirstIndex);
 
@@ -112,6 +120,7 @@ private:
 	float FallRate = 1.f;
 	float ThrowRelease = 0.f;
 	/** Mannequinen har malt drakt og myke flater, en ferdig modell har alt selv. */
+	int32 SweepCount = 0;
 	bool bMannequin = false;
 	bool bCanBlink = false;
 	bool bClothDrawn = false;

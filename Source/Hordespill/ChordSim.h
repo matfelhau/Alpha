@@ -3,12 +3,13 @@
 #include "CoreMinimal.h"
 #include "BeatClock.h"
 #include "HordeSim.h"
+#include "Upgrades/UpgradeSim.h"
 #include "Templates/Function.h"
 
 /** Alle tallene til Lyric staar her. */
 struct FChordSettings
 {
-	float Damage = 6.f;
+	float Damage = 4.f;
 	float Knockback = 170.f;
 	float StartRadius = 40.f;
 	float MaxRadius = 430.f;
@@ -82,6 +83,7 @@ public:
 	float GetFade(const FChordRing& Ring) const { return 1.f - FMath::Clamp((Ring.Age - GetReachTime()) / Settings.FadeTime, 0.f, 1.f); }
 	const TArray<FChordRing>& GetRings() const { return Rings; }
 	const FChordSettings& GetSettings() const { return Settings; }
+	float GetDamage(const FUpgradeFactors& Factors) const { return Settings.Damage * Factors.Damage; }
 
 private:
 	FChordSettings Settings;

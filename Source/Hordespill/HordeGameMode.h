@@ -12,6 +12,7 @@ class AHordeManager;
 class AChordManager;
 class AFireballManager;
 class APickupManager;
+class ASlashManager;
 class AMenyActor;
 class UHordeUpgrades;
 
@@ -33,6 +34,8 @@ public:
 	AActor* GetArena() const { return Arena; }
 	AHordeManager* GetHorde() const { return Horde; }
 	AFireballManager* GetFireballs() const { return Fireballs; }
+	AChordManager* GetChords() const { return Chords; }
+	ASlashManager* GetSlashes() const { return Slashes; }
 	APickupManager* GetPickups() const { return Pickups; }
 	AAbilityManager* GetAbilities() const { return Abilities; }
 	/** Alt som hoerer til runden, bortsett fra spilleren. Menyene skjuler og stopper det. */
@@ -68,6 +71,7 @@ private:
 	UPROPERTY() TObjectPtr<AHordeManager> Horde;
 	UPROPERTY() TObjectPtr<AFireballManager> Fireballs;
 	UPROPERTY() TObjectPtr<AChordManager> Chords;
+	UPROPERTY() TObjectPtr<ASlashManager> Slashes;
 	UPROPERTY() TObjectPtr<AAbilityManager> Abilities;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;

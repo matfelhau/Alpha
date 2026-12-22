@@ -56,6 +56,7 @@ bool FRosterListTest::RunTest(const FString&)
 	TestTrue(TEXT("Juniper er Bloom"), Juniper->Element == EHordeElement::Bloom);
 	TestEqual(TEXT("Lyrics vaapen"), Lyric->DefaultWeapon, FName(TEXT("heartbreaker")));
 	TestEqual(TEXT("Junipers vaapen"), Juniper->DefaultWeapon, FName(TEXT("last-harvest")));
+	TestEqual(TEXT("Auroras vaapen"), Aurora->DefaultWeapon, FName(TEXT("first-light")));
 	TestTrue(TEXT("Aurora kan alltid spilles"), UHordeRoster::IsPlayable(*Aurora));
 	TestTrue(TEXT("Figuren paa forsiden er tom eller i listen"), Roster.GetCover().IsNone() || Roster.Find(Roster.GetCover()) != nullptr);
 	FHordeCharacter Undecided = *Aurora;
@@ -125,6 +126,7 @@ bool FWeaponListTest::RunTest(const FString&)
 		Ids.Add(Weapon.Id);
 	}
 	TestTrue(TEXT("Heartbreaker og Last Harvest finnes"), Ids.Contains(TEXT("heartbreaker")) && Ids.Contains(TEXT("last-harvest")));
+	TestTrue(TEXT("de tre firestjernersvaapnene finnes"), Ids.Contains(TEXT("dawnless")) && Ids.Contains(TEXT("garage-days")) && Ids.Contains(TEXT("wayside")));
 	for (const FHordeCharacter& Character : Roster.GetCharacters())
 	{
 		TestTrue(Character.Id.ToString() + TEXT(" har et vaapen som finnes, eller ikke noe"), Character.DefaultWeapon.IsNone() || (Roster.FindWeapon(Character.DefaultWeapon) && Roster.FindWeapon(Character.DefaultWeapon)->Hold == Character.WeaponType));
