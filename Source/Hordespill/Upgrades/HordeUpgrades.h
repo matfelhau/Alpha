@@ -9,6 +9,7 @@
 
 class AHordeGameMode;
 class AMenyActor;
+class FRundeLogg;
 enum class EHordeElement : uint8;
 struct FMenyKort;
 enum class EKortvalg : uint8;
@@ -51,6 +52,8 @@ public:
 	/** Det kortet gir til sammen paa dette nivaaet, f.eks. «+60%». Kort uten nivaaer gir en tom tekst. */
 	static FString GetLevelText(EHordeUpgrade Card, int32 Level);
 	static FMenyKort MakeFusionCard(const FFusionRecipe& InRecipe);
+	/** Kortet paa tidslinja i resultatet, med samme tegn og stjerner som spilleren saa. Alle kort gaar gjennom her, en gang hver. */
+	static void LogPick(FRundeLogg& Log, const FMenyKort& Card);
 	/** Fusion-en spilleren har tatt i denne runden, eller null. */
 	const FFusionRecipe* GetFusion() const { return Sim.IsFused() ? Recipe : nullptr; }
 	FFusionPath GetFusionPath() const { return { Recipe, Recipe ? Sim.GetTaken(Recipe->Needs) : 0, Sim.IsFused() }; }

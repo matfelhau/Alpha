@@ -78,6 +78,37 @@ bool FInkedCapTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FInkedLateTest, "Hordespill.Inked.NyttMerkeFaarIkkeGammelSkade", InkedTest::Flags)
+bool FInkedLateTest::RunTest(const FString& Parameters)
+{
+	using namespace InkedTest;
+	for (const float Fps : { 30.f, 120.f })
+	{
+		FHordeSim Late(1);
+		Fill(Late, 3);
+		Late.AddEnemy(FVector2f(1500.f, -1500.f));
+		Hit(Late, 0, 10.f);
+		Run(Late, 0.2f, Fps);
+		Late.ApplyEffect(3, EHordeEffect::Inked);
+		Hit(Late, 1, 5.f);
+		Run(Late, 0.5f, Fps);
+		TestEqual(TEXT("Bare treffet etter merket"), Lost(Late, 3), 5.f * InkedRules::Share, 0.001f);
+		TestEqual(TEXT("De som var merket, faar begge"), Lost(Late, 2), 15.f * InkedRules::Share, 0.001f);
+		Hit(Late, 0, 5.f);
+		Run(Late, 0.5f, Fps);
+		TestEqual(TEXT("Neste deling er som for de andre"), Lost(Late, 3), 10.f * InkedRules::Share, 0.001f);
+	}
+
+	FHordeSim Fresh(1);
+	Fill(Fresh, 2);
+	Hit(Fresh, 0, 10.f);
+	Run(Fresh, 0.1f);
+	Fresh.ApplyEffect(1, EHordeEffect::Inked);
+	Run(Fresh, 0.5f);
+	TestEqual(TEXT("Et oppfrisket merke mister ingenting"), Lost(Fresh, 1), 10.f * InkedRules::Share, 0.001f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FInkedTimeTest, "Hordespill.Inked.LikVedAlleBildefrekvenser", InkedTest::Flags)
 bool FInkedTimeTest::RunTest(const FString& Parameters)
 {

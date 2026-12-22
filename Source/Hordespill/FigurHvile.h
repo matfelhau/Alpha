@@ -49,6 +49,8 @@ public:
 private:
 	int32 TakeNext(int32 Count)
 	{
+		// Kalles bare med klipp, men kompilatoren kan ikke vite det.
+		if (Count <= 0) { return Idle; }
 		const int32 Taken = Next % Count;
 		Next = (Taken + 1) % Count;
 		return Taken;
