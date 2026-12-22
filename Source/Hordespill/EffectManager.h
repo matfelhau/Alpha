@@ -20,6 +20,7 @@ public:
 	void ResetForRun();
 	void AddFlower(const FVector2f& Position) { Flowers.Plant(Position); }
 	void AddWave(const FHordeWave& Wave);
+	void AddEcho(const FHordeEcho& Echo);
 	/** En gang per rute, etter at fiendene er flyttet. */
 	void Update(float DeltaSeconds, const FHordeSim& Horde);
 
@@ -44,6 +45,12 @@ private:
 		int32 LastUsed = 0;
 	};
 
+	struct FEchoLook
+	{
+		FHordeEcho Echo;
+		float Age = 0.f;
+	};
+
 	struct FWaveLook
 	{
 		FHordeWave Wave;
@@ -57,6 +64,7 @@ private:
 
 	void DrawEnemies(const FHordeSim& Horde);
 	void DrawWaves();
+	void DrawEchoes();
 	void DrawFlowers();
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BallMesh;
@@ -66,5 +74,6 @@ private:
 	FPool Cones;
 	FFlowerSim Flowers;
 	TArray<FWaveLook> Waves;
+	TArray<FEchoLook> Echoes;
 	float Clock = 0.f;
 };

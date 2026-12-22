@@ -1,5 +1,6 @@
 #include "HordeSim.h"
 
+#include "EchoRules.h"
 #include "SoakedRules.h"
 
 namespace
@@ -72,6 +73,7 @@ void FHordeSim::Reset(int32 Seed)
 	States.Reset();
 	Effects.Reset();
 	StruckWaves.Reset();
+	StruckEchoes.Reset();
 	Marks.Reset();
 	EffectStrength = 1.f;
 	PendingWaves.Reset();
@@ -564,6 +566,7 @@ bool FHordeSim::HasEffect(int32 Index, EHordeEffect Effect) const
 	case EHordeEffect::Resonance: return On.Charges > 0;
 	case EHordeEffect::Rooted: return On.Root > 0.f;
 	case EHordeEffect::Soaked: return On.Soak > 0.f;
+	case EHordeEffect::Echo: return On.Echo > 0.f;
 	}
 	return false;
 }
@@ -640,6 +643,13 @@ void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 		}
 		break;
 	case EHordeEffect::Soaked: On.Soak = SoakedRules::Time; break;
+	case EHordeEffect::Echo:
+		if (On.Echo <= 0.f)
+		{
+			On.Echo = EchoRules::Delay;
+			On.EchoDamage = 0.f;
+		}
+		break;
 	}
 }
 
@@ -665,9 +675,10 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	const bool bBasic = Source == EHordeDamage::Basic;
 	const float FirstHit = bBasic && !State.bHitBefore ? HitBonus.FirstHit : 1.f;
 	State.bHitBefore |= bBasic;
-	const float Dealt = Damage * State.HurtScale * FirstHit;
-	LoseHealth(State, Dealt, Source);
-	AddMark(Index, Dealt, Source, false);
+	const float Taken = Damage * State.HurtScale * FirstHit;
+	LoseHealth(State, Taken, Source);
+	AddMark(Index, Taken, Source, false);
+	if (Effect == EHordeEffect::Echo) { Effects[Index].EchoDamage += EchoRules::GetDamage(Taken, EffectStrength); }
 	if (bBasic && State.Health > 0.f && State.Health < State.MaxHealth * HitBonus.ExecuteBelow && !EnemyKinds::IsBoss(State.Kind)) { LoseHealth(State, State.Health, Source); }
 	State.Flash = 1.f;
 	// Uten dytt heller ingen stans: sporet skal ikke bremse. Store fiender stopper ikke opp for hvert treff.
@@ -757,6 +768,23 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 		{
 			On.ChargeLeft -= H;
 			if (On.ChargeLeft <= 0.f) { On.Charges = 0; }
+		}
+		if (On.Echo > 0.f)
+		{
+			On.Echo = FMath::Max(0.f, On.Echo - H);
+			if (On.Echo <= 0.f && bDamage)
+			{
+				// Tar livet rett ut, ikke gjennom Hurt, saa et ekko aldri starter et nytt.
+				LoseHealth(States[Index], On.EchoDamage, EHordeDamage::Effect);
+				AddMark(Index, On.EchoDamage, EHordeDamage::Effect, false);
+				States[Index].Flash = 1.f;
+				if (StruckEchoes.Num() < MaxEchoes) { StruckEchoes.Add({ Positions[Index], Radii[Index] }); }
+				if (States[Index].Health <= 0.f)
+				{
+					Die(Index, On.Root > 0.f);
+					continue;
+				}
+			}
 		}
 		if (On.Burn > 0.f)
 		{

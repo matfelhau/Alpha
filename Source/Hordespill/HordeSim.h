@@ -171,6 +171,10 @@ public:
 	/** Sjokkboelgene som har slaatt siden forrige ClearWaves. Bare til tegning, skaden er alt gjort. */
 	const TArray<FHordeWave>& GetWaves() const { return StruckWaves; }
 	void ClearWaves() { StruckWaves.Reset(); }
+	/** Ekkoene som har slaatt siden forrige ClearEchoes, hoeyst MaxEchoes. Bare til tegning. */
+	const TArray<FHordeEcho>& GetEchoes() const { return StruckEchoes; }
+	void ClearEchoes() { StruckEchoes.Reset(); }
+	static constexpr int32 MaxEchoes = 64;
 	/** Treffene siden forrige ClearMarks. Bare til tegning, og bare naar SetMarking er paa. */
 	const TArray<FHordeHitMark>& GetMarks() const { return Marks; }
 	void ClearMarks() { Marks.Reset(); }
@@ -238,6 +242,7 @@ private:
 	TArray<FHordeDying> Dying;
 	TArray<FHordeDeath> Deaths;
 	TArray<FHordeWave> StruckWaves;
+	TArray<FHordeEcho> StruckEchoes;
 	TArray<FHordeHitMark> Marks;
 	bool bMarking = false;
 	/** Slaar i neste steg, saa et angrep er ferdig med aa telle treff foerst. */

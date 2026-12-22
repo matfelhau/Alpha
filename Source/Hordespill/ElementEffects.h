@@ -14,6 +14,8 @@ enum class EHordeEffect : uint8
 	Rooted,
 	/** Reglene staar i SoakedRules.h. */
 	Soaked,
+	/** Reglene staar i EchoRules.h. */
+	Echo,
 };
 
 /** Alle tallene for effektene. En vanlig fiende har 20 HP. */
@@ -51,6 +53,9 @@ struct FHordeEffects
 	float RootAge = 0.f;
 	float RootGuard = 0.f;
 	float Soak = 0.f;
+	/** Til ekkoet slaar, og skaden det har samlet. */
+	float Echo = 0.f;
+	float EchoDamage = 0.f;
 	/** Til sporet kan skade igjen. Litt under null er resten som trekkes fra neste gang, saa takten holder ved alle bildefrekvenser. */
 	float TrailGuard = 0.f;
 	int32 Charges = 0;
@@ -60,15 +65,16 @@ struct FHordeEffects
 struct FShownEffects
 {
 	FShownEffects() = default;
-	explicit FShownEffects(const FHordeEffects& On) : bBurning(On.Burn > 0.f), bRooted(On.Root > 0.f), bSoaked(On.Soak > 0.f), Charges(On.Charges) {}
+	explicit FShownEffects(const FHordeEffects& On) : bBurning(On.Burn > 0.f), bRooted(On.Root > 0.f), bSoaked(On.Soak > 0.f), bEcho(On.Echo > 0.f), Charges(On.Charges) {}
 
 	bool bBurning = false;
 	bool bRooted = false;
 	bool bSoaked = false;
+	bool bEcho = false;
 	int32 Charges = 0;
-	bool IsAny() const { return bBurning || bRooted || bSoaked || Charges > 0; }
+	bool IsAny() const { return bBurning || bRooted || bSoaked || bEcho || Charges > 0; }
 	/** Eget tall for hver blanding, i de aatte nederste bitene. */
-	uint8 GetKey() const { return static_cast<uint8>((bBurning ? 1 : 0) | (bRooted ? 2 : 0) | Charges << 2 | (bSoaked ? 32 : 0)); }
+	uint8 GetKey() const { return static_cast<uint8>((bBurning ? 1 : 0) | (bRooted ? 2 : 0) | Charges << 2 | (bSoaked ? 32 : 0) | (bEcho ? 64 : 0)); }
 };
 
 /** En sjokkboelge fra Resonance. Strength er 1 ved full ladning. */
@@ -77,6 +83,13 @@ struct FHordeWave
 	FVector2f Position = FVector2f(0.f, 0.f);
 	float Strength = 1.f;
 	float GetRadius() const { return ElementEffects::WaveRadius * (0.5f + 0.5f * Strength); }
+};
+
+/** Et ekko fra Time som nettopp slo. Bare til tegning. */
+struct FHordeEcho
+{
+	FVector2f Position = FVector2f(0.f, 0.f);
+	float Radius = 0.f;
 };
 
 /** Effekten som hoerer til elementet. */

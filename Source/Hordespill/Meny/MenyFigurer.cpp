@@ -114,6 +114,7 @@ FString MenyFigurer::GetElementName(EHordeElement Element)
 	case EHordeElement::Sound: return TEXT("Sound");
 	case EHordeElement::Bloom: return TEXT("Bloom");
 	case EHordeElement::Water: return TEXT("Water");
+	case EHordeElement::Time: return TEXT("Time");
 	default: return TEXT("Fire");
 	}
 }
@@ -125,6 +126,7 @@ const TCHAR* MenyFigurer::GetEffectName(EHordeElement Element)
 	case EHordeElement::Sound: return GameText::Resonance;
 	case EHordeElement::Bloom: return GameText::Rooted;
 	case EHordeElement::Water: return GameText::Soaked;
+	case EHordeElement::Time: return GameText::Echo;
 	default: return GameText::Burning;
 	}
 }
@@ -136,6 +138,7 @@ FLinearColor MenyFigurer::GetTint(EHordeElement Element)
 	case EHordeElement::Sound: return FLinearColor(FColor(0xFF, 0x7E, 0xBE));
 	case EHordeElement::Bloom: return FLinearColor(FColor(0x9B, 0xE3, 0x86));
 	case EHordeElement::Water: return FLinearColor(FColor(0x6F, 0xC8, 0xFF));
+	case EHordeElement::Time: return FLinearColor(FColor(0xBB, 0x9A, 0xFF));
 	default: return FLinearColor(FColor(0xFF, 0x96, 0x55));
 	}
 }

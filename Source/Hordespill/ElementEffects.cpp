@@ -10,6 +10,7 @@ EHordeEffect EffectFor(EHordeElement Element)
 	case EHordeElement::Sound: return EHordeEffect::Resonance;
 	case EHordeElement::Bloom: return EHordeEffect::Rooted;
 	case EHordeElement::Water: return EHordeEffect::Soaked;
+	case EHordeElement::Time: return EHordeEffect::Echo;
 	}
 	return EHordeEffect::None;
 }
