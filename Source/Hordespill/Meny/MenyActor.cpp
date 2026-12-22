@@ -487,8 +487,6 @@ void AMenyActor::BuildPodium(const FString& WeaponModel)
 		Preview->SetWorldLocation(FVector::ZeroVector);
 		if (Preview->Build(*Character))
 		{
-			// Vaapen vises bare alene paa Weapon.
-			Preview->SetWeapon(nullptr);
 			// Tegneseriestilen med en gang, landskapet merker nye deler bare to ganger i sekundet.
 			ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part) { Part->SetRenderCustomDepth(true); });
 			return;
