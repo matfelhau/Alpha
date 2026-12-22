@@ -70,6 +70,8 @@ public:
 	int32 GetKillCount(EHordeKind Kind) const;
 	/** Fiender som ble til blomster i runden. */
 	int32 GetFlowerCount() const;
+	/** Moensteret horden kommer i naa, se FPatternSim. */
+	const FPatternView& GetPattern() const { return Patterns.GetView(); }
 	/** For ytelsestest: hold bestanden paa Count (etterfyll straks). -1 = vanlig, voksende horde. */
 	void SetFixedPopulation(int32 Count);
 

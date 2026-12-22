@@ -18,6 +18,8 @@ namespace News
 	/** Sidene med egne nyheter. Navnene er Id til siden i menyen. */
 	inline const FName Characters(TEXT("characters"));
 	inline const FName Milestones(TEXT("milestones"));
+	/** Siden aapnes fra Milestones, saa prikken staar der. */
+	inline const FName Secrets(TEXT("secrets"));
 
 	inline constexpr int32 MaxSeen = 400;
 	inline constexpr int32 NumPoints = 3;

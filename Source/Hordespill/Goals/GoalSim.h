@@ -32,7 +32,10 @@ struct FGoal
 	int32 Starlight = 0;
 	/** Bare for KindKills og KindInRun. */
 	EHordeKind Kind = EHordeKind::Count;
+	/** Figuren som ber om det, f.eks. juniper. Tom for Milestones. Et oenske teller fra GoalRules::Accept, saa det kan ikke vaere et maal per runde. */
+	const TCHAR* From = TEXT("");
 
+	bool IsWish() const { return *From != 0; }
 	/** Maal i samme serie teller det samme, og bare det neste vises. */
 	bool IsSameSeries(const FGoal& Other) const { return Measure == Other.Measure && Kind == Other.Kind; }
 	/** Begynner paa null hver runde. */
@@ -76,6 +79,8 @@ struct HORDESPILL_API FGoalBook
 	UPROPERTY() TArray<FName> Claimed;
 	/** Maalet som vises under runden. None = ingen. */
 	UPROPERTY() FName Pinned;
+	/** Oenskene som er tatt imot, og tallet de sto paa da. */
+	UPROPERTY() TMap<FName, int32> Before;
 
 	/** Fester maalet, eller loesner det hvis det alt er festet. false uten aa endre noe hvis det er ukjent eller hentet. */
 	bool TogglePin(FName Id);
@@ -107,7 +112,10 @@ namespace GoalRules
 	HORDESPILL_API int32 GetValue(const FGoal& Goal, const FGoalFacts& Facts, const FGoalRun* Run = nullptr);
 	HORDESPILL_API FGoalStatus GetStatus(const FGoal& Goal, const FGoalFacts& Facts, const FGoalBook& Book);
 	/** Ett maal fra hver serie: det foerste som ikke er hentet, ellers det siste. Klare foerst og hentede sist. */
+	/** Oenskene fra figurene er ikke med. */
 	HORDESPILL_API TArray<FGoalStatus> GetMilestones(const FGoalFacts& Facts, const FGoalBook& Book);
+	/** Tar imot et oenske, saa det begynner paa null naa. false uten aa endre noe hvis det ikke er et oenske, eller alt er tatt imot. */
+	HORDESPILL_API bool Accept(const FGoal& Goal, const FGoalFacts& Facts, FGoalBook& Book);
 	/** Krysser av maalet og gir Starlight-beloenningen. 0 uten aa endre noe hvis det ikke er klart. */
 	HORDESPILL_API int32 Claim(FName Id, const FGoalFacts& Facts, FGoalBook& Book);
 }
@@ -135,6 +143,8 @@ public:
 private:
 	const FGoal* Goal = nullptr;
 	FGoalFacts Facts;
+	/** Trekkes fra, se FGoalBook::Before. */
+	int32 Before = 0;
 	int32 Value = 0;
 	bool bDone = false;
 	float DoneTime = 0.f;

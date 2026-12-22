@@ -24,6 +24,10 @@ static const TMeldt<FMenySide> Meldt(FMenySide{ .Id = TEXT("records"), .Title = 
 - Sider med valg i hovedmenyen, og faner, kommer med i `-MenyBilder` av seg selv.
 - `Meny/MenyDeler.h` har overskrift, strek, slør, tasthjelp og en ferdig side (`Frame`). Farger og skrift er i `Meny/MenyStil.h`.
 
+## En samtale: `Meny/Samtale.h`
+
+`Samtale::Open(Menu, Lines, Answers)` åpner samtaleruten fra menyen, rett før en runde, midt i den eller etterpå. `Lines` er inntil fire replikker (figur, tekst og inntil to svar, med det hun sier til hvert svar). `OnReply` får svaret, og `OnDone` kalles når siden er lukket, også når spilleren hoppet over resten med Esc.
+
 ## Skjermen under runden: `Meny/HudLag.h`
 
 Lag en klasse av `IRundeLag`. `Read` kalles hver rute og henter det laget trenger, og `Draw` tegner det.
