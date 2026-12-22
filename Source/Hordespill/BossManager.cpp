@@ -42,6 +42,8 @@ namespace BossLook
 	constexpr int32 MaxCylinders = 40;
 	constexpr int32 MaxMarks = 2000;
 	constexpr int32 MaxOrbs = 80;
+	/** Stolpene langs varslene rager over hodene paa flokken. */
+	constexpr double StakeHeight = 190.0;
 	constexpr int32 RingParts = 96;
 	constexpr float FallDuration = 1.2f;
 	constexpr float HoverLift = 80.f;
@@ -681,20 +683,24 @@ void ABossManager::DrawLane()
 	// Den stopper med midten i enden, saa kroppen naar litt lenger.
 	const double Reach = Shown.LaneLength + BossTuning::LaneBody;
 	const double Passed = Shown.Move == EBossMove::Charge ? FVector::DotProduct(Ground(Shown.Position, 0.0) - Start, Along) : 0.0;
-	const FLinearColor Color(bGo ? Hordespill::Cream : Warning);
+	// Ikke hvitt: det blandes med maskene paa Skitterne.
+	const FLinearColor Color(bGo ? Danger : Warning);
 	const FLinearColor Dark(Under);
 	const float Glow = bGo ? 2.f : 1.2f;
 	const double Wide = bGo ? 26.0 : 16.0;
 	constexpr double HalfLane = BossTuning::LaneHalf;
 
+	int32 Dash = 0;
 	for (double Far = 60.0; Far < Reach * Filled; Far += 90.0)
 	{
+		const bool bStake = Dash++ % 3 == 0;
 		if (Far < Passed) { continue; }
 		for (const double Side : { -1.0, 1.0 })
 		{
 			const FVector Place = Start + Along * Far + Aside * (HalfLane * Side);
 			Push(Marks, Place + FVector(0.0, 0.0, 22.0), FVector(92.0, Wide + 18.0, 20.0), Turn, Dark, 0.f, 0.f);
 			Push(Marks, Place + FVector(0.0, 0.0, 34.0), FVector(92.0, Wide, 16.0), Turn, Color, 0.f, Glow);
+			if (bStake) { DrawStake(Place, Color, Glow); }
 		}
 	}
 	// Vinkler som loeper i retningen den kommer.
@@ -710,6 +716,11 @@ void ABossManager::DrawLane()
 			Push(Marks, Place + FVector(0.0, 0.0, 30.0), FVector(130.0, 22.0, 14.0), Slant, Color, 0.f, Glow);
 		}
 	}
+}
+
+void ABossManager::DrawStake(const FVector& Place, const FLinearColor& Color, float Glow)
+{
+	Push(Marks, Place + FVector(0.0, 0.0, BossLook::StakeHeight * 0.5), FVector(16.0, 16.0, BossLook::StakeHeight), FQuat::Identity, Color, 0.f, Glow);
 }
 
 void ABossManager::DrawArc(const FBossRing& Ring, float Radius, float Width, float Tall, const FColor& Color, float Glow, int32 Skip)
@@ -777,7 +788,12 @@ void ABossManager::DrawRings()
 			if (Which == 0)
 			{
 				DrawArc(Ring, FBossRing::MaxRadius, 26.f, 20.f, Warning, 1.6f, 1);
-				Posts(Ring, FBossRing::MaxRadius, 90.0);
+				Posts(Ring, FBossRing::MaxRadius, StakeHeight + 40.0);
+				for (int32 Index = 0; Index < RingParts; Index += 4)
+				{
+					const float Angle = Ring.GapAngle + UE_TWO_PI * (static_cast<float>(Index) + 0.5f) / static_cast<float>(RingParts);
+					if (!Ring.IsGap(Angle)) { DrawStake(Ground(Ring.Center, 0.0) + Around(Angle, FBossRing::MaxRadius, 0.0), FLinearColor(Warning), 1.6f); }
+				}
 			}
 		}
 	}
