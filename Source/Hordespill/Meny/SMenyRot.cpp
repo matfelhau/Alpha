@@ -181,7 +181,8 @@ namespace
 				const FRundeAndel& Share = Result.Damage[Index];
 				const float Y = Top + 56.f + 47.f * Index;
 				Put(Pen, Share.Name, Body(15.f), At, Y, EAlign::Left, Cream());
-				Put(Pen, GameText::Percent(Share.Percent), Body(15.f, EWeight::SemiBold), At + Width, Y, EAlign::Right, Cream());
+				Put(Pen, RundeTekst::Grouped(FMath::RoundToInt32(Share.Amount)), Body(15.f, EWeight::SemiBold), At + Width - 68.f, Y, EAlign::Right, Cream());
+				Put(Pen, GameText::Percent(Share.Percent), Body(15.f), At + Width, Y, EAlign::Right, Cream(0.78f));
 				DrawBox(Out, Layer + 2, Geometry, FVector2f(At, Y + 18.f), FVector2f(Width, 4.f), Gold(0.16f * Fade));
 				DrawBox(Out, Layer + 3, Geometry, FVector2f(At, Y + 18.f), FVector2f(Width * Share.Percent / 100.f, 4.f), Tint.CopyWithNewOpacity(Fade));
 			}
