@@ -8,6 +8,7 @@
 
 class AMenyActor;
 class SBox;
+class SScrollBox;
 
 /** Alle menyskjermene. Leser tilstanden fra AMenyActor, og sender tastetrykk og klikk tilbake dit. */
 class SMenyRot : public SCompoundWidget
@@ -61,16 +62,23 @@ private:
 	TSharedRef<SWidget> BuildResult();
 	TSharedRef<SWidget> BuildSettings();
 	TSharedRef<SWidget> BuildSetting(EMenyinnstilling Row);
+	TSharedRef<SWidget> BuildUpdates();
+	TSharedRef<SWidget> BuildVersion(const struct FMenyVersjon& Version, bool bLast);
+	/** Versjonsnummeret nede til hoeyre paa tittelen og i hovedmenyen. */
+	TSharedRef<SWidget> BuildVersionNumber();
 	TSharedRef<SWidget> BuildUpgrade();
 	TSharedRef<SWidget> BuildCards();
 	TSharedRef<SWidget> BuildList(EMenyside Side, float Width);
-	TSharedRef<SWidget> BuildNumber(const TCHAR* Label, TFunction<FString(const AMenyActor&)> Value);
+	/** Ett valg, som markeres og velges med baade taster og mus. */
+	TSharedRef<SWidget> BuildChoice(EMenyside Side, int32 Index, float Width);
 	TSharedRef<SWidget> BuildHint(const TCHAR* Key, const TCHAR* Meaning);
 	/** Tasthjelpen nederst, lik paa alle skjermene. */
 	TSharedRef<SWidget> BuildHints(bool bCanGoBack, bool bTabs = false);
 
 	TWeakObjectPtr<AMenyActor> Owner;
 	TArray<FPage> Pages;
+	TSharedPtr<SScrollBox> Updates;
+	EMenyside RefreshedSide = EMenyside::Title;
 	TSharedPtr<SBox> Cards;
 	int32 CardsNumber = INDEX_NONE;
 	TSharedPtr<SBox> Details;

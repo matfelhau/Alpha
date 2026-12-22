@@ -47,6 +47,8 @@ public:
 	void SetInvulnerable(bool bEnabled) { bInvulnerable = bEnabled; }
 	/** Flammen er tegnet for spillkameraet, saa den tennes foerst paa vei inn i runden. */
 	void SetFlameWanted(bool bWanted) { bFlameWanted = bWanted; }
+	/** Egne bevegelser i stedet for bare Idle, til Characters. */
+	void SetLively(bool bWanted) { bLively = bWanted; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -88,6 +90,7 @@ private:
 	/** Null hvis mannequinen mangler; da brukes den enkle figuren under. */
 	UPROPERTY() TObjectPtr<UIldriFigure> Figure;
 	bool bFlameWanted = true;
+	bool bLively = false;
 	float FlameLit = 1.f;
 
 	// Ledd i den enkle reservefiguren.

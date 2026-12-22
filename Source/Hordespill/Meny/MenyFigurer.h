@@ -40,6 +40,8 @@ struct FMenyFigur
 	FString Tagline;
 	TArray<FMenyEvne> Abilities;
 	bool bPlayable = false;
+	/** Bare navn, tekst og modell er klare. Siden viser verken element, vaapen eller evner. */
+	bool bUndecided = false;
 };
 
 namespace MenyFigurer
@@ -47,6 +49,8 @@ namespace MenyFigurer
 	/** Aldri tom. Bygges av figurlisten foerste gang. */
 	HORDESPILL_API const TArray<FMenyFigur>& All();
 	HORDESPILL_API int32 GetSelected(const UObject* WorldContext);
+	/** Figuren paa forsiden. INDEX_NONE naar ingen er satt, eller modellen mangler. */
+	HORDESPILL_API int32 GetCover();
 
 	HORDESPILL_API FString GetElementName(EHordeElement Element);
 	HORDESPILL_API FLinearColor GetTint(EHordeElement Element);

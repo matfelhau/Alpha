@@ -31,6 +31,15 @@ const FHordeWeapon* UHordeRoster::FindWeapon(FName Id) const
 	return Id.IsNone() ? nullptr : Weapons.FindByPredicate([Id](const FHordeWeapon& Weapon) { return Weapon.Id == Id; });
 }
 
+TArray<FString> UHordeRoster::GetIdleActs(const FHordeCharacter& Character) const
+{
+	TArray<FString> Paths;
+	const FHordeIdleActs* Acts = IdleActs.FindByPredicate([&Character](const FHordeIdleActs& Entry) { return Entry.Character == Character.Id; });
+	if (!Acts || Character.Idle.IsEmpty()) { return Paths; }
+	for (const FString& Clip : Acts->Clips) { Paths.Add(Character.Idle + Clip); }
+	return Paths;
+}
+
 bool UHordeRoster::HasModel(const FHordeCharacter& Character)
 {
 	return Exists(Character.Model);
@@ -43,7 +52,7 @@ bool UHordeRoster::HasWeaponModel(const FHordeWeapon& Weapon)
 
 bool UHordeRoster::IsPlayable(const FHordeCharacter& Character)
 {
-	return Character.bReady && (Character.bStandIn || HasModel(Character));
+	return Character.bReady && !Character.bUndecided && (Character.bStandIn || HasModel(Character));
 }
 
 UHordeSelection* UHordeSelection::Get(const UObject* WorldContext)

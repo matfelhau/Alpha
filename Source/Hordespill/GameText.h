@@ -12,12 +12,30 @@ namespace GameText
 
 	// Maalerne under spillet
 	inline const TCHAR* const Kills = TEXT("Kills");
-	inline const TCHAR* const Enemies = TEXT("Enemies");
 	inline const TCHAR* const Level = TEXT("Level");
 	inline const TCHAR* const Time = TEXT("Time");
 	inline FString LevelNumber(int32 Number) { return FString::Printf(TEXT("Level %d"), Number); }
 	inline FString LevelUp(int32 Number) { return FString::Printf(TEXT("Level %d!"), Number); }
 	inline FString Fps(int32 Number) { return FString::Printf(TEXT("%d FPS"), Number); }
+
+	// Bossene
+	inline const TCHAR* const Bellwether = TEXT("The Bellwether");
+	inline const TCHAR* const MotherLantern = TEXT("Mother Lantern");
+	inline FString BossArrives(const FString& Name) { return FString::Printf(TEXT("%s approaches"), *Name); }
+
+	/** «The Bellwether in 1:18» under tiden. */
+	inline const TCHAR* const BossIn = TEXT("in");
+
+	// Resultatet
+	inline const TCHAR* const Powerups = TEXT("Powerups");
+	inline const TCHAR* const Defeated = TEXT("Defeated");
+	/** Brukes bare naar et angrep mangler navn. */
+	inline const TCHAR* const Attack = TEXT("Attack");
+	inline const TCHAR* const Burning = TEXT("Burning");
+	inline const TCHAR* const Resonance = TEXT("Resonance");
+	inline const TCHAR* const Rooted = TEXT("Rooted");
+	inline FString Percent(int32 Number) { return FString::Printf(TEXT("%d%%"), Number); }
+	inline FString Times(const FString& Name, int32 Count) { return FString::Printf(TEXT("%s \u00D7%d"), *Name, Count); }
 
 	// Hint i starten
 	inline const TCHAR* const MoveHint = TEXT("WASD or arrow keys to move   \u2022   Attacks fire on their own");
@@ -37,6 +55,9 @@ namespace GameText
 	inline const TCHAR* const Play = TEXT("Play");
 	inline const TCHAR* const Characters = TEXT("Characters");
 	inline const TCHAR* const Settings = TEXT("Settings");
+	inline const TCHAR* const Updates = TEXT("Updates");
+	inline const TCHAR* const NoUpdates = TEXT("No updates to show");
+	inline const TCHAR* const HintScroll = TEXT("Scroll");
 	inline const TCHAR* const Quit = TEXT("Quit");
 	inline const TCHAR* const Resume = TEXT("Resume");
 	inline const TCHAR* const PlayAgain = TEXT("Play again");
@@ -72,6 +93,7 @@ namespace GameText
 	inline const TCHAR* const HintTabs = TEXT("Tabs");
 	inline const TCHAR* const KeysOption = TEXT("Q / E");
 	inline const TCHAR* const HintChange = TEXT("Change");
+	inline const TCHAR* const Undecided = TEXT("Element and abilities are still in the works.");
 	inline const TCHAR* const InDevelopment = TEXT("In development");
 	// Innstillingene
 	inline const TCHAR* const Audio = TEXT("Audio");

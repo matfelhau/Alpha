@@ -3,9 +3,9 @@
 #include "CoreMinimal.h"
 
 /** Skjermene fra spillet aapnes til runden er i gang, og veien tilbake. */
-enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result, Upgrade, Settings };
+enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result, Upgrade, Settings, Updates };
 
-enum class EMenyvalg : uint8 { Play, Characters, Settings, Quit, Resume, Restart, MainMenu };
+enum class EMenyvalg : uint8 { Play, Characters, Settings, Updates, Quit, Resume, Restart, MainMenu };
 
 /** Fanene paa hver figur, fra venstre. */
 enum class EMenyfane : uint8 { Overview, Weapon, Talents, Awakening };
@@ -18,10 +18,14 @@ class HORDESPILL_API FMenyFlyt
 {
 public:
 	EMenyside GetSide() const { return Side; }
-	/** Tittel, hovedmeny, figurer eller paa vei inn. */
-	bool IsBeforeRun() const { return Side < EMenyside::Playing || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Main); }
+	/** Tittel, hovedmeny, figurer, versjonsloggen eller paa vei inn. */
+	bool IsBeforeRun() const { return Side < EMenyside::Playing || Side == EMenyside::Updates || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Main); }
+	/** Skjermene der figuren paa forsiden staar bak menyen. */
+	bool IsShowingCover() const { return IsBeforeRun() && Side != EMenyside::Characters && Side != EMenyside::Entering; }
 	/** Runden er i gang, men skal staa helt stille. */
 	bool IsHoldingRun() const { return Side == EMenyside::Paused || Side == EMenyside::Upgrade || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Paused); }
+	/** Maalerne og hintene fra runden skal ikke skinne gjennom menyene og kortene. */
+	bool IsHidingMeters() const { return IsBeforeRun() || IsHoldingRun(); }
 	/** Valgene paa skjermen, ovenfra og ned. Tom for skjermer uten liste. */
 	static TConstArrayView<EMenyvalg> GetChoices(EMenyside Side);
 	int32 GetMarked() const { return Marked; }

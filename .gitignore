@@ -11,6 +11,8 @@ __pycache__/
 Content/Characters/
 # Den ferdige figuren, til opphavet er avklart
 Content/Figur/
+# Monstrene fra Meshy, importeres med Verktoy/importer_monstre.py
+Content/Monstre/
 Import/
 Meshy_*
 # Meshys editor-plugin og det den importerer
