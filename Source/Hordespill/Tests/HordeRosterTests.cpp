@@ -79,6 +79,13 @@ bool FRosterListTest::RunTest(const FString&)
 		TestEqual(FString(Id) + TEXT(" har angrep, Q og E"), New->Abilities.Num(), 3);
 		TestEqual(FString(Id) + TEXT(" kan hjelpe i laget"), TeamRules::GetAssist(New->Abilities).IsNone(), false);
 	}
+	for (const TCHAR* Id : { TEXT("luna"), TEXT("vesper") })
+	{
+		const FHordeCharacter* New = Roster.Find(Id);
+		if (!TestNotNull(FString(Id) + TEXT(" finnes"), New)) { continue; }
+		TestTrue(FString(Id) + TEXT(" proeves med laant angrep"), New->bUndecided && New->bTrial && New->Abilities.Num() > 0);
+		TestEqual(FString(Id) + TEXT(" spilles bare naar modellen er importert"), UHordeRoster::IsPlayable(*New), UHordeRoster::HasModel(*New));
+	}
 	TestNull(TEXT("ukjent id"), Roster.Find(TEXT("finnes-ikke")));
 	return true;
 }
