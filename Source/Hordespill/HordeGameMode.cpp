@@ -21,6 +21,7 @@
 #include "HordeRoster.h"
 #include "IldriPawn.h"
 #include "LandskapActor.h"
+#include "Meny/InnstillingLagring.h"
 #include "Meadow/MeadowManager.h"
 #include "Meny/Lag/RundeLagSystem.h"
 #include "Meny/MenyActor.h"
@@ -253,7 +254,8 @@ void AHordeGameMode::CountDamage(FRunRecord& Run) const
 
 void AHordeGameMode::RewardRun()
 {
-	if (bRewarded || bPractice || !Menu) { return; }
+	// Trening gir verken Starlight eller rekorder, og bruker ikke opp boons.
+	if (bRewarded || bRunIsTraining || !Menu) { return; }
 	bRewarded = true;
 	UHordeProgress* Progress = UHordeProgress::Get(this);
 	if (!Progress) { return; }
@@ -311,8 +313,6 @@ void AHordeGameMode::RestartRun()
 {
 	// En runde som avbrytes fra pausen, teller ogsaa.
 	RewardRun();
-	// Oppsettet kan byttes foer runden er slutt, saa den nye husker selv hva den er.
-	bPractice = bTraining;
 	RunTime = 0.f;
 	bRunOver = false;
 	bRewarded = false;
@@ -333,6 +333,7 @@ void AHordeGameMode::RestartRun()
 	Team->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
+	bRunIsTraining = bTraining;
 	PreparePlayer();
 	if (bTraining)
 	{
@@ -347,7 +348,7 @@ void AHordeGameMode::RestartRun()
 
 void AHordeGameMode::PreparePlayer()
 {
-	UHordeProgress* Progress = Menu ? UHordeProgress::Get(this) : nullptr;
+	UHordeProgress* Progress = Menu && !bTraining ? UHordeProgress::Get(this) : nullptr;
 	const TConstArrayView<EHordeUpgrade> Boons = Progress ? TConstArrayView<EHordeUpgrade>(Progress->BeginRun()) : TConstArrayView<EHordeUpgrade>();
 	// Foerst, saa figuren starter med riktig liv.
 	Upgrades->ResetForRun(Boons);
@@ -413,7 +414,7 @@ void AHordeGameMode::TickFocus()
 	if (Menu && Menu->IsBeforeRun()) { return; }
 	const URundeLagSystem* Lag = URundeLagSystem::Get(this);
 	const bool bCountingDown = Lag && Lag->IsCountingDown();
-	const bool bShouldPause = !FApp::HasFocus() || (Menu && Menu->IsPaused()) || bCountingDown;
+	const bool bShouldPause = UInnstillingLagring::IsAway() || (Menu && Menu->IsPaused()) || bCountingDown;
 	if (bShouldPause == GetWorld()->IsPaused()) { return; }
 	UGameplayStatics::SetGamePaused(this, bShouldPause);
 	UE_LOG(LogHordespill, Display, TEXT("%s"), bShouldPause ? TEXT("PAUSE uten fokus") : TEXT("FORTSETTER med fokus"));

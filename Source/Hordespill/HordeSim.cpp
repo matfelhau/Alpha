@@ -593,6 +593,7 @@ void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage,
 		FHordeSimHit Hit;
 		Hit.bHit = true;
 		Hit.EnemyPosition = Positions[Index];
+		Hit.Index = Index;
 		Hit.bKilled = Hurt(Index, Direction, Damage, Knockback, Effect, Source);
 		OnHit(Hit);
 	});
@@ -706,6 +707,12 @@ void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 	if (Effect != EHordeEffect::None && On.ReactGuard <= 0.f) { React(Index); }
 }
 
+void FHordeSim::Stop(int32 Index, float Seconds)
+{
+	FHordeEnemyState& State = States[Index];
+	if (IsAlive(Index) && !EnemyKinds::IsLarge(State.Kind)) { State.Stun = FMath::Max(State.Stun, Seconds); }
+}
+
 void FHordeSim::React(int32 Index)
 {
 	for (const FReactionRow& Row : ReactionRules::GetTable())
@@ -745,7 +752,8 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	State.bHitBefore |= bBasic;
 	// Bosser som tramper, faar ikke hjelp av klyngen.
 	const float Crowded = On.Crush > 0.f && Source != EHordeDamage::Other ? CrushedRules::GetDamageFactor(On.Crowd, EffectStrength) : 1.f;
-	const float Taken = Damage * State.HurtScale * FirstHit * Crowded;
+	const float Held = bAttack && On.Root > 0.f ? RootedDamage : 1.f;
+	const float Taken = Damage * State.HurtScale * FirstHit * Crowded * Held;
 	if (bAttack && On.Ink > 0.f)
 	{
 		// Bare livet den hadde igjen, saa et overdrevent slag ikke deler mer enn det tok.

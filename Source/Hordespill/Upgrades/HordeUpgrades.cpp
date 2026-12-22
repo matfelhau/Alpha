@@ -260,10 +260,13 @@ bool UHordeUpgrades::Take(int32 Index, bool bByPlayer)
 {
 	FUpgradeOffer Taken;
 	if (!Sim.Choose(Index, Taken)) { return false; }
-	// Uten meny er ingenting tilbudt.
-	if (AHordeGameMode* GameMode = Menu.IsValid() ? GetGameMode() : nullptr) { GameMode->GetCounter().AddPick(GetKey(Taken), bByPlayer ? Index : INDEX_NONE, Taken.Stars, FPlatformTime::Seconds() - OfferedAt); }
+	if (AHordeGameMode* GameMode = GetGameMode())
+	{
+		LogPick(GameMode->GetRunLog(), MakeOfferCard(Taken, 0));
+		// Uten meny er ingenting tilbudt.
+		if (Menu.IsValid()) { GameMode->GetCounter().AddPick(GetKey(Taken), bByPlayer ? Index : INDEX_NONE, Taken.Stars, FPlatformTime::Seconds() - OfferedAt); }
+	}
 	OfferedAt = 0.0;
-	if (AHordeGameMode* GameMode = GetGameMode()) { LogPick(GameMode->GetRunLog(), MakeOfferCard(Taken, 0)); }
 	if (Taken.IsElement())
 	{
 		SetSecond(Taken.Element);

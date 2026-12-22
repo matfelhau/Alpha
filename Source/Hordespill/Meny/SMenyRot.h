@@ -3,11 +3,11 @@
 #include "CoreMinimal.h"
 #include "../HordeRoster.h"
 #include "MenyFlyt.h"
-#include "MenyInnstillinger.h"
 #include "Widgets/SCompoundWidget.h"
 
 class AMenyActor;
 class SBox;
+class SInnstillingSide;
 class SScrollBox;
 
 /** Alle menyskjermene. Leser tilstanden fra AMenyActor, og sender tastetrykk og klikk tilbake dit. */
@@ -83,8 +83,6 @@ private:
 	TSharedRef<SWidget> BuildResult();
 	/** Summary og Your run. */
 	TSharedRef<SWidget> BuildResultTabs();
-	TSharedRef<SWidget> BuildSettings();
-	TSharedRef<SWidget> BuildSetting(EMenyinnstilling Row);
 	TSharedRef<SWidget> BuildUpdates();
 	TSharedRef<SWidget> BuildVersion(const struct FMenyVersjon& Version, bool bLast);
 	/** Versjonsnummeret nede til hoeyre paa tittelen og i hovedmenyen. */
@@ -105,6 +103,7 @@ private:
 	TWeakObjectPtr<AMenyActor> Owner;
 	TArray<FPage> Pages;
 	TSharedPtr<SScrollBox> Updates;
+	TSharedPtr<SInnstillingSide> Settings;
 	EMenyside RefreshedSide = EMenyside::Title;
 	TSharedPtr<SBox> Cards;
 	int32 CardsNumber = INDEX_NONE;

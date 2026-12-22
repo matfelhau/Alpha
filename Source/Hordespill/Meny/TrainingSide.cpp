@@ -5,6 +5,7 @@
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
 #include "HudLag.h"
+#include "InnstillingLagring.h"
 #include "InputCoreTypes.h"
 #include "MenyActor.h"
 #include "MenyMelding.h"
@@ -120,7 +121,7 @@ namespace TrainingSidePriv
 			if (Event.IsRepeat()) { return FReply::Handled(); }
 			if (Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom) { Start(); return FReply::Handled(); }
 			// Samme tast lukker som aapnet.
-			if ((Key == EKeys::T || Key == EKeys::Gamepad_Special_Left) && IsInRun() && Owner.IsValid()) { Owner->Back(); return FReply::Handled(); }
+			if ((Key == UInnstillingLagring::GetCurrentKeys().Get(EMenytast::Training, false) || Key == UInnstillingLagring::GetCurrentKeys().Get(EMenytast::Training, true)) && IsInRun() && Owner.IsValid()) { Owner->Back(); return FReply::Handled(); }
 			return FReply::Unhandled();
 		}
 
@@ -215,7 +216,7 @@ namespace TrainingSidePriv
 			DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Place, Size, Ink(Pen.Fade));
 			Put(Pen, GameText::DamagePerSecond, Body(22.f), Place.X + 28.f, Place.Y + 38.f, EAlign::Left, Cream());
 			Put(Pen, RundeTekst::Grouped(Damage), Heading(48.f, 20), Place.X + 28.f, Place.Y + 94.f, EAlign::Left, Gold());
-			const float Key = Put(Pen, GameText::TrainingKey, Body(17.f, EWeight::SemiBold), Place.X + 2.f, Place.Y + Size.Y + 26.f, EAlign::Left, Gold());
+			const float Key = Put(Pen, UInnstillingLagring::GetCurrentKeys().GetName(EMenytast::Training, false), Body(17.f, EWeight::SemiBold), Place.X + 2.f, Place.Y + Size.Y + 26.f, EAlign::Left, Gold());
 			Put(Pen, GameText::TrainingHint, Body(17.f), Place.X + Key + 14.f, Place.Y + Size.Y + 26.f, EAlign::Left, Cream(0.9f));
 		}
 

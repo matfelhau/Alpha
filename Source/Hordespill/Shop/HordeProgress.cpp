@@ -1,5 +1,6 @@
 #include "HordeProgress.h"
 
+#include "../HordeRoster.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "../Records/StatSample.h"
@@ -40,7 +41,7 @@ void UHordeProgress::Deinitialize()
 void UHordeProgress::Open(const FProgressStore& InStore)
 {
 	Store = InStore;
-	Wallet = Store->Read();
+	Progress = Store->Read();
 	bSaveFailed = false;
 }
 
@@ -55,41 +56,86 @@ void UHordeProgress::SaveHistory() { bHistoryFailed = HistoryStore.IsSet() && !H
 
 void UHordeProgress::Retry()
 {
-	if (bSaveFailed) { Save(Wallet); }
+	if (bSaveFailed) { Save(Progress); }
 	if (bHistoryFailed) { SaveHistory(); }
 }
 
-bool UHordeProgress::Save(const FWallet& Next)
+bool UHordeProgress::Save(const FProgress& Next)
 {
 	bSaveFailed = Store.IsSet() && !Store->Write(Next);
 	return !bSaveFailed;
 }
 
-bool UHordeProgress::Commit(const FWallet& Next)
+bool UHordeProgress::Commit(const FProgress& Next)
 {
 	if (!Save(Next)) { return false; }
-	Wallet = Next;
+	Progress = Next;
 	Retry();
 	return true;
 }
 
 bool UHordeProgress::Buy(EShopItem Item)
 {
-	FWallet Next = Wallet;
-	return Next.Buy(Item) && Commit(Next);
+	FProgress Next = Progress;
+	return Next.Wallet.Buy(Item) && Commit(Next);
 }
 
 bool UHordeProgress::Exchange(int32 Amount)
 {
-	FWallet Next = Wallet;
-	return Next.Exchange(Amount) && Commit(Next);
+	FProgress Next = Progress;
+	return Next.Wallet.Exchange(Amount) && Commit(Next);
+}
+
+TArray<FSummonResult> UHordeProgress::Summon(ESummonBanner Banner, int32 Count)
+{
+	FProgress Next = Progress;
+	FRandomStream Random(FMath::Rand32());
+	TArray<FSummonResult> Results = Next.Summons.Summon(Next.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()), Banner, Count, Random);
+	if (Results.Num() > 0 && !Commit(Next)) { Results.Reset(); }
+	return Results;
+}
+
+FSummonSaving UHordeProgress::GetSaving() const
+{
+	return Progress.Summons.GetSaving(Progress.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()));
+}
+
+bool UHordeProgress::SetSummonTarget(ESummonBanner Banner, FName Target)
+{
+	FProgress Next = Progress;
+	return Next.Summons.SetTarget(FSummonPool::FromRoster(UHordeRoster::Get()), Banner, Target) && Commit(Next);
+}
+
+bool UHordeProgress::BuyFourStar(FName Weapon)
+{
+	FProgress Next = Progress;
+	return Next.Summons.BuyFourStar(Next.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()), Weapon) && Commit(Next);
+}
+
+bool UHordeProgress::Temper(FName Weapon)
+{
+	FProgress Next = Progress;
+	return Next.Summons.Temper(Next.Wallet, Weapon) && Commit(Next);
+}
+
+bool UHordeProgress::UpgradeTalent(FName Figure, int32 Talent)
+{
+	FProgress Next = Progress;
+	return Next.Talents.Upgrade(Figure, Talent, Next.Wallet.Embers, TalentRules::IsReady(Figure, Talent)) && Commit(Next);
+}
+
+bool UHordeProgress::Grant(int32 Starlight)
+{
+	FProgress Next = Progress;
+	Next.Wallet.Earn(Starlight);
+	return Commit(Next);
 }
 
 const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 {
 	// En premie eller en runde fra sist kan vente paa aa bli lagret.
 	Retry();
-	RunBoons = Wallet.GetBoons();
+	RunBoons = Progress.Wallet.GetBoons();
 	BestBeforeRun = History.Records.Longest.Seconds;
 	return RunBoons;
 }
@@ -103,11 +149,12 @@ void UHordeProgress::EndRun(const FRunRecord& Run)
 	if (bRecorded || bCounted || bHistoryFailed) { SaveHistory(); }
 
 	LastReward = FWallet::GetReward(Run.Seconds);
-	Wallet.Earn(LastReward);
+	Progress.Wallet.Earn(LastReward);
+	if (LastReward > 0) { Progress.Summons.Welcome(); }
 	const bool bSpend = Run.Seconds >= ShopRules::BoonSeconds && RunBoons.Num() > 0;
-	if (bSpend) { Wallet.SpendBoons(RunBoons); }
+	if (bSpend) { Progress.Wallet.SpendBoons(RunBoons); }
 	RunBoons.Reset();
-	if (LastReward > 0 || bSpend) { Save(Wallet); }
+	if (LastReward > 0 || bSpend) { Save(Progress); }
 }
 
 void UHordeProgress::ShowSample()
@@ -116,10 +163,12 @@ void UHordeProgress::ShowSample()
 	HistoryStore.Reset();
 	bSaveFailed = false;
 	bHistoryFailed = false;
-	Wallet = FWallet();
-	Wallet.Starlight = 1240;
-	Wallet.Moonglass = 300;
-	Wallet.VitalityBoons = 1;
+	Progress = FProgress();
+	Progress.Wallet.Starlight = 1240;
+	Progress.Wallet.Embers = 240;
+	Progress.Wallet.Moonglass = 300;
+	Progress.Wallet.VitalityBoons = 1;
+	Progress.Wallet.Shards = 26;
 
 	FRecordBook& Records = History.Records;
 	Records = FRecordBook();

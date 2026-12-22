@@ -34,7 +34,7 @@ bool FProgressStore::KeepCopies()
 	return Missing.Num() == 0;
 }
 
-FWallet FProgressStore::Read()
+FProgress FProgressStore::Read()
 {
 	Missing.Reset();
 	// Filen framgangen faktisk ble lest fra.
@@ -49,16 +49,24 @@ FWallet FProgressStore::Read()
 		}
 		Source = UProgressSaveGame::GetBackup(Slot);
 		Save = Load(Source);
+		if (!Save && Disk->Exists(Source))
+		{
+			// Den kan vaere hel, men laast akkurat naa. Da er den det eneste som er igjen av framgangen.
+			UE_LOG(LogProgress, Warning, TEXT("Kopien i %s kan heller ikke leses."), *Source);
+			Missing.Add({ Source, UProgressSaveGame::GetUnreadable(Source) });
+		}
 	}
 	if (Save && Save->Version > UProgressSaveGame::CurrentVersion) { Missing.Add({ Source, UProgressSaveGame::GetNewer(Slot, Save->Version) }); }
 	KeepCopies();
-	if (!Save) { return FWallet(); }
-	FWallet Wallet = Save->Wallet;
-	Wallet.Limit();
-	return Wallet;
+	if (!Save) { return FProgress(); }
+	FProgress Progress{ Save->Wallet, Save->Summons, Save->Talents };
+	Progress.Wallet.Limit();
+	Progress.Summons.Limit();
+	Progress.Talents.Limit();
+	return Progress;
 }
 
-bool FProgressStore::Write(const FWallet& Wallet, int32 Version)
+bool FProgressStore::Write(const FProgress& Progress, int32 Version)
 {
 	if (!KeepCopies())
 	{
@@ -67,7 +75,9 @@ bool FProgressStore::Write(const FWallet& Wallet, int32 Version)
 	}
 	UProgressSaveGame* Save = NewObject<UProgressSaveGame>();
 	Save->Version = Version;
-	Save->Wallet = Wallet;
+	Save->Wallet = Progress.Wallet;
+	Save->Summons = Progress.Summons;
+	Save->Talents = Progress.Talents;
 	TArray<uint8> Bytes;
 	const bool bPacked = UGameplayStatics::SaveGameToMemory(Save, Bytes);
 	const uint32 Sum = FCrc::MemCrc32(Bytes.GetData(), Bytes.Num());

@@ -41,8 +41,8 @@ void FFrozenSim::Step(float DeltaSeconds, FHordeSim& Horde, float Factor, EHorde
 	for (int32 Index = 0; Index < Horde.Num(); ++Index)
 	{
 		FHordeEnemyState& State = Horde.EditState(Index);
-		// En ny fiende kan ha faatt samme plass. Den har ikke effekten.
-		if ((!Held[State.Slot] && !Due[State.Slot]) || !Horde.IsAlive(Index) || !Horde.HasEffect(Index, Effect)) { continue; }
+		// En ny fiende kan ha faatt samme plass. Den har ikke effekten. De som nettopp doede, har ingen plass lenger.
+		if (!Horde.IsAlive(Index) || (!Held[State.Slot] && !Due[State.Slot]) || !Horde.HasEffect(Index, Effect)) { continue; }
 		if (Held[State.Slot])
 		{
 			// Bosser og andre store gaar videre, som ved vanlige treff.
