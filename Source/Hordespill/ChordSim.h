@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "BeatClock.h"
 #include "HordeSim.h"
 #include "Templates/Function.h"
 
@@ -23,7 +24,41 @@ struct FChordRing
 	FVector2f Center = FVector2f(0.f, 0.f);
 	float Age = 0.f;
 	int64 Beat = 0;
+	/** Faktor paa stoerrelsen, satt da ringen ble slaatt. */
+	float Area = 1.f;
 	TBitArray<> Struck;
+};
+
+/** Angrepene foelger takten. Raskere angrep gir ekstra ringer midt mellom to slag, saa musikken fortsatt passer. */
+class FChordRhythm
+{
+public:
+	void Reset() { Charge = 0.f; bOffbeat = false; }
+
+	/** Kaller Play(BeatsBack, Age) for hvert slag og mellomslag som falt i dette bildet, i rekkefoelge. */
+	template <typename PlayType>
+	void Advance(const FBeatClock& Clock, float AttackSpeed, PlayType&& Play)
+	{
+		const float Half = Clock.GetBeatLength() * 0.5f;
+		for (int32 Back = Clock.GetPassed() - 1; Back >= 0; --Back)
+		{
+			if (bOffbeat) { Play(Back + 1, Clock.GetAge(Back) + Half); }
+			Play(Back, Clock.GetAge(Back));
+			// Hoeyst ett mellomslag per slag.
+			Charge = FMath::Min(Charge + FMath::Max(0.f, AttackSpeed - 1.f), 1.f + UE_KINDA_SMALL_NUMBER);
+			bOffbeat = Charge >= 1.f - UE_KINDA_SMALL_NUMBER;
+			if (bOffbeat) { Charge = FMath::Max(0.f, Charge - 1.f); }
+		}
+		if (bOffbeat && Clock.GetAge() >= Half)
+		{
+			bOffbeat = false;
+			Play(0, Clock.GetAge() - Half);
+		}
+	}
+
+private:
+	float Charge = 0.f;
+	bool bOffbeat = false;
 };
 
 /** Ren simulering av lydringene. */
@@ -37,11 +72,11 @@ public:
 
 	void Reset() { Rings.Reset(); }
 	/** Age er tiden siden slaget, saa ringen er like stor uansett bildefrekvens. */
-	void Play(const FVector2f& Center, int64 Beat, float Age);
+	void Play(const FVector2f& Center, int64 Beat, float Age, float Area = 1.f);
 	/** Flytter ringene som fantes fra foer, og lar alle slaa. */
 	void Step(float DeltaSeconds, FStrike Strike);
 
-	float GetRadius(const FChordRing& Ring) const { return FMath::Min(Settings.MaxRadius, Settings.StartRadius + Settings.Speed * Ring.Age); }
+	float GetRadius(const FChordRing& Ring) const { return Ring.Area * FMath::Min(Settings.MaxRadius, Settings.StartRadius + Settings.Speed * Ring.Age); }
 	float GetReachTime() const { return (Settings.MaxRadius - Settings.StartRadius) / Settings.Speed; }
 	/** 1 mens ringen brer seg, saa ned mot 0. */
 	float GetFade(const FChordRing& Ring) const { return 1.f - FMath::Clamp((Ring.Age - GetReachTime()) / Settings.FadeTime, 0.f, 1.f); }

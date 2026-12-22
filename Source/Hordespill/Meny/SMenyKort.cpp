@@ -38,7 +38,7 @@ void SMenyKort::Construct(const FArguments& Args, const FMenyKort& Card)
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 			[
-				SNew(STextBlock).Text(FText::FromString(Card.Level > 0 ? GameText::LevelNumber(Card.Level + 1) : FString(GameText::NewUpgrade))).Font(Body(18.f, EWeight::SemiBold)).ColorAndOpacity(Gold())
+				SNew(STextBlock).Text(FText::FromString(Card.MaxLevel <= 0 ? FString() : Card.Level > 0 ? GameText::LevelNumber(Card.Level + 1) : FString(GameText::NewUpgrade))).Font(Body(18.f, EWeight::SemiBold)).ColorAndOpacity(Gold())
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f, 0.f, 0.f)
 			[
