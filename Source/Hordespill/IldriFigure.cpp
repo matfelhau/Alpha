@@ -4,6 +4,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/SkeletalMesh.h"
+#include "FigurRegler.h"
 #include "FigurValg.h"
 #include "HordespillTypes.h"
 #include "IldriAnim.h"
@@ -105,7 +106,7 @@ bool UIldriFigure::BuildModel()
 	Anim->LowerArmBone = Choice->Underarm;
 	Anim->HandBone = Choice->Haand;
 	HandBone = Choice->Haand;
-	Anim->bRightHand = HandBone.ToString().Contains(TEXT("Right"));
+	Anim->bRightHand = FigurRegler::IsRightHand(HandBone);
 	if (Body->GetBoneIndex(HandBone) == INDEX_NONE) { UE_LOG(LogIldri, Warning, TEXT("Modellen har ikke benet '%s'"), *HandBone.ToString()); }
 	FlameLift = Choice->FlammeOver;
 	RunRate = Choice->LoepFart;
@@ -117,14 +118,15 @@ bool UIldriFigure::BuildModel()
 	UE_LOG(LogIldri, Display, TEXT("Modell %s, hoeyde %.1f, skala %.3f"), *Choice->Modell, Height, Scale);
 
 	Paints.Add(UMaterialInstanceDynamic::Create(VertexMaterial, this));
-	bCanBlink = true;
+	TArray<bool> HasBlink;
 	for (int32 Slot = 0; Slot < Body->GetNumMaterials(); ++Slot)
 	{
 		UMaterialInstanceDynamic* Paint = Body->CreateDynamicMaterialInstance(Slot);
 		float Value = 0.f;
-		if (Paint && Paint->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Blink")), Value)) { Paints.Add(Paint); }
-		else { bCanBlink = false; }
+		HasBlink.Add(Paint && Paint->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Blink")), Value));
+		if (HasBlink.Last()) { Paints.Add(Paint); }
 	}
+	bCanBlink = FigurRegler::BlinksWithMaterial(HasBlink);
 	BuildFlame();
 	return true;
 }
