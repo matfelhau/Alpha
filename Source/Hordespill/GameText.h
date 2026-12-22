@@ -389,7 +389,7 @@ namespace GameText
 	inline const TCHAR* const NotNow = TEXT("Not now");
 	inline const TCHAR* const KeyPreview = TEXT("E");
 	inline const TCHAR* const FusionActive = TEXT("Active");
-	inline FString LevelOf(int32 Level, int32 Max) { return FString::Printf(TEXT("Level %d / %d"), Level, Max); }
+	inline FString LevelOf(int32 Number, int32 Max) { return FString::Printf(TEXT("Level %d / %d"), Number, Max); }
 	inline FString LevelsTo(int32 Missing, const FString& Name)
 	{
 		if (Missing <= 0) { return FString::Printf(TEXT("%s is ready"), *Name); }

@@ -31,7 +31,7 @@ TArray<FSidefelt> FFigurrad::GetFields() const
 	return Fields;
 }
 
-bool FFigurrad::Open(int32 Index)
+bool FFigurrad::OpenPage(int32 Index)
 {
 	const TArray<FFigurradvalg> Choices = Read();
 	if (!Choices.IsValidIndex(Index)) { return false; }
@@ -56,7 +56,7 @@ FReply SFigurrad::OnKeyDown(const FGeometry&, const FKeyEvent& Event)
 	static const FKey Pads[] = { EKeys::NumPadOne, EKeys::NumPadTwo, EKeys::NumPadThree, EKeys::NumPadFour, EKeys::NumPadFive, EKeys::NumPadSix, EKeys::NumPadSeven };
 	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Numbers); ++Index)
 	{
-		if (Event.GetKey() == Numbers[Index] || Event.GetKey() == Pads[Index]) { return Row->Open(Index) ? FReply::Handled() : FReply::Unhandled(); }
+		if (Event.GetKey() == Numbers[Index] || Event.GetKey() == Pads[Index]) { return Row->OpenPage(Index) ? FReply::Handled() : FReply::Unhandled(); }
 	}
 	return FReply::Unhandled();
 }
