@@ -1,6 +1,7 @@
 #include "RundeLagSystem.h"
 
 #include "../../BossManager.h"
+#include "../../ChestManager.h"
 #include "../../HordeGameMode.h"
 #include "../../HordeManager.h"
 #include "../../IldriPawn.h"
@@ -9,8 +10,6 @@
 #include "../MenyFigurer.h"
 #include "../RundeTreff.h"
 #include "Camera/PlayerCameraManager.h"
-#include "Engine/Engine.h"
-#include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -18,8 +17,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Misc/Paths.h"
-#include "RundeLagValg.h"
-#include "SRundeLag.h"
+#include "RundeLagLagring.h"
+#include "LagTegning.h"
 #include "Stats/Stats.h"
 
 namespace RundeLagSystemPriv
@@ -51,24 +50,12 @@ TStatId URundeLagSystem::GetStatId() const
 	RETURN_QUICK_DECLARE_CYCLE_STAT(URundeLagSystem, STATGROUP_Tickables);
 }
 
-void URundeLagSystem::Deinitialize()
-{
-	if (Widget && GEngine && GEngine->GameViewport) { GEngine->GameViewport->RemoveViewportWidgetContent(Widget.ToSharedRef()); }
-	Widget.Reset();
-	Super::Deinitialize();
-}
-
 void URundeLagSystem::SetUp()
 {
-	bReady = true;
-	const TSharedRef<FRundeLagVisning> NewView = MakeShared<FRundeLagVisning>();
-	View = NewView;
-	if (!FApp::CanEverRender() || !GEngine || !GEngine->GameViewport) { return; }
+	View = MakeShared<FRundeLagVisning>();
+	if (!FApp::CanEverRender()) { return; }
 	White = LoadObject<UTexture2D>(nullptr, TEXT("/Engine/EngineResources/WhiteSquareTexture.WhiteSquareTexture"));
 	RundeLagSystemPriv::SetImage(View->White, White);
-	SAssignNew(Widget, SRundeLag, NewView);
-	// Rett over SRundeHud, og under menyene.
-	GEngine->GameViewport->AddViewportWidgetContent(Widget.ToSharedRef(), 11);
 }
 
 void URundeLagSystem::StartRun()
@@ -78,6 +65,7 @@ void URundeLagSystem::StartRun()
 	LastLevel = 1;
 	LastExp = 0;
 	LastHealth = -1.f;
+	LastChests = 0;
 	Healed = 0.f;
 	MapAge = 1000.f;
 	bBossWarned = false;
@@ -91,13 +79,12 @@ void URundeLagSystem::Tick(float DeltaSeconds)
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AIldriPawn* Player = GameMode ? GameMode->GetIldri() : nullptr;
 	if (!Player) { return; }
-	if (!bReady) { SetUp(); }
+	if (!View) { SetUp(); }
 	const float Real = static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1));
 	TickCountdown(*GameMode, Real);
 
 	const AMenyActor* Menu = GameMode->GetMenu();
 	const bool bHidden = (Menu && Menu->IsHidingMeters()) || GameMode->IsRunOver();
-	View->Shown = bHidden ? FMath::Max(0.f, View->Shown - 6.f * Real) : FMath::Min(1.f, View->Shown + 6.f * Real);
 	const float RunTime = GameMode->GetRunTime();
 	const float Passed = RunTime - LastRunTime;
 	if (Passed < 0.f) { StartRun(); }
@@ -107,7 +94,7 @@ void URundeLagSystem::Tick(float DeltaSeconds)
 	// Staar runden stille, staar alt annet ogsaa stille.
 	if (Passed == 0.f || bHidden) { return; }
 
-	const URundeLagValg& Wanted = URundeLagValg::Get();
+	const URundeLagLagring& Wanted = URundeLagLagring::Get();
 	const float Step = FMath::Max(0.f, Passed);
 	View->Element = Player->GetElement();
 	View->Streak = Streak.GetShownCount();
@@ -123,7 +110,7 @@ void URundeLagSystem::TickCountdown(const AHordeGameMode& GameMode, float DeltaS
 {
 	const AMenyActor* Menu = GameMode.GetMenu();
 	// Automatiske kjoeringer og menybildene skal gaa uten stopp.
-	const bool bWanted = Menu && !AMenyActor::IsPhotographing() && URundeLagValg::Get().IsOn(ERundedel::Countdown);
+	const bool bWanted = Menu && !AMenyActor::IsPhotographing() && URundeLagLagring::Get().IsOn(ERundedel::Countdown);
 	const bool bBefore = Countdown.IsRunning();
 	// Uten fokus staar runden stille uansett. Da venter tallene ogsaa.
 	const float Step = FApp::HasFocus() ? DeltaSeconds : 0.f;
@@ -153,15 +140,21 @@ void URundeLagSystem::ReadPickups(const AHordeGameMode& GameMode, float DeltaSec
 		Healed -= Whole;
 		Pickups.Add(EPlukk::Health, Whole);
 	}
+	const AHordeManager* Horde = GameMode.GetHorde();
+	const AChestManager* Chests = Horde ? Horde->GetChests() : nullptr;
+	const int32 Left = Chests ? Chests->GetChests().Num() : 0;
+	// En kiste forsvinner bare naar den blir aapnet.
+	if (Left < LastChests) { Pickups.Add(EPlukk::Chest, 0); }
+	LastChests = Left;
 	Pickups.Step(DeltaSeconds);
 	View->Rows.Reset();
-	if (URundeLagValg::Get().IsOn(ERundedel::PickupFeed)) { View->Rows.Append(Pickups.GetRows()); }
+	if (URundeLagLagring::Get().IsOn(ERundedel::PickupFeed)) { View->Rows.Append(Pickups.GetRows()); }
 }
 
 void URundeLagSystem::ReadMap(const AHordeGameMode& GameMode, float DeltaSeconds)
 {
 	const AHordeManager* Horde = GameMode.GetHorde();
-	View->bMap = Horde && White && URundeLagValg::Get().IsOn(ERundedel::Minimap);
+	View->bMap = Horde && White && URundeLagLagring::Get().IsOn(ERundedel::Minimap);
 	MapAge += DeltaSeconds;
 	if (!View->bMap || MapAge < RundeLagSystemPriv::MapSeconds) { return; }
 	MapAge = 0.f;
@@ -181,6 +174,16 @@ void URundeLagSystem::ReadMap(const AHordeGameMode& GameMode, float DeltaSeconds
 		Mark.Icon = Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern");
 		Mark.Tint = FLinearColor(FColor(0xC7, 0x9B, 0xFF));
 		Mark.Place = View->Map.GetPlace(Place);
+	}
+	if (const AChestManager* Chests = Horde->GetChests())
+	{
+		for (const FHordeChest& Chest : Chests->GetChests())
+		{
+			FKartmerke& Mark = View->Marks.AddDefaulted_GetRef();
+			Mark.Icon = TEXT("Chest");
+			Mark.Tint = FLinearColor(FColor(0xF2, 0xD0, 0x8A));
+			Mark.Place = View->Map.GetPlace(Chest.Position);
+		}
 	}
 }
 
@@ -219,5 +222,5 @@ void URundeLagSystem::ReadLine(const AHordeGameMode& GameMode)
 			if (Portrait) { RundeLagSystemPriv::SetImage(View->Portrait, Portrait); }
 		}
 	}
-	View->LineShown = URundeLagValg::Get().IsOn(ERundedel::Callouts) ? Voice.GetShown(RunTime) : 0.f;
+	View->LineShown = URundeLagLagring::Get().IsOn(ERundedel::Callouts) ? Voice.GetShown(RunTime) : 0.f;
 }
