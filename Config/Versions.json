@@ -1,5 +1,19 @@
 [
 	{
+		"version": "v10",
+		"date": "2026-12-22",
+		"title": "Team of Three",
+		"changes": [
+			"Two helpers join the fight, each with their own ability",
+			"Tamsin and Maya have their own attacks and abilities",
+			"Reroll, banish or hold cards, mark favourites, or let Auto Pick choose for you",
+			"A Fusion screen that shows what you still need",
+			"Training Ground: pick enemies, a boss and your level, and see your damage per second",
+			"Change any key or controller button, and set text size, camera distance and screen shake in Settings",
+			"Rings at your feet show when your abilities are ready, and the screen goes quiet when no enemies are near"
+		]
+	},
+	{
 		"version": "v9",
 		"date": "2026-12-22",
 		"title": "Seven elements",
@@ -12,6 +26,7 @@
 			"Arrows point to the nearest boss chest",
 			"Bosses make an entrance, and their defeat gets its own moment",
 			"New enemies introduce themselves, and tough ones show their health",
+			"New sounds for every element, Fusion and the garden on fire",
 			"See burning, resonance and roots on the boss, and the odds inside a chest"
 		]
 	},

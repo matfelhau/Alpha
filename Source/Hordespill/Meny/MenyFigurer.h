@@ -10,6 +10,8 @@ struct FMenyEvne
 	FString Text;
 	/** false = ikke i spillet ennaa. */
 	bool bReady = false;
+	/** Navnet i figurlisten. */
+	FName Id;
 };
 
 /** Et vaapen figuren kan bruke. */
@@ -63,6 +65,8 @@ namespace MenyFigurer
 	HORDESPILL_API bool SetElement(UHordeSelection* Selection, int32 Figure, EHordeElement Element);
 	/** Med navn etter det valgte elementet. */
 	HORDESPILL_API TArray<FMenyEvne> GetAbilities(UHordeSelection* Selection, int32 Figure);
+	/** Navnet slik det vises paa figuren som er valgt. Tomt naar hun ikke har evnen. */
+	HORDESPILL_API FString GetAbilityName(UHordeSelection* Selection, FName Ability);
 	/** Tom naar figuren ikke har noe vaapen aa bruke. */
 	HORDESPILL_API TArray<FMenyVaapen> GetWeapons(UHordeSelection* Selection, int32 Figure);
 	/** Det som er tatt i bruk. Uten navn naar figuren ikke har noe. */

@@ -4,6 +4,7 @@
 #include "Components/SceneComponent.h"
 #include "EffectManager.h"
 #include "Engine/StaticMesh.h"
+#include "Fiender/TrainingSim.h"
 #include "GameText.h"
 #include "HAL/PlatformTime.h"
 #include "HordeSim.h"
@@ -151,8 +152,10 @@ void ABossManager::SetUpModel(int32 Which, UInstancedStaticMeshComponent* Mesh, 
 
 // --- Grensesnitt ---
 
-void ABossManager::ResetForRun()
+void ABossManager::ResetForRun(const FTrainingSetup* Training)
 {
+	if (Training) { Brain.Repeat(Training->Boss, 3.f); }
+	else { Brain.StopRepeating(); }
 	Brain.Reset(++RunSeed);
 	Shown = FBossView();
 	bAlive = false;

@@ -51,12 +51,7 @@ namespace RundeHudPriv
 			Put(Pen, Ability.Badge, Body(16.f, EWeight::SemiBold), Badge.X, Badge.Y, EAlign::Center, Cream());
 		}
 		const FVector2f Key(Center.X, Center.Y + 72.f);
-		const FSlateFontInfo KeyFont = Body(13.f, EWeight::SemiBold);
-		float Ignored = 0.f;
-		const float KeyWidth = FMath::Max(30.f, Measure(Ability.Key, KeyFont, Ignored) + 16.f);
-		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Key - FVector2f(0.5f * KeyWidth, 13.f), FVector2f(KeyWidth, 26.f), Gold(0.75f * Pen.Fade));
-		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Key - FVector2f(0.5f * KeyWidth - 1.5f, 11.5f), FVector2f(KeyWidth - 3.f, 23.f), Ink(Pen.Fade));
-		Put(Pen, Ability.Key, KeyFont, Key.X, Key.Y, EAlign::Center, Gold());
+		DrawKey(Pen, Ability.Key, Key);
 	}
 
 	const FLinearColor Alarm(FColor(0xFF, 0x5A, 0x5F));
@@ -254,7 +249,7 @@ namespace RundeHudPriv
 			// Tettere naar raden er full, saa den ikke naar bort i livlinja til bossen.
 			const float Apart = View.Powerups.Num() > 6 ? 80.f : 92.f;
 			const float X = 76.f + Apart * Index;
-			DrawUpgrade(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X, 62.f), 36.f, Powerup.Icon, Tint);
+			DrawUpgrade(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X, 62.f), 36.f, Powerup.Icon, Tint, Powerup.bMaxed ? 1.f : 0.f);
 			DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X - 0.5f * (Apart - 8.f), 105.f), FVector2f(Apart - 8.f, 20.f), Ink(0.62f * Pen.Fade));
 			for (int32 Pip = 0; Pip < 5; ++Pip)
 			{

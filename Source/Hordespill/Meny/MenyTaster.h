@@ -4,7 +4,7 @@
 #include "InputCoreTypes.h"
 
 /** Det som kan gjoeres med en tast i runden. Navnene lagres, se MenyTaster.cpp. */
-enum class EMenytast : uint8 { Up, Left, Down, Right, Ability1, Ability2, Pause, Restart, Count };
+enum class EMenytast : uint8 { Up, Left, Down, Right, Ability1, Ability2, Helper1, Helper2, Training, Pause, Restart, Count };
 
 /** Tastene spilleren har valgt, for tastatur og kontroller. Uten Slate og lagring, saa de kan testes. */
 class HORDESPILL_API FMenyTaster

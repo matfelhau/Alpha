@@ -6,8 +6,10 @@
 #include "../GameText.h"
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
+#include "../HordeRoster.h"
 #include "../IldriPawn.h"
 #include "Engine/Texture2D.h"
+#include "MenyFigurer.h"
 #include "MenyStil.h"
 #include "Misc/App.h"
 #include "Misc/PackageName.h"
@@ -109,31 +111,48 @@ namespace BossLagPriv
 	}
 
 	/** En ruter med tegn, navnet og tallet. */
-	void DrawEffect(const FPen& Pen, float X, const FString& Element, const TCHAR* Name, const FString& Value, const FLinearColor& Tint)
+	void DrawEffect(const FPen& Pen, float X, EHordeElement Element, const TCHAR* Name, const FString& Value)
 	{
 		constexpr float Y = 168.f;
+		const FLinearColor Tint = MenyFigurer::GetTint(Element);
 		DrawDiamond(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X, Y), 33.f, Ink(0.92f * Pen.Fade));
-		DrawElement(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(X, Y), 31.f, Element, Tint.CopyWithNewOpacity(Pen.Fade));
+		DrawElement(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(X, Y), 31.f, MenyFigurer::GetElementName(Element), Tint.CopyWithNewOpacity(Pen.Fade));
 		Put(Pen, Name, Heading(22.f, 20), X + 44.f, Y - 13.f, EAlign::Left, Cream());
 		Put(Pen, Value, Body(21.f, EWeight::SemiBold), X + 44.f, Y + 15.f, EAlign::Left, Tint);
 	}
 
 	void DrawBossEffects(const FPen& Pen, const FHordeEffects& On)
 	{
-		const int32 Num = (On.Burn > 0.f ? 1 : 0) + (On.Charges > 0 ? 1 : 0) + (On.Root > 0.f ? 1 : 0);
+		struct FTimed
+		{
+			EHordeElement Element;
+			const TCHAR* Name;
+			float Left;
+		};
+		const FTimed Timed[] = {
+			{ EHordeElement::Fire, GameText::Burning, On.Burn },
+			{ EHordeElement::Bloom, GameText::Rooted, On.Root },
+			{ EHordeElement::Water, GameText::Soaked, On.Soak },
+			{ EHordeElement::Time, GameText::Echo, On.Echo },
+			{ EHordeElement::Gravity, GameText::Crushed, On.Crush },
+			{ EHordeElement::Magnetism, GameText::Magnetized, On.Magnet },
+			{ EHordeElement::Ink, GameText::Inked, On.Ink },
+		};
+		int32 Num = On.Charges > 0 ? 1 : 0;
+		for (const FTimed& Each : Timed) { Num += Each.Left > 0.f ? 1 : 0; }
 		constexpr float Apart = 230.f;
 		float X = Pen.W * 0.5f - 60.f - Apart * 0.5f * static_cast<float>(Num - 1);
-		if (On.Burn > 0.f)
-		{
-			DrawEffect(Pen, X, TEXT("Fire"), GameText::Burning, GameText::SecondsLeft(FMath::CeilToInt32(On.Burn)), FLinearColor(FColor(0xFF, 0x8A, 0x4C)));
-			X += Apart;
-		}
 		if (On.Charges > 0)
 		{
-			DrawEffect(Pen, X, TEXT("Sound"), GameText::Resonance, FString::Printf(TEXT("%d / %d"), On.Charges, ElementEffects::MaxCharges), FLinearColor(FColor(0xF0, 0x6A, 0xC0)));
+			DrawEffect(Pen, X, EHordeElement::Sound, GameText::Resonance, FString::Printf(TEXT("%d / %d"), On.Charges, ElementEffects::MaxCharges));
 			X += Apart;
 		}
-		if (On.Root > 0.f) { DrawEffect(Pen, X, TEXT("Bloom"), GameText::Rooted, GameText::SecondsLeft(FMath::CeilToInt32(On.Root)), FLinearColor(FColor(0x8C, 0xE0, 0x8A))); }
+		for (const FTimed& Each : Timed)
+		{
+			if (Each.Left <= 0.f) { continue; }
+			DrawEffect(Pen, X, Each.Element, Each.Name, GameText::SecondsLeft(FMath::CeilToInt32(Each.Left)));
+			X += Apart;
+		}
 	}
 
 	struct FTough
@@ -202,7 +221,8 @@ namespace BossLagPriv
 			Clock = FMath::Fmod(Clock + GetReal(Source), 1000.f);
 			const FBossMoments* Moments = GetMoments(Source);
 			Arrival = Moments ? Moments->GetArrival() : 0.f;
-			Defeat = Moments ? Moments->GetDefeat() : 0.f;
+			// Paa Training Ground er det ingen premie aa vise.
+			Defeat = Moments && !Source.GameMode.GetTraining() ? Moments->GetDefeat() : 0.f;
 			if (!Moments) { return; }
 			Boss = Moments->GetKind();
 			FightTime = Moments->GetFightTime();
@@ -260,7 +280,8 @@ namespace BossLagPriv
 			LastRunTime = Source.GameMode.GetRunTime();
 			const AHordeManager* Horde = Source.GameMode.GetHorde();
 			const FBossMoments* Moments = GetMoments(Source);
-			if (!Horde || !Moments) { return; }
+			// Paa Training Ground har man selv valgt dem.
+			if (!Horde || !Moments || Source.GameMode.GetTraining()) { return; }
 			for (int32 Kind = 0; Kind < EnemyKinds::Num; ++Kind)
 			{
 				if (Horde->IsOut(static_cast<EHordeKind>(Kind))) { Cards.See(static_cast<EHordeKind>(Kind)); }

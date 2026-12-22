@@ -128,8 +128,8 @@ bool FInnstillingTasterTest::RunTest(const FString&)
 {
 	FMenyTaster Keys;
 	TestTrue(TEXT("Fra start er ingenting endret"), Keys.IsDefault() && Keys.GetMoveNames() == TEXT("WASD"));
-	TestTrue(TEXT("En ledig tast"), Keys.Set(EMenytast::Ability1, false, EKeys::F) && !Keys.IsUsed(EKeys::Q));
-	TestTrue(TEXT("En opptatt tast bytter plass"), Keys.Set(EMenytast::Ability2, false, EKeys::F) && Keys.Get(EMenytast::Ability1, false) == EKeys::E);
+	TestTrue(TEXT("En ledig tast"), Keys.Set(EMenytast::Ability1, false, EKeys::G) && !Keys.IsUsed(EKeys::Q));
+	TestTrue(TEXT("En opptatt tast bytter plass"), Keys.Set(EMenytast::Ability2, false, EKeys::G) && Keys.Get(EMenytast::Ability1, false) == EKeys::E);
 	TestFalse(TEXT("Esc er bare for pausen"), Keys.Set(EMenytast::Restart, false, EKeys::Escape));
 	TestTrue(TEXT("Pausen kan flyttes"), Keys.Set(EMenytast::Pause, false, EKeys::P));
 	TestTrue(TEXT("og tilbake"), Keys.Set(EMenytast::Pause, false, EKeys::Escape));
@@ -139,7 +139,7 @@ bool FInnstillingTasterTest::RunTest(const FString&)
 	TestFalse(TEXT("Kontrolleren har sin egen kolonne"), Keys.Set(EMenytast::Ability1, false, EKeys::Gamepad_FaceButton_Left));
 	TestFalse(TEXT("Stikken er bevegelse"), Keys.Set(EMenytast::Ability1, true, EKeys::Gamepad_LeftStick_Up));
 	TestFalse(TEXT("Bevegelse paa kontroller kan ikke byttes"), Keys.Set(EMenytast::Up, true, EKeys::Gamepad_DPad_Up));
-	TestTrue(TEXT("Knapper kan byttes"), Keys.Set(EMenytast::Ability1, true, EKeys::Gamepad_RightTrigger));
+	TestTrue(TEXT("Knapper kan byttes"), Keys.Set(EMenytast::Ability1, true, EKeys::Gamepad_FaceButton_Top));
 	TestTrue(TEXT("Lange navn faar mellomrom"), Keys.Set(EMenytast::Up, false, EKeys::SpaceBar) && Keys.GetMoveNames() == TEXT("Space A S D"));
 
 	FMenyTaster Loaded;
@@ -148,9 +148,9 @@ bool FInnstillingTasterTest::RunTest(const FString&)
 	{
 		for (const bool bPad : { false, true }) { TestTrue(TEXT("Likt etter lagring"), Loaded.Get(static_cast<EMenytast>(Action), bPad) == Keys.Get(static_cast<EMenytast>(Action), bPad)); }
 	}
-	Loaded.Load({ TEXT("tull"), TEXT("Fly=F"), TEXT("Ability1=Finnesikke"), TEXT("Ability2=Escape") });
+	Loaded.Load({ TEXT("tull"), TEXT("Fly=G"), TEXT("Ability1=Finnesikke"), TEXT("Ability2=Escape") });
 	TestTrue(TEXT("Det som ikke kan brukes, hoppes over"), Loaded.IsDefault());
-	Loaded.Load({ TEXT("Ability1=F"), TEXT("Ability2=F") });
+	Loaded.Load({ TEXT("Ability1=G"), TEXT("Ability2=G") });
 	TestTrue(TEXT("To like taster gir standarden"), Loaded.IsDefault());
 	return true;
 }
@@ -185,8 +185,8 @@ bool FInnstillingLagringTest::RunTest(const FString&)
 	int32 KeyChanges = 0;
 	First->OnKeysChanged.AddLambda([&KeyChanges] { ++KeyChanges; });
 	FMenyTaster Keys;
-	Keys.Set(EMenytast::Ability1, false, EKeys::F);
-	Keys.Set(EMenytast::Ability2, true, EKeys::Gamepad_RightTrigger);
+	Keys.Set(EMenytast::Ability1, false, EKeys::G);
+	Keys.Set(EMenytast::Ability2, true, EKeys::Gamepad_FaceButton_Top);
 	First->SetKeys(Keys);
 	TestEqual(TEXT("Runden faar beskjed om nye taster"), KeyChanges, 1);
 	First->SaveConfig(CPF_Config, *File, GConfig, false);
@@ -198,7 +198,7 @@ bool FInnstillingLagringTest::RunTest(const FString&)
 	const FMenyInnstillinger Loaded = Second->Read();
 	TestTrue(TEXT("Resten av Gameplay ogsaa"), Loaded.ScreenShake == 35 && Loaded.CameraDistance == 2 && Loaded.TextSize == 0 && !Loaded.bAutoPause);
 	FInnstillingTestAccess::ReadKeys(*Second);
-	TestTrue(TEXT("Tastene ogsaa"), Second->GetKeys().Get(EMenytast::Ability1, false) == EKeys::F && Second->GetKeys().Get(EMenytast::Ability2, true) == EKeys::Gamepad_RightTrigger);
+	TestTrue(TEXT("Tastene ogsaa"), Second->GetKeys().Get(EMenytast::Ability1, false) == EKeys::G && Second->GetKeys().Get(EMenytast::Ability2, true) == EKeys::Gamepad_FaceButton_Top);
 
 	FInnstillingTestAccess::SetRaw(*Second, -30, 5000, 60, 7);
 	Second->LimitValues();

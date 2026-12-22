@@ -86,6 +86,9 @@ enum class EHordeDamage : uint8
 	Burst,
 	/** Brann og sjokkboelger. */
 	Effect,
+	/** Hver sin hjelper i Team of Three. */
+	AssistOne,
+	AssistTwo,
 	/** Resten, f.eks. horden som blir trampet ned av en boss. */
 	Other,
 	Count
@@ -127,6 +130,12 @@ public:
 
 	/** Fjerner alt og nullstiller tellere og tilfeldighet. */
 	void Reset(int32 Seed);
+	/** Lokker fiendene innen Radius til Position i stedet for til spilleren. En ny erstatter den forrige. Lancer, Lampwisp, Thornback og bossene lar seg ikke lokke. */
+	void SetLure(const FVector2f& Position, float Radius, float Seconds);
+	void ClearLure() { LureLeft = 0.f; }
+	bool HasLure() const { return LureLeft > 0.f; }
+	/** Stedet en fiende som lar seg lokke, skal gaa til herfra: lokkemaaten hvis den er naer nok, ellers spilleren. */
+	FVector2f GetTarget(const FVector2f& From, const FVector2f& PlayerPosition) const { return IsLured(From) ? LurePosition : PlayerPosition; }
 	/** bChase = false: fiendene vandrer rolig i stedet for aa jage. */
 	void Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool bChase);
 
@@ -163,9 +172,9 @@ public:
 	/** Som over, men bare det Reaches slipper gjennom, for sveip og andre former. */
 	void HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, FReaches Reaches, TFunctionRef<void(const FHordeSimHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
 	/** Skader alle som beroerer strekket, hver fiende hoeyst en gang per Interval, ogsaa naar flere strekk overlapper. Ingen dytt. Gir antall treff. */
-	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect);
+	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Trail);
 	/** En puls: alle innenfor faar skade og dytt, og Bonus i tillegg hvis de alt har effekten. Gir antall treff. */
-	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect);
+	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Burst);
 	bool HasEffect(int32 Index, EHordeEffect Effect) const;
 	/** Treffer akkurat denne, uansett hvem som staar i veien. true hvis den doede. */
 	bool HitOne(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect, EHordeDamage Source) { return IsAlive(Index) && Hurt(Index, Direction, Damage, Knockback, Effect, Source); }
@@ -241,6 +250,9 @@ private:
 	/** Brann, sjokkboelger og nedtelling. bDamage = false naar runden er over: effektene toner ut uten aa drepe. */
 	void StepEffects(float H, bool bDamage);
 	void React(int32 Index);
+	/** Deler ut skaden merkede fiender har samlet. */
+	void ShareInk(float H, bool bDamage);
+	bool IsLured(const FVector2f& From) const { return LureLeft > 0.f && FVector2f::DistSquared(From, LurePosition) <= LureRadius * LureRadius; }
 	/** Kaller Visit(Index) for alle levende som beroerer sirkelen. */
 	template <typename VisitType> void ForEachInCircle(const FVector2f& Center, float Radius, VisitType Visit) const;
 	void RemoveDead();
@@ -262,6 +274,12 @@ private:
 	/** Bare gyldig i steg der bAnyCrushed er satt. */
 	FGravityField Gravity;
 	bool bAnyCrushed = false;
+	/** Skaden paa merkede fiender siden forrige gang den ble delt ut. */
+	float InkPool = 0.f;
+	float InkClock = 0.f;
+	FVector2f LurePosition = FVector2f(0.f, 0.f);
+	float LureRadius = 0.f;
+	float LureLeft = 0.f;
 	TArray<FHordeHitMark> Marks;
 	bool bMarking = false;
 	/** Slaar i neste steg, saa et angrep er ferdig med aa telle treff foerst. */

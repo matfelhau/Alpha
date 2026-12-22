@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "Evner/BlazeSim.h"
 #include "HordeRoster.h"
 #include "Meny/RundeTreff.h"
 #include "IldriPawn.generated.h"
@@ -52,6 +53,9 @@ public:
 	double GetSweepHeight() const;
 	/** Hvor lenge til neste kast, saa armen kan lades opp i tide. */
 	void SetTimeToCast(float Seconds) { TimeToCast = Seconds; }
+	/** Rusher i loeperetningen, eller dit hun ser naar hun staar. Ingenting skader henne underveis. */
+	void Dash(float Distance, float Time);
+	bool IsDashing() const { return DashMove.IsRunning(); }
 	/** Kort kameraristing, Strength 0..1. */
 	void AddCameraKick(float Strength);
 	/** For autotest: styrer bevegelse uten tastatur. */
@@ -81,8 +85,11 @@ private:
 	void OnRestartPressed();
 	void OnConfirmPressed();
 	void OnQuitPressed();
+	void OnTrainingPressed();
 	/** Se AAbilityManager. */
 	void OnAbilityPressed(int32 Slot);
+	/** Se ATeamManager. */
+	void OnHelperPressed(int32 Helper);
 	void TryRestartAfterDeath();
 
 	FVector ReadMoveInput() const;
@@ -112,7 +119,10 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> RestartAction;
 	UPROPERTY() TObjectPtr<UInputAction> ConfirmAction;
 	UPROPERTY() TObjectPtr<UInputAction> QuitAction;
+	/** Endrer oppsettet paa Training Ground. */
+	UPROPERTY() TObjectPtr<UInputAction> TrainingAction;
 	UPROPERTY() TArray<TObjectPtr<UInputAction>> AbilityActions;
+	UPROPERTY() TArray<TObjectPtr<UInputAction>> HelperActions;
 
 	/** Null hvis mannequinen mangler; da brukes den enkle figuren under. */
 	UPROPERTY() TObjectPtr<UIldriFigure> Figure;
@@ -147,6 +157,7 @@ private:
 	float CastYaw = 0.f;
 	float CastFacingTime = 0.f;
 	float HitProtection = 0.f;
+	FDashSim DashMove;
 	float TimeSinceDeath = 0.f;
 
 	// Animasjon.

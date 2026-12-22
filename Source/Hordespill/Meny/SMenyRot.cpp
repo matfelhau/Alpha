@@ -4,6 +4,7 @@
 #include "../GameText.h"
 #include "InnstillingLagring.h"
 #include "InputCoreTypes.h"
+#include "KortTegning.h"
 #include "MenyActor.h"
 #include "MenyDeler.h"
 #include "MenyFigurer.h"
@@ -17,6 +18,7 @@
 #include "SInnstillingSide.h"
 #include "SMenyKnapp.h"
 #include "SMenyKort.h"
+#include "SMenyKortvalg.h"
 #include "SMenyTegning.h"
 #include "STalentSide.h"
 #include "Styling/CoreStyle.h"
@@ -194,7 +196,7 @@ namespace
 			{
 				const FRundePowerup& Powerup = Result.Powerups[Index];
 				const float At = Left + 36.f + 86.f * Index;
-				DrawUpgrade(Out, Layer + 2, Geometry, FVector2f(At, Low + 80.f), 36.f, Powerup.Icon, (Powerup.bElement ? Tint : Gold()).CopyWithNewOpacity(Fade));
+				DrawUpgrade(Out, Layer + 2, Geometry, FVector2f(At, Low + 80.f), 36.f, Powerup.Icon, (Powerup.bElement ? Tint : Gold()).CopyWithNewOpacity(Fade), Powerup.bMaxed ? 1.f : 0.f);
 				Put(Pen, Powerup.Name, Body(13.5f), At, Low + 138.f, EAlign::Center, Cream());
 				Put(Pen, FString::FromInt(Powerup.Level), Body(19.5f, EWeight::SemiBold), At, Low + 166.f, EAlign::Center, Gold());
 			}
@@ -384,7 +386,12 @@ void SMenyRot::Refresh()
 
 // --- Inndata ---
 
-bool SMenyRot::SendToParts(const FGeometry& Geometry, const FKeyEvent& Event)
+namespace
+{
+	bool IsFlipKey(const FKey& Key) { return Key == EKeys::F || Key == EKeys::Gamepad_LeftShoulder; }
+}
+
+bool SMenyRot::SendToParts(const FGeometry& Geometry, const FKeyEvent& Event, bool bUp)
 {
 	// Tilleggene ligger oppaa siden, og faar tastene foerst. Holdes i live her: en tast kan bytte skjerm.
 	TArray<TSharedPtr<SWidget>> Order;
@@ -395,7 +402,7 @@ bool SMenyRot::SendToParts(const FGeometry& Geometry, const FKeyEvent& Event)
 	if (GetSide() == EMenyside::Characters) { Order.Add(TabWidget); }
 	for (const TSharedPtr<SWidget>& Each : Order)
 	{
-		if (Each && Each->OnKeyDown(Geometry, Event).IsEventHandled()) { return true; }
+		if (Each && (bUp ? Each->OnKeyUp(Geometry, Event) : Each->OnKeyDown(Geometry, Event)).IsEventHandled()) { return true; }
 	}
 	return false;
 }
@@ -447,6 +454,10 @@ FReply SMenyRot::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 		if (Key == EKeys::One || Key == EKeys::NumPadOne) { Owner->PickCard(0); return FReply::Handled(); }
 		if (Key == EKeys::Two || Key == EKeys::NumPadTwo) { Owner->PickCard(1); return FReply::Handled(); }
 		if (Key == EKeys::Three || Key == EKeys::NumPadThree) { Owner->PickCard(2); return FReply::Handled(); }
+		if (Key == EKeys::R || Key == EKeys::Gamepad_FaceButton_Left) { Owner->UseCardChoice(EKortvalg::Reroll); return FReply::Handled(); }
+		if (Key == EKeys::B || Key == EKeys::Gamepad_FaceButton_Top) { Owner->UseCardChoice(EKortvalg::Banish); return FReply::Handled(); }
+		if (Key == EKeys::H || Key == EKeys::Gamepad_RightShoulder) { Owner->UseCardChoice(EKortvalg::Hold); return FReply::Handled(); }
+		if (IsFlipKey(Key)) { Owner->SetFlipping(true); return FReply::Handled(); }
 	}
 	if (GetSide() == EMenyside::Characters)
 	{
@@ -456,6 +467,21 @@ FReply SMenyRot::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 		if (Key == EKeys::E || Key == EKeys::Gamepad_DPad_Right) { Owner->MoveOption(1); return FReply::Handled(); }
 	}
 	return FReply::Unhandled();
+}
+
+FReply SMenyRot::OnKeyUp(const FGeometry& Geometry, const FKeyEvent& Event)
+{
+	if (!Owner.IsValid()) { return FReply::Unhandled(); }
+	if (SendToParts(Geometry, Event, true)) { return FReply::Handled(); }
+	if (!IsFlipKey(Event.GetKey())) { return FReply::Unhandled(); }
+	Owner->SetFlipping(false);
+	return FReply::Handled();
+}
+
+void SMenyRot::OnFocusLost(const FFocusEvent& Event)
+{
+	// Tasten kan slippes mens et annet vindu har tastaturet.
+	if (Owner.IsValid()) { Owner->SetFlipping(false); }
 }
 
 FReply SMenyRot::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
@@ -1010,13 +1036,23 @@ TSharedRef<SWidget> SMenyRot::BuildUpgrade()
 {
 	return SNew(SOverlay)
 		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.4f, 0.55f, 0.5f) ]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.f, 0.f, 0.f, 30.f)
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.f, 0.f, 0.f, 90.f)
 		[
 			SNew(SVerticalBox)
+			.Visibility_Lambda([this] { return Owner.IsValid() && Owner->GetMaxed().IsOn() ? EVisibility::Hidden : EVisibility::SelfHitTestInvisible; })
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::LevelUpTitle, Heading(60.f, 60), Cream()) ]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f, 0.f, 6.f) [ Rule(560.f, true) ]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::ChooseUpgrade, Body(21.f), Cream(0.85f)) ]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 48.f, 0.f, 0.f) [ SAssignNew(Cards, SBox) ]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 34.f, 0.f, 0.f) [ SAssignNew(Cards, SBox) ]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 26.f, 0.f, 0.f)
+			[
+				SNew(SMenyKortvalg)
+				// Stjernene til kortet som snus, trenger plassen.
+				.Visibility_Lambda([this] { return Owner.IsValid() && Owner->GetReveal().IsOn() ? EVisibility::Hidden : EVisibility::Visible; })
+				.OnRead_Lambda([this] { return Owner.IsValid() ? Owner->GetCardChoices() : FMenyKortvalg(); })
+				.OnReadCard_Lambda([this]() -> const FMenyKort* { return Owner.IsValid() ? Owner->GetMarkedCard() : nullptr; })
+				.OnPress_Lambda([this](EKortvalg Choice) { if (Owner.IsValid()) { Owner->UseCardChoice(Choice); } })
+			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(34.f, 0.f, 0.f, 96.f) // over livmaaleren
 		[
@@ -1024,6 +1060,14 @@ TSharedRef<SWidget> SMenyRot::BuildUpgrade()
 			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeysTabs, GameText::HintMove) ]
 			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeyEnter, GameText::Select) ]
 			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeysCards, GameText::Select) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeyFlip, GameText::HoldToFlip) ]
+		]
+		+ SOverlay::Slot()
+		[
+			SNew(SMenyTegning).Draw([this](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+			{
+				if (Owner.IsValid()) { KortTegning::DrawMaxed(RundeTegning::FPen{ Out, Layer, Geometry, Geometry.GetLocalSize().X, Geometry.GetLocalSize().Y, Fade }, Owner->GetMaxedCard(), Owner->GetMaxed()); }
+			})
 		];
 }
 
@@ -1035,11 +1079,28 @@ TSharedRef<SWidget> SMenyRot::BuildCards()
 	{
 		Row->AddSlot().AutoWidth().Padding(20.f, 0.f)
 		[
-			SNew(SMenyKort, Offer[Index])
-			.Number(Index + 1)
-			.Marked_Lambda([this, Index] { return Owner.IsValid() && Owner->GetFlow().GetMarked() == Index; })
-			.OnMark_Lambda([this, Index] { if (Owner.IsValid()) { Owner->Mark(Index); } })
-			.OnPress_Lambda([this, Index] { if (Owner.IsValid()) { Owner->PickCard(Index); } })
+			SNew(SOverlay)
+			+ SOverlay::Slot()
+			[
+				SNew(SMenyTegning).Draw([this, Index](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+				{
+					if (!Owner.IsValid() || !Owner->IsRevealed(Index)) { return; }
+					const RundeTegning::FPen Pen{ Out, Layer, Geometry, Geometry.GetLocalSize().X, Geometry.GetLocalSize().Y, Fade };
+					KortTegning::DrawRevealRays(Pen, Owner->GetReveal());
+					KortTegning::DrawRevealStars(Pen, Owner->GetReveal());
+				})
+			]
+			+ SOverlay::Slot()
+			[
+				SNew(SMenyKort, Offer[Index])
+				.Number(Index + 1)
+				.Marked_Lambda([this, Index] { return Owner.IsValid() && Owner->GetFlow().GetMarked() == Index; })
+				.Flipped_Lambda([this, Index] { return Owner.IsValid() && Owner->IsFlipping(Index); })
+				.Turned_Lambda([this, Index] { return Owner.IsValid() && Owner->IsRevealed(Index) ? Owner->GetReveal().GetPart(KortTider::RevealTurn, KortTider::RevealTurned) : 1.f; })
+				.Dim_Lambda([this, Index] { return Owner.IsValid() && !Owner->IsRevealed(Index) ? 0.72f * (1.f - Owner->GetReveal().GetPart(KortTider::Reveal - 0.3f, KortTider::Reveal)) : 0.f; })
+				.OnMark_Lambda([this, Index] { if (Owner.IsValid() && !Owner->GetReveal().IsOn()) { Owner->Mark(Index); } })
+				.OnPress_Lambda([this, Index] { if (Owner.IsValid()) { Owner->PickCard(Index); } })
+			]
 		];
 	}
 	return Row;

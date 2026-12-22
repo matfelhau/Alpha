@@ -58,6 +58,9 @@ namespace InnstillingSidePriv
 		case EMenyinnstilling::Move: return GameText::MoveKeys;
 		case EMenyinnstilling::Ability1: return GameText::AbilityNumber(1);
 		case EMenyinnstilling::Ability2: return GameText::AbilityNumber(2);
+		case EMenyinnstilling::Helper1: return GameText::HelperNumber(1);
+		case EMenyinnstilling::Helper2: return GameText::HelperNumber(2);
+		case EMenyinnstilling::Training: return GameText::TrainingGroundKey;
 		case EMenyinnstilling::Pause: return GameText::PauseKey;
 		case EMenyinnstilling::Restart: return GameText::RestartKey;
 		case EMenyinnstilling::ResetKeys: return GameText::ResetKeys;
@@ -84,6 +87,9 @@ namespace InnstillingSidePriv
 		case EMenyinnstilling::Move: return GameText::AboutMove;
 		case EMenyinnstilling::Ability1:
 		case EMenyinnstilling::Ability2: return GameText::AboutAbility;
+		case EMenyinnstilling::Helper1:
+		case EMenyinnstilling::Helper2: return GameText::AboutHelper;
+		case EMenyinnstilling::Training: return GameText::AboutTraining;
 		case EMenyinnstilling::Pause: return GameText::AboutPause;
 		case EMenyinnstilling::Restart: return GameText::AboutRestart;
 		case EMenyinnstilling::ResetKeys: return GameText::AboutResetKeys;
@@ -262,6 +268,9 @@ TArray<EMenytast> SInnstillingSide::GetActions(EMenyinnstilling Row)
 	case EMenyinnstilling::Move: return { EMenytast::Up, EMenytast::Left, EMenytast::Down, EMenytast::Right };
 	case EMenyinnstilling::Ability1: return { EMenytast::Ability1 };
 	case EMenyinnstilling::Ability2: return { EMenytast::Ability2 };
+	case EMenyinnstilling::Helper1: return { EMenytast::Helper1 };
+	case EMenyinnstilling::Helper2: return { EMenytast::Helper2 };
+	case EMenyinnstilling::Training: return { EMenytast::Training };
 	case EMenyinnstilling::Pause: return { EMenytast::Pause };
 	case EMenyinnstilling::Restart: return { EMenytast::Restart };
 	default: return {};

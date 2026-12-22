@@ -3,7 +3,7 @@
 namespace
 {
 	/** Navnene i filen. Kan ikke endres uten at spilleren mister valgene sine. */
-	const TCHAR* const ActionNames[FMenyTaster::Num] = { TEXT("Up"), TEXT("Left"), TEXT("Down"), TEXT("Right"), TEXT("Ability1"), TEXT("Ability2"), TEXT("Pause"), TEXT("Restart") };
+	const TCHAR* const ActionNames[FMenyTaster::Num] = { TEXT("Up"), TEXT("Left"), TEXT("Down"), TEXT("Right"), TEXT("Ability1"), TEXT("Ability2"), TEXT("Helper1"), TEXT("Helper2"), TEXT("Training"), TEXT("Pause"), TEXT("Restart") };
 	const TCHAR* const PadPrefix = TEXT("Pad");
 }
 
@@ -16,8 +16,11 @@ FMenyTaster::FMenyTaster()
 		{ EKeys::D, EKeys::Invalid },
 		{ EKeys::Q, EKeys::Gamepad_LeftShoulder },
 		{ EKeys::E, EKeys::Gamepad_RightShoulder },
+		{ EKeys::F, EKeys::Gamepad_LeftTrigger },
+		{ EKeys::C, EKeys::Gamepad_RightTrigger },
+		{ EKeys::T, EKeys::Gamepad_Special_Left },
 		{ EKeys::Escape, EKeys::Gamepad_Special_Right },
-		{ EKeys::R, EKeys::Gamepad_Special_Left },
+		{ EKeys::R, EKeys::Gamepad_DPad_Down },
 	};
 	for (int32 Action = 0; Action < Num; ++Action)
 	{

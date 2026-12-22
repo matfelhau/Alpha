@@ -231,6 +231,32 @@ bool FWeaponWaveHitTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponOwnFigureTest, "Hordespill.Vaapen.EkstraBareTilEgenFigur", WeaponTest::Flags)
+bool FWeaponOwnFigureTest::RunTest(const FString&)
+{
+	auto CountWide = [](EWeaponEffect Effect, bool bSignature, bool bFullChain)
+	{
+		FWeaponSim Weapon;
+		Weapon.Reset(Effect, bSignature);
+		int32 Wide = 0;
+		for (int32 Attack = 0; Attack < 12; ++Attack) { Wide += Weapon.NextAttack(bFullChain).Area > 1.f ? 1 : 0; }
+		return Wide;
+	};
+	TestEqual(TEXT("Full kjede hos Lyric: annenhver"), CountWide(EWeaponEffect::WideFourth, true, true), 6);
+	TestEqual(TEXT("Uten full kjede: hver fjerde"), CountWide(EWeaponEffect::WideFourth, true, false), 3);
+	TestEqual(TEXT("Hos en annen figur: hver fjerde"), CountWide(EWeaponEffect::WideFourth, false, true), 3);
+	TestEqual(TEXT("Et annet vaapen faar ingenting av kjeden"), CountWide(EWeaponEffect::Push, true, true), 0);
+
+	FWeaponSim Scythe;
+	Scythe.Reset(EWeaponEffect::Execute, true);
+	TestEqual(TEXT("Harvest hos Juniper"), Scythe.GetHarvestArea(), WeaponRules::HarvestArea);
+	Scythe.Reset(EWeaponEffect::Execute, false);
+	TestEqual(TEXT("Ikke hos andre"), Scythe.GetHarvestArea(), 1.f);
+	Scythe.Reset(EWeaponEffect::SweepHeal, true);
+	TestEqual(TEXT("Ikke med Wayside"), Scythe.GetHarvestArea(), 1.f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponTextTest, "Hordespill.Vaapen.TekstBareForEffekterSomVirker", WeaponTest::Flags)
 bool FWeaponTextTest::RunTest(const FString&)
 {
@@ -247,8 +273,9 @@ bool FWeaponTextTest::RunTest(const FString&)
 		TestEqual(Weapon.Id.ToString() + TEXT(" har tekst bare naar effekten finnes"), WeaponRules::GetText(Effect).IsEmpty(), Effect == EWeaponEffect::None);
 	}
 	TestTrue(TEXT("Aurora faar vite om boelgen"), WeaponRules::GetSignatureText(EWeaponEffect::FirstHit, TEXT("Aurora")).Contains(TEXT("With Aurora")));
-	TestTrue(TEXT("Ingen ekstra tekst foer Lyric faar Drop"), WeaponRules::GetSignatureText(EWeaponEffect::WideFourth, TEXT("Lyric")).IsEmpty());
-	TestTrue(TEXT("Ingen ekstra tekst foer Juniper faar Harvest"), WeaponRules::GetSignatureText(EWeaponEffect::Execute, TEXT("Juniper")).IsEmpty());
+	TestTrue(TEXT("Lyric faar vite om Drop"), WeaponRules::GetSignatureText(EWeaponEffect::WideFourth, TEXT("Lyric")).Contains(TEXT("With Lyric")));
+	TestTrue(TEXT("Juniper faar vite om Harvest"), WeaponRules::GetSignatureText(EWeaponEffect::Execute, TEXT("Juniper")).Contains(TEXT("25%")));
+	TestTrue(TEXT("Dawnless har ikke noe ekstra"), WeaponRules::GetSignatureText(EWeaponEffect::FullCircleFifth, TEXT("Aurora")).IsEmpty());
 	return true;
 }
 

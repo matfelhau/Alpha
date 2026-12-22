@@ -28,6 +28,8 @@ public:
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual const FSlateBrush* GetFocusBrush() const override { return nullptr; }
 	virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
+	virtual FReply OnKeyUp(const FGeometry& Geometry, const FKeyEvent& Event) override;
+	virtual void OnFocusLost(const FFocusEvent& Event) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 
 private:
@@ -57,7 +59,7 @@ private:
 	/** Page toner inn og ut etter hvilken skjerm som er oppe. */
 	void AddPage(const TSharedRef<class SOverlay>& Stack, EMenyside Side, const TSharedRef<SWidget>& Content, const FBuild& Build = nullptr);
 	/** Det som er meldt inn, faar tastene foer menyen. true naar tasten er brukt. */
-	bool SendToParts(const FGeometry& Geometry, const FKeyEvent& Event);
+	bool SendToParts(const FGeometry& Geometry, const FKeyEvent& Event, bool bUp = false);
 	TSharedRef<SWidget> BuildTitle();
 	TSharedRef<SWidget> BuildMain();
 	TSharedRef<SWidget> BuildCharacters();

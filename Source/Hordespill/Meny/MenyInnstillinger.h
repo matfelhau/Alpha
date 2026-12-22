@@ -10,7 +10,7 @@ enum class EMenyinnstilling : uint8
 	/** Delene av skjermen under runden, i samme rekkefoelge som ERundedel. */
 	KillStreak, Countdown, PickupFeed, Minimap, Callouts, Rings, QuietHud,
 	/** Tastene. Bevegelse er en rad med fire taster. */
-	Move, Ability1, Ability2, Pause, Restart, ResetKeys,
+	Move, Ability1, Ability2, Helper1, Helper2, Training, Pause, Restart, ResetKeys,
 	Count
 };
 

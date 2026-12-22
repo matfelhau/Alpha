@@ -114,7 +114,7 @@ void AHordeManager::BeginPlay()
 	// -HordeBlanding: den faste bestanden fra -HordeBench faar med alle monstrene.
 	bMixedPopulation = FParse::Param(FCommandLine::Get(), TEXT("HordeBlanding"));
 
-	// -HordeEffekt=Burning, Resonance, Rooted, Soaked, Echo, Crushed eller Magnetized gir alle treff den effekten. -HordeEffektAlle legger den paa hele horden, til ytelsestest.
+	// -HordeEffekt=Burning, Resonance, Rooted, Soaked, Echo, Crushed, Magnetized eller Inked gir alle treff den effekten. -HordeEffektAlle legger den paa hele horden, til ytelsestest.
 	FString Forced;
 	if (FParse::Value(FCommandLine::Get(), TEXT("HordeEffekt="), Forced))
 	{
@@ -125,6 +125,7 @@ void AHordeManager::BeginPlay()
 		else if (Forced == TEXT("Echo")) { ForcedEffect = EHordeEffect::Echo; }
 		else if (Forced == TEXT("Crushed")) { ForcedEffect = EHordeEffect::Crushed; }
 		else if (Forced == TEXT("Magnetized")) { ForcedEffect = EHordeEffect::Magnetized; }
+		else if (Forced == TEXT("Inked")) { ForcedEffect = EHordeEffect::Inked; }
 	}
 	bEffectOnAll = FParse::Param(FCommandLine::Get(), TEXT("HordeEffektAlle"));
 	Effects = GetWorld()->SpawnActor<AEffectManager>();
@@ -233,8 +234,12 @@ void AHordeManager::ResetForRun()
 	Shots.Reset();
 	Scrap.Reset();
 	Wildfire.Reset();
+	Events = FHordeHendelser();
 	if (Effects) { Effects->ResetForRun(); }
-	if (Bosses) { Bosses->ResetForRun(); }
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const FTrainingSetup* Setup = GameMode ? GameMode->GetTraining() : nullptr;
+	if (Setup) { Training.Reset(*Setup, RunSeed); }
+	if (Bosses) { Bosses->ResetForRun(Setup); }
 	if (Chests) { Chests->ResetForRun(); }
 }
 
@@ -285,16 +290,16 @@ void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damag
 	HandleDeaths();
 }
 
-int32 AHordeManager::HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect)
+int32 AHordeManager::HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect, EHordeDamage Source)
 {
-	const int32 Hits = Sim.HitTrail(Start, End, Radius, Damage, Interval, PickEffect(Effect));
+	const int32 Hits = Sim.HitTrail(Start, End, Radius, Damage, Interval, PickEffect(Effect), Source);
 	HandleDeaths();
 	return Hits;
 }
 
-int32 AHordeManager::HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect)
+int32 AHordeManager::HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect, EHordeDamage Source)
 {
-	const int32 Hits = Sim.HitBurst(Center, Radius, Damage, Bonus, Knockback, PickEffect(Effect));
+	const int32 Hits = Sim.HitBurst(Center, Radius, Damage, Bonus, Knockback, PickEffect(Effect), Source);
 	HandleDeaths();
 	return Hits;
 }
@@ -316,7 +321,9 @@ void AHordeManager::HandleDeaths()
 {
 	if (Sim.GetDeaths().Num() == 0) { return; }
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
-	if (APickupManager* Pickups = GameMode ? GameMode->GetPickups() : nullptr)
+	// Training Ground gir verken EXP eller kister.
+	const bool bRewards = !GameMode || !GameMode->GetTraining();
+	if (APickupManager* Pickups = GameMode && bRewards ? GameMode->GetPickups() : nullptr)
 	{
 		for (const FHordeDeath& Death : Sim.GetDeaths())
 		{
@@ -328,7 +335,7 @@ void AHordeManager::HandleDeaths()
 	{
 		if (Death.bFlower && Effects) { Effects->AddFlower(Death.Position); }
 		if (Death.bScrap) { Scrap.Drop(Death.Position); }
-		if (Chests && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
+		if (Chests && bRewards && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
 	}
 	Sim.ClearDeaths();
 }
@@ -392,6 +399,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 	{
 		if (Sim.GetAliveCount() != FixedPopulation) { Sim.SetPopulation(FixedPopulation, PlayerPosition, bMixedPopulation); }
 	}
+	else if (bChase && GameMode->GetTraining()) { Training.Step(DeltaSeconds, PlayerPosition, Sim); }
 	else if (bChase)
 	{
 		const float RunTime = GameMode->GetRunTime();
@@ -410,7 +418,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 	// Fast bestand er til maaling og bilder, uten bosser.
 	if (Bosses && FixedPopulation < 0 && GameMode) { Bosses->BeforeStep(DeltaSeconds, GameMode->GetRunTime(), PlayerPosition, bChase, Sim, Shots, Ildri); }
 	Sim.Step(DeltaSeconds, PlayerPosition, bHunt);
-	Scrap.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), Sim, bHunt);
+	Events.ScrapHits += Scrap.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), Sim, bHunt);
 	HandleReactions(FMath::Min(DeltaSeconds, HordeMaxShotFrame), bHunt);
 	HandleDeaths();
 
@@ -432,6 +440,8 @@ void AHordeManager::Tick(float DeltaSeconds)
 		for (const FHordeEcho& Echo : Sim.GetEchoes()) { Effects->AddEcho(Echo); }
 		Effects->Update(DeltaSeconds, Sim, Scrap, Wildfire);
 	}
+	Events.Waves += Sim.GetWaves().Num();
+	Events.Echoes += Sim.GetEchoes().Num();
 	Sim.ClearWaves();
 	Sim.ClearEchoes();
 
@@ -569,7 +579,7 @@ void AHordeManager::SetTint(EHordeKind Kind, int32 Slot, const FHordeEffects& On
 {
 	const int32 Charged = FMath::RoundToInt(Charge * 15.f);
 	const FShownEffects Shown(On);
-	const uint16 Tint = static_cast<uint16>(Shown.GetKey() | Charged << 9);
+	const uint16 Tint = static_cast<uint16>(Shown.GetKey() | Charged << FShownEffects::KeyBits);
 	if (SentTint[Slot] == Tint) { return; }
 	SentTint[Slot] = Tint;
 
