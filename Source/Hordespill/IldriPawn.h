@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "HordeRoster.h"
+#include "Meny/RundeTreff.h"
 #include "IldriPawn.generated.h"
 
 class UCameraComponent;
@@ -13,6 +14,7 @@ class UInputMappingContext;
 class UMaterialInstanceDynamic;
 class USceneComponent;
 class UStaticMesh;
+struct FHordeCharacter;
 
 /** Spilleren: WASD, kamera skraatt ovenfra, plassholderfigur, liv. */
 UCLASS()
@@ -26,7 +28,9 @@ public:
 	// --- Laast grensesnitt, brukes av andre filer ---
 	void ResetForRun();
 	/** Ett fiendetreff. Usaarbarhetstid etter treff haandteres her. Returnerer true hvis skaden telte. */
-	bool TakeHit(float Damage, const FVector& From);
+	bool TakeHit(float Damage, const FVector& From, EHordeKind Kind = EHordeKind::Count, bool bShot = false);
+	/** De siste treffene i runden. */
+	const FRundeTreffLogg& GetHits() const { return Hits; }
 	bool IsAlive() const { return Health > 0.f; }
 	float GetHealth() const { return Health; }
 	float GetMaxHealth() const;
@@ -38,6 +42,8 @@ public:
 	FVector GetMuzzleLocation() const;
 	/** Kalles naar en ildkule skytes, retning i XY. */
 	void NotifyCast(const FVector& Direction);
+	/** Alle kast og sveip til naa. Lydene ser paa den. */
+	uint32 GetCastCount() const { return CastCount; }
 	/** Sveiper med armen. Step er plassen i figurens Sweeps, Rate farten paa animasjonen. */
 	void NotifySweep(const FVector& Direction, int32 Step, float Rate);
 	/** Verdenshoeyden buen skal ligge i, der haanden er. */
@@ -56,6 +62,10 @@ public:
 	void SetLively(bool bWanted) { bLively = bWanted; }
 	/** Figuren som vises naa. */
 	FName GetShownId() const { return ShownId; }
+
+	/** Bytter figuren som vises. bSimple tvinger fram den enkle reservefiguren, som ellers bare brukes naar modellene mangler. */
+	void ShowCharacter(const FHordeCharacter& Character, bool bSimple);
+	bool IsShowingSimple() const { return FigureRoot != nullptr; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -84,6 +94,7 @@ private:
 	void ShowSelected();
 	/** Et nytt valg i menyen vises med en gang. */
 	void ShowChoice();
+	void ClearFigure();
 	void BuildFigure();
 	USceneComponent* AddPivot(USceneComponent* Parent, const FVector& Offset);
 	/** Size er ferdig stoerrelse i cm. Paint er indeks i Paints. */
@@ -122,6 +133,7 @@ private:
 	FName ShownId;
 	EHordeElement Element = EHordeElement::Fire;
 	float Health = 100.f;
+	FRundeTreffLogg Hits;
 	bool bAutopilot = false;
 	bool bInvulnerable = false;
 
@@ -141,6 +153,7 @@ private:
 	float TimeToCast = 100.f;
 	int32 Sweep = -1;
 	int32 SweepCount = 0;
+	uint32 CastCount = 0;
 	float SweepTime = 0.f;
 	float SweepRate = 1.f;
 	float NearCamera = 0.f;

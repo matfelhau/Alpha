@@ -26,30 +26,49 @@ public:
 	void Refresh();
 	virtual void Tick(const FGeometry& Geometry, const double Time, const float DeltaSeconds) override;
 	virtual bool SupportsKeyboardFocus() const override { return true; }
+	virtual const FSlateBrush* GetFocusBrush() const override { return nullptr; }
 	virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 
 private:
+	using FBuild = TFunction<TSharedRef<SWidget>(AMenyActor&)>;
+
+	/** En side eller et tillegg som er meldt inn, se MenyMelding.h. Bygges naar skjermen aapnes. */
+	struct FPart
+	{
+		FBuild Build;
+		TSharedPtr<SBox> Box;
+		TSharedPtr<SWidget> Widget;
+	};
+
 	struct FPage
 	{
 		EMenyside Side;
 		TSharedPtr<SWidget> Widget;
 		float Shown = 0.f;
+		TArray<FPart> Parts;
+		/** FMenyFlyt::GetNumber da delene ble bygget. */
+		int32 Number = 0;
 	};
 
 	EMenyside GetSide() const;
 	bool IsSelected(int32 Index) const;
 	float GetScale() const;
 	/** Page toner inn og ut etter hvilken skjerm som er oppe. */
-	void AddPage(const TSharedRef<class SOverlay>& Stack, EMenyside Side, const TSharedRef<SWidget>& Content);
+	void AddPage(const TSharedRef<class SOverlay>& Stack, EMenyside Side, const TSharedRef<SWidget>& Content, const FBuild& Build = nullptr);
+	/** Det som er meldt inn, faar tastene foer menyen. true naar tasten er brukt. */
+	bool SendToParts(const FGeometry& Geometry, const FKeyEvent& Event);
 	TSharedRef<SWidget> BuildTitle();
 	TSharedRef<SWidget> BuildMain();
 	TSharedRef<SWidget> BuildCharacters();
 	TSharedRef<SWidget> BuildDetails(int32 Index);
 	TSharedRef<SWidget> BuildTabs();
+	/** Navnet paa en fane, som lyser naar den vises og kan klikkes. */
+	TSharedRef<SWidget> BuildTabLabel(const TCHAR* Name, TFunction<bool()> IsShown, TFunction<void(AMenyActor&)> OnPress);
 	/** Innholdet i fanen som vises. */
 	TSharedRef<SWidget> BuildTab(int32 Index, EMenyfane Tab);
 	TSharedRef<SWidget> BuildOverview(int32 Index);
+	TSharedRef<SWidget> BuildSelect(int32 Index);
 	TSharedRef<SWidget> BuildWeapons(int32 Index);
 	TSharedRef<SWidget> BuildTalents(int32 Index);
 	TSharedRef<SWidget> BuildAwakening(int32 Index);
@@ -60,6 +79,8 @@ private:
 	TSharedRef<SWidget> BuildEntering();
 	TSharedRef<SWidget> BuildPaused();
 	TSharedRef<SWidget> BuildResult();
+	/** Summary og Your run. */
+	TSharedRef<SWidget> BuildResultTabs();
 	TSharedRef<SWidget> BuildSettings();
 	TSharedRef<SWidget> BuildSetting(EMenyinnstilling Row);
 	TSharedRef<SWidget> BuildUpdates();
@@ -76,7 +97,6 @@ private:
 	TSharedRef<SWidget> BuildList(EMenyside Side, float Width);
 	/** Ett valg, som markeres og velges med baade taster og mus. */
 	TSharedRef<SWidget> BuildChoice(EMenyside Side, int32 Index, float Width);
-	TSharedRef<SWidget> BuildHint(const TCHAR* Key, const TCHAR* Meaning);
 	/** Tasthjelpen nederst, lik paa alle skjermene. */
 	TSharedRef<SWidget> BuildHints(bool bCanGoBack, bool bTabs = false);
 
@@ -94,10 +114,12 @@ private:
 	int32 DetailsFigure = INDEX_NONE;
 	float DetailsShown = 0.f;
 	TSharedPtr<SBox> TabBody;
+	TSharedPtr<SWidget> TabWidget;
 	EMenyfane BodyTab = EMenyfane::Overview;
 	/** Det fanen ble bygget med, saa den bygges paa nytt naar noe er byttet. */
 	EHordeElement BodyElement = EHordeElement::Fire;
 	FName BodyWeapon;
+	int32 BodyNumber = 0;
 	float BodyShown = 0.f;
 	FVector2f LastSize = FVector2f(1920.f, 1080.f);
 };

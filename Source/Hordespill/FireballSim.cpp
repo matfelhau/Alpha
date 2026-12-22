@@ -37,7 +37,8 @@ void FFireballSim::Reset()
 
 bool FFireballSim::TickTrigger(float DeltaSeconds, bool bHasTarget)
 {
-	Cooldown -= FMath::Max(0.f, DeltaSeconds);
+	// Naar skuddet allerede var klart, skal ventetid uten maal ikke korte ned neste intervall.
+	if (Cooldown > 0.f) { Cooldown -= FMath::Max(0.f, DeltaSeconds); }
 	if (!bHasTarget)
 	{
 		// Klar, men ingen oppsparte skudd.

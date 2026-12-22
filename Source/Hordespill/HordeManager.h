@@ -8,6 +8,7 @@
 #include "Fiender/PatternSim.h"
 #include "HordeSim.h"
 #include "ScrapSim.h"
+#include "Meny/Skadetall.h"
 #include "HordeManager.generated.h"
 
 class ABossManager;
@@ -46,6 +47,8 @@ public:
 	/** Skaden i denne runden, fordelt paa hva som gjorde den. Se FHordeSim::GetDamageDone. */
 	double GetDamageDone(EHordeDamage Source) const { return Sim.GetDamageDone(Source); }
 	int32 GetAliveCount() const;
+	/** Gaar gjennom hele horden, saa bare en gang i blant. */
+	bool IsSurrounding(const FVector& Place) const;
 	int32 GetKillCount() const;
 	/** For ytelsestest: hold bestanden paa Count (etterfyll straks). -1 = vanlig, voksende horde. */
 	void SetFixedPopulation(int32 Count);
@@ -66,6 +69,8 @@ public:
 	bool FindMagnet(const FVector& From, float Range, FVector& OutLocation) const;
 	/** Effekter og blomster paa slagfeltet. */
 	AEffectManager* GetEffects() const { return Effects; }
+	/** Tallene over fiendene, etter valget i Settings. */
+	const TArray<FSkadetall>& GetNumbers() const { return Numbers.GetNumbers(); }
 	ABossManager* GetBosses() const { return Bosses; }
 	AChestManager* GetChests() const { return Chests; }
 
@@ -163,6 +168,7 @@ private:
 	TArray<uint16> SentTint;
 
 	FHordeSim Sim;
+	FSkadetallListe Numbers;
 	FMonsterSim Brain;
 	FPatternSim Patterns;
 	FEnemyShotSim Shots;

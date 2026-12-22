@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
+#include "Meny/HudLag.h"
 #include "HordeHUD.generated.h"
 
 class AHordeGameMode;
@@ -32,6 +33,12 @@ private:
 	/** Y er midten av linja. Size er punktstoerrelse ved 1080p. */
 	void PutText(const FString& Line, float X, float Y, float Size, const FLinearColor& Tint, bool bCentre, bool bBold);
 	void ReadPlayer(const AHordeGameMode& GameMode, const AIldriPawn& Ildri, float DeltaSeconds);
+	/** Buene og tallet for de siste treffene. */
+	void ReadHits(const AIldriPawn& Ildri, float RunTime);
+	void ReadNumbers(const AHordeGameMode& GameMode);
+	/** Pilene mot det som er utenfor skjermen. */
+	void ReadArrows(const AHordeGameMode& GameMode, const AIldriPawn& Ildri);
+	void AddArrow(const FVector& From, const FVector2f& Target, FName Icon, const FLinearColor& Tint, const FString& Name);
 	void ReadPowerups(const AHordeGameMode& GameMode);
 	void ReadBoss(const AHordeGameMode& GameMode, float DeltaSeconds);
 	void CountFps();
@@ -47,6 +54,8 @@ private:
 
 	TSharedPtr<FRundeVisning> View;
 	TSharedPtr<SRundeHud> Meters;
+	/** Det andre filer har meldt inn, se Meny/HudLag.h. */
+	FRundeLagListe ExtraLayers;
 
 	float Unit = 1.f;
 	float ScreenW = 0.f;
