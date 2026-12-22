@@ -3,17 +3,17 @@
 #include "HordeRoster.h"
 #include "HordeSim.h"
 
-FSlashSettings SlashNumbers::GetSword(EHordeElement Element)
+FSlashSettings SlashNumbers::GetArc(EHordeElement Element)
 {
-	FSlashSettings Sword;
+	FSlashSettings Arc;
 	if (Element == EHordeElement::Sound)
 	{
-		Sword.Damage = 4.f;
-		Sword.Interval = 0.32f;
-		Sword.Radius = 290.f;
-		Sword.Knockback = 260.f;
+		Arc.Damage = 4.f;
+		Arc.Interval = 0.32f;
+		Arc.Radius = 290.f;
+		Arc.Knockback = 260.f;
 	}
-	return Sword;
+	return Arc;
 }
 
 FSlashSettings SlashNumbers::GetReap()
@@ -24,8 +24,9 @@ FSlashSettings SlashNumbers::GetReap()
 	Reap.Radius = 330.f;
 	Reap.Arc = 200.f;
 	Reap.Interval = 0.8f;
-	Reap.SwingTime = 0.2f;
-	Reap.bAlternate = false;
+	Reap.Steps = { { 10.f / 30.f, -1.f } };
+	Reap.FullTime = 0.6f;
+	Reap.Lead = 0.1f;
 	Reap.HeavyEvery = 0;
 	return Reap;
 }
@@ -35,7 +36,6 @@ void FSlashSim::Reset()
 	Struck.Init(false, FHordeSim::MaxSlots);
 	Cooldown = 0.f;
 	Age = 1000.f;
-	Side = 1.f;
 	Count = 0;
 	bHeavy = false;
 	bStriking = false;
@@ -55,7 +55,10 @@ bool FSlashSim::TickTrigger(float DeltaSeconds, bool bHasTarget, const FVector2f
 	Cooldown = FMath::Max(Cooldown + Settings.Interval, 0.f);
 	++Count;
 	bHeavy = Settings.HeavyEvery > 0 && Count % Settings.HeavyEvery == 0;
-	Side = Settings.bAlternate && Count % 2 == 0 ? -1.f : 1.f;
+	Step = (Count - 1) % Settings.Steps.Num();
+	Side = Settings.Steps[Step].Side;
+	HitTime = Settings.Steps[Step].HitTime;
+	Rate = FMath::Max(1.f, Settings.FullTime / FMath::Max(Settings.Interval, 0.01f));
 	Swing = Settings;
 	if (bHeavy)
 	{
@@ -73,20 +76,16 @@ bool FSlashSim::TickTrigger(float DeltaSeconds, bool bHasTarget, const FVector2f
 
 bool FSlashSim::Advance(float DeltaSeconds)
 {
-	Age = FMath::Min(Age + FMath::Max(0.f, DeltaSeconds), 1000.f);
-	const bool bCanHit = bStriking;
-	// Slaar ogsaa i bildet der sveipet blir ferdig.
-	if (Age >= Swing.SwingTime) { bStriking = false; }
-	return bCanHit;
+	Age = FMath::Min(Age + FMath::Max(0.f, DeltaSeconds) * Rate, 1000.f);
+	if (!bStriking || Age < HitTime) { return false; }
+	bStriking = false;
+	return true;
 }
 
-bool FSlashSim::HasPassed(const FVector2f& Offset, float EnemyRadius) const
+bool FSlashSim::IsInArc(const FVector2f& Offset, float EnemyRadius) const
 {
 	const float Distance = Offset.Size();
 	if (Distance <= EnemyRadius) { return true; }
 	const float HalfWidth = FMath::Asin(FMath::Min(1.f, EnemyRadius / Distance));
-	// Vinkel fra starten av buen i svingretningen, 0..2pi.
-	float Along = FMath::Fmod(Side * (FMath::Atan2(Offset.Y, Offset.X) - GetAngle(0.f)), UE_TWO_PI);
-	if (Along < 0.f) { Along += UE_TWO_PI; }
-	return Along - HalfWidth <= GetArc() * GetProgress() || Along + HalfWidth >= UE_TWO_PI;
+	return FMath::Abs(FMath::FindDeltaAngleRadians(Facing, FMath::Atan2(Offset.Y, Offset.X))) - HalfWidth <= GetArc() * 0.5f;
 }

@@ -3,7 +3,7 @@
 Sett HORDE_IMPORT til aurora, lyric, juniper eller vaapen, og kjør:
 UnrealEditor-Cmd.exe <Hordespill.uproject> -run=pythonscript -script="<mappe>/Verktoy/importer_figur.py"
     -unattended -nosplash -AllowCommandletRendering
-FBX-filen skal ha figuren og alle animasjonene. Slett målmappen i Content/Figur før ny kjøring av en figur. Våpen som finnes, hoppes over.
+FBX-filen skal ha figuren og alle animasjonene. Slett målmappen i Content/Figur før ny kjøring.
 """
 import glob
 import os
@@ -26,10 +26,6 @@ FIGURER = {
 VAAPEN = {
     "Heartbreaker": ("vaapen/heartbreaker.fbx", "vaapen/heartbreaker_base_color.png"),
     "LastHarvest": ("vaapen/last-harvest.fbx", "vaapen/last-harvest_base_color.png"),
-    "FirstLight": ("vaapen/first-light.fbx", "vaapen/first-light_base_color.png"),
-    "Dawnless": ("vaapen/dawnless.fbx", "vaapen/dawnless_base_color.png"),
-    "GarageDays": ("vaapen/garage-days.fbx", "vaapen/garage-days_base_color.png"),
-    "Wayside": ("vaapen/wayside.fbx", "vaapen/wayside_base_color.png"),
 }
 HVA = os.environ.get("HORDE_IMPORT", "aurora")
 MAPPE = "/Game/Figur/" + ("Vaapen" if HVA == "vaapen" else FIGURER[HVA][0])
@@ -150,10 +146,17 @@ def importer_figur():
             logg("  %.2f s: hode, fot, hånd %s" % (tid, ["%.0f %.0f %.0f" % (p.x, p.y, p.z) for p in punkter]))
 
 
+def importer_klipp(monster):
+    """Nye animasjoner til en figur som alt er importert. Sett HORDE_KLIPP til FBX-filen i Import/. Klipp med samme navn byttes ut, resten av figuren røres ikke."""
+    mesh = EAL.load_asset(MAPPE + "/Modell")
+    if not mesh:
+        feil("importer figuren først, fant ikke %s/Modell" % MAPPE)
+    for a in importer(finn(monster), "Anim", fbx_valg(True, mesh.get_editor_property("skeleton"))):
+        logg("klipp %s %.3f s" % (a.get_name(), a.get_play_length()))
+
+
 def importer_vaapen():
     for navn, (fil, farger) in VAAPEN.items():
-        if EAL.does_asset_exist(MAPPE + "/" + navn):
-            continue
         valg = unreal.FbxImportUI()
         for felt, verdi in (("automated_import_should_detect_type", False), ("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH),
                             ("import_materials", False), ("import_textures", False), ("import_as_skeletal", False)):
@@ -170,7 +173,12 @@ def importer_vaapen():
 
 
 unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
-importer_vaapen() if HVA == "vaapen" else importer_figur()
+if HVA == "vaapen":
+    importer_vaapen()
+elif os.environ.get("HORDE_KLIPP"):
+    importer_klipp(os.environ["HORDE_KLIPP"])
+else:
+    importer_figur()
 EAL.save_directory(MAPPE, False, True)
 logg("innhold: %s" % list(EAL.list_assets(MAPPE)))
 logg("FERDIG")

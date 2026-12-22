@@ -33,6 +33,9 @@ namespace IldriPawnPriv
 	constexpr float AccelerationTime = 0.05f;
 	constexpr float TurnSharpness = 20.f;
 	constexpr float CastFacingHold = 0.22f;
+	constexpr float SweepFacingHold = 0.4f;
+	/** Mer enn dette kan ikke overkroppen vris i forhold til beina. */
+	constexpr float MaxTwist = 80.f;
 	constexpr float HitProtectionTime = 0.5f;
 	constexpr float RestartDelay = 0.4f;
 
@@ -160,6 +163,7 @@ void AIldriPawn::ResetForRun()
 	TimeSinceDeath = 0.f;
 	CastPose = 0.f;
 	TimeSinceCast = TimeToCast = FIldriFigureState::NoCast;
+	Sweep = -1;
 	LanternHeat = 0.f;
 	Drag = DragRate = Swing = SwingRate = 0.f;
 	ShakeLevel = 0.f;
@@ -343,6 +347,23 @@ void AIldriPawn::NotifyCast(const FVector& Direction)
 	LanternHeat = FMath::Min(1.f, LanternHeat + 0.3f);
 }
 
+void AIldriPawn::NotifySweep(const FVector& Direction, int32 Step, float Rate)
+{
+	if (!IsAlive()) { return; }
+	NotifyCast(Direction);
+	Sweep = Step;
+	++SweepCount;
+	SweepTime = 0.f;
+	SweepRate = Rate;
+	// Hun staar vendt mot maalet til sveipet er ferdig.
+	CastFacingTime = IldriPawnPriv::SweepFacingHold / Rate;
+}
+
+double AIldriPawn::GetSweepHeight() const
+{
+	return Figure ? Figure->GetHandHeight() : GetActorLocation().Z;
+}
+
 void AIldriPawn::AddCameraKick(float Strength)
 {
 	const float Kick = FMath::Clamp(Strength, 0.f, 1.f);
@@ -413,6 +434,11 @@ void AIldriPawn::TickFigure(float DeltaSeconds)
 		TimeSinceCast = FMath::Min(TimeSinceCast + DeltaSeconds, FIldriFigureState::NoCast);
 		State.TimeSinceCast = TimeSinceCast;
 		State.TimeToCast = TimeToCast;
+		SweepTime = FMath::Min(SweepTime + DeltaSeconds * SweepRate, FIldriFigureState::NoCast);
+		State.Sweep = Sweep;
+		State.SweepCount = SweepCount;
+		State.SweepTime = SweepTime;
+		State.SweepTwist = CastFacingTime > 0.f ? FMath::Clamp(FMath::FindDeltaAngleDegrees(FacingYaw, CastYaw), -IldriPawnPriv::MaxTwist, IldriPawnPriv::MaxTwist) : 0.f;
 		State.Flash = GetHitFlash();
 		State.TimeSinceDeath = TimeSinceDeath;
 		FlameLit = FMath::FInterpConstantTo(FlameLit, bFlameWanted ? 1.f : 0.f, DeltaSeconds, 1.6f);

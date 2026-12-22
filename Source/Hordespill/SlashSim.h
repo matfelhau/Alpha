@@ -4,7 +4,7 @@
 
 enum class EHordeElement : uint8;
 
-/** Et sveip med vaapen. Reap og hugget til Aurora er samme bevegelse med ulike tall. */
+/** Et sveip med armen. Radiant Arc til Aurora og Reap til Juniper er samme bevegelse med ulike tall. */
 struct FSlashSettings
 {
 	float Damage = 10.f;
@@ -14,10 +14,14 @@ struct FSlashSettings
 	float Arc = 150.f;
 	/** Sekunder mellom sveip. */
 	float Interval = 0.55f;
-	/** Fra vaapenet starter til det er gjennom buen. */
-	float SwingTime = 0.1f;
-	/** Annethvert sveip gaar motsatt vei. */
-	bool bAlternate = true;
+	/** Et sveip per animasjon, i fast rekkefoelge: sekundet hun treffer, og veien. 1 = mot hennes hoeyre, -1 = mot venstre. */
+	struct FStep { float HitTime; float Side; };
+	TArray<FStep, TInlineAllocator<3>> Steps = { { 4.f / 30.f, -1.f }, { 4.f / 30.f, 1.f }, { 5.f / 30.f, -1.f } };
+	/** Saa lenge maa hvert sveip minst faa vare. Kommer neste foer, gaar bevegelsen tilsvarende fortere. */
+	float FullTime = 0.3f;
+	/** Buen tegnes fra saa lenge foer treffet til saa lenge etter, som haanden i animasjonen. */
+	float Lead = 0.067f;
+	float Follow = 0.1f;
 	/** Hvert sveip med dette nummeret er bredere og kraftigere. 0 = aldri. */
 	int32 HeavyEvery = 3;
 	float HeavyDamage = 2.f;
@@ -33,8 +37,8 @@ namespace SlashNumbers
 	/** Hun sveiper naar kanten av en fiende er saa langt innenfor rekkevidden. */
 	constexpr float TriggerShare = 0.95f;
 
-	/** Sverdet. Resonance trenger fem treff, saa Sound slaar svakere, oftere og videre. */
-	FSlashSettings GetSword(EHordeElement Element);
+	/** Radiant Arc. Resonance trenger fem treff, saa Sound slaar svakere, oftere og videre. */
+	FSlashSettings GetArc(EHordeElement Element);
 	FSlashSettings GetReap();
 }
 
@@ -45,21 +49,24 @@ public:
 	void Reset();
 	/** true naar et nytt sveip starter. Hoeyst ett per kall. Direction er mot maalet, i XY. */
 	bool TickTrigger(float DeltaSeconds, bool bHasTarget, const FVector2f& Direction, const FSlashSettings& Settings);
-	/** Foerer vaapenet videre. false naar det ikke er noe som kan treffes. */
+	/** Foerer armen videre. true i det ene bildet der hun treffer. */
 	bool Advance(float DeltaSeconds);
-	/** Er vaapenet kommet forbi denne retningen? Fiender helt inntil henne teller alltid. */
-	bool HasPassed(const FVector2f& Offset, float EnemyRadius) const;
+	/** Er fienden i buen? De som staar helt inntil henne, er alltid det. */
+	bool IsInArc(const FVector2f& Offset, float EnemyRadius) const;
 
 	/** Hver fiende treffes en gang per sveip. */
 	TBitArray<>& GetStruck() { return Struck; }
 	/** Tallene for sveipet som gaar, med tillegget for et tungt sveip. */
 	const FSlashSettings& GetSwing() const { return Swing; }
 	bool IsHeavy() const { return bHeavy; }
-	bool IsVisible() const { return Age < Swing.SwingTime + SlashNumbers::FadeTime; }
-	/** Hvor langt vaapenet er kommet, 0..1. */
-	float GetProgress() const { return FMath::Clamp(Age / Swing.SwingTime, 0.f, 1.f); }
-	float GetFade() const { return 1.f - FMath::Clamp((Age - Swing.SwingTime) / SlashNumbers::FadeTime, 0.f, 1.f); }
-	/** Vinkelen i radianer der vaapenet er naar det er kommet Share av veien. */
+	/** Plassen i Steps, og hvor mye fortere enn vanlig det gaar. */
+	int32 GetStep() const { return Step; }
+	float GetRate() const { return Rate; }
+	bool IsVisible() const { return Age > HitTime - Swing.Lead && Age < HitTime + Swing.Follow + SlashNumbers::FadeTime; }
+	/** Hvor langt haanden er kommet, 0..1. */
+	float GetProgress() const { return FMath::Clamp((Age - HitTime + Swing.Lead) / (Swing.Lead + Swing.Follow), 0.f, 1.f); }
+	float GetFade() const { return 1.f - FMath::Clamp((Age - HitTime - Swing.Follow) / SlashNumbers::FadeTime, 0.f, 1.f); }
+	/** Vinkelen i radianer der haanden er naar den er kommet Share av veien. */
 	float GetAngle(float Share) const { return Facing + Side * GetArc() * (Share - 0.5f); }
 	float GetArc() const { return FMath::DegreesToRadians(Swing.Arc); }
 	float GetCooldown() const { return Cooldown; }
@@ -68,10 +75,13 @@ private:
 	FSlashSettings Swing;
 	TBitArray<> Struck;
 	float Cooldown = 0.f;
+	/** Sekunder i animasjonen, der HitTime er treffet. */
 	float Age = 1000.f;
+	float HitTime = 0.f;
+	float Rate = 1.f;
 	float Facing = 0.f;
-	/** 1 = mot klokka i XY, -1 = med. */
 	float Side = 1.f;
+	int32 Step = 0;
 	int32 Count = 0;
 	bool bHeavy = false;
 	bool bStriking = false;

@@ -22,7 +22,7 @@ namespace
 		// Sett bReady naar evnen virker i spillet.
 		static const TArray<FFigureText> Texts = {
 			{ TEXT("aurora"), TEXT("Three elements, one will."), {
-				{ TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true },
+				{ TEXT("RadiantArc"), TEXT("Radiant Arc"), TEXT("Sweeps an arc of her element through nearby enemies. Every third sweep is wider and stronger."), true },
 				{ TEXT("FireTrail"), TEXT("{Element} Trail"), TEXT("Leaves a trail of her element behind her."), false },
 				{ TEXT("Explosion"), TEXT("{Element} Burst"), TEXT("Her element bursts out in every direction."), false } } },
 			{ TEXT("lyric"), TEXT("Play on the beat."), {

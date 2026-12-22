@@ -128,6 +128,8 @@ struct FHordeCharacter
 	/** Valgfri kasteanimasjon for overkroppen, og sekundet i den der angrepet slippes. */
 	UPROPERTY(Config) FString Cast;
 	UPROPERTY(Config) float CastRelease = 0.33f;
+	/** Sveipene i naerkamp, i samme rekkefoelge som FSlashSettings::Steps. */
+	UPROPERTY(Config) TArray<FString> Sweeps;
 	/** Kastet styrer dette benet og alt over, men ikke bein som begynner paa ett av ordene i CastLoose. */
 	UPROPERTY(Config) FName CastFrom = TEXT("Spine1");
 	UPROPERTY(Config) TArray<FString> CastLoose;

@@ -119,6 +119,7 @@ bool UIldriFigure::BuildModel(const FHordeCharacter& Character)
 	Anim->Run = LoadAnimation(Character.Run);
 	Anim->Fall = LoadAnimation(Character.Death);
 	if (!Character.Cast.IsEmpty()) { Anim->Cast = LoadAnimation(Character.Cast); }
+	for (const FString& Path : Character.Sweeps) { Anim->Sweeps.Add(LoadAnimation(Path)); }
 	SetUpThrow(Character);
 	Anim->UpperArmBone = Character.UpperArm;
 	Anim->LowerArmBone = Character.LowerArm;
@@ -480,6 +481,11 @@ FVector UIldriFigure::GetMuzzle() const
 	return Body ? Body->GetSocketLocation(HandBone) + FVector(0.0, 0.0, 14.0) : GetComponentLocation() + FVector(0.0, 0.0, 120.0);
 }
 
+double UIldriFigure::GetHandHeight() const
+{
+	return Body ? Body->GetSocketLocation(HandBone).Z : GetComponentLocation().Z + 120.0;
+}
+
 void UIldriFigure::SnapFigure()
 {
 	bSnap = true;
@@ -543,7 +549,10 @@ void UIldriFigure::SetUpThrow(const FHordeCharacter& Character)
 
 void UIldriFigure::UpdateThrow(const FIldriFigureState& State, float DeltaSeconds)
 {
+	if (State.Sweep >= 0) { UpdateSweep(State, DeltaSeconds); return; }
 	if (!Anim->Cast) { return; }
+	Anim->CastOld = Anim->CastNew = Anim->Cast;
+	Anim->CastTwist = 0.f;
 	// Skuddet bestemmer. Animasjonen er paa slippet naar kula gaar, og kortes ned naar hun skyter tettere enn den varer.
 	const float Length = Anim->Cast->GetPlayLength();
 	const bool bNext = State.TimeToCast < ThrowRelease;
@@ -555,6 +564,27 @@ void UIldriFigure::UpdateThrow(const FIldriFigureState& State, float DeltaSecond
 	Anim->CastMix = !bThrowing ? 1.f : bNext ? FMath::SmoothStep(0.3f, 0.7f, State.TimeSinceCast / FMath::Max(Gap, 0.05f)) : 0.f;
 	const float Goal = State.bAlive && (bNext || bThrowing) ? 1.f : 0.f;
 	Anim->CastWeight = FMath::Lerp(Goal, Anim->CastWeight, FMath::Exp((Goal > 0.f ? -30.f : -10.f) * DeltaSeconds));
+}
+
+void UIldriFigure::UpdateSweep(const FIldriFigureState& State, float DeltaSeconds)
+{
+	UAnimSequence* Clip = Anim->Sweeps.IsValidIndex(State.Sweep) ? Anim->Sweeps[State.Sweep].Get() : nullptr;
+	if (!Clip) { Anim->CastWeight = 0.f; return; }
+	if (SweepCount != State.SweepCount)
+	{
+		// Neste sveip tar over fra der armen er i det forrige.
+		SweepCount = State.SweepCount;
+		Anim->CastOld = Anim->CastNew && Anim->CastWeight > 0.01f ? Anim->CastNew.Get() : Clip;
+		Anim->CastAfter = Anim->CastOld == Clip ? 0.f : Anim->CastBefore;
+		Anim->CastNew = Clip;
+	}
+	const float Length = Clip->GetPlayLength();
+	Anim->CastBefore = FMath::Min(State.SweepTime, Length);
+	Anim->CastMix = FMath::SmoothStep(0.f, 0.07f, State.SweepTime);
+	Anim->CastTwist = FMath::Lerp(State.SweepTwist, Anim->CastTwist, FMath::Exp(-30.f * DeltaSeconds));
+	// Holdes til neste sveip kan ta over, og slippes rolig hvis det ikke kommer noe.
+	const float Goal = State.bAlive && State.SweepTime < Length ? 1.f : 0.f;
+	Anim->CastWeight = FMath::Lerp(Goal, Anim->CastWeight, FMath::Exp((Goal > 0.f ? -35.f : -14.f) * DeltaSeconds));
 }
 
 FVector UIldriFigure::RibbonAnchor(int32 Side) const

@@ -25,11 +25,11 @@ namespace SlashTest
 		TArray<int32> Hits;
 		Hits.Init(0, Enemies.Num());
 		while (!Slash.TickTrigger(1.f / Fps, true, Forward, Settings)) {}
-		for (int32 Frame = 0; Frame < Fps * 0.3f + 1.f; ++Frame)
+		for (int32 Frame = 0; Frame < Fps * 0.5f + 1.f; ++Frame)
 		{
 			if (!Slash.Advance(1.f / Fps)) { continue; }
 			Horde.HitInCircle(FVector2f(0.f, 0.f), Slash.GetSwing().Radius, 0.1f, 0.f, EHordeEffect::None, Slash.GetStruck(),
-				[&Slash](const FVector2f& Offset, float Radius) { return Slash.HasPassed(Offset, Radius); },
+				[&Slash](const FVector2f& Offset, float Radius) { return Slash.IsInArc(Offset, Radius); },
 				[&](const FHordeSimHit& Hit) { ++Hits[Enemies.IndexOfByKey(Hit.EnemyPosition)]; });
 		}
 		return Hits;
@@ -39,7 +39,7 @@ namespace SlashTest
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSlashArcTest, "Hordespill.Sveip.TrefferBuenEnGang", SlashTest::Flags)
 bool FSlashArcTest::RunTest(const FString&)
 {
-	for (const FSlashSettings& Settings : { SlashNumbers::GetSword(EHordeElement::Fire), SlashNumbers::GetSword(EHordeElement::Sound), SlashNumbers::GetReap() })
+	for (const FSlashSettings& Settings : { SlashNumbers::GetArc(EHordeElement::Fire), SlashNumbers::GetArc(EHordeElement::Sound), SlashNumbers::GetReap() })
 	{
 		// Fiendens halve bredde sett fra midten, saa kanten av buen blir riktig.
 		const float Near = Settings.Radius * 0.8f;
@@ -66,7 +66,7 @@ bool FSlashArcTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSlashRhythmTest, "Hordespill.Sveip.LikeMangeVedAlleBildefrekvenser", SlashTest::Flags)
 bool FSlashRhythmTest::RunTest(const FString&)
 {
-	const FSlashSettings Settings = SlashNumbers::GetSword(EHordeElement::Fire);
+	const FSlashSettings Settings = SlashNumbers::GetArc(EHordeElement::Fire);
 	const int32 Expected = FMath::CeilToInt(20.f / Settings.Interval);
 	for (const float Fps : { 30.f, 60.f, 120.f, 300.f })
 	{
@@ -84,10 +84,42 @@ bool FSlashRhythmTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSlashHitTimeTest, "Hordespill.Sveip.TrefferPaaBildetIAnimasjonen", SlashTest::Flags)
+bool FSlashHitTimeTest::RunTest(const FString&)
+{
+	for (const float Speed : { 1.f, 1.6f, 3.f })
+	{
+		FSlashSettings Settings = SlashNumbers::GetArc(EHordeElement::Sound);
+		Settings.Interval /= Speed;
+		int32 Expected = 0;
+		for (const float Fps : { 300.f, 30.f, 60.f, 120.f })
+		{
+			FSlashSim Slash;
+			Slash.Reset();
+			int32 Hits = 0;
+			int32 Swings = 0;
+			float ClipTime = 0.f;
+			for (int32 Frame = 0; Frame < Fps * 12.f; ++Frame)
+			{
+				if (Slash.TickTrigger(1.f / Fps, Frame < Fps * 10.f, SlashTest::Forward, Settings)) { ++Swings; ClipTime = 0.f; }
+				ClipTime += Slash.GetRate() / Fps;
+				if (!Slash.Advance(1.f / Fps)) { continue; }
+				++Hits;
+				const float Late = ClipTime - Settings.Steps[Slash.GetStep()].HitTime;
+				if (Late < -0.001f || Late > Slash.GetRate() / Fps + 0.001f) { AddError(FString::Printf(TEXT("Traff %.3f s fra treffbildet ved %.0f FPS"), Late, Fps)); }
+			}
+			TestEqual(TEXT("Hvert sveip treffer en gang"), Hits, Swings);
+			if (Expected == 0) { Expected = Hits; }
+			TestTrue(FString::Printf(TEXT("Like mange ved %.0f FPS, fart %.1f"), Fps, Speed), FMath::Abs(Hits - Expected) <= 1);
+		}
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSlashComboTest, "Hordespill.Sveip.AnnethvertSnurHvertTredjeErTungt", SlashTest::Flags)
 bool FSlashComboTest::RunTest(const FString&)
 {
-	const FSlashSettings Sword = SlashNumbers::GetSword(EHordeElement::Fire);
+	const FSlashSettings Sword = SlashNumbers::GetArc(EHordeElement::Fire);
 	FSlashSim Slash;
 	Slash.Reset();
 	float LastTurn = 0.f;
@@ -95,7 +127,7 @@ bool FSlashComboTest::RunTest(const FString&)
 	{
 		TestTrue(TEXT("Slaar"), Slash.TickTrigger(1.f, true, SlashTest::Forward, Sword));
 		const float Turn = FMath::Sign(Slash.GetAngle(1.f) - Slash.GetAngle(0.f));
-		TestTrue(TEXT("Motsatt vei av forrige"), Turn != 0.f && Turn != LastTurn);
+		TestTrue(TEXT("Motsatt vei av forrige, men samme foelge av tre"), Turn != 0.f && (Count % 3 == 1 || Turn != LastTurn));
 		LastTurn = Turn;
 		TestEqual(TEXT("Hvert tredje er tungt"), Slash.IsHeavy(), Count % 3 == 0);
 		TestTrue(TEXT("Tungt er bredere og kraftigere"), !Slash.IsHeavy() || (Slash.GetSwing().Damage > Sword.Damage && Slash.GetSwing().Arc > Sword.Arc && Slash.GetSwing().Radius > Sword.Radius));
@@ -103,7 +135,7 @@ bool FSlashComboTest::RunTest(const FString&)
 	// Den stoerste fienden skader henne paa under 90 cm.
 	for (const EHordeElement Element : { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom })
 	{
-		TestTrue(TEXT("Naar klart lenger enn fiendene"), SlashNumbers::GetSword(Element).Radius > 2.f * (Hordespill::PlayerRadius + Hordespill::EnemyRadius * 1.16f));
+		TestTrue(TEXT("Naar klart lenger enn fiendene"), SlashNumbers::GetArc(Element).Radius > 2.f * (Hordespill::PlayerRadius + Hordespill::EnemyRadius * 1.16f));
 	}
 	return true;
 }

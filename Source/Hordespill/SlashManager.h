@@ -8,7 +8,7 @@
 class AIldriPawn;
 class UInstancedStaticMeshComponent;
 
-/** Slash, hugget til Aurora, og Reap, ljaasveipet til Juniper. Treffer alt i buen foran henne. */
+/** Radiant Arc, armsveipet til Aurora, og Reap, det store sveipet til Juniper. Treffer alt i buen foran henne. */
 UCLASS()
 class HORDESPILL_API ASlashManager : public AActor
 {
@@ -23,11 +23,11 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
-	/** Tallene for den valgte figuren, elementet og vaapenet. false naar hun ikke sveiper. */
+	/** Tallene for den valgte figuren, elementet, kortene og vaapenet. false naar hun ikke sveiper. */
 	bool GetSettings(const AIldriPawn& Ildri, FSlashSettings& Out) const;
-	void Draw(const FVector& Center);
+	void Draw(const AIldriPawn* Ildri);
 
-	/** Lysstripa etter vaapenet. */
+	/** Lysbuen etter haanden. */
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Trail;
 
 	FSlashSim Sim;
