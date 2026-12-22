@@ -74,6 +74,7 @@ void AHordeHUD::DrawHUD()
 	// Rundens egen tid staar stille bak menyene, saa toningen bruker den ekte.
 	const float Step = 6.f * static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1));
 	View->Shown = bMenuHides || GameMode->IsRunOver() ? FMath::Max(0.f, View->Shown - Step) : FMath::Min(1.f, View->Shown + Step);
+	if (const UInnstillingLagring* Storage = UInnstillingLagring::Get()) { View->Places = Storage->GetPlaces(); }
 	CountFps();
 	// Maalerne viker mens bossen presenteres.
 	const AHordeManager* Horde = GameMode->GetHorde();
@@ -145,10 +146,8 @@ void AHordeHUD::PutText(const FString& Line, float X, float Y, float Size, const
 	const float Points = FMath::Max(8.f, FMath::RoundToFloat(Size * Unit));
 	if (HudFont->FontCacheType == EFontCacheType::Runtime)
 	{
-		// Ekte skriftstoerrelse i stedet for skalering, saa stor tekst blir skarp.
-		Item.SlateFontInfo = HudFont->GetLegacySlateFontInfo();
-		Item.SlateFontInfo->Size = Points;
-		Item.SlateFontInfo->TypefaceFontName = bBold ? FName(TEXT("Bold")) : FName(TEXT("Regular"));
+		// Samme skrift som resten, i ekte stoerrelse saa stor tekst blir skarp.
+		Item.SlateFontInfo = bBold ? MenyStil::Heading(Points, 20) : MenyStil::Body(Points);
 	}
 	else
 	{

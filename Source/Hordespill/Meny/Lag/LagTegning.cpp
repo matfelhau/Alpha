@@ -241,14 +241,14 @@ namespace RundeLagPriv
 		TSharedPtr<const FRundeLagVisning> Shown;
 	};
 
-	FRundeLag Make(const TCHAR* Id, int32 Order, FDel::FDraw Paint, ERundedel Part, bool bQuiet = false)
+	FRundeLag Make(const TCHAR* Id, int32 Order, FDel::FDraw Paint, ERundedel Part, EHudDel Place, bool bQuiet = false)
 	{
-		return FRundeLag{ .Id = Id, .Order = Order, .bQuiet = bQuiet, .Make = [Paint, Part]() -> TSharedRef<IRundeLag> { return MakeShared<FDel>(Paint, Part); } };
+		return FRundeLag{ .Id = Id, .Order = Order, .bQuiet = bQuiet, .Place = Place, .Make = [Paint, Part]() -> TSharedRef<IRundeLag> { return MakeShared<FDel>(Paint, Part); } };
 	}
 
-	const TMeldt<FRundeLag> MapPart(Make(TEXT("minimap"), 110, &DrawMap, ERundedel::Minimap, true));
-	const TMeldt<FRundeLag> StreakPart(Make(TEXT("kill-streak"), 120, &DrawStreak, ERundedel::KillStreak));
-	const TMeldt<FRundeLag> RowsPart(Make(TEXT("pickup-feed"), 130, &DrawRows, ERundedel::PickupFeed));
-	const TMeldt<FRundeLag> LinePart(Make(TEXT("callouts"), 140, &DrawLine, ERundedel::Callouts));
-	const TMeldt<FRundeLag> CountdownPart(Make(TEXT("countdown"), 950, &DrawCountdown, ERundedel::Countdown));
+	const TMeldt<FRundeLag> MapPart(Make(TEXT("minimap"), 110, &DrawMap, ERundedel::Minimap, EHudDel::Map, true));
+	const TMeldt<FRundeLag> StreakPart(Make(TEXT("kill-streak"), 120, &DrawStreak, ERundedel::KillStreak, EHudDel::Streak));
+	const TMeldt<FRundeLag> RowsPart(Make(TEXT("pickup-feed"), 130, &DrawRows, ERundedel::PickupFeed, EHudDel::Streak));
+	const TMeldt<FRundeLag> LinePart(Make(TEXT("callouts"), 140, &DrawLine, ERundedel::Callouts, EHudDel::Callouts));
+	const TMeldt<FRundeLag> CountdownPart(Make(TEXT("countdown"), 950, &DrawCountdown, ERundedel::Countdown, EHudDel::Count));
 }

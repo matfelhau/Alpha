@@ -390,6 +390,16 @@ namespace GameText
 	inline const TCHAR* const QualityMedium = TEXT("Medium");
 	inline const TCHAR* const QualityHigh = TEXT("High");
 	inline const TCHAR* const QualityUltra = TEXT("Ultra");
+	inline const TCHAR* const CompareGraphics = TEXT("Compare Graphics");
+	inline const TCHAR* const AboutCompare = TEXT("Shows two quality levels side by side, with the FPS for each.");
+	inline const TCHAR* const OpenCompare = TEXT("Open");
+	inline FString ComparingNow(const FString& Name, int32 Number, int32 Count) { return FString::Printf(TEXT("Trying %s   %d / %d"), *Name, Number, Count); }
+	inline FString QualityFps(const FString& Name, int32 Fps) { return FString::Printf(TEXT("%s \u00b7 %d FPS"), *Name, Fps); }
+	inline const TCHAR* const ComparedHere = TEXT("FPS measured in this view");
+	inline const TCHAR* const HintLine = TEXT("Move line");
+	inline const TCHAR* const HintLeftSide = TEXT("Left side");
+	inline const TCHAR* const HintRightSide = TEXT("Right side");
+	inline FString UseQuality(const FString& Name) { return FString::Printf(TEXT("Use %s"), *Name); }
 	inline const TCHAR* const QualityCustom = TEXT("Custom");
 	inline const TCHAR* const VSync = TEXT("VSync");
 	inline const TCHAR* const On = TEXT("On");
@@ -421,6 +431,19 @@ namespace GameText
 	inline FString HelperNumber(int32 Number) { return FString::Printf(TEXT("Team ability %d"), Number); }
 	inline const TCHAR* const TrainingGroundKey = TEXT("Training options");
 	inline const TCHAR* const PauseKey = TEXT("Pause");
+	inline const TCHAR* const MoveHud = TEXT("Move the HUD");
+	inline const TCHAR* const AboutMoveHud = TEXT("Drag each part of the screen where you want it.");
+	inline const TCHAR* const HudCluster = TEXT("Health and abilities");
+	inline const TCHAR* const HudExp = TEXT("EXP bar");
+	inline const TCHAR* const HudClock = TEXT("Time and next boss");
+	inline const TCHAR* const HudKills = TEXT("Kills");
+	inline const TCHAR* const HudStreak = TEXT("Streak and pickups");
+	inline const TCHAR* const HudHelpers = TEXT("Your team");
+	inline const TCHAR* const HudQuest = TEXT("Pinned goal");
+	inline const TCHAR* const HudSize = TEXT("Size");
+	inline const TCHAR* const HudOpacity = TEXT("Opacity");
+	inline const TCHAR* const HudReset = TEXT("Reset all");
+	inline const TCHAR* const HintPart = TEXT("Part");
 	inline const TCHAR* const RestartKey = TEXT("Quick restart");
 	inline const TCHAR* const ResetKeys = TEXT("Reset to default");
 	inline const TCHAR* const NoChanges = TEXT("No changes");

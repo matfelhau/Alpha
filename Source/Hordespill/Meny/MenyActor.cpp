@@ -520,6 +520,11 @@ void AMenyActor::CloseSettings()
 
 void AMenyActor::ChangeSetting(EMenyinnstilling Row, int32 Step)
 {
+	if (Row == EMenyinnstilling::Compare || Row == EMenyinnstilling::MoveHud)
+	{
+		OpenPage(Row == EMenyinnstilling::Compare ? TEXT("compare-graphics") : TEXT("move-hud"));
+		return;
+	}
 	if (FMenyInnstillinger::IsPercent(Row))
 	{
 		SetVolume(Row, Settings.GetVolume(Row) + (Step > 0 ? 1 : -1) * FMenyInnstillinger::VolumeStep);
@@ -559,6 +564,13 @@ void AMenyActor::SetKeys(const FMenyTaster& Keys)
 	Storage->SetKeys(Keys);
 }
 
+void AMenyActor::SetPlaces(const FHudPlass& Places)
+{
+	Settings.Places = Places;
+	bUnsaved = true;
+	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SetPlaces(Places); }
+}
+
 const FSlateBrush* AMenyActor::GetPreviewImage()
 {
 	if (!bPreviewLoaded)
@@ -573,6 +585,14 @@ const FSlateBrush* AMenyActor::GetPreviewImage()
 		}
 	}
 	return PreviewImage ? &PreviewBrush : nullptr;
+}
+
+void AMenyActor::UseQuality(int32 Level)
+{
+	// Siden legger tilbake det den laante, foer valget tas i bruk.
+	Back();
+	Settings.Quality = Level;
+	ApplyVideo();
 }
 
 void AMenyActor::ApplyVideo()
@@ -696,7 +716,8 @@ void AMenyActor::SyncSide()
 	if (Flow.GetSide() == LastSide) { return; }
 	const bool bReturned = Flow.GetDepth() < LastDepth;
 	LastDepth = Flow.GetDepth();
-	if (LastSide == EMenyside::Settings) { CloseSettings(); }
+	// Sidene fra Settings kan ogsaa ha endret noe.
+	CloseSettings();
 	bCoverSwap = (LastSide == EMenyside::Title && Flow.GetSide() == EMenyside::Main) || (LastSide == EMenyside::Main && Flow.GetSide() == EMenyside::Title);
 	LastSide = Flow.GetSide();
 	if (LastSide == EMenyside::Settings) { OpenSettings(); }

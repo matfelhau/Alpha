@@ -44,6 +44,7 @@ namespace InnstillingSidePriv
 		case EMenyinnstilling::VSync: return GameText::VSync;
 		case EMenyinnstilling::FrameLimit: return GameText::FrameLimit;
 		case EMenyinnstilling::TextSize: return GameText::TextSize;
+		case EMenyinnstilling::Compare: return GameText::CompareGraphics;
 		case EMenyinnstilling::DamageNumbers: return GameText::DamageNumbers;
 		case EMenyinnstilling::ScreenShake: return GameText::ScreenShake;
 		case EMenyinnstilling::CameraDistance: return GameText::CameraDistance;
@@ -55,6 +56,7 @@ namespace InnstillingSidePriv
 		case EMenyinnstilling::Callouts: return GameText::Callouts;
 		case EMenyinnstilling::Rings: return GameText::Rings;
 		case EMenyinnstilling::QuietHud: return GameText::QuietHud;
+		case EMenyinnstilling::MoveHud: return GameText::MoveHud;
 		case EMenyinnstilling::Move: return GameText::MoveKeys;
 		case EMenyinnstilling::Ability1: return GameText::AbilityNumber(1);
 		case EMenyinnstilling::Ability2: return GameText::AbilityNumber(2);
@@ -73,6 +75,7 @@ namespace InnstillingSidePriv
 		switch (Row)
 		{
 		case EMenyinnstilling::TextSize: return GameText::AboutTextSize;
+		case EMenyinnstilling::Compare: return GameText::AboutCompare;
 		case EMenyinnstilling::DamageNumbers: return Settings.DamageNumbers == EMenyskadetall::All ? GameText::AboutAllHits : Settings.DamageNumbers == EMenyskadetall::Big ? GameText::AboutBigHits : GameText::AboutNoHits;
 		case EMenyinnstilling::ScreenShake: return GameText::AboutShake;
 		case EMenyinnstilling::CameraDistance: return GameText::AboutCamera;
@@ -84,6 +87,7 @@ namespace InnstillingSidePriv
 		case EMenyinnstilling::Callouts: return GameText::AboutCallouts;
 		case EMenyinnstilling::Rings: return GameText::AboutRings;
 		case EMenyinnstilling::QuietHud: return GameText::AboutQuietHud;
+		case EMenyinnstilling::MoveHud: return GameText::AboutMoveHud;
 		case EMenyinnstilling::Move: return GameText::AboutMove;
 		case EMenyinnstilling::Ability1:
 		case EMenyinnstilling::Ability2: return GameText::AboutAbility;
@@ -342,7 +346,7 @@ TSharedRef<SWidget> SInnstillingSide::BuildRows()
 
 TSharedRef<SWidget> SInnstillingSide::BuildRow(int32 Index, const FString& Name, const TSharedRef<SWidget>& Control)
 {
-	return SNew(SBox).WidthOverride(812.f).HeightOverride(56.f)
+	return SNew(SBox).WidthOverride(812.f).HeightOverride(GetTab() == EMenyinnstillingsfane::Gameplay ? 52.f : 56.f) // tolv rader maa faa plass
 	[
 		SNew(SOverlay)
 		+ SOverlay::Slot()

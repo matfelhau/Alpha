@@ -116,6 +116,17 @@ namespace
 			Quest.Update(Source.DeltaSeconds, Run);
 		}
 
+		virtual bool ShowSample(const UObject*) override
+		{
+			FGoalBook Book;
+			Book.Pinned = TEXT("SkitterHunt");
+			Quest.Start(FGoalFacts(), Book);
+			FGoalRun Run;
+			Run.KillsByKind[static_cast<int32>(EHordeKind::Skitter)] = 24;
+			Quest.Update(0.f, Run);
+			return Quest.GetGoal() != nullptr;
+		}
+
 		virtual void Draw(const RundeTegning::FPen& Pen, const FRundeVisning& View) const override { GoalDrawing::DrawQuest(Pen, Quest, *Starlight, 250.f); }
 
 	private:
@@ -128,5 +139,5 @@ namespace
 	const TMeldt<FMenySide> GoalsPage(FMenySide{ .Id = News::Milestones, .Title = GoalText::Milestones, .In = { EMenyside::Main }, .Order = 22, .Build = BuildGoals,
 		.View = [](AMenyActor&) { FMenyUtsnitt View; View.bEmpty = true; return View; } });
 	const TMeldt<FMenyTillegg> NextPart(FMenyTillegg{ .Id = TEXT("next-goals"), .Side = EMenyside::Main, .Build = BuildNext });
-	const TMeldt<FRundeLag> QuestLayer(FRundeLag{ .Id = TEXT("quest"), .Order = 60, .bQuiet = true, .Make = []() -> TSharedRef<IRundeLag> { return MakeShared<FQuestLag>(); } });
+	const TMeldt<FRundeLag> QuestLayer(FRundeLag{ .Id = TEXT("quest"), .Order = 60, .bQuiet = true, .Place = EHudDel::Quest, .Make = []() -> TSharedRef<IRundeLag> { return MakeShared<FQuestLag>(); } });
 }

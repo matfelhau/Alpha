@@ -35,6 +35,7 @@ static const TMeldt<FRundeLag> Meldt(FRundeLag{ .Id = TEXT("combo"), .Order = 20
 - Tegn med `RundeTegning` og `MenyStil`, og gang gjennomsiktigheten med `Pen.Fade`.
 - `bUnder` legger laget under tallene og linjene, for ting som hører til verden. `Source.GetPlace` finner plassen på skjermen.
 - `bQuiet` toner laget ut sammen med tallene og linjene når ingen fiender er i nærheten. Bruk den på det som står fast.
+- `Place` flytter laget sammen med en av delene spilleren kan dra i «Move the HUD» (`EHudDel` i `HudPlass.h`). En helt ny del får egen verdi der, med ramme i `GetHome` og navn i `HudFlytting.cpp`.
 - `ShowSample` gir laget et eksempel i forhåndsvisningen på Gameplay-fanen i Settings. Uten vises det ikke der.
 - Tasten til en evne hentes med `UInnstillingLagring::GetCurrentKeys()`, for spilleren kan bytte den. Tegn den med `RundeTegning::DrawKey`.
 - Ingen søk per fiende i `Read`.
