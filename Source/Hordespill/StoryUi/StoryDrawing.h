@@ -14,16 +14,26 @@ namespace StoryDrawing
 		FStoryChapterView Chapter;
 		float Best = 0.f;
 		bool bEndlessOpen = false;
-		/** 0 er Story, 1 er Endless og 2 er Training Ground. */
+		/** Beste runde i Boss Rush, eller 0. */
+		float RushBest = 0.f;
+		bool bRushOpen = false;
+		/** 0 er Story, 1 er Endless, 2 er Boss Rush og 3 er Training Ground. */
 		int32 Marked = 0;
+	};
+	struct FPlayPictures
+	{
+		const FSlateBrush* Story = nullptr;
+		const FSlateBrush* Endless = nullptr;
+		const FSlateBrush* Rush = nullptr;
+		const FSlateBrush* Training = nullptr;
 	};
 	inline constexpr float PlayWidth = 1660.f;
 	inline constexpr float PlayHeight = 720.f;
 	inline constexpr float StoryWidth = 840.f;
-	void DrawPlay(const RundeTegning::FPen& Pen, const FPlayView& View, const FSlateBrush* StoryPicture, const FSlateBrush* EndlessPicture, const FSlateBrush* TrainingPicture);
-	/** 0 til 2, eller INDEX_NONE. */
+	void DrawPlay(const RundeTegning::FPen& Pen, const FPlayView& View, const FPlayPictures& Pictures);
+	/** 0 til 3, eller INDEX_NONE. */
 	int32 FindPlay(const FVector2f& Place);
-	/** Story staar til venstre, og de to andre under hverandre til hoeyre. */
+	/** Story staar til venstre, og de andre under hverandre til hoeyre. */
 	int32 MovePlay(int32 From, int32 Across, int32 Down);
 
 	/** Hele skjermen, med Start under rundene. */
@@ -47,6 +57,8 @@ namespace StoryDrawing
 
 	/** Marked er 0 for Continue og 1 for Home. */
 	void DrawDone(const RundeTegning::FPen& Pen, const FStoryDoneView& View, int32 Marked, const FSlateBrush* Picture, const FSlateBrush* Portrait, const FSlateBrush& Starlight, float Time);
+	/** Continue og Home, paa samme sted ogsaa i Boss Rush. */
+	void DrawDoneButtons(const RundeTegning::FPen& Pen, int32 Marked);
 	/** 0, 1 eller INDEX_NONE. */
 	int32 FindDone(const FVector2f& Place);
 

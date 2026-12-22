@@ -75,6 +75,32 @@ bool StorySource::ChooseEndless(const UObject* World)
 	return GameMode != nullptr;
 }
 
+FRushView StorySource::GetRush(const UObject* World)
+{
+	const UHordeProgress* Progress = UHordeProgress::Get(World);
+	return Progress ? FRushView::Make(Progress->GetRushBosses(), Progress->GetRecords().Rush) : FRushView();
+}
+
+bool StorySource::IsRushOpen(const UObject* World)
+{
+	const UHordeProgress* Progress = UHordeProgress::Get(World);
+	return Progress && Progress->IsRushOpen();
+}
+
+bool StorySource::ChooseRush(const UObject* World)
+{
+	AHordeGameMode* GameMode = AHordeGameMode::Get(World);
+	return GameMode && IsRushOpen(World) && GameMode->SetBossRush();
+}
+
+TOptional<FRushDoneView> StorySource::GetRushDone(const UObject* World)
+{
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(World);
+	const UHordeProgress* Progress = UHordeProgress::Get(World);
+	if (!GameMode || !Progress || GameMode->GetRushResult().Times.Num() == 0) { return {}; }
+	return FRushDoneView::Make(GameMode->GetRushResult(), Progress->GetLastReward() + Progress->GetLastBonus());
+}
+
 TOptional<FStoryDoneView> StorySource::GetDone(const UObject* World)
 {
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(World);

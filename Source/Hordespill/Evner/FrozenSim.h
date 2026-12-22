@@ -23,13 +23,14 @@ struct FFrozenSettings
 	float GetDamage(float MaxHealth, float Factor, bool bBoss) const { return Damage * Factor + (bBoss ? 0.f : HealthShare * MaxHealth); }
 };
 
-/** Husker hvem som stivnet, paa tegneplassen, for indeksene i horden flytter seg. */
+/** Husker hvem som stivnet, paa tegneplassen og id-en, for indeksene i horden flytter seg og plassene brukes om igjen. */
 class HORDESPILL_API FFrozenSim
 {
 public:
 	struct FFrozen
 	{
 		int32 Slot = INDEX_NONE;
+		int32 Id = 0;
 		FVector2f Position = FVector2f(0.f, 0.f);
 		/** Sekunder etter starten. */
 		float Time = 0.f;
@@ -49,6 +50,8 @@ public:
 	bool IsRunning() const { return Next < Frozen.Num(); }
 	/** De som fortsatt staar stille. */
 	TConstArrayView<FFrozen> GetFrozen() const { return TConstArrayView<FFrozen>(Frozen.GetData() + Next, Frozen.Num() - Next); }
+	/** Id-en til den som staar stille paa hver tegneplass, ellers 0. */
+	TArray<int32> GetHeld() const;
 	float GetAge() const { return Age; }
 	const FFrozenSettings& GetSettings() const { return Settings; }
 

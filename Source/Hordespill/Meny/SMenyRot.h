@@ -9,6 +9,7 @@ class AMenyActor;
 class SBox;
 class SInnstillingSide;
 class SScrollBox;
+namespace RundeTegning { struct FPen; }
 
 /** Alle menyskjermene. Leser tilstanden fra AMenyActor, og sender tastetrykk og klikk tilbake dit. */
 class SMenyRot : public SCompoundWidget
@@ -90,6 +91,8 @@ private:
 	TSharedRef<SWidget> BuildUpgrade();
 	TSharedRef<SWidget> BuildCards();
 	TSharedRef<SWidget> BuildChest();
+	/** Lyset, kisten og steinene bak kortene. */
+	void DrawChest(const RundeTegning::FPen& Pen) const;
 	/** Kortene fra kisten. De kommer ett og ett, og det beste sist. */
 	TSharedRef<SWidget> BuildChestCards();
 	/** 0..1 for kortet paa denne plassen. */

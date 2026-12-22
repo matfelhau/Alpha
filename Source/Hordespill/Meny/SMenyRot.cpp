@@ -5,9 +5,11 @@
 #include "../GameText.h"
 #include "../Home/MainPlaces.h"
 #include "Figursider/FigurListe.h"
+#include "Figursider/SideTegning.h"
 #include "Framework/Application/SlateApplication.h"
 #include "InnstillingLagring.h"
 #include "InputCoreTypes.h"
+#include "KisteBilde.h"
 #include "KortTegning.h"
 #include "MenyActor.h"
 #include "MenyDeler.h"
@@ -21,6 +23,7 @@
 #include "RundeResultat.h"
 #include "RundeTegning.h"
 #include "SInnstillingSide.h"
+#include "SKisteKort.h"
 #include "SMenyKnapp.h"
 #include "SMenyKort.h"
 #include "SMenyKortvalg.h"
@@ -1180,76 +1183,93 @@ float SMenyRot::GetChestCardShown(int32 Place, int32 Num) const
 
 TSharedRef<SWidget> SMenyRot::BuildChest()
 {
+	// Alt staar paa faste plasser, se KisteBilde.h. Kisten er midt under kortene, og steinene i den tennes sammen med kortene sine.
+	auto At = [](const TSharedRef<SWidget>& Content, float Top) { return SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(FMargin(0.f, Top, 0.f, 0.f)) [ Content ]; };
 	return SNew(SOverlay)
-		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.4f, 0.72f, 0.4f) ]
-		+ SOverlay::Slot()
-		[
-			SNew(SMenyTegning).Draw([this](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
-			{
-				if (!Owner.IsValid() || Owner->GetChest().Num() == 0) { return; }
-				const FVector2f Size = Geometry.GetLocalSize();
-				const FVector2f Center(Size.X * 0.5f, Size.Y * 0.5f);
-				const int32 Num = Owner->GetChest().Num();
-				const float Best = GetChestCardShown(Num / 2, Num);
-				const float Time = Owner->GetSideTime();
-				// Svakt lys fra kisten foerst, og full styrke i fargen til det beste kortet naar det kommer.
-				const float Strength = (0.1f + 0.2f * FMath::InterpEaseOut(0.f, 1.f, Best, 2.f)) * Fade;
-				const FLinearColor Tint = FMath::Lerp(Gold(), Rarity(Owner->GetChest()[Num / 2].Stars), Best);
-				DrawRays(Out, Layer, Geometry, Center, 980.f * FMath::Clamp(Time / 0.6f, 0.f, 1.f), Time * 0.06f, Tint.CopyWithNewOpacity(Strength));
-			})
-		]
+		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.4f, 0.78f, 0.4f) ]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+			SNew(SBox).WidthOverride(1920.f).HeightOverride(1080.f)
 			[
-				SNew(STextBlock).Text_Lambda([this] { return Owner.IsValid() ? T(GameText::BossDefeated(Owner->GetChestBoss())) : FText::GetEmpty(); }).Font(Body(25.f, EWeight::Medium)).ColorAndOpacity(Gold())
-			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::BossChest, Heading(76.f, 40), Cream()) ]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 40.f) [ Rule(560.f, true) ]
-			// Like hoey uansett antall kort, saa overskriften staar stille.
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ SAssignNew(ChestCards, SBox).HeightOverride(610.f).VAlign(VAlign_Center) ]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 44.f, 0.f, 0.f)
-			[
-				SAssignNew(ChestButton, SBox).WidthOverride(340.f).HeightOverride(62.f)
+				SNew(SOverlay)
+				+ SOverlay::Slot()
 				[
-					SNew(SMenyKnapp)
-					.Text(T(GameText::Continue))
-					.Centered(true)
-					.Marked(true)
-					.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->Confirm(); } })
+					SNew(SMenyTegning).Draw([this](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade) { DrawChest(MakePen(Out, Layer, Geometry, Fade)); })
+				]
+				+ SOverlay::Slot()
+				[
+					At(SNew(STextBlock).Text_Lambda([this] { return Owner.IsValid() ? T(GameText::BossDefeated(Owner->GetChestBoss())) : FText::GetEmpty(); }).Font(Body(25.f, EWeight::Medium)).ColorAndOpacity(Gold()), 18.f)
+				]
+				+ SOverlay::Slot() [ At(Text(GameText::BossChest, Heading(62.f, 40), Cream()), 44.f) ]
+				+ SOverlay::Slot() [ SAssignNew(ChestCards, SBox) ]
+				+ SOverlay::Slot()
+				[
+					At(SAssignNew(ChestButton, SBox).WidthOverride(340.f).HeightOverride(52.f)
+						[
+							SNew(SMenyKnapp)
+							.Text(T(GameText::Continue))
+							.Centered(true)
+							.Marked(true)
+							.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->Confirm(); } })
+						], 1010.f)
 				]
 			]
 		];
 }
 
+void SMenyRot::DrawChest(const RundeTegning::FPen& Pen) const
+{
+	if (!Owner.IsValid() || Owner->GetChest().Num() == 0) { return; }
+	const TArray<FMenyKort>& Shown = Owner->GetChest();
+	const int32 Num = Shown.Num();
+	const float Best = GetChestCardShown(Num / 2, Num);
+	const float Time = Owner->GetSideTime();
+	// Svakt lys fra kisten foerst, og full styrke i fargen til det beste kortet naar det kommer.
+	const float Strength = 0.12f + 0.24f * FMath::InterpEaseOut(0.f, 1.f, Best, 2.f);
+	const FLinearColor Tint = FMath::Lerp(Gold(), Rarity(Shown[Num / 2].Stars), Best);
+	DrawRays(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(960.f, 800.f), 980.f * FMath::Clamp(Time / 0.6f, 0.f, 1.f), Time * 0.06f, Tint.CopyWithNewOpacity(Strength * Pen.Fade));
+	SideTegning::DrawGlow(SideTegning::Above(Pen, 1), FVector2f(960.f, 740.f), FVector2f(820.f, 400.f), Tint.CopyWithNewOpacity(1.6f * Strength));
+	SideTegning::DrawGlow(SideTegning::Above(Pen, 1), FVector2f(960.f, 952.f), FVector2f(760.f, 92.f), Gold(0.5f));
+
+	const FSlateBrush* Chest = SideBilder::FindChest();
+	if (!Chest) { return; }
+	const KisteBilde::FRect Whole = KisteBilde::GetChest();
+	SideTegning::DrawPicture(SideTegning::Above(Pen, 2), *Chest, Whole.Place, Whole.Size, FVector2f(0.5f, 0.5f));
+	const KisteBilde::FRect Gems = KisteBilde::GetGems();
+	for (int32 Place = 0; Place < Num; ++Place)
+	{
+		const FSlateBrush* Gem = SideBilder::FindChestGems(Shown[Place].Stars);
+		if (!Gem) { continue; }
+		const KisteBilde::FRect Part = KisteBilde::GetGem(KisteBilde::GetSlot(Place, Num));
+		const FVector2f End = Part.Place + Part.Size;
+		const FLinearColor Light(1.f, 1.f, 1.f, GetChestCardShown(Place, Num));
+		SideTegning::DrawSlice(SideTegning::Above(Pen, 3), Gem, Gems.Place, Gems.Size, { Part.Place, FVector2f(End.X, Part.Place.Y), End, FVector2f(Part.Place.X, End.Y) }, { Light, Light, Light, Light });
+	}
+}
+
 TSharedRef<SWidget> SMenyRot::BuildChestCards()
 {
-	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+	const TSharedRef<SOverlay> Row = SNew(SOverlay);
 	const TArray<FMenyKort>& Shown = Owner->GetChest();
 	const int32 Num = Shown.Num();
 	ChestCardBoxes.Reset();
 	for (int32 Place = 0; Place < Num; ++Place)
 	{
-		// Det beste er stoerst, og kortene blir mindre utover.
-		const int32 Out = FMath::Abs(Place - Num / 2);
-		const float Scale = Out == 0 ? 1.1f : Out == 1 ? 0.92f : 0.82f;
-		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(14.f, 0.f)
+		const KisteBilde::FRect Spot = KisteBilde::GetCard(KisteBilde::GetSlot(Place, Num));
+		Row->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(Spot.Place.X, Spot.Place.Y, 0.f, 0.f)
 		[
 			SAssignNew(ChestCardBoxes.AddDefaulted_GetRef(), SBox)
 			.RenderTransformPivot(FVector2D(0.5, 0.5))
 			.RenderTransform_Lambda([this, Place, Num]() -> TOptional<FSlateRenderTransform>
 			{
+				// Kortet stiger opp fra kisten.
 				const float In = FMath::InterpEaseOut(0.f, 1.f, GetChestCardShown(Place, Num), 3.f);
 				return FSlateRenderTransform(FScale2f(0.75f + 0.25f * In), FVector2f(0.f, 60.f * (1.f - In)));
 			})
 			[
-				SNew(SScaleBox).Stretch(EStretch::UserSpecified).UserSpecifiedScale(Scale)
-				[
-					SNew(SMenyKort, Shown[Place])
-					.Number(0)
-					.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->Confirm(); } })
-				]
+				SNew(SKisteKort, Shown[Place], Spot.Size)
+				.Best(Place == Num / 2)
+				.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->Confirm(); } })
 			]
 		];
 	}
@@ -1304,5 +1324,7 @@ TSharedRef<SWidget> SMenyRot::BuildUpdates()
 		Updates->AddSlot() [ BuildVersion(Versions[Index], Index == Versions.Num() - 1) ];
 	}
 	if (Versions.Num() == 0) { Updates->AddSlot() [ Text(GameText::NoUpdates, Body(20.f), Cream(0.78f)) ]; }
-	return Frame(*Owner, GameText::Updates, SNew(SBox).WidthOverride(840.f).MaxDesiredHeight(740.f) [ Updates.ToSharedRef() ], { { GameText::KeysUpDown, GameText::HintScroll } });
+	return SNew(SOverlay)
+		+ SOverlay::Slot() [ ReadingVeil() ]
+		+ SOverlay::Slot() [ Frame(*Owner, GameText::Updates, SNew(SBox).WidthOverride(840.f).MaxDesiredHeight(740.f) [ Updates.ToSharedRef() ], { { GameText::KeysUpDown, GameText::HintScroll } }) ];
 }

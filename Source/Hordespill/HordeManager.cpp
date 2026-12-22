@@ -253,7 +253,13 @@ void AHordeManager::ResetForRun()
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const FTrainingSetup* Setup = GameMode ? GameMode->GetTraining() : nullptr;
 	if (Setup) { Training.Reset(*Setup, RunSeed); }
-	if (Bosses) { Bosses->ResetForRun(Plan, Setup); }
+	// Kopien gjelder hele runden. Uten valgte regler er alt 1.
+	Rules = GameMode ? GameMode->GetChallenges() : FChallenges();
+	if (Bosses)
+	{
+		Bosses->SetRules(Rules.GetSpeedScale(), Rules.GetBossTimeScale());
+		Bosses->ResetForRun(Plan, Setup);
+	}
 	if (Chests) { Chests->ResetForRun(); }
 }
 
@@ -346,9 +352,10 @@ void AHordeManager::HandleDeaths()
 {
 	if (Sim.GetDeaths().Num() == 0) { return; }
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
-	// Training Ground gir verken EXP eller kister.
 	const bool bRewards = !GameMode || !GameMode->GetTraining();
-	if (APickupManager* Pickups = GameMode && bRewards ? GameMode->GetPickups() : nullptr)
+	// Training Ground gir verken EXP eller kister. Boss Rush gir ett kortvalg i stedet.
+	const bool bLoot = bRewards && !(GameMode && GameMode->GetRush());
+	if (APickupManager* Pickups = GameMode && bLoot ? GameMode->GetPickups() : nullptr)
 	{
 		for (const FHordeDeath& Death : Sim.GetDeaths())
 		{
@@ -365,7 +372,7 @@ void AHordeManager::HandleDeaths()
 		if (Death.bScrap) { Scrap.Drop(Death.Position); }
 		// Paa Training Ground kommer bossen igjen og igjen, uten opptrinn.
 		if (Bosses && bRewards && EnemyKinds::IsBoss(Death.Kind)) { Bosses->NoteFinalHit(Death.LastHit); }
-		if (Chests && bRewards && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
+		if (Chests && bLoot && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
 	}
 	Sim.ClearDeaths();
 }
@@ -453,7 +460,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 		Sim.SetStrength(Danger.GetStrength());
 		FString Ignored;
 		Stages.Step(RunTime, !Bosses || (!Bosses->GetMoments().IsTakingOver() && !Bosses->GetMoments().IsCalm() && Bosses->GetAnnouncement(Ignored) <= 0.f));
-		Sim.SetPace(Stages.GetPace());
+		Sim.SetPace(Stages.GetPace() * Rules.GetSpeedScale());
 		if (Bosses) { Bosses->SetPair(Plan.bBosses && Stages.Has(EHordeStage::TwoBosses)); }
 		float BossTime = UE_BIG_NUMBER;
 		EHordeKind Living = EHordeKind::Count;
@@ -461,7 +468,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 		// Uten de faste bossene er det ingen neste, og da skal moenstrene gaa som vanlig til en boss faktisk er her.
 		const bool bBoss = Bosses && !Bosses->GetNextBossTime(BossTime) && (Plan.bBosses || Bosses->GetBossPlace(Living, Where));
 		Patterns.Step(RunTime, PlayerPosition, bBoss, BossTime, Sim);
-		Sim.SetSpawnScale((Bosses ? Bosses->GetSpawnScale() : 1.f) * Patterns.GetSpawnScale() * Stages.GetSpawnScale());
+		Sim.SetSpawnScale((Bosses ? Bosses->GetSpawnScale() : 1.f) * Patterns.GetSpawnScale() * Stages.GetSpawnScale() * Rules.GetHordeScale());
 		const FStorySim* Story = GameMode->GetStory();
 		Sim.UpdateSpawning(Story ? Story->GetHordeTime(RunTime) : RunTime, PlayerPosition);
 	}

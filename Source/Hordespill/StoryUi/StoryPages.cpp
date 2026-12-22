@@ -12,8 +12,10 @@
 #include "../Meny/MenyDeler.h"
 #include "../Meny/MenyMelding.h"
 #include "../Meny/RundePil.h"
+#include "../Meny/SRegelPanel.h"
 #include "../Story/StorySim.h"
 #include "../Story/StoryTalk.h"
+#include "RushDrawing.h"
 #include "StoryDrawing.h"
 #include "StorySource.h"
 #include "StoryText.h"
@@ -53,15 +55,23 @@ namespace StoryPagesPriv
 		View.Chapter = StorySource::GetChapter(&Menu);
 		View.Best = StorySource::GetEndless(&Menu).Best;
 		View.bEndlessOpen = StorySource::IsEndlessOpen(&Menu);
+		View.RushBest = StorySource::GetRush(&Menu).Best;
+		View.bRushOpen = StorySource::IsRushOpen(&Menu);
+		struct FMode
+		{
+			FName Page;
+			bool bOpen;
+		};
+		const TArray<FMode> Modes = { { StoryPages::Map, true }, { StoryPages::Endless, View.bEndlessOpen }, { StoryPages::Rush, View.bRushOpen }, { StoryPages::Training, true } };
 		// Huskes til neste gang siden aapnes.
 		static int32 Last = 0;
-		if (!View.bEndlessOpen && Last == 1) { Last = 0; }
+		if (!Modes[Last].bOpen) { Last = 0; }
 		const TSharedRef<int32> Marked = MakeShared<int32>(Last);
-		auto Open = [Owner, bOpen = View.bEndlessOpen](int32 Mode)
+		auto Open = [Owner, Modes](int32 Mode)
 		{
-			if (!Owner.IsValid() || (Mode == 1 && !bOpen)) { return; }
+			if (!Owner.IsValid() || !Modes.IsValidIndex(Mode) || !Modes[Mode].bOpen) { return; }
 			Last = Mode;
-			Owner->OpenPage(Mode == 0 ? StoryPages::Map : Mode == 1 ? StoryPages::Endless : StoryPages::Training);
+			Owner->OpenPage(Modes[Mode].Page);
 		};
 		return SNew(SHomeSide)
 			.Keys([Marked, Open](const FKeyEvent& Event)
@@ -81,7 +91,7 @@ namespace StoryPagesPriv
 						{
 							StoryDrawing::FPlayView Now = View;
 							Now.Marked = *Marked;
-							StoryDrawing::DrawPlay(Pen, Now, HomePictures::FindStory(TEXT("play_story")), HomePictures::FindStory(TEXT("play_endless")), HomePictures::FindStory(TEXT("play_training")));
+							StoryDrawing::DrawPlay(Pen, Now, { HomePictures::FindStory(TEXT("play_story")), HomePictures::FindStory(TEXT("play_endless")), HomePictures::FindStory(TEXT("play_rush")), HomePictures::FindStory(TEXT("play_training")) });
 						})
 						.Find(&StoryDrawing::FindPlay)
 						.Press([Marked, Open](int32 Mode) { *Marked = Mode; Open(Mode); }),
@@ -171,7 +181,9 @@ namespace StoryPagesPriv
 	TSharedRef<SWidget> BuildEndless(AMenyActor& Menu)
 	{
 		const FOwner Owner(&Menu);
-		const FEndlessView View = StorySource::GetEndless(&Menu);
+		FEndlessView View = StorySource::GetEndless(&Menu);
+		View.bRules = true;
+		const TSharedRef<SRegelPanel> Rules = SNew(SRegelPanel, &Menu).Width(StoryDrawing::RulesWidth).RowHeight(StoryDrawing::RulesRowHeight);
 		const TSharedRef<FSlateBrush> Starlight = GoalDrawing::MakeStarlight();
 		// Skjermen kan vaere bredere enn 1920, og knappen staar fra hoeyre kant.
 		const TSharedRef<float> Wide = MakeShared<float>(1920.f);
@@ -180,10 +192,21 @@ namespace StoryPagesPriv
 			if (!IsBusy(Owner) && StorySource::ChooseEndless(Owner.Get())) { Owner->OpenPage(FigurSider::Prepare); }
 		};
 		return SNew(SHomeSide)
-			.Keys([Start](const FKeyEvent& Event)
+			.Keys([Start, Rules](const FKeyEvent& Event)
 			{
-				if (!HomeKeys::IsConfirm(Event.GetKey())) { return false; }
-				if (!Event.IsRepeat()) { Start(); }
+				const FKey Key = Event.GetKey();
+				const int32 Step = HomeKeys::IsDown(Key) ? 1 : HomeKeys::IsUp(Key) ? -1 : 0;
+				if (Step != 0)
+				{
+					// Start staar under reglene, og er markert naar ingen av dem er det.
+					if (Rules->IsMarked()) { Rules->Move(Step); }
+					else { Rules->Enter(Step < 0); }
+					return true;
+				}
+				if (!HomeKeys::IsConfirm(Key)) { return false; }
+				if (Event.IsRepeat()) { return true; }
+				if (Rules->IsMarked()) { Rules->Toggle(); }
+				else { Start(); }
 				return true;
 			})
 			[
@@ -191,17 +214,20 @@ namespace StoryPagesPriv
 				+ SOverlay::Slot()
 				[
 					SNew(SHomeFlate).Size(Whole)
-						.Draw([View, Starlight, Wide](const RundeTegning::FPen& Pen)
+						.Draw([View, Starlight, Wide, Rules](const RundeTegning::FPen& Pen)
 						{
 							*Wide = Pen.W;
-							StoryDrawing::DrawEndless(Pen, View, HomePictures::FindStory(TEXT("endless")), *Starlight);
+							FEndlessView Now = View;
+							Now.bStartMarked = !Rules->IsMarked();
+							StoryDrawing::DrawEndless(Pen, Now, HomePictures::FindStory(TEXT("endless")), *Starlight);
 						})
 						.Find([Wide](const FVector2f& Place) { return StoryDrawing::IsOverEndlessStart(*Wide, Place) ? 0 : INDEX_NONE; })
 						.Press([Start](int32) { Start(); })
 				]
+				+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, StoryDrawing::RulesTop, StoryDrawing::RulesRight, 0.f) [ Rules ]
 				+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(64.f, 0.f, 0.f, 24.f)
 				[
-					BuildHints({ { GameText::KeyEnter, StoryText::Start }, { GameText::KeyEscape, GameText::Back } })
+					BuildHints({ { GameText::KeysUpDown, GameText::HintMove }, { GameText::KeyEnter, GameText::Select }, { GameText::KeyEscape, GameText::Back } })
 				]
 			];
 	}
@@ -254,7 +280,7 @@ namespace StoryPagesPriv
 			];
 	}
 
-	/** Ligger paa resultatet og aapner samtalen og siden over, en gang, naar runden hoerte til historien. */
+	/** Ligger paa resultatet og aapner samtalen og siden over, en gang, naar runden hoerte til historien eller var Boss Rush. */
 	class SStoryDoneOpener : public SCompoundWidget
 	{
 	public:
@@ -265,7 +291,7 @@ namespace StoryPagesPriv
 		{
 			Owner = InOwner;
 			SetVisibility(EVisibility::HitTestInvisible);
-			if (!bDoneShown && !AMenyActor::IsPhotographing() && StorySource::GetDone(InOwner).IsSet()) { RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SStoryDoneOpener::Open)); }
+			if (!bDoneShown && !AMenyActor::IsPhotographing() && (StorySource::GetDone(InOwner).IsSet() || StorySource::GetRushDone(InOwner).IsSet())) { RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SStoryDoneOpener::Open)); }
 		}
 
 	private:
@@ -275,7 +301,8 @@ namespace StoryPagesPriv
 			// OpenPage gjoer ingenting foer hun har falt og skjermen er lys igjen.
 			if (!Owner->IsResultReady() || IsBusy(Owner) || Owner->GetFlow().GetSide() != EMenyside::Result) { return EActiveTimerReturnType::Continue; }
 			bDoneShown = true;
-			auto ShowDone = [Menu = Owner] { if (Menu.IsValid()) { Menu->OpenPage(StoryPages::Done); } };
+			const FName PageId = StorySource::GetRushDone(Owner.Get()).IsSet() ? StoryPages::RushDone : StoryPages::Done;
+			auto ShowDone = [Menu = Owner, PageId] { if (Menu.IsValid()) { Menu->OpenPage(PageId); } };
 			if (!StoryTalk::Finish(*Owner, ShowDone)) { ShowDone(); }
 			return EActiveTimerReturnType::Stop;
 		}
@@ -283,12 +310,19 @@ namespace StoryPagesPriv
 		FOwner Owner;
 	};
 
-	/** Maalet for runden, over der Run Quests ellers staar, og skiltet ved ringen. */
+	/** Maalet for runden, eller tidene i Boss Rush, over der Run Quests ellers staar. Og skiltet ved ringen. */
 	class FRunGoalLag : public IRundeLag
 	{
 	public:
 		virtual void Read(const FRundeLagKilde& Source) override
 		{
+			const FRushSim* Rush = Source.GameMode.GetRush();
+			bRush = Rush != nullptr;
+			if (Rush)
+			{
+				if (Rush->GetState() == ERushState::Running) { bDoneShown = false; }
+				RushView = FRushRunView::Make(*Rush);
+			}
 			const FStorySim* Sim = Source.GameMode.GetStory();
 			bShown = Sim != nullptr;
 			bSign = false;
@@ -303,6 +337,7 @@ namespace StoryPagesPriv
 
 		virtual void Draw(const RundeTegning::FPen& Pen, const FRundeVisning&) const override
 		{
+			if (bRush) { RushDrawing::DrawRun(Pen, RushView, StoryDrawing::GoalTop); }
 			if (!bShown) { return; }
 			StoryDrawing::DrawRunGoal(Pen, View, StoryDrawing::GoalTop);
 			if (bSign) { StoryDrawing::DrawStayHere(Pen, FVector2f(Sign.X * Pen.W, Sign.Y * Pen.H + 90.f)); }
@@ -310,6 +345,8 @@ namespace StoryPagesPriv
 
 	private:
 		FRunGoalView View;
+		FRushRunView RushView;
+		bool bRush = false;
 		/** 0..1 paa skjermen. */
 		FVector2f Sign = FVector2f::ZeroVector;
 		bool bShown = false;

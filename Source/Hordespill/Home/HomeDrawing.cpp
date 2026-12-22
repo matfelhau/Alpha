@@ -21,6 +21,25 @@ namespace HomeDrawingPriv
 	/** Der teksten paa kortet begynner. */
 	float GetVersionTop(bool bPicture) { return bPicture ? PictureHeight : 110.f; }
 
+	/** Like stor skrift paa alle linjene. Er en for lang, deles den i to omtrent like lange. */
+	void DrawPoint(const FPen& Pen, const FString& Line, float X, float Y, float Width)
+	{
+		const FSlateFontInfo Font = Body(19.5f);
+		float Height = 0.f;
+		if (Measure(Line, Font, Height) <= Width) { Put(Pen, Line, Font, X, Y, EAlign::Left, Cream(0.95f)); return; }
+		int32 Split = INDEX_NONE;
+		const int32 Half = Line.Len() / 2;
+		for (int32 Index = 0; Index < Line.Len(); ++Index)
+		{
+			if (Line[Index] == TEXT(' ') && (Split == INDEX_NONE || FMath::Abs(Index - Half) < FMath::Abs(Split - Half))) { Split = Index; }
+		}
+		if (Split == INDEX_NONE) { Put(Pen, Line, GoalDrawing::Fit(Line, Font, Width), X, Y, EAlign::Left, Cream(0.95f)); return; }
+		const FString Upper = Line.Left(Split);
+		const FString Lower = Line.Mid(Split + 1);
+		Put(Pen, Upper, GoalDrawing::Fit(Upper, Font, Width), X, Y - 14.f, EAlign::Left, Cream(0.95f));
+		Put(Pen, Lower, GoalDrawing::Fit(Lower, Font, Width), X, Y + 14.f, EAlign::Left, Cream(0.95f));
+	}
+
 	void DrawPicture(const FPen& Pen, int32 Layer, const FSlateBrush* Picture, const FVector2f& Offset, const FVector2f& Size)
 	{
 		if (!Picture) { return; }
@@ -93,7 +112,7 @@ void HomeDrawing::DrawVersion(const FPen& Pen, const FVersionCard& Card, const F
 		const FVector2f Sign(82.f, Y);
 		DrawDiamondLine(Over.Out, Over.Layer + 2, Over.Geometry, Sign, 23.f, Gold(Pen.Fade), 1.6f);
 		DrawIcon(Over, TEXT("Check"), Sign, 9.f, Gold(Pen.Fade), 2.f);
-		Put(Over, Card.Points[Index], GoalDrawing::Fit(Card.Points[Index], Body(19.5f), VersionWidth - 200.f), 134.f, Y, EAlign::Left, Cream(0.95f));
+		DrawPoint(Over, Card.Points[Index], 134.f, Y, VersionWidth - 200.f);
 	}
 }
 

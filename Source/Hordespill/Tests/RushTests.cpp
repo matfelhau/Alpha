@@ -138,4 +138,37 @@ bool FRushRecordTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRushCardTest, "Hordespill.BossRush.EttKortvalgPerBoss", RushTest::Flags)
+bool FRushCardTest::RunTest(const FString&)
+{
+	const TArray<EHordeKind> Bosses = RushRules::GetBosses();
+	TestTrue(TEXT("Valget kommer foer den neste bossen varsles"), RushRules::CardDelay < RushRules::Pause - BossTuning::AnnounceTime);
+	for (const int32 Fps : { 30, 144 })
+	{
+		FRushSim Rush;
+		Rush.Start(Bosses);
+		TArray<FRundeBosskamp> Fights;
+		TArray<EHordeKind> Fallen;
+		EHordeKind Boss = EHordeKind::Count;
+		const float Dt = 1.f / Fps;
+		for (int32 Index = 0; Index < Bosses.Num(); ++Index)
+		{
+			Fights.Add({ TEXT("Boss"), 0.f, 30.f, false });
+			for (float Time = 0.f; Time < 10.f; Time += Dt) { Rush.Step(Dt, Fights); TestFalse(TEXT("Ingen kort mens bossen lever"), Rush.TakeCard(Boss)); }
+			Fights.Last().bDefeated = true;
+			for (float Time = 0.f; Time < RushRules::Pause; Time += Dt)
+			{
+				Rush.Step(Dt, Fights);
+				if (!Rush.TakeCard(Boss)) { continue; }
+				Fallen.Add(Boss);
+				TestEqual(TEXT("Seieren vises foerst"), Time, RushRules::CardDelay, 0.1f);
+			}
+		}
+		TArray<EHordeKind> Wanted = Bosses;
+		Wanted.Pop();
+		TestTrue(TEXT("Ett for hver boss, unntatt den siste"), Fallen == Wanted);
+	}
+	return true;
+}
+
 #endif

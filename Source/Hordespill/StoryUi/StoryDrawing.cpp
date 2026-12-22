@@ -2,11 +2,12 @@
 
 #include "../Goals/GoalDrawing.h"
 #include "../Meny/MenyStil.h"
-#include "Rendering/DrawElements.h"
+#include "StoryPaint.h"
 #include "StoryText.h"
 
 using namespace MenyStil;
 using namespace RundeTegning;
+using namespace StoryPaint;
 
 namespace StoryDrawingPriv
 {
@@ -25,51 +26,10 @@ namespace StoryDrawingPriv
 	constexpr float HomeWidth = 300.f;
 	constexpr float RoomRight = 110.f;
 
-	FLinearColor Green(float Alpha = 1.f) { return FLinearColor(FColor(0x8C, 0xE0, 0x8F)).CopyWithNewOpacity(Alpha); }
 	/** Der start-knappen staar under rundene. */
 	float GetStartTop(int32 NumRounds) { return RoundTop + RoundStep * NumRounds + 20.f; }
 	/** Venstre kant paa det som staar til hoeyre i Endless. */
 	float GetEndlessLeft(float Wide) { return Wide - RoomRight - EndlessWidth; }
-	bool IsInside(const FVector2f& Place, float X, float Y, float Wide, float Tall) { return Place.X >= X && Place.X <= X + Wide && Place.Y >= Y && Place.Y <= Y + Tall; }
-
-	FPen Above(const FPen& Pen, int32 Layers) { return FPen{ Pen.Out, Pen.Layer + Layers, Pen.Geometry, Pen.W, Pen.H, Pen.Fade }; }
-
-	void DrawPicture(const FPen& Pen, const FSlateBrush* Picture, const FVector2f& Offset, const FVector2f& Size, float Strong = 1.f)
-	{
-		if (Picture) { FSlateDrawElement::MakeBox(Pen.Out, Pen.Layer, Pen.Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Offset)), Picture, ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, Strong * Pen.Fade)); }
-	}
-
-	/** Bildet er 16:9 og dekker hele skjermen, ogsaa paa brede skjermer. */
-	void DrawBackdrop(const FPen& Pen, const FSlateBrush* Picture)
-	{
-		DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Pen.W, Pen.H), Ink(Pen.Fade));
-		const float Scale = FMath::Max(Pen.W / 1920.f, Pen.H / 1080.f);
-		const FVector2f Size(1920.f * Scale, 1080.f * Scale);
-		DrawPicture(Above(Pen, 1), Picture, FVector2f((Pen.W - Size.X) * 0.5f, (Pen.H - Size.Y) * 0.5f), Size);
-	}
-
-	void Shade(const FPen& Pen, float X, float Y, float Wide, float Tall, float From, float To, bool bAcross)
-	{
-		DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(X, Y), FVector2f(Wide, Tall), Ink(From * Pen.Fade), Ink(To * Pen.Fade), bAcross);
-	}
-
-	void DrawFrame(const FPen& Pen, const FVector2f& Offset, const FVector2f& Size, float Thick, const FLinearColor& Tint)
-	{
-		const FLinearColor Line = Tint.CopyWithNewOpacity(Tint.A * Pen.Fade);
-		DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, Offset, FVector2f(Size.X, Thick), Line);
-		DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, Offset + FVector2f(0.f, Size.Y - Thick), FVector2f(Size.X, Thick), Line);
-		DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, Offset, FVector2f(Thick, Size.Y), Line);
-		DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, Offset + FVector2f(Size.X - Thick, 0.f), FVector2f(Thick, Size.Y), Line);
-	}
-
-	void DrawButton(const FPen& Pen, const FString& Name, const FVector2f& Offset, const FVector2f& Size, bool bMarked)
-	{
-		DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, Offset, Size, Ink(0.85f * Pen.Fade));
-		if (bMarked) { DrawGradient(Pen.Out, Pen.Layer + 1, Pen.Geometry, Offset, Size, Gold(0.55f * Pen.Fade), Gold(0.15f * Pen.Fade), true); }
-		DrawFrame(Above(Pen, 2), Offset, Size, bMarked ? 3.f : 1.5f, Gold(bMarked ? 1.f : 0.45f));
-		Put(Above(Pen, 3), Name, GoalDrawing::Fit(Name, Heading(31.f, 20), Size.X - 40.f), Offset.X + Size.X * 0.5f, Offset.Y + Size.Y * 0.5f, EAlign::Center, Cream());
-	}
-
 	void DrawRound(const FPen& Pen, const FStoryRoundView& Round, bool bMarked)
 	{
 		const float Strong = Round.bOpen ? 1.f : 0.55f;
@@ -86,25 +46,11 @@ namespace StoryDrawingPriv
 		}
 	}
 
-	float GetWidth(const FString& Line, const FSlateFontInfo& Font)
-	{
-		float Tall = 0.f;
-		return Measure(Line, Font, Tall);
-	}
-
-	/** En eller to linjer. Den andre faar resten. */
-	TArray<FString> SplitTitle(const FString& Title, const FSlateFontInfo& Font, float Wide)
-	{
-		if (GetWidth(Title, Font) <= Wide) { return { Title }; }
-		int32 Cut = INDEX_NONE;
-		for (int32 Index = 0; Index < Title.Len(); ++Index) { if (Title[Index] == TEXT(' ') && GetWidth(Title.Left(Index), Font) <= Wide) { Cut = Index; } }
-		if (Cut == INDEX_NONE) { return { Title }; }
-		return { Title.Left(Cut), Title.Mid(Cut + 1) };
-	}
-
 	constexpr float ModeLeft = StoryDrawing::StoryWidth + 40.f;
-	constexpr float ModeHeight = 230.f;
-	constexpr float TrainingTop = ModeHeight + 40.f;
+	constexpr int32 NumModes = 3;
+	constexpr float ModeHeight = 224.f;
+	/** De tre feltene er til sammen like hoeye som Story. */
+	constexpr float ModeStep = (StoryDrawing::PlayHeight - ModeHeight) / (NumModes - 1);
 
 	/** Et av de smaa feltene til hoeyre paa Play. */
 	void DrawMode(const FPen& Pen, float Top, const FString& Name, const FString& Line, bool bOpen, bool bMarked, const FSlateBrush* Picture)
@@ -142,13 +88,13 @@ namespace StoryDrawingPriv
 
 using namespace StoryDrawingPriv;
 
-void StoryDrawing::DrawPlay(const FPen& Pen, const FPlayView& View, const FSlateBrush* StoryPicture, const FSlateBrush* EndlessPicture, const FSlateBrush* TrainingPicture)
+void StoryDrawing::DrawPlay(const FPen& Pen, const FPlayView& View, const FPlayPictures& Pictures)
 {
 	// Story
 	const FVector2f Big(StoryWidth, PlayHeight);
 	const bool bStory = View.Marked == 0;
 	DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f::ZeroVector, Big, Ink(0.9f * Pen.Fade));
-	DrawPicture(Above(Pen, 1), StoryPicture, FVector2f::ZeroVector, Big, bStory ? 1.f : 0.8f);
+	DrawPicture(Above(Pen, 1), Pictures.Story, FVector2f::ZeroVector, Big, bStory ? 1.f : 0.8f);
 	Shade(Above(Pen, 2), 0.f, 300.f, Big.X, 260.f, 0.f, 0.94f, false);
 	DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(0.f, 560.f), FVector2f(Big.X, Big.Y - 560.f), Ink(0.94f * Pen.Fade));
 	DrawFrame(Above(Pen, 3), FVector2f::ZeroVector, Big, bStory ? 4.f : 1.5f, Gold(bStory ? 1.f : 0.5f));
@@ -159,21 +105,23 @@ void StoryDrawing::DrawPlay(const FPen& Pen, const FPlayView& View, const FSlate
 	GoalDrawing::DrawProgress(Over, FVector2f(48.f, 662.f), FVector2f(Big.X - 96.f, 12.f), View.Chapter.GetProgress(), Gold());
 
 	const FString Best = !View.bEndlessOpen ? FString(StoryText::FinishFirst) : View.Best > 0.f ? StoryText::Best(View.Best) : FString(StoryText::NoBest);
-	DrawMode(Pen, 0.f, StoryText::Endless, Best, View.bEndlessOpen, View.Marked == 1, EndlessPicture);
-	DrawMode(Pen, TrainingTop, StoryText::Training, StoryText::TrainingLine, true, View.Marked == 2, TrainingPicture);
+	DrawMode(Pen, 0.f, StoryText::Endless, Best, View.bEndlessOpen, View.Marked == 1, Pictures.Endless);
+	const FString RushLine = !View.bRushOpen ? FString(StoryText::RushLocked) : View.RushBest > 0.f ? StoryText::Best(View.RushBest) : FString(StoryText::NoBest);
+	DrawMode(Pen, ModeStep, StoryText::BossRush, RushLine, View.bRushOpen, View.Marked == 2, Pictures.Rush);
+	DrawMode(Pen, 2.f * ModeStep, StoryText::Training, StoryText::TrainingLine, true, View.Marked == 3, Pictures.Training);
 }
 
 int32 StoryDrawing::FindPlay(const FVector2f& Place)
 {
 	if (IsInside(Place, 0.f, 0.f, StoryWidth, PlayHeight)) { return 0; }
-	if (IsInside(Place, ModeLeft, 0.f, PlayWidth - ModeLeft, ModeHeight)) { return 1; }
-	return IsInside(Place, ModeLeft, TrainingTop, PlayWidth - ModeLeft, ModeHeight) ? 2 : INDEX_NONE;
+	for (int32 Mode = 0; Mode < NumModes; ++Mode) { if (IsInside(Place, ModeLeft, ModeStep * Mode, PlayWidth - ModeLeft, ModeHeight)) { return Mode + 1; } }
+	return INDEX_NONE;
 }
 
 int32 StoryDrawing::MovePlay(int32 From, int32 Across, int32 Down)
 {
 	if (Across != 0) { return Across < 0 ? 0 : FMath::Max(From, 1); }
-	return FMath::Clamp(From + Down, 0, 2);
+	return FMath::Clamp(From + Down, 0, NumModes);
 }
 
 void StoryDrawing::DrawChapter(const FPen& Pen, const FStoryChapterView& View, int32 Marked, const FSlateBrush* Picture, const FSlateBrush* Portrait)
@@ -261,7 +209,7 @@ void StoryDrawing::DrawEndless(const FPen& Pen, const FEndlessView& View, const 
 		DrawPicture(Above(Reward, 3), &Starlight, FVector2f(Card.X - 122.f, 28.f), FVector2f(84.f, 84.f));
 	}
 	else { Put(Above(Reward, 3), StoryText::AllReached, Heading(30.f, 10), Card.X * 0.5f, Card.Y * 0.5f, EAlign::Center, Cream()); }
-	DrawButton(Over, StoryText::Start, FVector2f(Left, EndlessStartY), FVector2f(EndlessWidth, ButtonHeight), true);
+	DrawButton(Over, StoryText::Start, FVector2f(Left, EndlessStartY), FVector2f(EndlessWidth, ButtonHeight), View.bStartMarked);
 }
 
 bool StoryDrawing::IsOverEndlessStart(float Width, const FVector2f& Place) { return IsInside(Place, GetEndlessLeft(Width), EndlessStartY, EndlessWidth, ButtonHeight); }
@@ -317,8 +265,7 @@ void StoryDrawing::DrawDone(const FPen& Pen, const FStoryDoneView& View, int32 M
 		Right += 300.f;
 	}
 	if (!View.Unlocked.IsEmpty()) { Put(Over, StoryText::NewMode(View.Unlocked), Body(27.f, EWeight::Medium), Right, 768.f, EAlign::Left, Cream()); }
-	DrawButton(Over, StoryText::Continue, FVector2f(Edge, DoneButtonY), FVector2f(ContinueWidth, 96.f), Marked == 0);
-	DrawButton(Over, StoryText::Home, FVector2f(HomeLeft, DoneButtonY), FVector2f(HomeWidth, 96.f), Marked == 1);
+	DrawDoneButtons(Over, Marked);
 
 	if (View.RewardId.IsNone()) { return; }
 	const FVector2f Center(Pen.W - 480.f, 470.f);
@@ -331,6 +278,12 @@ void StoryDrawing::DrawDone(const FPen& Pen, const FStoryDoneView& View, int32 M
 	}
 	const FString Line = View.bAlreadyOwned ? StoryText::AlreadyWithYou(View.RewardName) : StoryText::Joined(View.RewardName);
 	Put(Above(Over, 3), Line, GoalDrawing::Fit(Line, Heading(50.f, 10), 820.f), Center.X, 860.f, EAlign::Center, FMath::Lerp(View.RewardTint, Cream(), 0.2f));
+}
+
+void StoryDrawing::DrawDoneButtons(const FPen& Pen, int32 Marked)
+{
+	DrawButton(Pen, StoryText::Continue, FVector2f(Edge, DoneButtonY), FVector2f(ContinueWidth, 96.f), Marked == 0);
+	DrawButton(Pen, StoryText::Home, FVector2f(HomeLeft, DoneButtonY), FVector2f(HomeWidth, 96.f), Marked == 1);
 }
 
 int32 StoryDrawing::FindDone(const FVector2f& Place)

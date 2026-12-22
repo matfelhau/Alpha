@@ -209,6 +209,12 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 		CountCards();
 		TickStory(DeltaSeconds);
 		if (Rush.Step(DeltaSeconds, RunLog.GetBosses())) { FinishRun(); }
+		EHordeKind Fallen = EHordeKind::Count;
+		if (Rush.TakeCard(Fallen))
+		{
+			Upgrades->AddBossCard(Fallen);
+			NotifyLevelsGained(1);
+		}
 	}
 	MovementLogTime += DeltaSeconds;
 	if (bLogMovement && MovementLogTime >= 0.5f)

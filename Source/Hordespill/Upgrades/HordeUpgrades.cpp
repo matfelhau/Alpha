@@ -55,8 +55,12 @@ void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 	}
 	const AHordeGameMode* GameMode = GetGameMode();
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetHitBonus(Weapon.GetHitBonus()); }
-	// Livet kommer ikke tilbake i Boss Rush, saa kortet ville nesten ikke gitt noe.
-	if (GameMode && GameMode->IsRushChosen()) { Sim.LeaveOut(EHordeUpgrade::Vitality); }
+	if (GameMode && GameMode->IsRushChosen())
+	{
+		// Livet kommer ikke tilbake i Boss Rush, og det er ingenting aa plukke opp. Kortene ville vaert bortkastet.
+		Sim.LeaveOut(EHordeUpgrade::Vitality);
+		Sim.LeaveOut(EHordeUpgrade::Magnet);
+	}
 	if (Selection)
 	{
 		for (const int32 Card : SpecialRules::GetStarting(Selection->GetSelected().Id, Selection->GetHelpers())) { AddSpecial(Card); }
@@ -200,11 +204,10 @@ void UHordeUpgrades::OnChoice(EKortvalg Choice, int32 Index)
 
 void UHordeUpgrades::OnPicked(int32 Index)
 {
-	const EHordeUpgrade Card = Sim.GetOffer().IsValidIndex(Index) ? Sim.GetOffer()[Index].Card : EHordeUpgrade::Count;
 	++Round;
-	// Neste tilbud venter til oeyeblikket er over.
-	if (Take(Index) && Menu.IsValid()) { Menu->ShowMaxed(MakeCard(Card, GetElement(), 0, UpgradeRules::MaxLevel)); }
-	else { ShowOffer(); }
+	// Rett videre, ogsaa naar kortet naadde toppen. Et oeyeblikk med stillstand etter valget var irriterende.
+	Take(Index);
+	ShowOffer();
 }
 
 EHordeElement UHordeUpgrades::GetElement() const

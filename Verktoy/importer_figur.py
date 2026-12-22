@@ -26,8 +26,8 @@ FIGURER = {
     "isolde": ("IsoldeV4", "isolde_v4/Isolde_v4.fbx", "isolde_v4/Isolde_v4_farger.png", 0.0, "isolde_v4/Isolde_v4_maske.png"),
     "sable": ("SableV5", "sable_v5/Sable_v5.fbx", "sable_v5/Sable_v5_farger.png", 0.0, "sable_v5/Sable_v5_maske.png"),
     "odette": ("Odette", "odette_v4/Odette_v4.fbx", "odette_v4/Odette_v4_farger.png", 0.0, "odette_v4/Odette_v4_maske.png"),
-    "luna": ("Luna", "luna_v2/Luna_v2.fbx", "luna_v2/Luna_v2_farger.png", 0.0, "luna_v2/Luna_v2_maske.png"),
-    "vesper": ("Vesper", "vesper_v2/Vesper_v2.fbx", "vesper_v2/Vesper_v2_farger.png", 0.0, "vesper_v2/Vesper_v2_maske.png"),
+    "luna": ("LunaV3", "luna_v3/Luna_v3.fbx", "luna_v3/Luna_v3_farger.png", 0.0, "luna_v3/Luna_v3_maske.png"),
+    "vesper": ("VesperV3", "vesper_v3/Vesper_v3.fbx", "vesper_v3/Vesper_v3_farger.png", 0.0, "vesper_v3/Vesper_v3_maske.png"),
     "clementine": ("ClementineV4", "clementine_v4/Clementine_v4.fbx", "clementine_v4/Clementine_v4_farger.png", 0.0, "clementine_v4/Clementine_v4_maske.png"),
 }
 # Avvik fra vanlig lys per figur. Kant er styrken på den lyse kanten mot sola; Juniper er grønn og trenger mer

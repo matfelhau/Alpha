@@ -486,6 +486,8 @@ void UIldriFigure::BuildFlame()
 	Flame->CreateMeshSection(0, Surface.Vertices, Surface.Triangles, Surface.Normals, {}, Surface.Colors, {}, false);
 	Flame->SetMaterial(0, Paints[0]);
 	Flame->SetCastShadow(false);
+	// Vises foerst naar figuren oppdateres. En figur som ikke er i bruk, skal ikke ha en flamme i midten av scenen.
+	Flame->SetVisibility(false);
 }
 
 // --- Oppdatering ---
