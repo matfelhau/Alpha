@@ -37,7 +37,7 @@ bool FInnstillingFlytTest::RunTest(const FString&)
 	Flow.Back();
 	TestTrue(TEXT("Tilbake til hovedmenyen med Settings markert"), Flow.GetSide() == EMenyside::Main && FMenyFlyt::GetChoices(EMenyside::Main)[Flow.GetMarked()] == EMenyvalg::Settings);
 
-	Flow.Choose(EMenyvalg::Play);
+	Flow.StartRun();
 	Flow.FinishEntering();
 	Flow.OfferUpgrade(3);
 	Flow.Back();

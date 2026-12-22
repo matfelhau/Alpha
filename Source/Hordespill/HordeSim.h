@@ -201,6 +201,8 @@ public:
 	const FHordeEnemyState& GetState(int32 Index) const { return States[Index]; }
 	const FHordeEffects& GetEffects(int32 Index) const { return Effects[Index]; }
 	const TArray<FHordeDying>& GetDying() const { return Dying; }
+	/** Hvor horden er, lest fra rutenettet: Visit(midten av ruten, antall) for hver rute med noen i, og en gang for hver store fiende. */
+	void VisitCrowd(TFunctionRef<void(const FVector2f&, int32)> Visit) const;
 
 private:
 	static constexpr float MinSize = 0.88f;
