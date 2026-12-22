@@ -51,21 +51,6 @@ namespace
 		return Texts;
 	}
 
-	FString GetWeaponKind(EHordeHold Hold)
-	{
-		switch (Hold)
-		{
-		case EHordeHold::Guitar: return TEXT("Axe Guitar");
-		case EHordeHold::Pole: return TEXT("Scythe");
-		case EHordeHold::Staff: return TEXT("Staff");
-		case EHordeHold::TwinBlades: return TEXT("Twin Sabres");
-		case EHordeHold::Fan: return TEXT("War Fan");
-		case EHordeHold::Parasol: return TEXT("Parasol");
-		case EHordeHold::Quill: return TEXT("Quill");
-		default: return TEXT("Sword");
-		}
-	}
-
 	const FHordeCharacter* FindCharacter(int32 Figure)
 	{
 		const TArray<FMenyFigur>& Figures = MenyFigurer::All();
@@ -130,6 +115,21 @@ FString MenyFigurer::GetElementName(EHordeElement Element)
 	case EHordeElement::Magnetism: return TEXT("Magnetism");
 	case EHordeElement::Ink: return TEXT("Ink");
 	default: return TEXT("Fire");
+	}
+}
+
+FString MenyFigurer::GetWeaponKind(EHordeHold Hold)
+{
+	switch (Hold)
+	{
+	case EHordeHold::Guitar: return TEXT("Axe Guitar");
+	case EHordeHold::Pole: return TEXT("Scythe");
+	case EHordeHold::Staff: return TEXT("Staff");
+	case EHordeHold::TwinBlades: return TEXT("Twin Sabres");
+	case EHordeHold::Fan: return TEXT("War Fan");
+	case EHordeHold::Parasol: return TEXT("Parasol");
+	case EHordeHold::Quill: return TEXT("Quill");
+	default: return TEXT("Sword");
 	}
 }
 

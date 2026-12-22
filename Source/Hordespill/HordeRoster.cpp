@@ -6,6 +6,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
+#include "Shop/HordeProgress.h"
 
 namespace
 {
@@ -136,7 +137,10 @@ FHordeWeaponStats UHordeSelection::GetWeaponStats(FName CharacterId, FName Weapo
 {
 	const FHordeWeapon* Weapon = GetRoster().FindWeapon(WeaponId);
 	if (!Weapon) { return FHordeWeaponStats(); }
-	return IsSignature(CharacterId, WeaponId) ? Weapon->Stats * Weapon->SignatureBonus : Weapon->Stats;
+	FHordeWeaponStats Stats = IsSignature(CharacterId, WeaponId) ? Weapon->Stats * Weapon->SignatureBonus : Weapon->Stats;
+	const UHordeProgress* Progress = UGameInstance::GetSubsystem<UHordeProgress>(Cast<UGameInstance>(GetOuter()));
+	if (Progress) { Stats.Damage *= FSummonBook::GetTemperDamage(Progress->GetSummons().GetTemper(WeaponId)); }
+	return Stats;
 }
 
 FHordeWeaponStats UHordeSelection::GetWeaponStats(FName CharacterId) const

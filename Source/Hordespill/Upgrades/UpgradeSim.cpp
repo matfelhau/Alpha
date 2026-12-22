@@ -135,6 +135,13 @@ bool FUpgradeSim::Choose(int32 Index, FUpgradeOffer& OutTaken)
 	return true;
 }
 
+bool FUpgradeSim::Grant(EHordeUpgrade Card)
+{
+	if (Card >= EHordeUpgrade::Mend || GetTaken(Card) >= GetMaxLevel(Card)) { return false; }
+	++Taken[static_cast<int32>(Card)];
+	return true;
+}
+
 TArray<FUpgradeOffer> FUpgradeSim::GrantRandom(int32 Count, float FourStars, float FiveStars)
 {
 	TArray<FUpgradeOffer> Granted;
