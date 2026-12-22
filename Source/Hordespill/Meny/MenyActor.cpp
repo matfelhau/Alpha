@@ -1,5 +1,6 @@
 #include "MenyActor.h"
 
+#include "Algo/Sort.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/CollisionProfile.h"
@@ -66,6 +67,7 @@ namespace MenyActorPriv
 			{ TEXT("04_characters_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); return true; } },
 			{ TEXT("05_characters_3"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
 			{ TEXT("05_tab_weapon"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); Menu.ShowTab(EMenyfane::Weapon); return true; } },
+			{ TEXT("05_tab_weapon_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
 			{ TEXT("05_element_sound"), 1.5f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowTab(EMenyfane::Overview); Menu.MoveOption(1); return true; } },
 			{ TEXT("05_element_bloom"), 1.5f, [](AMenyActor& Menu) { Menu.MoveOption(1); return true; } },
 			{ TEXT("05_tab_talents"), 3.f, [](AMenyActor& Menu) { Menu.MoveOption(1); Menu.ShowTab(EMenyfane::Talents); return true; } },
@@ -417,6 +419,7 @@ void AMenyActor::TickCamera(float DeltaSeconds)
 void AMenyActor::ClearPodium()
 {
 	PodiumFigure = INDEX_NONE;
+	PodiumWeapon = NAME_None;
 	Podium->SetVisibility(false);
 	Podium->SetStaticMesh(nullptr);
 	if (!Preview) { return; }
@@ -428,8 +431,16 @@ void AMenyActor::ClearPodium()
 	Preview = nullptr;
 }
 
-void AMenyActor::BuildPodium()
+void AMenyActor::BuildPodium(const FString& WeaponModel)
 {
+	if (!PodiumWeapon.IsNone())
+	{
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *WeaponModel);
+		Podium->SetStaticMesh(Mesh);
+		Podium->SetVisibility(Mesh != nullptr);
+		Podium->SetRenderCustomDepth(true);
+		return;
+	}
 	const FMenyFigur& Figure = MenyFigurer::All()[PodiumFigure];
 	const FHordeCharacter* Character = UHordeRoster::Get().Find(Figure.Id);
 	if (Character && UHordeRoster::HasModel(*Character))
@@ -440,6 +451,8 @@ void AMenyActor::BuildPodium()
 		Preview->SetWorldLocation(FVector::ZeroVector);
 		if (Preview->Build(*Character))
 		{
+			// Vaapen vises bare alene paa Weapon.
+			Preview->SetWeapon(nullptr);
 			// Tegneseriestilen med en gang, landskapet merker nye deler bare to ganger i sekundet.
 			ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part) { Part->SetRenderCustomDepth(true); });
 			return;
@@ -447,15 +460,16 @@ void AMenyActor::BuildPodium()
 		Preview->DestroyComponent();
 		Preview = nullptr;
 	}
-	UStaticMesh* Mesh = !Figure.WeaponMesh.IsEmpty() ? LoadObject<UStaticMesh>(nullptr, *Figure.WeaponMesh) : nullptr;
-	Podium->SetStaticMesh(Mesh);
-	Podium->SetVisibility(Mesh != nullptr);
 }
 
 void AMenyActor::TickPodium(float DeltaSeconds)
 {
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
-	const bool bShowOther = Flow.GetSide() == EMenyside::Characters && Figures.IsValidIndex(ShownFigure) && !Figures[ShownFigure].bPlayable;
+	FMenyVaapen Weapon;
+	if (Flow.GetSide() == EMenyside::Characters && Flow.GetTab() == EMenyfane::Weapon) { Weapon = MenyFigurer::GetEquipped(UHordeSelection::Get(this), ShownFigure); }
+	// Uten en modell aa vise blir figuren staaende.
+	const FName WeaponId = Weapon.Model.IsEmpty() ? FName() : Weapon.Id;
+	const bool bShowOther = Flow.GetSide() == EMenyside::Characters && Figures.IsValidIndex(ShownFigure) && (!WeaponId.IsNone() || !Figures[ShownFigure].bPlayable);
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
 		Pawn->SetActorHiddenInGame(bShowOther);
@@ -466,11 +480,12 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 		if (PodiumFigure != INDEX_NONE) { ClearPodium(); }
 		return;
 	}
-	if (PodiumFigure != ShownFigure)
+	if (PodiumFigure != ShownFigure || PodiumWeapon != WeaponId)
 	{
 		ClearPodium();
 		PodiumFigure = ShownFigure;
-		BuildPodium();
+		PodiumWeapon = WeaponId;
+		BuildPodium(Weapon.Model);
 	}
 	if (Preview)
 	{
@@ -484,8 +499,17 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	{
 		// Vaapenet svever paa skraa og snur seg sakte, uansett hvor stort det er lagret.
 		const FBoxSphereBounds Bounds = Mesh->GetBounds();
+		// Lengste side opp og den nest lengste paa tvers av bildet, saa vaapenet alltid vises fra bredsiden.
+		const FVector Extent = Bounds.BoxExtent;
+		int32 Order[] = { 0, 1, 2 };
+		Algo::Sort(Order, [&Extent](int32 A, int32 B) { return Extent[A] > Extent[B]; });
+		FVector Long = FVector::ZeroVector;
+		FVector Wide = FVector::ZeroVector;
+		Long[Order[0]] = 1.0;
+		Wide[Order[1]] = 1.0;
+		const FQuat Upright = FRotationMatrix::MakeFromZY(Long, Wide).ToQuat().Inverse();
 		const double Scale = 190.0 / FMath::Max(Bounds.BoxExtent.GetMax() * 2.0, 0.01);
-		const FQuat Rotation = FQuat(FRotator(0.0, 0.0, 18.0)) * FQuat(FRotator(0.0, 180.0 + 32.0 * FMath::Sin(Clock * 0.6), 0.0));
+		const FQuat Rotation = FQuat(FRotator(0.0, 0.0, 18.0)) * FQuat(FRotator(0.0, 32.0 * FMath::Sin(Clock * 0.6), 0.0)) * Upright;
 		Podium->SetWorldScale3D(FVector(Scale));
 		Podium->SetWorldLocationAndRotation(FVector(0.0, 0.0, 122.0 + 5.0 * FMath::Sin(Clock * 1.3)) - Rotation.RotateVector(Bounds.Origin * Scale), Rotation);
 	}

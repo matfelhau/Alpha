@@ -1,3 +1,4 @@
+#include "../GameText.h"
 #include "../HordeRoster.h"
 #include "../Meny/MenyFigurer.h"
 #include "../Meny/MenyFlyt.h"
@@ -117,6 +118,9 @@ bool FMenyUtstyrTest::RunTest(const FString&)
 {
 	UHordeSelection* Selection = NewObject<UHordeSelection>(NewObject<UGameInstance>(GEngine));
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
+	TestEqual(TEXT("Bonus vises med fortegn"), GameText::Bonus(1.2f), FString(TEXT("+20%")));
+	TestEqual(TEXT("Uten bonus"), GameText::Bonus(1.f), FString(TEXT("+0%")));
+	TestTrue(TEXT("En ukjent figur har ikke tatt i bruk noe"), MenyFigurer::GetEquipped(Selection, INDEX_NONE).Id.IsNone());
 	auto Equipped = [Selection](int32 Figure)
 	{
 		TArray<FName> Ids;
@@ -138,6 +142,7 @@ bool FMenyUtstyrTest::RunTest(const FString&)
 			TestTrue(TEXT("Signaturmerket stemmer med reglene"), Weapon.bSignature == Selection->IsSignature(Figures[Index].Id, Weapon.Id));
 			TestEqual(TEXT("Viser skaden vaapenet gir figuren"), Weapon.Stats.Damage, Selection->GetWeaponStats(Figures[Index].Id, Weapon.Id).Damage);
 			TestTrue(TEXT("Hvert vaapen som vises, kan tas i bruk"), MenyFigurer::EquipWeapon(Selection, Index, Weapon.Id));
+			TestEqual(TEXT("Siden viser modellen til det nye"), MenyFigurer::GetEquipped(Selection, Index).Id, Weapon.Id);
 			TestTrue(TEXT("Bare det nye er i haanden"), Equipped(Index) == TArray<FName>{ Weapon.Id });
 		}
 		const TArray<FName> Before = Equipped(Index);

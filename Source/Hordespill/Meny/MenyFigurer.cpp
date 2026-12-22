@@ -59,8 +59,6 @@ namespace
 			Figure.Id = Character.Id;
 			Figure.Name = Character.Name;
 			Figure.bPlayable = UHordeRoster::IsPlayable(Character);
-			const FHordeWeapon* Weapon = UHordeRoster::Get().FindWeapon(Character.DefaultWeapon);
-			if (Weapon && UHordeRoster::HasWeaponModel(*Weapon)) { Figure.WeaponMesh = Weapon->Model; }
 			const FFigureText* Words = GetTexts().FindByPredicate([&Character](const FFigureText& Entry) { return Character.Id == Entry.Id; });
 			if (!Words)
 			{
@@ -149,8 +147,16 @@ TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Fi
 		Entry.Rarity = Weapon->Rarity;
 		Entry.bSignature = Weapon->SignatureOf == Character->Id;
 		Entry.Stats = Selection ? Selection->GetWeaponStats(Character->Id, Weapon->Id) : Weapon->Stats;
+		if (UHordeRoster::HasWeaponModel(*Weapon)) { Entry.Model = Weapon->Model; }
 	}
 	return List;
+}
+
+FMenyVaapen MenyFigurer::GetEquipped(UHordeSelection* Selection, int32 Figure)
+{
+	const TArray<FMenyVaapen> Weapons = GetWeapons(Selection, Figure);
+	const FMenyVaapen* Equipped = Weapons.FindByPredicate([](const FMenyVaapen& Weapon) { return Weapon.bEquipped; });
+	return Equipped ? *Equipped : FMenyVaapen();
 }
 
 bool MenyFigurer::EquipWeapon(UHordeSelection* Selection, int32 Figure, FName Weapon)
