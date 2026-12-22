@@ -26,6 +26,19 @@ struct FFusionRecipe
 	const TCHAR* Text = nullptr;
 };
 
+/** Veien til Fusion i denne runden. */
+struct FFusionPath
+{
+	/** Null naar figuren og vaapenet ikke har noen. */
+	const FFusionRecipe* Recipe = nullptr;
+	/** Nivaaet paa kortet oppskriften trenger. */
+	int32 Level = 0;
+	bool bFused = false;
+	int32 GetMissing() const { return FMath::Max(0, UpgradeRules::MaxLevel - Level); }
+	/** Lyser naar det er ett nivaa igjen, og naar den er klar. */
+	bool IsClose() const { return Recipe && !bFused && GetMissing() <= 1; }
+};
+
 namespace FusionRules
 {
 	/** Saa mye mer naar Wild Garden, regnet i rekkevidden til Reap. */

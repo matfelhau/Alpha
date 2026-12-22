@@ -120,6 +120,10 @@ struct FLydBilde
 	int32 Tab = 0;
 	int32 Figure = 0;
 	int32 OfferNumber = 0;
+	/** En powerup naadde toppen, og det neste tilbudet venter. */
+	bool bMaxed = false;
+	/** Kortet med 5 stjerner snus naa. */
+	bool bRevealed = false;
 	/** Endrer seg naar spilleren stiller paa noe: volum, element, vaapen eller figur. */
 	uint32 Setting = 0;
 };

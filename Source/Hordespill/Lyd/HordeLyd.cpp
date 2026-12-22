@@ -141,6 +141,8 @@ bool UHordeLyd::Read(FLydBilde& Out)
 		Out.Tab = static_cast<int32>(Flow.GetTab());
 		Out.Figure = Menu->GetShownFigure();
 		Out.OfferNumber = Menu->GetOfferNumber();
+		Out.bMaxed = Menu->GetMaxed().IsOn();
+		Out.bRevealed = Menu->GetReveal().IsOn() && Menu->GetReveal().GetTime() >= KortTider::RevealTurn;
 		const FMenyInnstillinger& Settings = Menu->GetSettings();
 		Out.Setting = HashCombine(HashCombine(GetTypeHash(Settings.Master), GetTypeHash(Settings.Effects)), GetTypeHash(Settings.Music));
 		Out.Setting = HashCombine(Out.Setting, Choices);

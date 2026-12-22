@@ -135,9 +135,16 @@ namespace
 		if (Before.Side < 0 || Now.Side < 0) { return; }
 		const EMenyside From = static_cast<EMenyside>(Before.Side);
 		const EMenyside To = static_cast<EMenyside>(Now.Side);
+		if ((Now.bMaxed && !Before.bMaxed) || (Now.bRevealed && !Before.bRevealed))
+		{
+			Emit(ELyd::LevelUp, 1);
+			if (Now.bMaxed) { Emit(ELyd::CardPick, 1); }
+			return;
+		}
 		if (From == EMenyside::Upgrade && Now.OfferNumber != Before.OfferNumber)
 		{
-			Emit(ELyd::CardPick, 1);
+			// Etter Maxed kom lyden da kortet ble tatt.
+			if (!Before.bMaxed) { Emit(ELyd::CardPick, 1); }
 			return;
 		}
 		if (From == To)

@@ -8,6 +8,7 @@
 #include "BossManager.generated.h"
 
 class AIldriPawn;
+struct FTrainingSetup;
 class FEnemyShotSim;
 class FHordeSim;
 class UInstancedStaticMeshComponent;
@@ -21,7 +22,8 @@ class HORDESPILL_API ABossManager : public AActor
 public:
 	ABossManager();
 
-	void ResetForRun();
+	/** Training er tomt i vanlige runder. */
+	void ResetForRun(const FTrainingSetup* Training = nullptr);
 	/** Hjernen, en gang per rute foer FHordeSim::Step. Ringene treffer gjennom Ildri. */
 	void BeforeStep(float DeltaSeconds, float RunTime, const FVector2f& Player, bool bChase, FHordeSim& Sim, FEnemyShotSim& Shots, AIldriPawn* Ildri);
 	/** Tegningen, etter FHordeSim::Step. */
