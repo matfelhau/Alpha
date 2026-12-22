@@ -307,6 +307,16 @@ bool FLydMenyTest::RunTest(const FString&)
 	Now.Side = static_cast<int32>(EMenyside::Playing);
 	TestTrue(TEXT("Velge kort"), Only(Listen(Before, Now), ELyd::CardPick));
 	Now = Before;
+	Now.bMaxed = true;
+	const TArray<ELyd> Topped = Listen(Before, Now);
+	TestTrue(TEXT("Kortet som naar toppen"), Topped.Num() == 2 && Topped.Contains(ELyd::CardPick) && Topped.Contains(ELyd::LevelUp));
+	FLydBilde After = Before;
+	After.OfferNumber = 1;
+	TestTrue(TEXT("Kortet lyder ikke en gang til naar det neste tilbudet kommer"), Listen(Now, After).Num() == 0);
+	Now = Before;
+	Now.bRevealed = true;
+	TestTrue(TEXT("Fem stjerner snus"), Only(Listen(Before, Now), ELyd::LevelUp));
+	Now = Before;
 	Now.Setting = 5;
 	TestTrue(TEXT("Stille paa noe"), Only(Listen(Before, Now), ELyd::MenuMove));
 	return true;

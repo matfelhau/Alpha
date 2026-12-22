@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Evner/TeamSim.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "UObject/Object.h"
 #include "HordeRoster.generated.h"
@@ -15,6 +16,7 @@ enum class EHordeElement : uint8
 	Time,
 	Gravity,
 	Magnetism,
+	Ink,
 };
 
 /** Hvordan vaapenet holdes. Armens og vaapenets stilling for hver type staar i Vaapengrep.h. */
@@ -26,6 +28,14 @@ enum class EHordeHold : uint8
 	Pole,
 	/** Om halsen. */
 	Guitar,
+	/** Lang stav. */
+	Staff,
+	/** Ett i hver haand, laget som ett par. */
+	TwinBlades,
+	Fan,
+	Parasol,
+	/** Fjaerpenn, holdt som et spyd. */
+	Quill,
 };
 
 /** Faktorer paa angrepet. 1 = uendret. */
@@ -141,6 +151,8 @@ struct FHordeCharacter
 	/** Kastet styrer dette benet og alt over, men ikke bein som begynner paa ett av ordene i CastLoose. */
 	UPROPERTY(Config) FName CastFrom = TEXT("Spine1");
 	UPROPERTY(Config) TArray<FString> CastLoose;
+	/** Valgfritt. Sveipene tar ogsaa over dette benet og alt under, rundt treffet. Til spark, der beina maa vaere med. */
+	UPROPERTY(Config) FName SweepFrom;
 
 	/** 0 = regnes ut, saa figuren blir Height cm hoey. */
 	UPROPERTY(Config) float Scale = 0.f;
@@ -250,6 +262,15 @@ public:
 	bool SetElement(FName CharacterId, EHordeElement Element);
 	FOnHordeElementChanged OnElementChanged;
 
+	/** Hjelperne i neste runde, hoeyst TeamRules::NumHelpers. Den valgte figuren er aldri med. */
+	TArray<FName> GetHelpers() const;
+	/** Figuren kan spilles, har en evne aa hjelpe med, og er ikke den valgte. */
+	bool CanHelp(FName Id) const;
+	/** Legger til eller tar bort. false naar hun ikke kan hjelpe, eller laget er fullt. Gjelder fra neste runde. */
+	bool ToggleHelper(FName Id);
+	/** Ogsaa naar en annen figur velges, for da kan laget se annerledes ut. */
+	FSimpleMulticastDelegate OnHelpersChanged;
+
 private:
 	friend struct FRosterTestAccess;
 	const UHordeRoster& GetRoster() const { return TestRoster ? *TestRoster : UHordeRoster::Get(); }
@@ -260,4 +281,5 @@ private:
 	/** Bare det som er byttet. */
 	TMap<FName, FName> Equipped;
 	TMap<FName, EHordeElement> ChosenElements;
+	FTeamPick Team;
 };

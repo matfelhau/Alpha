@@ -22,7 +22,6 @@ namespace
 	const TArray<FFigureText>& GetTexts()
 	{
 		// Sett bReady naar evnen virker i spillet.
-		const FAbilityText Borrowed = { TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true };
 		static const TArray<FFigureText> Texts = {
 			{ TEXT("aurora"), TEXT("Many elements, one will."), {
 				{ TEXT("RadiantArc"), TEXT("Radiant Arc"), TEXT("Sweeps an arc of her element through nearby enemies. Every third sweep is wider and stronger."), true },
@@ -36,11 +35,24 @@ namespace
 				{ TEXT("Reap"), TEXT("Reap"), TEXT("Sweeps a wide crescent of Bloom. Enemies it kills turn into flowers."), true },
 				{ TEXT("Overgrowth"), TEXT("Overgrowth"), TEXT("Her garden spreads and roots enemies in place."), true },
 				{ TEXT("Harvest"), TEXT("Harvest"), TEXT("Every flower explodes in a chain reaction."), true } } },
-			// Element og evner er ikke bestemt. Tekstene er forslag, og angrepet er laant.
-			{ TEXT("tamsin"), TEXT("A spark in the ashes."), { Borrowed } },
-			{ TEXT("isolde"), TEXT("Calm as the first snow."), { Borrowed } },
-			{ TEXT("sable"), TEXT("Never seen, always near."), { Borrowed } },
-			{ TEXT("clementine"), TEXT("Sunlight follows her."), { Borrowed } },
+			{ TEXT("tamsin"), TEXT("A spark in the ashes."), {
+				{ TEXT("FlareKick"), TEXT("Flare Kick"), TEXT("Kicks out an arc of fire through enemies in front of her."), true },
+				{ TEXT("WildfireDash"), TEXT("Wildfire Dash"), TEXT("Dashes through the horde and sets everything she passes on fire."), true },
+				{ TEXT("Flashpoint"), TEXT("Flashpoint"), TEXT("Every Burning enemy explodes. More fires, bigger blast."), true } } },
+			{ TEXT("clementine"), TEXT("Sunlight follows her."), {
+				{ TEXT("PetalRing"), TEXT("Petal Ring"), TEXT("Petals circle outward. Enemies they defeat turn into flowers."), true },
+				{ TEXT("SafeGarden"), TEXT("Safe Garden"), TEXT("Grows a garden that heals her and roots enemies at its edge."), true },
+				{ TEXT("GoldenHour"), TEXT("Golden Hour"), TEXT("Every flower joins a golden storm that sweeps through the horde."), true } } },
+			{ TEXT("isolde"), TEXT("Calm as the first snow."), {
+				{ TEXT("Drizzle"), TEXT("Drizzle"), TEXT("Rain falls on nearby enemies and leaves puddles where she walks."), true },
+				{ TEXT("Stillwater"), TEXT("Stillwater"), TEXT("Close a ring of puddles to turn it into a lake that slows everyone inside."), true },
+				{ TEXT("FirstFrost"), TEXT("First Frost"), TEXT("Every Soaked enemy freezes and shatters."), true } } },
+			{ TEXT("sable"), TEXT("Never seen, always near."), {
+				{ TEXT("Nightfall"), TEXT("Nightfall"), TEXT("Dark petals spread in front of her. Part of the damage echoes two seconds later."), true },
+				{ TEXT("BorrowedTime"), TEXT("Borrowed Time"), TEXT("For five seconds, her damage is saved instead of dealt, and doubles."), true },
+				{ TEXT("Midnight"), TEXT("Midnight"), TEXT("All saved damage lands at once."), true } } },
+			// Teksten er et forslag. Evnene kommer med #116.
+			{ TEXT("odette"), TEXT("Every line leaves a mark."), {} },
 		};
 		return Texts;
 	}
@@ -51,6 +63,11 @@ namespace
 		{
 		case EHordeHold::Guitar: return TEXT("Axe Guitar");
 		case EHordeHold::Pole: return TEXT("Scythe");
+		case EHordeHold::Staff: return TEXT("Staff");
+		case EHordeHold::TwinBlades: return TEXT("Twin Sabres");
+		case EHordeHold::Fan: return TEXT("War Fan");
+		case EHordeHold::Parasol: return TEXT("Parasol");
+		case EHordeHold::Quill: return TEXT("Quill");
 		default: return TEXT("Sword");
 		}
 	}
@@ -75,11 +92,11 @@ namespace
 			if (!Words)
 			{
 				// En ny figur vises med navnene fra listen til teksten er skrevet.
-				for (const FName& Ability : Character.Abilities) { Figure.Abilities.Add({ FName::NameToDisplayString(Ability.ToString(), false), FString(), Figure.bPlayable }); }
+				for (const FName& Ability : Character.Abilities) { Figure.Abilities.Add({ FName::NameToDisplayString(Ability.ToString(), false), FString(), Figure.bPlayable, Ability }); }
 				continue;
 			}
 			Figure.Tagline = Words->Tagline;
-			for (const FAbilityText& Ability : Words->Abilities) { Figure.Abilities.Add({ Ability.Name, Ability.Text, Ability.bReady }); }
+			for (const FAbilityText& Ability : Words->Abilities) { Figure.Abilities.Add({ Ability.Name, Ability.Text, Ability.bReady, Ability.Id }); }
 		}
 		if (List.Num() == 0) { List.AddDefaulted(); }
 		return List;
@@ -117,6 +134,7 @@ FString MenyFigurer::GetElementName(EHordeElement Element)
 	case EHordeElement::Time: return TEXT("Time");
 	case EHordeElement::Gravity: return TEXT("Gravity");
 	case EHordeElement::Magnetism: return TEXT("Magnetism");
+	case EHordeElement::Ink: return TEXT("Ink");
 	default: return TEXT("Fire");
 	}
 }
@@ -131,6 +149,7 @@ const TCHAR* MenyFigurer::GetEffectName(EHordeElement Element)
 	case EHordeElement::Time: return GameText::Echo;
 	case EHordeElement::Gravity: return GameText::Crushed;
 	case EHordeElement::Magnetism: return GameText::Magnetized;
+	case EHordeElement::Ink: return GameText::Inked;
 	default: return GameText::Burning;
 	}
 }
@@ -145,6 +164,7 @@ FLinearColor MenyFigurer::GetTint(EHordeElement Element)
 	case EHordeElement::Time: return FLinearColor(FColor(0xBB, 0x9A, 0xFF));
 	case EHordeElement::Gravity: return FLinearColor(FColor(0x8C, 0x7B, 0xD9));
 	case EHordeElement::Magnetism: return FLinearColor(FColor(0x62, 0xE3, 0xCF));
+	case EHordeElement::Ink: return FLinearColor(FColor(0xF0, 0x5A, 0x66));
 	default: return FLinearColor(FColor(0xFF, 0x96, 0x55));
 	}
 }
@@ -176,6 +196,13 @@ TArray<FMenyEvne> MenyFigurer::GetAbilities(UHordeSelection* Selection, int32 Fi
 	const FString Element = GetElementName(GetElement(Selection, Figure));
 	for (FMenyEvne& Ability : Abilities) { Ability.Name.ReplaceInline(TEXT("{Element}"), *Element); }
 	return Abilities;
+}
+
+FString MenyFigurer::GetAbilityName(UHordeSelection* Selection, FName Ability)
+{
+	const TArray<FMenyEvne> Abilities = GetAbilities(Selection, GetSelected(Selection));
+	const FMenyEvne* Found = Abilities.FindByPredicate([Ability](const FMenyEvne& Entry) { return Entry.Id == Ability; });
+	return Found ? Found->Name : FString();
 }
 
 TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Figure)

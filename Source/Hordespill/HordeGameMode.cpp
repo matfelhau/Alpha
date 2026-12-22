@@ -7,7 +7,12 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Evner/BlazeManager.h"
 #include "Evner/GardenManager.h"
+#include "Evner/NightManager.h"
+#include "Evner/PetalManager.h"
+#include "Evner/RainManager.h"
+#include "Evner/TeamManager.h"
 #include "FireballManager.h"
 #include "GameText.h"
 #include "HordeHUD.h"
@@ -55,6 +60,11 @@ TArray<AActor*> AHordeGameMode::GetRunActors() const
 	Actors.Add(Abilities.Get());
 	Actors.Add(Meadow.Get());
 	Actors.Add(Garden.Get());
+	Actors.Add(Blaze.Get());
+	Actors.Add(Petals.Get());
+	Actors.Add(Rain.Get());
+	Actors.Add(Night.Get());
+	Actors.Add(Team.Get());
 	Actors.Add(Pickups.Get());
 	return Actors;
 }
@@ -73,6 +83,11 @@ void AHordeGameMode::StartPlay()
 	Abilities = World->SpawnActor<AAbilityManager>();
 	Meadow = World->SpawnActor<AMeadowManager>();
 	Garden = World->SpawnActor<AGardenManager>();
+	Blaze = World->SpawnActor<ABlazeManager>();
+	Petals = World->SpawnActor<APetalManager>();
+	Rain = World->SpawnActor<ARainManager>();
+	Night = World->SpawnActor<ANightManager>();
+	Team = World->SpawnActor<ATeamManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
 	if (AMenyActor::IsWanted()) { Menu = World->SpawnActor<AMenyActor>(); }
@@ -132,6 +147,20 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 		bFlagsApplied = true;
 		const bool bBench = BenchCounts.Num() > 0;
 		Ildri->SetAutopilot(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeAuto")));
+		// -HordeTraining=fiende,antall,boss,nivaa i tall, til bilder. 0,40,-1,10 er 40 Gloamling uten boss paa nivaa 10.
+		FString Wanted;
+		TArray<FString> Words;
+		if (FParse::Value(FCommandLine::Get(), TEXT("HordeTraining="), Wanted, false) && Wanted.ParseIntoArray(Words, TEXT(",")) == 4)
+		{
+			FTrainingSetup Setup;
+			Setup.Enemy = static_cast<EHordeKind>(FMath::Clamp(FCString::Atoi(*Words[0]), 0, static_cast<int32>(EHordeKind::Lampwisp)));
+			Setup.Count = FMath::Clamp(FCString::Atoi(*Words[1]), 0, 300);
+			const EHordeKind Boss = static_cast<EHordeKind>(FMath::Clamp(FCString::Atoi(*Words[2]), 0, static_cast<int32>(EHordeKind::Count)));
+			Setup.Boss = EnemyKinds::IsBoss(Boss) ? Boss : EHordeKind::Count;
+			Setup.Level = FMath::Clamp(FCString::Atoi(*Words[3]), 1, 30);
+			SetTraining(Setup);
+			RestartRun();
+		}
 		Ildri->SetInvulnerable(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeGod")));
 	}
 	Beat.Advance(DeltaSeconds);
@@ -172,7 +201,7 @@ const FUpgradeFactors& AHordeGameMode::GetFactors() const
 void AHordeGameMode::NotifyLevelsGained(int32 Levels)
 {
 	// Ytelsestesten skal maale det samme hver gang.
-	if (BenchCounts.Num() == 0 && !bRunOver) { Upgrades->AddLevels(Levels); }
+	if (BenchCounts.Num() == 0 && !bRunOver && !bTraining) { Upgrades->AddLevels(Levels); }
 }
 
 void AHordeGameMode::OpenPauseMenu()
@@ -195,8 +224,19 @@ void AHordeGameMode::RestartRun()
 	Abilities->ResetForRun();
 	Meadow->ResetForRun();
 	Garden->ResetForRun();
+	Blaze->ResetForRun();
+	Petals->ResetForRun();
+	Rain->ResetForRun();
+	Night->ResetForRun();
+	Team->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
+	if (bTraining)
+	{
+		// Kortene man ville hatt paa dette nivaaet, tilfeldig valgt.
+		Pickups->SetLevel(Training.Level);
+		Upgrades->GrantRandom(Training.Level - 1);
+	}
 	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
 	UE_LOG(LogHordespill, Display, TEXT("NY RUNDE"));
 }

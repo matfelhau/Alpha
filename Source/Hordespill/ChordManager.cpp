@@ -19,8 +19,8 @@ namespace ChordLook
 	const FColor Pink(0xFF, 0x2E, 0x9A);
 	const FColor Lemon(0xFF, 0xE8, 0x3C);
 
-	/** De vanlige, ekkoene i Wall of Sound, og alle fra Encore samtidig. */
-	constexpr int32 MaxRings = 18;
+	/** De vanlige, ekkoene i Wall of Sound, og alle fra Encore eller en hjelper samtidig. */
+	constexpr int32 MaxRings = 21;
 	constexpr int32 Segments = 72;
 	/** Per segment: en flat bit av ringen og en stav. */
 	constexpr int32 PartsPerSegment = 2;
@@ -125,7 +125,7 @@ void AChordManager::Tick(float DeltaSeconds)
 		{
 			bHit = true;
 			bKilled |= Hit.bKilled;
-		}, Ring.bEncore ? EHordeDamage::Burst : EHordeDamage::Basic);
+		}, Ring.Source);
 	};
 	Sim.Step(DeltaSeconds, Strike);
 
@@ -140,7 +140,7 @@ void AChordManager::Tick(float DeltaSeconds)
 		Ildri->SetTimeToCast(Beat.GetTimeToNext());
 		Rhythm.Advance(Beat, Factors.AttackSpeed, [&](int32 BeatsBack, float Age)
 		{
-			const FWeaponAttack Attack = GameMode->GetUpgrades()->GetWeapon().NextAttack();
+			const FWeaponAttack Attack = GameMode->GetUpgrades()->GetWeapon().NextAttack(Drop.IsFull());
 			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area * Attack.Area * Drop.GetArea(), Drop.GetDamage());
 			Sim.PlayEchoes(Attack.Echoes, FusionRules::EchoDelay, FusionRules::EchoDamage);
 			Ildri->NotifyCast(FVector::ZeroVector);

@@ -177,6 +177,10 @@ struct FLydBilde
 	int32 Tab = 0;
 	int32 Figure = 0;
 	int32 OfferNumber = 0;
+	/** En powerup naadde toppen, og det neste tilbudet venter. */
+	bool bMaxed = false;
+	/** Kortet med 5 stjerner snus naa. */
+	bool bRevealed = false;
 	/** Hvor mange kort spilleren har valgt, og plassen til det siste. */
 	uint32 Picks = 0;
 	int32 Picked = INDEX_NONE;

@@ -33,6 +33,9 @@ public:
 	float CastBefore = 0.f;
 	float CastMix = 0.f;
 	float CastWeight = 0.f;
+	/** Hofta og beina i et spark. Det foerste er roten. LegWeight er aldri stoerre enn CastWeight. */
+	TArray<FName> LegBones;
+	float LegWeight = 0.f;
 
 	/** 0 = staar, 1 = full fart. */
 	float RunWeight = 0.f;

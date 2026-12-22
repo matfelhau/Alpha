@@ -33,6 +33,21 @@ FSlashSettings SlashNumbers::GetReap()
 	return Reap;
 }
 
+FSlashSettings SlashNumbers::GetKick()
+{
+	FSlashSettings Kick;
+	Kick.Damage = 9.f;
+	Kick.Knockback = 300.f;
+	Kick.Radius = 300.f;
+	Kick.Arc = 120.f;
+	Kick.Interval = 0.6f;
+	// Bilde 11 i klippet. Foten gaar fra hennes hoeyre mot venstre.
+	Kick.Steps = { { 10.f / 30.f, -1.f } };
+	Kick.FullTime = 0.6f;
+	Kick.HeavyEvery = 0;
+	return Kick;
+}
+
 FSlashSettings SlashNumbers::WithFactors(FSlashSettings Settings, const FUpgradeFactors& Factors)
 {
 	Settings.Damage *= Factors.Damage;

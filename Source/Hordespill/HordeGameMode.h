@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "BeatClock.h"
+#include "Fiender/TrainingSim.h"
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
 #include "Upgrades/UpgradeSim.h"
@@ -13,9 +14,14 @@ class AHordeManager;
 class AChordManager;
 class AFireballManager;
 class AGardenManager;
+class ABlazeManager;
+class APetalManager;
+class ARainManager;
+class ANightManager;
 class APickupManager;
 class ASlashManager;
 class AMeadowManager;
+class ATeamManager;
 class AMenyActor;
 class UHordeUpgrades;
 
@@ -44,6 +50,11 @@ public:
 	/** Gresset som svarer paa elementet. Kan vaere null de foerste rutene. */
 	AMeadowManager* GetMeadow() const { return Meadow; }
 	AGardenManager* GetGarden() const { return Garden; }
+	ABlazeManager* GetBlaze() const { return Blaze; }
+	APetalManager* GetPetals() const { return Petals; }
+	ARainManager* GetRain() const { return Rain; }
+	ANightManager* GetNight() const { return Night; }
+	ATeamManager* GetTeam() const { return Team; }
 	/** Alt som hoerer til runden, bortsett fra spilleren. Menyene skjuler og stopper det. */
 	TArray<AActor*> GetRunActors() const;
 	/** Powerup-kortene i denne runden. Null foer StartPlay. */
@@ -70,6 +81,14 @@ public:
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
 	void RestartRun();
 
+	/** Oppsettet paa Training Ground, eller null i en vanlig runde. Der doer man ikke, og ingenting skal lagres eller telle som rekord. */
+	const FTrainingSetup* GetTraining() const { return bTraining ? &Training : nullptr; }
+	/** Det som sist ble valgt, ogsaa naar runden er vanlig. */
+	const FTrainingSetup& GetLastTraining() const { return Training; }
+	/** Gjelder fra neste RestartRun. */
+	void SetTraining(const FTrainingSetup& Setup) { Training = Setup; bTraining = true; }
+	void EndTraining() { bTraining = false; }
+
 private:
 	void TickBenchmark(float DeltaSeconds);
 	void TickScreenshots();
@@ -84,6 +103,11 @@ private:
 	UPROPERTY() TObjectPtr<AAbilityManager> Abilities;
 	UPROPERTY() TObjectPtr<AMeadowManager> Meadow;
 	UPROPERTY() TObjectPtr<AGardenManager> Garden;
+	UPROPERTY() TObjectPtr<ABlazeManager> Blaze;
+	UPROPERTY() TObjectPtr<APetalManager> Petals;
+	UPROPERTY() TObjectPtr<ARainManager> Rain;
+	UPROPERTY() TObjectPtr<ANightManager> Night;
+	UPROPERTY() TObjectPtr<ATeamManager> Team;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;
 	UPROPERTY() TObjectPtr<UHordeUpgrades> Upgrades;
@@ -92,6 +116,8 @@ private:
 	float RunTime = 0.f;
 	FRundeLogg RunLog;
 	bool bRunOver = false;
+	FTrainingSetup Training;
+	bool bTraining = false;
 
 	TArray<int32> BenchCounts;
 	int32 BenchIndex = -1;

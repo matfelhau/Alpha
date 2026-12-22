@@ -3,6 +3,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
+#include "Evner/TeamSim.h"
 #include "HordeRoster.h"
 #include "IldriFigure.h"
 #include "IldriPawn.h"
@@ -13,11 +14,14 @@
 /** Et valg med ett ekstra vaapen per type, som ikke finnes i spillet. */
 struct FRosterTestAccess
 {
+	static inline const TArray<EHordeHold> Holds = { EHordeHold::OneHand, EHordeHold::Pole, EHordeHold::Guitar, EHordeHold::Staff,
+		EHordeHold::TwinBlades, EHordeHold::Fan, EHordeHold::Parasol, EHordeHold::Quill };
+
 	static UHordeSelection* MakeSelection(bool bByType)
 	{
 		UHordeRoster* Roster = NewObject<UHordeRoster>();
 		Roster->bWeaponsByType = bByType;
-		for (const EHordeHold Hold : { EHordeHold::OneHand, EHordeHold::Pole, EHordeHold::Guitar })
+		for (const EHordeHold Hold : Holds)
 		{
 			FHordeWeapon Weapon;
 			Weapon.Id = FName(*FString::Printf(TEXT("test-%d"), static_cast<int32>(Hold)));
@@ -67,14 +71,16 @@ bool FRosterListTest::RunTest(const FString&)
 	TestTrue(TEXT("Med laant angrep kan den proeves"), UHordeRoster::IsPlayable(Undecided));
 	Undecided.bReady = false;
 	TestFalse(TEXT("Men ikke foer angrepet virker"), UHordeRoster::IsPlayable(Undecided));
-	for (const TCHAR* Id : { TEXT("tamsin"), TEXT("isolde"), TEXT("sable"), TEXT("clementine") })
+	for (const TCHAR* Id : { TEXT("tamsin"), TEXT("clementine"), TEXT("isolde"), TEXT("sable") })
 	{
 		const FHordeCharacter* New = Roster.Find(Id);
 		if (!TestNotNull(FString(Id) + TEXT(" finnes"), New)) { continue; }
-		TestTrue(FString(Id) + TEXT(" er ikke bestemt"), New->bUndecided);
-		TestTrue(FString(Id) + TEXT(" har et angrep hvis hun kan proeves"), !New->bTrial || New->Abilities.Num() > 0);
-		TestEqual(FString(Id) + TEXT(" spilles bare naar modellen er importert"), UHordeRoster::IsPlayable(*New), New->bReady && New->bTrial && UHordeRoster::HasModel(*New));
+		TestFalse(FString(Id) + TEXT(" har egne evner"), New->bUndecided);
+		TestEqual(FString(Id) + TEXT(" har angrep, Q og E"), New->Abilities.Num(), 3);
+		TestEqual(FString(Id) + TEXT(" kan hjelpe i laget"), TeamRules::GetAssist(New->Abilities).IsNone(), false);
 	}
+	const FHordeCharacter* Odette = Roster.Find(TEXT("odette"));
+	TestTrue(TEXT("Odette vises, men kan ikke spilles ennaa"), Odette && Odette->bUndecided && !UHordeRoster::IsPlayable(*Odette));
 	TestNull(TEXT("ukjent id"), Roster.Find(TEXT("finnes-ikke")));
 	return true;
 }
@@ -148,6 +154,14 @@ bool FWeaponListTest::RunTest(const FString&)
 		if (!TestNotNull(Character.Id.ToString() + TEXT(" har modell"), Mesh)) { continue; }
 		TestTrue(Character.Id.ToString() + TEXT(" har benet i haandfestet"), Mesh->GetRefSkeleton().FindBoneIndex(Character.Hand.Bone) != INDEX_NONE);
 	}
+	const TPair<const TCHAR*, const TCHAR*> Signatures[] = { { TEXT("isolde"), TEXT("winters-vow") }, { TEXT("tamsin"), TEXT("ember-waltz") },
+		{ TEXT("sable"), TEXT("nightshade") }, { TEXT("clementine"), TEXT("sunday-best") }, { TEXT("odette"), TEXT("last-word") } };
+	for (const TPair<const TCHAR*, const TCHAR*>& Pair : Signatures)
+	{
+		const FHordeCharacter* Owner = Roster.Find(Pair.Key);
+		const FHordeWeapon* Weapon = Roster.FindWeapon(Pair.Value);
+		TestTrue(FString(Pair.Key) + TEXT(" starter med sitt eget signaturvaapen"), Owner && Weapon && Weapon->SignatureOf == Owner->Id && Owner->DefaultWeapon == Weapon->Id && Weapon->Rarity == 5);
+	}
 	TestNull(TEXT("ukjent vaapen"), Roster.FindWeapon(TEXT("finnes-ikke")));
 	TestNull(TEXT("tom id"), Roster.FindWeapon(FName()));
 	return true;
@@ -202,7 +216,7 @@ bool FWeaponRuleTest::RunTest(const FString&)
 		const TArray<const FHordeWeapon*> Own = ByType->GetWeaponsFor(Character.Id);
 		TestTrue(Character.Id.ToString() + TEXT(" har minst testvaapenet"), Own.Num() >= 1);
 		for (const FHordeWeapon* Weapon : Own) { TestTrue(TEXT("bare egen type"), Weapon->Hold == Character.WeaponType); }
-		TestEqual(TEXT("fritt valg gir alle"), Free->GetWeaponsFor(Character.Id).Num(), Roster.GetWeapons().Num() + 3);
+		TestEqual(TEXT("fritt valg gir alle"), Free->GetWeaponsFor(Character.Id).Num(), Roster.GetWeapons().Num() + FRosterTestAccess::Holds.Num());
 	}
 	TestTrue(TEXT("spillet bruker egen type"), Roster.bWeaponsByType);
 	TestFalse(TEXT("vaapen vises ikke paa figurene"), Roster.bShowWeapons);

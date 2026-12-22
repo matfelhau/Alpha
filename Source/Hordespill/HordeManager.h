@@ -6,6 +6,7 @@
 #include "Fiender/MonsterLook.h"
 #include "Fiender/MonsterSim.h"
 #include "Fiender/PatternSim.h"
+#include "Fiender/TrainingSim.h"
 #include "HordeSim.h"
 #include "ScrapSim.h"
 #include "WildfireSim.h"
@@ -51,8 +52,8 @@ public:
 	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
 	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, FHordeSim::FReaches Reaches, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
 	/** Se FHordeSim::HitTrail og HitBurst. */
-	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect);
-	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect);
+	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Trail);
+	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Burst);
 	/** Skaden i denne runden, fordelt paa hva som gjorde den. Se FHordeSim::GetDamageDone. */
 	double GetDamageDone(EHordeDamage Source) const { return Sim.GetDamageDone(Source); }
 	const FHordeHendelser& GetEvents() const { return Events; }
@@ -85,6 +86,8 @@ public:
 	AEffectManager* GetEffects() const { return Effects; }
 	/** Tallene over fiendene, etter valget i Settings. */
 	const TArray<FSkadetall>& GetNumbers() const { return Numbers.GetNumbers(); }
+	/** Skaden per sekund paa Training Ground. */
+	float GetDamagePerSecond() const { return Training.GetDamagePerSecond(); }
 	ABossManager* GetBosses() const { return Bosses; }
 	AChestManager* GetChests() const { return Chests; }
 	/** Om det er noen av typen ute naa. Alltid nei i maalinger med fast bestand. */
@@ -192,6 +195,7 @@ private:
 	FSkadetallListe Numbers;
 	FMonsterSim Brain;
 	FPatternSim Patterns;
+	FTrainingSim Training;
 	FEnemyShotSim Shots;
 	FScrapSim Scrap;
 	FWildfireSim Wildfire;

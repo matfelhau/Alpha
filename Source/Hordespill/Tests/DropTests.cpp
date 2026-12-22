@@ -60,6 +60,7 @@ bool FDropRateTest::RunTest(const FString&)
 	Uneven.Play(20.f, 0.f, [&Random](int32) { return Random.FRandRange(0.002f, 0.06f); });
 	TestEqual(TEXT("Ujevne bilder bryter ikke kjeden"), Uneven.Breaks, 0);
 	TestEqual(TEXT("Kjeden stopper paa taket"), Uneven.Drop.GetChain(), FDropSettings().MaxChain);
+	TestTrue(TEXT("Full"), Uneven.Drop.IsFull());
 	TestEqual(TEXT("Dobbel skade paa taket"), Uneven.Drop.GetDamage(), 2.f, 0.001f);
 	return true;
 }
@@ -135,7 +136,7 @@ bool FEncoreTest::RunTest(const FString&)
 		const FChordRing& Ring = Chord.GetRings()[Index];
 		TestEqual(TEXT("Der den ble slaatt"), Ring.Center.X, (Index + 3) * 1000.f);
 		TestEqual(TEXT("Like sterk som da"), Ring.Power, Index + 3.f);
-		TestTrue(TEXT("Merket, og starter paa nytt"), Ring.bEncore && Ring.Age == 0.f);
+		TestTrue(TEXT("Merket, og starter paa nytt"), Ring.Source == EHordeDamage::Burst && Ring.Age == 0.f);
 	}
 
 	// Staar hun stille, treffer alle fem samme fiende, og skaden telles for seg.
