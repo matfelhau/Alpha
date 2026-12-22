@@ -40,6 +40,9 @@ public:
 	void Add(const FVector2f& Position);
 	/** bActive er false naar runden er over, og da skader den ikke. */
 	void Step(float DeltaSeconds, FHordeSim& Horde, bool bActive);
+	/** Ganges med stoerrelsen paa alle skyene. */
+	void SetReach(float InReach) { Reach = InReach; }
+	float GetRadius() const { return SteamRules::Radius * Reach; }
 	const TArray<FSteamCloud>& GetClouds() const { return Clouds; }
 
 private:
@@ -47,4 +50,5 @@ private:
 	/** Fiendene som er tatt i dette slaget, etter tegneplass. */
 	TBitArray<> Struck;
 	float UntilHurt = 0.f;
+	float Reach = 1.f;
 };

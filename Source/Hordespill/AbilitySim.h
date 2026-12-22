@@ -51,6 +51,8 @@ struct FAbilityCooldown
 	/** 0 rett etter bruk, 1 naar den er klar. */
 	float GetFraction() const { return 1.f - FMath::Clamp(GetWait() / FMath::Max(0.01f, Length), 0.f, 1.f); }
 	void Step(float DeltaSeconds) { Left = FMath::Max(0.f, Left - FMath::Max(0.f, DeltaSeconds)); }
+	/** Ganger det som er igjen, for et kort som gjoer evnen raskere klar. */
+	void Shorten(float Factor) { Left *= FMath::Clamp(Factor, 0.f, 1.f); }
 	/** Starter nedkjoelingen. false hvis evnen ikke er klar. */
 	bool TryUse()
 	{

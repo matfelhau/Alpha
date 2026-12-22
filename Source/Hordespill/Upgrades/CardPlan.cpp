@@ -7,6 +7,11 @@ namespace
 	static_assert(UE_ARRAY_COUNT(Names) == FCardPlan::Num, "Et navn per kort med nivaaer");
 }
 
+const TCHAR* FCardPlan::GetKey(EHordeUpgrade Card)
+{
+	return Names[static_cast<int32>(Card)];
+}
+
 FCardPlan::FCardPlan()
 {
 	Read(FString(), FString());
@@ -35,9 +40,10 @@ int32 FCardPlan::Pick(const TArray<FUpgradeOffer>& Offer) const
 	for (int32 Index = 0; Index < Offer.Num(); ++Index)
 	{
 		if (Offer[Index].bFusion) { return Index; }
-		// Et nytt element kommer sjelden, og gaar foran listen.
-		const int32 Place = Offer[Index].IsElement() ? -1 : Order.Find(Offer[Index].Card);
-		if ((Place != INDEX_NONE || Offer[Index].IsElement()) && Place < BestPlace)
+		// Et nytt element eller et spesialkort kommer sjelden, og gaar foran listen.
+		const bool bRare = Offer[Index].IsElement() || Offer[Index].IsSpecial();
+		const int32 Place = bRare ? -1 : Order.Find(Offer[Index].Card);
+		if ((Place != INDEX_NONE || bRare) && Place < BestPlace)
 		{
 			Best = Index;
 			BestPlace = Place;

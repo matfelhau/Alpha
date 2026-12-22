@@ -321,11 +321,13 @@ int32 AHordeManager::HitBurst(const FVector2f& Center, float Radius, float Damag
 
 void AHordeManager::HandleReactions(float DeltaSeconds, bool bActive)
 {
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (Effects)
 	{
+		const float Reach = GameMode ? GameMode->GetFactors().ReactionReach : 1.f;
 		for (const FHordeReactionEvent& Event : Sim.GetReactions())
 		{
-			if (Event.Reaction == EHordeReaction::Wildfire) { Wildfire.Ignite(Event.Position, WildfireRules::IgniteRadius, Effects->GetFlowers()); }
+			if (Event.Reaction == EHordeReaction::Wildfire) { Wildfire.Ignite(Event.Position, WildfireRules::IgniteRadius * Reach, Effects->GetFlowers()); }
 		}
 		Wildfire.Step(DeltaSeconds, Effects->EditFlowers(), Sim, bActive);
 	}
@@ -333,6 +335,7 @@ void AHordeManager::HandleReactions(float DeltaSeconds, bool bActive)
 	{
 		if (Event.Reaction == EHordeReaction::Steam) { Steam.Add(Event.Position); }
 	}
+	Steam.SetReach(GameMode ? GameMode->GetFactors().SteamReach : 1.f);
 	Steam.Step(DeltaSeconds, Sim, bActive);
 	ReactionNames.Step(DeltaSeconds);
 	ReactionNames.Add(Sim.GetReactions());
@@ -695,7 +698,7 @@ void AHordeManager::DrawPattern()
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (!View.IsShown() || !GameMode || GameMode->IsRunOver()) { return; }
 	const FVector Middle = HordeTo3D(PlayerPosition, 0.f);
-	const FLinearColor Danger(FColor(0xFF, 0x4A, 0x1C));
+	const FLinearColor Alarm(FColor(0xFF, 0x4A, 0x1C));
 	const float Glow = 1.4f + 0.8f * FMath::Sin(DrawClock * 12.f);
 	const double Flow = FMath::Frac(DrawClock * 1.6f) * 70.0;
 
@@ -713,7 +716,7 @@ void AHordeManager::DrawPattern()
 			const FVector Place = Middle + FVector(FMath::Cos(World), FMath::Sin(World), 0.0) * HordePatternRadius;
 			const FQuat Turn(FVector::UpVector, World + UE_DOUBLE_HALF_PI);
 			Push(Warnings, Place + FVector(0.0, 0.0, 10.0), FVector(62.0, 36.0, 12.0), Turn, Dark, 0.f);
-			Push(Warnings, Place + FVector(0.0, 0.0, 18.0), FVector(52.0, 20.0, 12.0), Turn, Danger, Glow);
+			Push(Warnings, Place + FVector(0.0, 0.0, 18.0), FVector(52.0, 20.0, 12.0), Turn, Alarm, Glow);
 		}
 		const FVector Out(FMath::Cos(View.Opening), FMath::Sin(View.Opening), 0.0);
 		for (const double Far : { 0.0, 110.0 }) { PushArrow(Middle + Out * (HordePatternRadius + Far + Flow), Out, FLinearColor(Hordespill::Cream), 1.6f); }
@@ -724,7 +727,7 @@ void AHordeManager::DrawPattern()
 		// Peker innover, fra der de kommer.
 		const FVector Out(FMath::Cos(View.Angles[Index]), FMath::Sin(View.Angles[Index]), 0.0);
 		const int32 Arrows = View.Kind == EHordePattern::Stream ? 3 : 1;
-		for (int32 Arrow = 0; Arrow < Arrows; ++Arrow) { PushArrow(Middle + Out * (HordePatternRadius + 110.0 * Arrow - Flow), Out * -1.0, Danger, Glow); }
+		for (int32 Arrow = 0; Arrow < Arrows; ++Arrow) { PushArrow(Middle + Out * (HordePatternRadius + 110.0 * Arrow - Flow), Out * -1.0, Alarm, Glow); }
 	}
 }
 

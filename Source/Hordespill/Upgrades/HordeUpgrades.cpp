@@ -1,6 +1,7 @@
 #include "HordeUpgrades.h"
 
 #include "../Awakening/AwakeningProgress.h"
+#include "../Fiender/EnemyText.h"
 #include "../GameText.h"
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
@@ -8,8 +9,10 @@
 #include "../IldriPawn.h"
 #include "../Meny/MenyActor.h"
 #include "../Meny/MenyFigurer.h"
+#include "../ReactionRules.h"
 #include "../Records/CardList.h"
 #include "../Stats/CharacterStats.h"
+#include "BossCardManager.h"
 #include "CardPlanStore.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -42,7 +45,8 @@ void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const FHordeWeapon* Equipped = Selection ? Selection->GetWeapon(Selection->GetSelected().Id) : nullptr;
 	Weapon.Reset(WeaponRules::GetEffect(Equipped ? Equipped->Id : FName()), Equipped && Selection->IsSignature(Selection->GetSelected().Id, Equipped->Id));
-	Recipe = Equipped ? FusionRules::Find(Selection->GetSelected().Id, Equipped->Id) : nullptr;
+	Recipes = Equipped ? FusionRules::Find(Selection->GetSelected().Id, Equipped->Id) : TArray<const FFusionRecipe*>();
+	Recipe = Recipes.Num() > 0 ? Recipes[0] : nullptr;
 	if (Recipe)
 	{
 		Sim.SetFusion(Recipe->Needs);
@@ -51,6 +55,19 @@ void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 	}
 	const AHordeGameMode* GameMode = GetGameMode();
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetHitBonus(Weapon.GetHitBonus()); }
+	if (Selection)
+	{
+		for (const int32 Card : SpecialRules::GetStarting(Selection->GetSelected().Id, Selection->GetHelpers())) { AddSpecial(Card); }
+		const FName Character = Selection->GetSelected().Id;
+		for (const FDeckCard& Card : FCardDeck::GetCards(Character))
+		{
+			if (Card.IsLeveled() && !UCardPlanStore::Get().GetDeck().IsIn(Character, Card)) { Sim.LeaveOut(Card.Card); }
+		}
+	}
+	// -HordeKort=LastToll legger kortet i det foerste tilbudet, til bilder og proeving.
+	FString Special;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeKort="), Special)) { Sim.AddSpecial(SpecialRules::FindById(FName(Special)), true); }
+	if (BossCards.IsValid()) { BossCards->ResetForRun(); }
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetAwakening(Selection ? AwakeningProgress::Get(this, Selection->GetSelected().Id) : FHordeAwakening()); }
 	SecondChoices = GetSecondChoices(Selection ? Selection->GetElement(Selection->GetSelected().Id) : EHordeElement::Fire);
 	Sim.SetElements(SecondChoices.Num());
@@ -61,6 +78,7 @@ void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 	{
 		SetSecond(SecondChoices.IndexOfByPredicate([&Wanted](EHordeElement Element) { return MenyFigurer::GetElementName(Element) == Wanted; }));
 		if (Second != INDEX_NONE) { Sim.SetElements(0); }
+		AddReactionCard();
 	}
 	UpdateFactors();
 }
@@ -107,6 +125,33 @@ void UHordeUpgrades::SetSecond(int32 Choice)
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetSecondEffect(Effect); }
 }
 
+void UHordeUpgrades::AddSpecial(int32 Card, bool bNow)
+{
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	if (Card == INDEX_NONE || (Selection && !UCardPlanStore::Get().GetDeck().IsIn(Selection->GetSelected().Id, { EHordeUpgrade::Count, Card }))) { return; }
+	Sim.AddSpecial(Card, bNow);
+}
+
+void UHordeUpgrades::AddReactionCard()
+{
+	EHordeElement Element = EHordeElement::Fire;
+	if (!GetSecondElement(Element)) { return; }
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	const EHordeElement Own = Selection ? Selection->GetElement(Selection->GetSelected().Id) : EHordeElement::Fire;
+	switch (ReactionRules::Find(EffectFor(Own), EffectFor(Element)))
+	{
+	case EHordeReaction::Wildfire: AddSpecial(SpecialRules::Find(ESpecialKind::Reaction, TEXT("Wildfire"))); break;
+	case EHordeReaction::Steam: AddSpecial(SpecialRules::Find(ESpecialKind::Reaction, TEXT("Steam"))); break;
+	default: break;
+	}
+}
+
+void UHordeUpgrades::AddBossCard(EHordeKind Boss)
+{
+	const TCHAR* Owner = Boss == EHordeKind::Bellwether ? TEXT("Bellwether") : Boss == EHordeKind::MotherLantern ? TEXT("MotherLantern") : TEXT("");
+	AddSpecial(SpecialRules::Find(ESpecialKind::Boss, Owner), true);
+}
+
 int32 UHordeUpgrades::GetTotalTaken() const
 {
 	int32 Sum = 0;
@@ -114,6 +159,7 @@ int32 UHordeUpgrades::GetTotalTaken() const
 	// Disse gir ingen nivaaer, men skal ogsaa vises med en gang.
 	Sum += Sim.HasSecondElement() ? 1 : 0;
 	Sum += Sim.IsFused() ? 1 : 0;
+	Sum += Sim.GetSpecials().Num();
 	return Sum;
 }
 
@@ -174,6 +220,11 @@ FName UHordeUpgrades::GetKey(const FUpgradeOffer& Offer) const
 		Id.Type = ECardType::SecondElement;
 		Id.Element = SecondChoices[Offer.Element];
 	}
+	else if (Offer.IsSpecial())
+	{
+		Id.Type = ECardType::Special;
+		Id.Special = Offer.Special;
+	}
 	else if (Offer.bFusion && Recipe)
 	{
 		Id.Type = ECardType::Fusion;
@@ -220,6 +271,7 @@ FMenyKort UHordeUpgrades::MakeOfferCard(const FUpgradeOffer& Offer, int32 Level)
 		Card.Stars = Offer.Stars;
 		return Card;
 	}
+	if (Offer.IsSpecial()) { return MakeSpecialCard(Offer.Special); }
 	FMenyKort Card = MakeCard(Offer.Card, GetElement(), Level, Offer.GetLevels());
 	Card.Stars = Offer.Stars;
 	Card.bLeveled = FUpgradeSim::IsLeveled(Offer);
@@ -244,9 +296,71 @@ FMenyKort UHordeUpgrades::MakeFusionCard(const FFusionRecipe& InRecipe)
 	return Card;
 }
 
+FMenyKort UHordeUpgrades::MakeSpecialCard(int32 Index)
+{
+	const FSpecialCard& Row = SpecialRules::GetCards()[Index];
+	const FHordeCharacter* Character = UHordeRoster::Get().Find(Row.Owner);
+	const FString Who = Character ? Character->Name : FString();
+	const FString Ability = Row.Ability ? FName::NameToDisplayString(Row.Ability, false) : FString();
+	FMenyKort Card;
+	Card.bSpecial = true;
+	Card.Icon = Row.Ability ? FName(Row.Ability) : FName(Row.Id);
+	Card.Name = Row.Name;
+	Card.MaxLevel = 1;
+	Card.Stars = SpecialRules::Stars;
+	switch (Row.Kind)
+	{
+	case ESpecialKind::Signature:
+		Card.Portrait = Row.Owner;
+		Card.Tag = GameText::CardOnlyFor(*Who);
+		break;
+	case ESpecialKind::Helper:
+		Card.Portrait = Row.Owner;
+		Card.Tag = GameText::HelperCard;
+		break;
+	case ESpecialKind::Boss:
+	{
+		const bool bBell = Row.Effect == ESpecialEffect::Toll;
+		Card.Icon = bBell ? TEXT("Bell") : TEXT("Lantern");
+		Card.Tag = GameText::CardFrom(EnemyText::GetName(bBell ? EHordeKind::Bellwether : EHordeKind::MotherLantern));
+		break;
+	}
+	case ESpecialKind::Reaction:
+		Card.Icon = TEXT("Reaction");
+		Card.Pair = { EHordeElement::Fire, Row.Effect == ESpecialEffect::WiderSteam ? EHordeElement::Water : EHordeElement::Bloom };
+		Card.Tag = GameText::ReactionCard;
+		break;
+	}
+	switch (Row.Effect)
+	{
+	case ESpecialEffect::Twice: Card.Text = GameText::TwiceText(*Ability); break;
+	case ESpecialEffect::ExtraRing: Card.Text = GameText::ExtraRingText(*Ability); break;
+	case ESpecialEffect::Sooner: Card.Text = GameText::SoonerText(*Ability, FMath::RoundToInt32((1.f - SpecialRules::SoonerWait) * 100.f)); break;
+	case ESpecialEffect::HelperSooner: Card.Text = GameText::HelperSoonerText(*Who, FMath::RoundToInt32((1.f - SpecialRules::HelperWait) * 100.f)); break;
+	case ESpecialEffect::HelperTwice: Card.Text = GameText::HelperTwiceText(*Who, *Ability); break;
+	case ESpecialEffect::Toll: Card.Text = GameText::TollText(FMath::RoundToInt32(SpecialRules::TollEvery)); break;
+	case ESpecialEffect::LanternDust: Card.Text = GameText::LanternDustText; break;
+	case ESpecialEffect::WiderSteam: Card.Text = GameText::HotSpringText(FMath::RoundToInt32((SpecialRules::SteamReach - 1.f) * 100.f)); break;
+	case ESpecialEffect::WiderReaction: Card.Text = GameText::DrySummerText(FMath::RoundToInt32((SpecialRules::ReactionReach - 1.f) * 100.f)); break;
+	}
+	return Card;
+}
+
 void UHordeUpgrades::LogPick(FRundeLogg& Log, const FMenyKort& Card)
 {
 	Log.AddPick(Card.Icon, Card.Stars, Card.Icon == TEXT("Potency"));
+}
+
+FFusionPath UHordeUpgrades::GetFusionPath() const
+{
+	FFusionPath Path{ Recipe, Recipe ? Sim.GetTaken(Recipe->Needs) : 0, Sim.IsFused() };
+	for (const FFusionRecipe* Entry : Recipes) { if (Entry != Recipe) { Path.Other = Entry; } }
+	return Path;
+}
+
+void UHordeUpgrades::ChooseFusion(int32 Choice)
+{
+	if (Recipes.IsValidIndex(Choice) && !Sim.IsFused()) { Recipe = Recipes[Choice]; }
 }
 
 void UHordeUpgrades::Fuse()
@@ -270,7 +384,16 @@ bool UHordeUpgrades::Take(int32 Index, bool bByPlayer)
 	if (Taken.IsElement())
 	{
 		SetSecond(Taken.Element);
+		AddReactionCard();
 		UE_LOG(LogUpgrades, Display, TEXT("ELEMENT2 %s"), *MenyFigurer::GetElementName(SecondChoices[Taken.Element]));
+		return false;
+	}
+	if (Taken.IsSpecial())
+	{
+		Apply(0);
+		AHordeGameMode* GameMode = GetGameMode();
+		if (GameMode && !BossCards.IsValid() && (Factors.bToll || Factors.bLanternDust)) { BossCards = GameMode->GetWorld()->SpawnActor<ABossCardManager>(); }
+		UE_LOG(LogUpgrades, Display, TEXT("SPESIALKORT %s"), SpecialRules::GetCards()[Taken.Special].Id);
 		return false;
 	}
 	if (Taken.bFusion) { Fuse(); }

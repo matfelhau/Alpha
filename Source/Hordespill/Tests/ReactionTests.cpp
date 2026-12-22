@@ -189,6 +189,29 @@ bool FSteamRateTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSteamReachTest, "Hordespill.Reaksjoner.StoerreDampskyerNaarLenger", ReactionTest::Flags)
+bool FSteamReachTest::RunTest(const FString& Parameters)
+{
+	auto Damage = [](float Reach)
+	{
+		FHordeSim Sim(1);
+		FSteamSim Steam;
+		Steam.SetReach(Reach);
+		// Godt utenfor en vanlig sky, ogsaa naar kroppen til fienden regnes med.
+		Sim.AddEnemy(FVector2f(1.6f * SteamRules::Radius, 0.f));
+		Steam.Add(FVector2f(0.f, 0.f));
+		for (int32 Step = 0; Step < 20; ++Step) { Steam.Step(1.f / 60.f, Sim, true); }
+		return Hordespill::EnemyHealth - Sim.GetState(0).Health;
+	};
+	TestEqual(TEXT("En vanlig sky naar ikke fram"), Damage(1.f), 0.f, 0.001f);
+	TestEqual(TEXT("En stoerre gjoer, med samme skade"), Damage(1.6f), SteamRules::Damage, 0.001f);
+	FSteamSim Steam;
+	Steam.SetReach(1.5f);
+	Steam.Reset();
+	TestEqual(TEXT("Ny runde har vanlig stoerrelse"), Steam.GetRadius(), SteamRules::Radius);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSteamCloudTest, "Hordespill.Reaksjoner.DampskyeneSamlesOgForsvinner", ReactionTest::Flags)
 bool FSteamCloudTest::RunTest(const FString& Parameters)
 {

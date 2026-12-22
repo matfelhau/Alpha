@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "../HordeRoster.h"
 #include "../Upgrades/FusionRules.h"
+#include "../Upgrades/SpecialCards.h"
 #include "../Upgrades/UpgradeSim.h"
 
 enum class ECardType : uint8
@@ -11,7 +12,9 @@ enum class ECardType : uint8
 	Level,
 	/** Element nummer to i runden. */
 	SecondElement,
-	Fusion
+	Fusion,
+	/** Fra en figur, en hjelper, en boss eller en reaksjon. */
+	Special
 };
 
 /** Et kort slik samlingen kjenner det. Kortet som foelger elementet, er ett kort per element. */
@@ -21,6 +24,8 @@ struct FCardId
 	EHordeElement Element = EHordeElement::Fire;
 	ECardType Type = ECardType::Level;
 	EHordeFusion Fusion = EHordeFusion::None;
+	/** Plassen i SpecialRules::GetCards. */
+	int32 Special = INDEX_NONE;
 
 	/** Faar fargen til elementet. */
 	bool HasElement() const { return Type == ECardType::SecondElement || (Type == ECardType::Level && Card == EHordeUpgrade::Potency); }

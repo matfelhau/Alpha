@@ -84,6 +84,9 @@ FString RunRank::GetName(const FPastRun& Run)
 		{
 		case EHordeFusion::Daybreak: return GameText::Daybreak;
 		case EHordeFusion::WallOfSound: return GameText::WallOfSound;
+		case EHordeFusion::Noon: return GameText::Noon;
+		case EHordeFusion::Solo: return GameText::Solo;
+		case EHordeFusion::HarvestMoon: return GameText::HarvestMoon;
 		default: return GameText::WildGarden;
 		}
 	}

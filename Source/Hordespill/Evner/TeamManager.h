@@ -3,11 +3,13 @@
 #include "CoreMinimal.h"
 #include "../AbilitySim.h"
 #include "../HordeRoster.h"
+#include "AbilityRepeats.h"
 #include "GameFramework/Actor.h"
 #include "TeamSim.h"
 #include "TeamManager.generated.h"
 
 class UIldriFigure;
+struct FHelperBoost;
 struct FRundeHjelper;
 
 /** Hjelperne i runden. Hun dukker opp ved siden av spilleren, bruker evnen sin gjennom AAbilityManager og forsvinner. */
@@ -39,9 +41,12 @@ private:
 		/** Sekunder siden hun kom. Under null naar hun ikke er her. */
 		float Age = -1.f;
 		float Yaw = 0.f;
+		FUseCounter Visits;
 	};
 
 	void Enter(int32 Index);
+	/** Helper-kortet hennes, eller null. */
+	const FHelperBoost* FindBoost(FName Id) const;
 	void BuildFigure(int32 Index);
 	void ShowFigure(int32 Index, bool bShow);
 	void ClearFigures();

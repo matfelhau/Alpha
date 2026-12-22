@@ -11,6 +11,7 @@
 FMenyKort Korttekst::Make(const FCardId& Id)
 {
 	if (Id.Type == ECardType::SecondElement) { return UHordeUpgrades::MakeElementCard(Id.Element); }
+	if (Id.Type == ECardType::Special) { return UHordeUpgrades::MakeSpecialCard(Id.Special); }
 	if (Id.Type == ECardType::Fusion)
 	{
 		const FFusionRecipe* Recipe = FusionRules::GetRecipes().FindByPredicate([&Id](const FFusionRecipe& Entry) { return Entry.Fusion == Id.Fusion; });
@@ -34,7 +35,7 @@ FKortsamling FKortsamling::Read(const FStatBook& Book)
 		if (!Card.bFound)
 		{
 			Card.Name = GameText::Unknown;
-			Card.Text = Id.Type == ECardType::Fusion ? FString(GameText::Stat::FusionWhere) : Id.Type == ECardType::SecondElement ? FString(GameText::Stat::SecondWhere) : Card.bElement ? GameText::Stat::ShowsUpWith(MenyFigurer::GetElementName(Card.Element)) : FString(GameText::Stat::CardWhere);
+			Card.Text = Id.Type == ECardType::Special ? FString(GameText::Stat::SpecialWhere) : Id.Type == ECardType::Fusion ? FString(GameText::Stat::FusionWhere) : Id.Type == ECardType::SecondElement ? FString(GameText::Stat::SecondWhere) : Card.bElement ? GameText::Stat::ShowsUpWith(MenyFigurer::GetElementName(Card.Element)) : FString(GameText::Stat::CardWhere);
 			continue;
 		}
 		++View.Found;

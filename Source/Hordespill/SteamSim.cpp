@@ -17,6 +17,7 @@ void FSteamSim::Reset()
 {
 	Clouds.Reset();
 	UntilHurt = 0.f;
+	Reach = 1.f;
 }
 
 void FSteamSim::Add(const FVector2f& Position)
@@ -58,5 +59,5 @@ void FSteamSim::Step(float DeltaSeconds, FHordeSim& Horde, bool bActive)
 	Struck.Init(false, EnemyKinds::TotalSlots);
 	const float Hurt = Damage * Horde.GetEffectStrength() * Horde.GetReactionStrength(EHordeReaction::Steam);
 	// Uten effekt, saa dampen ikke lager mer damp.
-	for (const FSteamCloud& Cloud : Clouds) { Horde.HitInCircle(Cloud.Position, Radius, Hurt, 0.f, EHordeEffect::None, Struck, [](const FHordeSimHit&) {}, EHordeDamage::Effect); }
+	for (const FSteamCloud& Cloud : Clouds) { Horde.HitInCircle(Cloud.Position, GetRadius(), Hurt, 0.f, EHordeEffect::None, Struck, [](const FHordeSimHit&) {}, EHordeDamage::Effect); }
 }

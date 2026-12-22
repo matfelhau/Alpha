@@ -56,6 +56,9 @@ namespace InnstillingSidePriv
 		case EMenyinnstilling::Callouts: return GameText::Callouts;
 		case EMenyinnstilling::Rings: return GameText::Rings;
 		case EMenyinnstilling::QuietHud: return GameText::QuietHud;
+		case EMenyinnstilling::Reactions: return GameText::Reactions;
+		case EMenyinnstilling::BigPull: return GameText::BigPull;
+		case EMenyinnstilling::NearMiss: return GameText::NearMiss;
 		case EMenyinnstilling::MoveHud: return GameText::MoveHud;
 		case EMenyinnstilling::Move: return GameText::MoveKeys;
 		case EMenyinnstilling::Ability1: return GameText::AbilityNumber(1);
@@ -87,6 +90,9 @@ namespace InnstillingSidePriv
 		case EMenyinnstilling::Callouts: return GameText::AboutCallouts;
 		case EMenyinnstilling::Rings: return GameText::AboutRings;
 		case EMenyinnstilling::QuietHud: return GameText::AboutQuietHud;
+		case EMenyinnstilling::Reactions: return GameText::AboutReactions;
+		case EMenyinnstilling::BigPull: return GameText::AboutBigPull;
+		case EMenyinnstilling::NearMiss: return GameText::AboutNearMiss;
 		case EMenyinnstilling::MoveHud: return GameText::AboutMoveHud;
 		case EMenyinnstilling::Move: return GameText::AboutMove;
 		case EMenyinnstilling::Ability1:
@@ -114,7 +120,8 @@ void SInnstillingSide::Construct(const FArguments& Args, AMenyActor* InOwner)
 	ChildSlot
 	[
 		SNew(SOverlay)
-		+ SOverlay::Slot() [ Veil(0.9f, 0.f, 0.35f, 0.35f) ]
+		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.35f, 0.35f) ]
+		+ SOverlay::Slot() [ ReadingVeil() ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(130.f, 84.f, 0.f, 0.f)
 		[
 			SNew(SVerticalBox)
@@ -346,7 +353,7 @@ TSharedRef<SWidget> SInnstillingSide::BuildRows()
 
 TSharedRef<SWidget> SInnstillingSide::BuildRow(int32 Index, const FString& Name, const TSharedRef<SWidget>& Control)
 {
-	return SNew(SBox).WidthOverride(812.f).HeightOverride(GetTab() == EMenyinnstillingsfane::Gameplay ? 52.f : 56.f) // tolv rader maa faa plass
+	return SNew(SBox).WidthOverride(812.f).HeightOverride(GetTab() == EMenyinnstillingsfane::Gameplay ? 41.f : 56.f) // femten rader maa faa plass
 	[
 		SNew(SOverlay)
 		+ SOverlay::Slot()

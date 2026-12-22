@@ -52,14 +52,18 @@ struct FWeaponAttack
 {
 	/** Faktor paa rekkevidden. */
 	float Area = 1.f;
+	/** Faktor paa skaden. */
+	float Damage = 1.f;
 	bool bFullCircle = false;
 	/** Sveipet sender en boelge ut gjennom horden. */
 	bool bWave = false;
 	/** Boelgen gaar hele veien rundt. */
 	bool bWaveAround = false;
+	/** Faktor paa skaden i boelgen. */
+	float WaveDamage = 1.f;
 	/** Ekko etter lydringen. */
 	int32 Echoes = 0;
-	bool IsSpecial() const { return bFullCircle || Area > 1.f; }
+	bool IsSpecial() const { return bFullCircle || Area > 1.f || Damage > 1.f; }
 };
 
 /** Teller grunnangrepene i en runde. Kjenner verken figuren eller horden, saa den kan testes alene. */

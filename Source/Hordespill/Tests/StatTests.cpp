@@ -120,15 +120,18 @@ bool FStatKeyTest::RunTest(const FString&)
 	TSet<FName> Cards;
 	int32 Seconds = 0;
 	int32 Fusions = 0;
+	int32 Specials = 0;
 	for (const FCardId& Id : CardList::All())
 	{
 		Cards.Add(CardList::GetKey(Id));
 		Seconds += Id.Type == ECardType::SecondElement ? 1 : 0;
 		Fusions += Id.Type == ECardType::Fusion ? 1 : 0;
+		Specials += Id.Type == ECardType::Special ? 1 : 0;
 		TestFalse(TEXT("Alle kort har navn"), Korttekst::Make(Id).Name.IsEmpty());
 	}
 	TestTrue(TEXT("Hvert kort har sin egen noekkel"), Cards.Num() == CardList::All().Num() && !Cards.Contains(NAME_None));
 	TestEqual(TEXT("Alle Fusion-kortene er med"), Fusions, FusionRules::GetRecipes().Num());
+	TestEqual(TEXT("og alle spesialkortene"), Specials, SpecialRules::GetCards().Num());
 	// Fire kan velges av en figur med Sound, og omvendt.
 	TSet<EHordeElement> Choices(UHordeUpgrades::GetSecondChoices(EHordeElement::Sound));
 	Choices.Append(UHordeUpgrades::GetSecondChoices(EHordeElement::Fire));

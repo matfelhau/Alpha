@@ -32,6 +32,9 @@
 - Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
 - Ved nytt nivå stopper runden, og spilleren velger ett av tre kort. Hvert kort kan tas flere ganger og blir sterkere
 - Kortene har 3, 4 eller 5 stjerner, som gir ett, to eller tre nivåer. Sjansen for 5 øker til den kommer, senest på det tiende valget
+- Spilleren kan ta kort ut av bunken til hver figur (Your Deck). De kommer aldri i runden
+- Fusion gir et valg mellom to. Den andre er borte ut runden
+- Noen kort hører til en figur (Signature), en hjelper (Helper), en boss man har slått (Boss) eller to elementer som reagerer (Reaction). De tas én gang i runden og har ingen nivåer
 - Card Sets: tre kort av samme slag (Attack, Speed eller Life) gir en liten, fast fordel ut runden
 - Ved kortvalget kan spilleren bytte kortene (Reroll), fjerne et kort ut runden (Banish) eller spare et til neste nivå (Hold). Kortene viser evnen de passer best til, og kan snus for å se alle nivåene
 - Et kort med 5 stjerner snus med lys, og en powerup på maks nivå får et eget øyeblikk og gullikon. Fusion har sin egen skjerm, og veien dit vises i pausen og ved kortvalget
@@ -69,6 +72,9 @@
 
 ## Forslag, ikke endelig bestemt
 - Fusion er bestemt: en powerup på maks nivå og signaturvåpenet gir et eget 5★-kort. Navn, krav og virkning er forslag: Daybreak (Aurora, Power), hvert sveip sender en bølge i alle retninger. Wall of Sound (Lyric, Tempo), hver ring får to ekko. Wild Garden (Juniper, Reach), Reap går hele veien rundt og når lenger
+- Den andre Fusion-en til hver er forslag: Noon (Aurora), én bølge rett fram som er dobbelt så sterk. Solo (Lyric) og Harvest Moon (Juniper), hvert tredje angrep treffer tre ganger så hardt. Tallene står i `FusionRules`.
+- Navnene, virkningene og tallene på disse kortene er forslag og står i `Upgrades/SpecialCards.*`. Signature: annenhver bruk av én evne går av en gang til med halv skade, eller er 25 % raskere klar når den ikke kan gjentas med en gang. Helper: 20 % kortere ventetid, eller evnen to ganger hvert tredje besøk. Boss: en klokke som dytter bort fiender hvert 12. sekund, og et lys som skader dem tett på. Reaction: Wildfire når 40 % lenger, og dampskyene fra Steam 25 % lenger
+- Minst 12 av de 19 kortene må være med, og minst 5 av de 7 med nivåer. Tallene står i `FCardDeck`
 - Settene: Power, Reach og Potency er Attack (+10 % skade). Tempo og Swift er Speed (+8 % angrepsfart). Magnet, Vitality og Mend er Life (+15 % maks liv). Kort fra kister teller. Tallene står i `SetRules`
 - Antallet per runde: to Reroll, ett Banish og ett Hold. Hvilke evner hvert kort passer til, står i `UpgradeRules::GetGoodWith`
 - Ronja (id tamsin) er Fire: Flare Kick, Wildfire Dash (Q) og Flashpoint (E). Maya (id clementine) er Bloom: Petal Ring, Safe Garden (Q) og Golden Hour (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
