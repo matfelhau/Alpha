@@ -147,4 +147,18 @@ bool FMeldingLagTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMeldingRaderTest, "Hordespill.Melding.MangeValgFaarPlass", MeldingTest::Flags)
+bool FMeldingRaderTest::RunTest(const FString&)
+{
+	TestEqual(TEXT("Ti valg er som foer"), MenyMelding::GetRowHeight(10), 64.f);
+	TestEqual(TEXT("Uten valg er som foer"), MenyMelding::GetRowHeight(0), 64.f);
+	for (int32 Choices = 11; Choices <= 16; ++Choices)
+	{
+		const float Row = MenyMelding::GetRowHeight(Choices);
+		TestTrue(TEXT("Lavere, men til aa treffe med pekeren"), Row < 64.f && Row >= 40.f);
+		TestTrue(TEXT("Hele listen har plass over bunnlinjen"), Choices * (Row + MenyMelding::RowGap) <= 736.f);
+	}
+	return true;
+}
+
 #endif
