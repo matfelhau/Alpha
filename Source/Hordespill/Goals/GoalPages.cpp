@@ -13,6 +13,7 @@
 #include "../Meny/ValutaDeler.h"
 #include "../PickupManager.h"
 #include "../Shop/HordeProgress.h"
+#include "../StoryUi/StoryDrawing.h"
 #include "GoalDrawing.h"
 #include "GoalText.h"
 #include "NextGoal.h"
@@ -139,6 +140,7 @@ namespace
 			const AHordeManager* Horde = Source.GameMode.GetHorde();
 			bShown = Keeper && Horde && !Source.Ildri.IsAutopilot() && !Source.GameMode.GetTraining();
 			if (!bShown) { return; }
+			bStory = Source.GameMode.GetStory() != nullptr;
 			const float Now = Source.GameMode.GetRunTime();
 			if (Now < Time || !bStarted)
 			{
@@ -148,7 +150,7 @@ namespace
 				Quest.Start(Keeper->GetFacts(), Keeper->GetGoals());
 			}
 			Time = Now;
-			ReadQuests(Source, *Horde);
+			if (!bStory) { ReadQuests(Source, *Horde); }
 			if (!Quest.GetGoal()) { return; }
 			Sender = FString();
 			if (Quest.GetGoal()->IsWish())
@@ -185,8 +187,9 @@ namespace
 		virtual void Draw(const RundeTegning::FPen& Pen, const FRundeVisning& View) const override
 		{
 			if (!bShown) { return; }
-			GoalDrawing::DrawRunQuests(Pen, Quests, *Starlight, Top);
-			GoalDrawing::DrawQuest(Pen, Quest, *Starlight, Top + GoalDrawing::RunQuestsHeight + 12.f, Sender);
+			// En runde i historien har sitt eget maal her, og ingen Run Quests.
+			if (!bStory) { GoalDrawing::DrawRunQuests(Pen, Quests, *Starlight, Top); }
+			GoalDrawing::DrawQuest(Pen, Quest, *Starlight, (bStory ? StoryDrawing::GoalTop + StoryDrawing::GoalHeight : Top + GoalDrawing::RunQuestsHeight) + 12.f, Sender);
 		}
 
 	private:
@@ -212,6 +215,7 @@ namespace
 		FRunQuests Quests;
 		FString Sender;
 		bool bShown = false;
+		bool bStory = false;
 		FGoalQuest Quest;
 		TSharedRef<FSlateBrush> Starlight = GoalDrawing::MakeStarlight();
 		float Time = 0.f;

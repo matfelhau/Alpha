@@ -55,6 +55,14 @@ void GoalDrawing::DrawSign(const FPen& Pen, FName Icon, const FVector2f& Center,
 		Path({ P(-0.8f, -0.05f), P(0.8f, -0.05f), P(0.8f, 1.f), P(-0.8f, 1.f), P(-0.8f, -0.05f) });
 		Path({ P(-0.5f, -0.05f), P(-0.5f, -0.5f), P(-0.36f, -0.84f), P(0.f, -1.f), P(0.36f, -0.84f), P(0.5f, -0.5f), P(0.5f, -0.05f) });
 	}
+	else if (Icon == FName(TEXT("Thread")))
+	{
+		// En traad som er klippet over.
+		Path({ P(-1.f, 0.85f), P(-0.16f, 0.14f) });
+		Path({ P(0.16f, -0.14f), P(1.f, -0.85f) });
+		Path({ P(-0.55f, -0.75f), P(-0.2f, -0.35f) });
+		Path({ P(0.2f, 0.35f), P(0.55f, 0.75f) });
+	}
 	else if (Icon == FName(TEXT("Pin")))
 	{
 		Path({ P(-0.4f, -0.95f), P(0.4f, -0.95f) });

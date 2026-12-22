@@ -1,5 +1,14 @@
 [
 	{
+		"version": "v13",
+		"date": "2026-12-22",
+		"title": "Story mode",
+		"changes": [
+			"Story: play Chapter 1, The Stolen Bell, in four short rounds with goals and stars, and Juniper joins you at the end",
+			"Play now lets you choose between Story, Endless and the Training Ground"
+		]
+	},
+	{
 		"version": "v12",
 		"date": "2026-12-22",
 		"title": "Beat your best",
