@@ -44,6 +44,7 @@ namespace InnstillingSidePriv
 		case EMenyinnstilling::VSync: return GameText::VSync;
 		case EMenyinnstilling::FrameLimit: return GameText::FrameLimit;
 		case EMenyinnstilling::TextSize: return GameText::TextSize;
+		case EMenyinnstilling::Compare: return GameText::CompareGraphics;
 		case EMenyinnstilling::DamageNumbers: return GameText::DamageNumbers;
 		case EMenyinnstilling::ScreenShake: return GameText::ScreenShake;
 		case EMenyinnstilling::CameraDistance: return GameText::CameraDistance;
@@ -73,6 +74,7 @@ namespace InnstillingSidePriv
 		switch (Row)
 		{
 		case EMenyinnstilling::TextSize: return GameText::AboutTextSize;
+		case EMenyinnstilling::Compare: return GameText::AboutCompare;
 		case EMenyinnstilling::DamageNumbers: return Settings.DamageNumbers == EMenyskadetall::All ? GameText::AboutAllHits : Settings.DamageNumbers == EMenyskadetall::Big ? GameText::AboutBigHits : GameText::AboutNoHits;
 		case EMenyinnstilling::ScreenShake: return GameText::AboutShake;
 		case EMenyinnstilling::CameraDistance: return GameText::AboutCamera;

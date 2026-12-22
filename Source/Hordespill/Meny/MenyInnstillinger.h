@@ -5,7 +5,7 @@
 enum class EMenyinnstilling : uint8
 {
 	Master, Music, Effects,
-	Window, Resolution, Quality, VSync, FrameLimit, TextSize,
+	Window, Resolution, Quality, VSync, FrameLimit, TextSize, Compare,
 	DamageNumbers, ScreenShake, CameraDistance, AutoPause,
 	/** Delene av skjermen under runden, i samme rekkefoelge som ERundedel. */
 	KillStreak, Countdown, PickupFeed, Minimap, Callouts, Rings, QuietHud,

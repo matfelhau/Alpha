@@ -223,6 +223,16 @@ namespace GameText
 	inline const TCHAR* const QualityMedium = TEXT("Medium");
 	inline const TCHAR* const QualityHigh = TEXT("High");
 	inline const TCHAR* const QualityUltra = TEXT("Ultra");
+	inline const TCHAR* const CompareGraphics = TEXT("Compare Graphics");
+	inline const TCHAR* const AboutCompare = TEXT("Shows two quality levels side by side, with the FPS for each.");
+	inline const TCHAR* const OpenCompare = TEXT("Open");
+	inline FString ComparingNow(const FString& Quality, int32 Number, int32 Count) { return FString::Printf(TEXT("Trying %s   %d / %d"), *Quality, Number, Count); }
+	inline FString QualityFps(const FString& Quality, int32 Fps) { return FString::Printf(TEXT("%s \u00b7 %d FPS"), *Quality, Fps); }
+	inline const TCHAR* const ComparedHere = TEXT("FPS measured in this view");
+	inline const TCHAR* const HintLine = TEXT("Move line");
+	inline const TCHAR* const HintLeftSide = TEXT("Left side");
+	inline const TCHAR* const HintRightSide = TEXT("Right side");
+	inline FString UseQuality(const FString& Quality) { return FString::Printf(TEXT("Use %s"), *Quality); }
 	inline const TCHAR* const QualityCustom = TEXT("Custom");
 	inline const TCHAR* const VSync = TEXT("VSync");
 	inline const TCHAR* const On = TEXT("On");

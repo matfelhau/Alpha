@@ -518,6 +518,11 @@ void AMenyActor::CloseSettings()
 
 void AMenyActor::ChangeSetting(EMenyinnstilling Row, int32 Step)
 {
+	if (Row == EMenyinnstilling::Compare)
+	{
+		OpenPage(TEXT("compare-graphics"));
+		return;
+	}
 	if (FMenyInnstillinger::IsPercent(Row))
 	{
 		SetVolume(Row, Settings.GetVolume(Row) + (Step > 0 ? 1 : -1) * FMenyInnstillinger::VolumeStep);
@@ -571,6 +576,14 @@ const FSlateBrush* AMenyActor::GetPreviewImage()
 		}
 	}
 	return PreviewImage ? &PreviewBrush : nullptr;
+}
+
+void AMenyActor::UseQuality(int32 Level)
+{
+	// Siden legger tilbake det den laante, foer valget tas i bruk.
+	Back();
+	Settings.Quality = Level;
+	ApplyVideo();
 }
 
 void AMenyActor::ApplyVideo()

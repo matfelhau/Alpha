@@ -139,6 +139,8 @@ public:
 	/** Volum og risting. Gjelder med en gang. */
 	void SetVolume(EMenyinnstilling Row, int32 Percent);
 	void ApplyVideo();
+	/** Tar i bruk en kvalitet fra Compare Graphics, og gaar tilbake til Settings. */
+	void UseQuality(int32 Level);
 	/** Talents til figuren som vises. */
 	FTalentVisning GetTalents() const;
 	void MarkTalent(int32 Index);
