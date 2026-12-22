@@ -46,3 +46,8 @@ const FSlateBrush* HomePictures::FindVersion(const FString& Version)
 {
 	return Version.IsEmpty() ? nullptr : Find(TEXT("Nytt/") + Version + TEXT(".jpg"));
 }
+
+const FSlateBrush* HomePictures::FindStory(const TCHAR* Name)
+{
+	return Find(FString(TEXT("Story/")) + Name + TEXT(".jpg"));
+}

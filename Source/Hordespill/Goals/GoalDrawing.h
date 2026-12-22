@@ -11,7 +11,7 @@ struct FSecretFacts;
 /** Tegningene som listen over maal, hovedmenyen og maalet under runden deler. */
 namespace GoalDrawing
 {
-	/** Clock, Flag, Star, Flower og Pin. Andre navn gaar videre til RundeTegning::DrawIcon. Radius er halve hoeyden. */
+	/** Clock, Flag, Star, Flower, Lock, Thread og Pin. Andre navn gaar videre til RundeTegning::DrawIcon. Radius er halve hoeyden. */
 	void DrawSign(const RundeTegning::FPen& Pen, FName Icon, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness);
 	/** Tegnet i en ruter. Et ferdig maal er fylt med gull. */
 	void DrawBadge(const RundeTegning::FPen& Pen, FName Icon, const FVector2f& Center, float Radius, const FLinearColor& Tint, bool bFilled);
