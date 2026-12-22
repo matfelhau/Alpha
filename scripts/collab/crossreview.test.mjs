@@ -87,7 +87,7 @@ test('stopp mellom to PR-er gjelder med en gang, og status som ikke kan leses gi
     const ok = run({
       list: () => [1, 2], gather: () => input(), label: () => {},
       status: () => { const s = statuses.shift(); if (s instanceof Error) throw s; return s; },
-      merge: (n) => merged.push(n), close: () => {},
+      merge: (n) => merged.push(n), close: () => {}, basedOn: () => [], deleteBranch: () => {},
     }, () => {});
     return { merged, ok };
   };
@@ -168,10 +168,25 @@ test('etter en automatisk merge lukkes bare den tiltenkte, åpne oppgaven', () =
     const closed = [];
     const ok = run({
       list: () => [1], gather: () => input({ pr: { body: 'Closes #14\nCloses #15\nCloses #16\nCloses #2\nEksempel: `Closes #3`' } }), label: () => {},
-      status: () => ({ state: 'open', labels: [{ name: 'claude-status' }] }), issue: (n) => issues[n], merge, close: (n) => closed.push(n),
+      status: () => ({ state: 'open', labels: [{ name: 'claude-status' }] }), issue: (n) => issues[n], merge, close: (n) => closed.push(n), basedOn: () => [], deleteBranch: () => {},
     }, () => {});
     return { ok, closed };
   };
   assert.deepEqual(kjør(() => {}), { ok: true, closed: [14] });
   assert.deepEqual(kjør(() => { throw new Error('nei'); }), { ok: false, closed: [] });
+});
+
+test('grenen slettes etter merge, men beholdes når en åpen PR bygger på den eller det ikke kan sjekkes', () => {
+  const kjør = (basedOn, merge = () => {}) => {
+    const deleted = [];
+    const ok = run({
+      list: () => [1], gather: () => input(), label: () => {}, merge, basedOn, deleteBranch: (b) => deleted.push(b),
+      status: () => ({ state: 'open', labels: [{ name: 'claude-status' }] }),
+    }, () => {});
+    return { ok, deleted };
+  };
+  assert.deepEqual(kjør(() => []), { ok: true, deleted: ['claude/x'] });
+  assert.deepEqual(kjør((b) => (b === 'claude/x' ? [19] : [])), { ok: true, deleted: [] });
+  assert.deepEqual(kjør(() => { throw new Error('nede'); }), { ok: false, deleted: [] });
+  assert.deepEqual(kjør(() => [], () => { throw new Error('nei'); }), { ok: false, deleted: [] });
 });
