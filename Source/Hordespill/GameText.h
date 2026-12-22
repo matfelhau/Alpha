@@ -263,5 +263,31 @@ namespace GameText
 	inline const TCHAR* const WildGarden = TEXT("Wild Garden");
 	inline const TCHAR* const WildGardenText = TEXT("Reap goes all the way around you and reaches farther.");
 
+	// Valutaene og shoppen
+	inline const TCHAR* const Shop = TEXT("Shop");
+	inline const TCHAR* const Starlight = TEXT("Starlight");
+	inline const TCHAR* const Moonglass = TEXT("Moonglass");
+	inline const TCHAR* const Supplies = TEXT("Supplies");
+	inline const TCHAR* const BoonPower = TEXT("Boon of Power");
+	inline const TCHAR* const BoonPowerText = TEXT("Start your next run with Power level 1.");
+	inline const TCHAR* const BoonVitality = TEXT("Boon of Vitality");
+	inline const TCHAR* const BoonVitalityText = TEXT("Start your next run with Vitality level 1.");
+	inline const TCHAR* const OneRun = TEXT("One run");
+	inline const TCHAR* const Embers = TEXT("Embers");
+	inline const TCHAR* const EmbersText = TEXT("Raises the talents of a character.");
+	inline const TCHAR* const Shard = TEXT("Shard");
+	inline const TCHAR* const ShardText = TEXT("20 shards buy a 4-star weapon you choose.");
+	inline FString Times(int32 Count) { return FString::Printf(TEXT("\u00d7 %d"), Count); }
+	inline FString Owned(int32 Count) { return TEXT("Owned ") + FString::FormatAsNumber(Count); }
+	inline const TCHAR* const SaveFailed = TEXT("Could not save your progress");
+	inline const TCHAR* const NotEnough = TEXT("Not enough Starlight");
+	inline const TCHAR* const Buy = TEXT("Buy");
+	inline const TCHAR* const Exchange = TEXT("Exchange");
+	inline const TCHAR* const GetMoonglass = TEXT("Get Moonglass");
+	inline const TCHAR* const NotForSale = TEXT("Not for sale yet");
+	/** Eksempelpris. Den ekte prisen maa komme fra butikken spillet selges i. */
+	inline FString Kroner(int32 Price) { return FString::Printf(TEXT("kr %d"), Price); }
+	inline FString Reward(int32 Count) { return TEXT("+") + FString::FormatAsNumber(Count); }
+
 	inline const TCHAR* const Survive = TEXT("Survive the horde");
 }

@@ -29,6 +29,7 @@ public:
 	AHordeGameMode();
 	virtual void StartPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	static AHordeGameMode* Get(const UObject* WorldContext);
 
@@ -68,8 +69,12 @@ public:
 	void NotifyPlayerDied();
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
 	void RestartRun();
+	/** Gir figuren boons, vaapen og fullt liv. Kalles ogsaa naar runden startes fra menyen, for de kan vaere kjoept eller byttet der. */
+	void PreparePlayer();
 
 private:
+	/** Gir Starlight for runden, en gang. Automatiske kjoeringer gir ingenting. */
+	void RewardRun();
 	void TickBenchmark(float DeltaSeconds);
 	void TickScreenshots();
 	/** Pause til vinduet har fokus, saa runden aldri gaar uten at tastene virker. */
@@ -91,6 +96,7 @@ private:
 	float RunTime = 0.f;
 	FRundeLogg RunLog;
 	bool bRunOver = false;
+	bool bRewarded = false;
 
 	TArray<int32> BenchCounts;
 	int32 BenchIndex = -1;

@@ -594,6 +594,8 @@ void AMenyActor::Handle(EMenyhandling Action)
 	switch (Action)
 	{
 	case EMenyhandling::EnterRun:
+		// Boons kan vaere kjoept siden forrige runde.
+		GameMode->PreparePlayer();
 		if (AIldriPawn* Pawn = GameMode->GetIldri()) { Player->SetViewTargetWithBlend(Pawn, MenyActorPriv::EnterSeconds, VTBlend_EaseInOut, 2.5f); }
 		break;
 	case EMenyhandling::RestartRun:
@@ -881,13 +883,20 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
 	FMenyVaapen Weapon;
 	if (!bResultStaged && Flow.GetSide() == EMenyside::Characters && Flow.GetTab() == EMenyfane::Weapon) { Weapon = MenyFigurer::GetEquipped(UHordeSelection::Get(this), ShownFigure); }
-	// Uten en modell aa vise blir figuren staaende.
-	const FName WeaponId = Weapon.Model.IsEmpty() ? FName() : Weapon.Id;
-	const int32 Cover = GetCoverNow();
 	FMenyUtsnitt View;
 	// En side som styrer utsnittet, faar figuren paa podiet, for spilleren kan ikke dreies herfra.
 	const bool bViewed = IsBeforeRun() && !bLeavePending && ReadView(View);
-	const int32 Wanted = bResultStaged || (bViewed && !Flow.IsBrowsing()) ? MenyFigurer::GetSelected(this) : Cover != INDEX_NONE ? Cover : ShownFigure;
+	const FHordeWeapon* Subject = bViewed ? UHordeRoster::Get().FindWeapon(View.Subject) : nullptr;
+	if (Subject && UHordeRoster::HasWeaponModel(*Subject))
+	{
+		Weapon.Id = View.Subject;
+		Weapon.Model = Subject->Model;
+	}
+	const int32 SubjectFigure = bViewed && !View.Subject.IsNone() ? Figures.IndexOfByPredicate([&View](const FMenyFigur& Figure) { return Figure.Id == View.Subject; }) : INDEX_NONE;
+	// Uten en modell aa vise blir figuren staaende.
+	const FName WeaponId = Weapon.Model.IsEmpty() ? FName() : Weapon.Id;
+	const int32 Cover = GetCoverNow();
+	const int32 Wanted = SubjectFigure != INDEX_NONE ? SubjectFigure : bResultStaged || (bViewed && !Flow.IsBrowsing()) ? MenyFigurer::GetSelected(this) : Cover != INDEX_NONE ? Cover : ShownFigure;
 	const bool bCharacters = Flow.IsBrowsing();
 	const bool bShowOther = bResultStaged || bViewed || (Cover != INDEX_NONE && !IsSelected(Cover)) || (bCharacters && Figures.IsValidIndex(Wanted) && (!WeaponId.IsNone() || !IsSelected(Wanted)));
 	// Spilleren er alltid den valgte figuren. Alle andre maa settes fram her.
@@ -897,7 +906,7 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 		Pawn->SetLively((bCharacters || Cover != INDEX_NONE || (Flow.HasFigureBehind() && !bLeavePending)) && !bShowOther);
 		Pawn->SetFlameWanted(Flow.GetSide() == EMenyside::Entering || !Flow.IsBeforeRun());
 	}
-	if (!bShowOther)
+	if (!bShowOther || (bViewed && View.bEmpty))
 	{
 		if (PodiumFigure != INDEX_NONE) { ClearPodium(); }
 		return;
