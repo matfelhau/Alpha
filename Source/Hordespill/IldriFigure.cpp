@@ -74,9 +74,9 @@ bool UIldriFigure::Build(const FHordeCharacter& Character)
 	SetWeapon(Selection ? Selection->GetWeapon(CharacterId) : UHordeRoster::Get().FindWeapon(Character.DefaultWeapon));
 	if (Selection)
 	{
-		Selection->OnWeaponChanged.AddWeakLambda(this, [this](FName Who, FName WeaponId)
+		Selection->OnWeaponChanged.AddWeakLambda(this, [this, Selection](FName Who, FName)
 		{
-			if (Who == CharacterId) { SetWeapon(UHordeRoster::Get().FindWeapon(WeaponId)); }
+			if (Who == CharacterId) { SetWeapon(Selection->GetWeapon(Who)); }
 		});
 	}
 	bSnap = true;

@@ -6,6 +6,30 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/** Et valg med ett ekstra vaapen per type, som ikke finnes i spillet. */
+struct FRosterTestAccess
+{
+	static UHordeSelection* MakeSelection(bool bByType)
+	{
+		UHordeRoster* Roster = NewObject<UHordeRoster>();
+		Roster->bWeaponsByType = bByType;
+		for (const EHordeHold Hold : { EHordeHold::OneHand, EHordeHold::Pole, EHordeHold::Guitar })
+		{
+			FHordeWeapon Weapon;
+			Weapon.Id = FName(*FString::Printf(TEXT("test-%d"), static_cast<int32>(Hold)));
+			Weapon.Hold = Hold;
+			Weapon.Stats.Damage = 2.f;
+			Weapon.SignatureOf = Hold == EHordeHold::Guitar ? FName(TEXT("lyric")) : FName();
+			Weapon.SignatureBonus.Damage = 1.5f;
+			Weapon.SignatureBonus.Area = 1.25f;
+			Roster->Weapons.Add(Weapon);
+		}
+		UHordeSelection* Selection = NewObject<UHordeSelection>(NewObject<UGameInstance>(GEngine));
+		Selection->TestRoster = Roster;
+		return Selection;
+	}
+};
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRosterListTest, "Hordespill.Figurer.ListenErKomplett", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FRosterListTest::RunTest(const FString&)
 {
@@ -82,12 +106,19 @@ bool FWeaponListTest::RunTest(const FString&)
 		TestFalse(Weapon.Id.ToString() + TEXT(" har navn"), Weapon.Name.IsEmpty());
 		TestFalse(Weapon.Id.ToString() + TEXT(" har modell"), Weapon.Model.IsEmpty());
 		TestTrue(Weapon.Id.ToString() + TEXT(" har grepet paa selve vaapenet"), Weapon.Grip.GetAbsMax() <= 0.5);
+		TestTrue(Weapon.Id.ToString() + TEXT(" har 3 til 5 stjerner"), Weapon.Rarity >= 3 && Weapon.Rarity <= 5);
+		TestTrue(Weapon.Id.ToString() + TEXT(" har gyldige verdier"), FMath::Min3(Weapon.Stats.Damage, Weapon.Stats.AttackSpeed, Weapon.Stats.Area) > 0.f);
+		if (!Weapon.SignatureOf.IsNone())
+		{
+			const FHordeCharacter* Owner = Roster.Find(Weapon.SignatureOf);
+			TestTrue(Weapon.Id.ToString() + TEXT(" er signaturen til en figur som finnes og kan holde det"), Owner && Owner->WeaponType == Weapon.Hold);
+		}
 		Ids.Add(Weapon.Id);
 	}
 	TestTrue(TEXT("Heartbreaker og Last Harvest finnes"), Ids.Contains(TEXT("heartbreaker")) && Ids.Contains(TEXT("last-harvest")));
 	for (const FHordeCharacter& Character : Roster.GetCharacters())
 	{
-		TestTrue(Character.Id.ToString() + TEXT(" har et vaapen som finnes, eller ikke noe"), Character.DefaultWeapon.IsNone() || Roster.FindWeapon(Character.DefaultWeapon));
+		TestTrue(Character.Id.ToString() + TEXT(" har et vaapen som finnes, eller ikke noe"), Character.DefaultWeapon.IsNone() || (Roster.FindWeapon(Character.DefaultWeapon) && Roster.FindWeapon(Character.DefaultWeapon)->Hold == Character.WeaponType));
 		TestFalse(Character.Id.ToString() + TEXT(" har haandfeste"), Character.Hand.Bone.IsNone());
 		// Modellene ligger utenfor git.
 		if (!UHordeRoster::HasModel(Character)) { continue; }
@@ -108,31 +139,79 @@ bool FWeaponSwapTest::RunTest(const FString&)
 	const FName Juniper(TEXT("juniper"));
 	const FName Guitar(TEXT("heartbreaker"));
 	const FName Scythe(TEXT("last-harvest"));
-	UHordeSelection* Selection = NewObject<UHordeSelection>(NewObject<UGameInstance>(GEngine));
+	const FName OtherSword(TEXT("test-0"));
+	const FName OtherScythe(TEXT("test-1"));
+	const FName OtherGuitar(TEXT("test-2"));
+	UHordeSelection* Selection = FRosterTestAccess::MakeSelection(true);
 	TArray<TPair<FName, FName>> Changes;
 	Selection->OnWeaponChanged.AddLambda([&Changes](FName Who, FName What) { Changes.Emplace(Who, What); });
 	auto Held = [Selection](FName Who) { const FHordeWeapon* Weapon = Selection->GetWeapon(Who); return Weapon ? Weapon->Id : FName(); };
 
 	TestEqual(TEXT("Lyric starter med gitaren"), Held(Lyric), Guitar);
-	TestEqual(TEXT("Aurora starter uten"), Held(Aurora), FName());
-	TestEqual(TEXT("alle kan bruke alt"), Selection->GetWeaponsFor(Aurora).Num(), UHordeRoster::Get().GetWeapons().Num());
-
-	TestTrue(TEXT("Lyric faar ljaaen"), Selection->EquipWeapon(Lyric, Scythe));
-	TestEqual(TEXT("hun holder den"), Held(Lyric), Scythe);
+	TestTrue(TEXT("Lyric bytter gitar"), Selection->EquipWeapon(Lyric, OtherGuitar));
+	TestEqual(TEXT("hun holder den nye"), Held(Lyric), OtherGuitar);
 	TestEqual(TEXT("Juniper er uendret"), Held(Juniper), Scythe);
-	TestTrue(TEXT("Juniper faar gitaren"), Selection->EquipWeapon(Juniper, Guitar));
-	TestEqual(TEXT("Lyric er uendret"), Held(Lyric), Scythe);
-	TestTrue(TEXT("samme vaapen igjen"), Selection->EquipWeapon(Juniper, Guitar));
-	TestTrue(TEXT("Aurora kan ogsaa faa et"), Selection->EquipWeapon(Aurora, Guitar));
-	TestEqual(TEXT("ett varsel per endring"), Changes.Num(), 3);
+	TestTrue(TEXT("Juniper bytter ljaa"), Selection->EquipWeapon(Juniper, OtherScythe));
+	TestEqual(TEXT("Lyric er uendret"), Held(Lyric), OtherGuitar);
+	TestTrue(TEXT("samme vaapen igjen"), Selection->EquipWeapon(Juniper, OtherScythe));
+	TestEqual(TEXT("ett varsel per endring"), Changes.Num(), 2);
 
+	TestFalse(TEXT("feil type"), Selection->EquipWeapon(Lyric, Scythe));
+	TestEqual(TEXT("feil type endrer ingenting"), Held(Lyric), OtherGuitar);
 	TestFalse(TEXT("ukjent vaapen"), Selection->EquipWeapon(Lyric, TEXT("finnes-ikke")));
 	TestEqual(TEXT("Lyric faar sitt eget tilbake"), Held(Lyric), Guitar);
-	TestFalse(TEXT("ukjent vaapen paa Aurora"), Selection->EquipWeapon(Aurora, TEXT("finnes-ikke")));
-	TestEqual(TEXT("Aurora staar uten igjen"), Held(Aurora), FName());
-	TestTrue(TEXT("varselet sier hvem og hva"), Changes.Num() == 5 && Changes[3].Key == Lyric && Changes[3].Value == Guitar && Changes[4].Value.IsNone());
+	TestTrue(TEXT("varselet sier hvem og hva"), Changes.Num() == 3 && Changes[2].Key == Lyric && Changes[2].Value == Guitar);
+
+	TestTrue(TEXT("Aurora kan faa et sverd"), Selection->EquipWeapon(Aurora, OtherSword));
+	TestEqual(TEXT("hun holder det"), Held(Aurora), OtherSword);
 	TestFalse(TEXT("ukjent figur"), Selection->EquipWeapon(TEXT("finnes-ikke"), Guitar));
 	TestNull(TEXT("ukjent figur holder ikke noe"), Selection->GetWeapon(TEXT("finnes-ikke")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponRuleTest, "Hordespill.Figurer.HvemKanBrukeHva", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FWeaponRuleTest::RunTest(const FString&)
+{
+	const UHordeRoster& Roster = UHordeRoster::Get();
+	const UHordeSelection* ByType = FRosterTestAccess::MakeSelection(true);
+	const UHordeSelection* Free = FRosterTestAccess::MakeSelection(false);
+	for (const FHordeCharacter& Character : Roster.GetCharacters())
+	{
+		const TArray<const FHordeWeapon*> Own = ByType->GetWeaponsFor(Character.Id);
+		TestTrue(Character.Id.ToString() + TEXT(" har minst testvaapenet"), Own.Num() >= 1);
+		for (const FHordeWeapon* Weapon : Own) { TestTrue(TEXT("bare egen type"), Weapon->Hold == Character.WeaponType); }
+		TestEqual(TEXT("fritt valg gir alle"), Free->GetWeaponsFor(Character.Id).Num(), Roster.GetWeapons().Num() + 3);
+	}
+	TestTrue(TEXT("spillet bruker egen type"), Roster.bWeaponsByType);
+	TestEqual(TEXT("ukjent figur faar ingen"), Free->GetWeaponsFor(TEXT("finnes-ikke")).Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponSignatureTest, "Hordespill.Figurer.SignaturbonusBareForRiktigFigur", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FWeaponSignatureTest::RunTest(const FString&)
+{
+	const FName Lyric(TEXT("lyric"));
+	const FName Juniper(TEXT("juniper"));
+	const FName Guitar(TEXT("test-2"));
+	UHordeSelection* Selection = FRosterTestAccess::MakeSelection(false);
+	TestTrue(TEXT("Heartbreaker er Lyrics"), Selection->IsSignature(Lyric, TEXT("heartbreaker")));
+	TestTrue(TEXT("Last Harvest er Junipers"), Selection->IsSignature(Juniper, TEXT("last-harvest")));
+	TestFalse(TEXT("ikke omvendt"), Selection->IsSignature(Juniper, TEXT("heartbreaker")));
+	TestFalse(TEXT("vanlig vaapen er ingens"), Selection->IsSignature(FName(), TEXT("test-0")));
+
+	TestEqual(TEXT("Lyric faar bonus"), Selection->GetWeaponStats(Lyric, Guitar).Damage, 3.f);
+	TestEqual(TEXT("ogsaa paa omraadet"), Selection->GetWeaponStats(Lyric, Guitar).Area, 1.25f);
+	TestEqual(TEXT("Juniper faar bare vaapenet"), Selection->GetWeaponStats(Juniper, Guitar).Damage, 2.f);
+	TestEqual(TEXT("uendret omraade"), Selection->GetWeaponStats(Juniper, Guitar).Area, 1.f);
+	Selection->EquipWeapon(Lyric, Guitar);
+	TestEqual(TEXT("det hun holder, teller"), Selection->GetWeaponStats(Lyric).Damage, 3.f);
+	TestEqual(TEXT("uten vaapen er alt 1"), Selection->GetWeaponStats(TEXT("finnes-ikke")).Damage, 1.f);
+	// Balansen er ikke bestemt ennaa.
+	for (const FHordeWeapon& Weapon : UHordeRoster::Get().GetWeapons())
+	{
+		const FHordeWeaponStats Total = Weapon.Stats * Weapon.SignatureBonus;
+		TestTrue(Weapon.Id.ToString() + TEXT(" endrer ikke angrepet"), Total.Damage == 1.f && Total.AttackSpeed == 1.f && Total.Area == 1.f);
+	}
 	return true;
 }
 
