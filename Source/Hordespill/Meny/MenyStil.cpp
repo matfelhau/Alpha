@@ -206,6 +206,14 @@ void MenyStil::DrawStar(FSlateWindowElementList& Out, int32 Layer, const FGeomet
 
 void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, FName Icon, const FLinearColor& Tint)
 {
+	// Element nummer to har samme tegn som paa Characters.
+	static const FName Elements[] = { TEXT("Fire"), TEXT("Sound"), TEXT("Bloom"), TEXT("Water"), TEXT("Time"), TEXT("Gravity"), TEXT("Magnetism") };
+	for (const FName Element : Elements)
+	{
+		if (Icon != Element) { continue; }
+		DrawElement(Out, Layer, Geometry, Center, Radius, Icon.ToString(), Tint);
+		return;
+	}
 	DrawDiamond(Out, Layer, Geometry, Center, Radius, Ink(0.75f * Tint.A));
 	DrawDiamondLine(Out, Layer + 1, Geometry, Center, Radius, Tint, 1.5f);
 	const float R = Radius * 0.42f;
@@ -271,6 +279,12 @@ void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeo
 	{
 		// Kors i omriss.
 		Stroke({ P(-0.35f, -1.f), P(0.35f, -1.f), P(0.35f, -0.35f), P(1.f, -0.35f), P(1.f, 0.35f), P(0.35f, 0.35f), P(0.35f, 1.f), P(-0.35f, 1.f), P(-0.35f, 0.35f), P(-1.f, 0.35f), P(-1.f, -0.35f), P(-0.35f, -0.35f), P(-0.35f, -1.f) });
+	}
+	else if (Icon == TEXT("Fusion"))
+	{
+		// To ringer som gaar inn i hverandre.
+		Arc(P(-0.4f, 0.f), 0.7f, 0.f, 1.f);
+		Arc(P(0.4f, 0.f), 0.7f, 0.f, 1.f);
 	}
 	else if (Icon == TEXT("Potency"))
 	{

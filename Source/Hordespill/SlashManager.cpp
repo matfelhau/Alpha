@@ -89,13 +89,17 @@ ASlashManager::ASlashManager()
 	Trail->SetCanEverAffectNavigation(false);
 	Trail->SetCastShadow(false);
 	Trail->bReceivesDecals = false;
-	WaveMesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Boelge"));
-	WaveMesh->SetupAttachment(Trail);
-	WaveMesh->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
-	WaveMesh->SetGenerateOverlapEvents(false);
-	WaveMesh->SetCanEverAffectNavigation(false);
-	WaveMesh->SetCastShadow(false);
-	WaveMesh->bReceivesDecals = false;
+	for (int32 Index = 0; Index < MaxWaves; ++Index)
+	{
+		UProceduralMeshComponent* Mesh = CreateDefaultSubobject<UProceduralMeshComponent>(*FString::Printf(TEXT("Boelge%d"), Index));
+		Mesh->SetupAttachment(Trail);
+		Mesh->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+		Mesh->SetGenerateOverlapEvents(false);
+		Mesh->SetCanEverAffectNavigation(false);
+		Mesh->SetCastShadow(false);
+		Mesh->bReceivesDecals = false;
+		WaveMeshes.Add(Mesh);
+	}
 	Petals = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Blader"));
 	Petals->SetupAttachment(Trail);
 	Petals->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
@@ -109,14 +113,14 @@ void ASlashManager::BeginPlay()
 {
 	Super::BeginPlay();
 	Sim.Reset();
-	Wave.Reset();
+	for (FWaveSim& Wave : Waves) { Wave.Reset(); }
 	if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materialer/M_Bue")))
 	{
 		Paint = UMaterialInstanceDynamic::Create(Material, this);
-		WavePaint = UMaterialInstanceDynamic::Create(Material, this);
+		for (int32 Index = 0; Index < MaxWaves; ++Index) { WavePaints.Add(UMaterialInstanceDynamic::Create(Material, this)); }
 	}
 	Trail->SetVisibility(false);
-	WaveMesh->SetVisibility(false);
+	for (UProceduralMeshComponent* Mesh : WaveMeshes) { Mesh->SetVisibility(false); }
 	if (UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"))) { Petals->SetStaticMesh(Ball); }
 	if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Hordespill::ToonInstancedMaterialPath)) { Petals->SetMaterial(0, Material); }
 	TArray<FTransform> Start;
@@ -134,10 +138,10 @@ void ASlashManager::BeginPlay()
 void ASlashManager::ResetForRun()
 {
 	Sim.Reset();
-	Wave.Reset();
+	for (FWaveSim& Wave : Waves) { Wave.Reset(); }
 	bWaveNext = false;
 	Draw(nullptr);
-	DrawWave(nullptr);
+	DrawWaves(nullptr);
 }
 
 bool ASlashManager::GetSettings(const AIldriPawn& Ildri, FSlashSettings& Out) const
@@ -178,15 +182,20 @@ void ASlashManager::Tick(float DeltaSeconds)
 			const FWeaponAttack Attack = GameMode->GetUpgrades()->GetWeapon().NextAttack();
 			Sim.Strengthen(Attack);
 			bWaveNext = Attack.bWave;
-			Color = SlashLook::ColorOf(Ildri->GetElement());
+			bWaveAround = Attack.bWaveAround;
+			// Med to elementer veksler sveipene mellom fargene.
+			EHordeElement Second = EHordeElement::Fire;
+			bSecondColor = !bSecondColor && GameMode->GetUpgrades()->GetSecondElement(Second);
+			Color = SlashLook::ColorOf(bSecondColor ? Second : Ildri->GetElement());
 			bPetals = UHordeSelection::HasAbility(this, SlashLook::Reap);
 			Ildri->NotifySweep(Direction, Sim.GetStep(), Sim.GetRate());
 		}
 	}
-	if (Wave.Step(DeltaSeconds) && bFighting)
+	for (FWaveSim& Wave : Waves)
 	{
+		if (!Wave.Step(DeltaSeconds) || !bFighting) { continue; }
 		Horde->HitInCircle(FVector(FVector2D(Wave.GetCenter()), 0.0), Wave.GetRadius(), Wave.GetDamage(), WaveNumbers::Knockback, EffectFor(Ildri->GetElement()), Wave.GetStruck(),
-			[this](const FVector2f& Offset, float EnemyRadius) { return Wave.Reaches(Offset, EnemyRadius); }, [](const FHordeHit&) {});
+			[&Wave](const FVector2f& Offset, float EnemyRadius) { return Wave.Reaches(Offset, EnemyRadius); }, [](const FHordeHit&) {});
 	}
 	if (Sim.Advance(DeltaSeconds) && bFighting)
 	{
@@ -197,13 +206,17 @@ void ASlashManager::Tick(float DeltaSeconds)
 		Horde->HitInCircle(Body, Swing.Radius, Swing.Damage, Swing.Knockback, EffectFor(Ildri->GetElement()), Sim.GetStruck(),
 			[this](const FVector2f& Offset, float EnemyRadius) { return Sim.IsInArc(Offset, EnemyRadius); },
 			[&](const FHordeHit& Hit) { bHit = true; Kills += Hit.bKilled ? 1 : 0; });
-		if (bWaveNext) { Wave.Launch(FVector2f(FVector2D(Body)), Sim.GetFacing(), Sim.GetArc(), Swing.Radius, Swing.Damage * WaveNumbers::DamageShare); }
+		if (bWaveNext)
+		{
+			Waves[NextWave].Launch(FVector2f(FVector2D(Body)), Sim.GetFacing(), bWaveAround ? UE_TWO_PI : Sim.GetArc(), Swing.Radius, Swing.Damage * WaveNumbers::DamageShare);
+			NextWave = (NextWave + 1) % MaxWaves;
+		}
 		bWaveNext = false;
 		Ildri->Heal(Ildri->GetMaxHealth() * GameMode->GetUpgrades()->GetWeapon().GetSweepHeal(Kills));
 		if (bHit) { Ildri->AddCameraKick((Kills > 0 ? SlashLook::KillKick : SlashLook::HitKick) + (Sim.IsHeavy() ? SlashLook::HeavyKick : 0.f)); }
 	}
 	Draw(Ildri);
-	DrawWave(Ildri);
+	DrawWaves(Ildri);
 }
 
 void ASlashManager::DrawPetals(const FVector& Base, bool bShow)
@@ -251,18 +264,23 @@ void ASlashManager::Draw(const AIldriPawn* Ildri)
 	});
 }
 
-void ASlashManager::DrawWave(const AIldriPawn* Ildri)
+void ASlashManager::DrawWaves(const AIldriPawn* Ildri)
 {
 	using namespace SlashLook;
-	const bool bShow = Ildri && WavePaint && Wave.IsActive();
-	WaveMesh->SetVisibility(bShow);
-	if (!bShow) { return; }
-	WavePaint->SetScalarParameterValue(TEXT("Hode"), 1.f);
-	WavePaint->SetScalarParameterValue(TEXT("Styrke"), Wave.GetFade());
-	const FVector Base(FVector2D(Wave.GetCenter()), Ildri->GetSweepHeight());
-	DrawArc(WaveMesh, WavePaint, Base, Wave.GetRadius() - WaveThickness, Wave.GetRadius(), Color, [this](float Along)
+	for (int32 Index = 0; Index < MaxWaves; ++Index)
 	{
-		// M_Bue er bredest rundt 0,7. Den brukes speilet, saa boelgen er bredest paa midten og spiss i begge ender.
-		return FArcEdge{ Wave.GetFacing() + Wave.GetArc() * (Along - 0.5f), 0.f, 0.7f * (1.f - FMath::Abs(2.f * Along - 1.f)) };
-	});
+		const FWaveSim& Wave = Waves[Index];
+		const bool bShow = Ildri && WavePaints.IsValidIndex(Index) && Wave.IsActive();
+		WaveMeshes[Index]->SetVisibility(bShow);
+		if (!bShow) { continue; }
+		WavePaints[Index]->SetScalarParameterValue(TEXT("Hode"), 1.f);
+		WavePaints[Index]->SetScalarParameterValue(TEXT("Styrke"), Wave.GetFade());
+		const FVector Base(FVector2D(Wave.GetCenter()), Ildri->GetSweepHeight());
+		const bool bAround = Wave.GetArc() >= UE_TWO_PI - UE_KINDA_SMALL_NUMBER;
+		DrawArc(WaveMeshes[Index], WavePaints[Index], Base, Wave.GetRadius() - WaveThickness, Wave.GetRadius(), Color, [&Wave, bAround](float Along)
+		{
+			// M_Bue er bredest rundt 0,7. En bue brukes speilet, saa boelgen er spiss i begge ender. En hel ring er like bred overalt.
+			return FArcEdge{ Wave.GetFacing() + Wave.GetArc() * (Along - 0.5f), 0.f, bAround ? 0.7f : 0.7f * (1.f - FMath::Abs(2.f * Along - 1.f)) };
+		});
+	}
 }

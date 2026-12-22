@@ -1,13 +1,13 @@
-#include "RundeLagValg.h"
+#include "RundeLagLagring.h"
 
 #include "../../GameText.h"
 
-URundeLagValg& URundeLagValg::Get()
+URundeLagLagring& URundeLagLagring::Get()
 {
-	return *GetMutableDefault<URundeLagValg>();
+	return *GetMutableDefault<URundeLagLagring>();
 }
 
-const TCHAR* URundeLagValg::GetName(ERundedel Part)
+const TCHAR* URundeLagLagring::GetName(ERundedel Part)
 {
 	switch (Part)
 	{
@@ -20,7 +20,7 @@ const TCHAR* URundeLagValg::GetName(ERundedel Part)
 	}
 }
 
-bool URundeLagValg::IsOn(ERundedel Part) const
+bool URundeLagLagring::IsOn(ERundedel Part) const
 {
 	switch (Part)
 	{
@@ -33,7 +33,7 @@ bool URundeLagValg::IsOn(ERundedel Part) const
 	}
 }
 
-void URundeLagValg::Set(ERundedel Part, bool bOn)
+void URundeLagLagring::Set(ERundedel Part, bool bOn)
 {
 	switch (Part)
 	{

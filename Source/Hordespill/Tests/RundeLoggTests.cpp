@@ -156,6 +156,19 @@ bool FRundeByggTest::RunTest(const FString&)
 	Rows = Read(Factors, EHordeUpgrade::Vitality, 0);
 	TestTrue(TEXT("Vaapenet teller uten kort"), Rows[0].Icon == TEXT("Power") && Rows[0].IsChanged() && Rows[0].Level == 0);
 
+	// Hvert element maa vise sin egen effekt, ikke Burning.
+	auto Potency = [](EHordeElement Element, float Strength)
+	{
+		FUpgradeFactors Stronger;
+		Stronger.EffectStrength = Strength;
+		for (const FRundeByggrad& Row : RundeBygg::GetRows(Stronger, [](EHordeUpgrade) { return 0; }, Element)) { if (Row.bElement) { return Row; } }
+		return FRundeByggrad();
+	};
+	TestEqual(TEXT("Water"), Potency(EHordeElement::Water, 1.25f).Now, FString(TEXT("50%")));
+	TestEqual(TEXT("Water har et tak"), Potency(EHordeElement::Water, 3.f).Now, FString(TEXT("65%")));
+	TestEqual(TEXT("Time"), Potency(EHordeElement::Time, 2.f).Now, FString(TEXT("140%")));
+	TestEqual(TEXT("Gravity"), Potency(EHordeElement::Gravity, 2.f).Now, FString(TEXT("30%")));
+	TestEqual(TEXT("Magnetism"), Potency(EHordeElement::Magnetism, 2.f).Now, FString(TEXT("12")));
 	TestEqual(TEXT("Smaa tall faar en desimal"), RundeBygg::PerSecond(25.0, 10.f), FString(TEXT("2.5")));
 	TestEqual(TEXT("Store er hele"), RundeBygg::PerSecond(12344.0, 10.f), FString(TEXT("1,234")));
 	TestEqual(TEXT("Foer runden er i gang"), RundeBygg::PerSecond(5.0, 0.f), FString(TEXT("0.0")));

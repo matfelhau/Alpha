@@ -75,6 +75,7 @@ void FHordeSim::Reset(int32 Seed)
 	Effects.Reset();
 	StruckWaves.Reset();
 	StruckEchoes.Reset();
+	Reactions.Reset();
 	Marks.Reset();
 	EffectStrength = 1.f;
 	PendingWaves.Reset();
@@ -688,6 +689,17 @@ void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 	case EHordeEffect::Crushed: On.Crush = CrushedRules::Time; break;
 	case EHordeEffect::Magnetized: On.Magnet = MagnetRules::Time; break;
 	}
+	if (Effect != EHordeEffect::None && On.ReactGuard <= 0.f) { React(Index); }
+}
+
+void FHordeSim::React(int32 Index)
+{
+	for (const FReactionRow& Row : ReactionRules::GetTable())
+	{
+		if (!HasEffect(Index, Row.First) || !HasEffect(Index, Row.Second)) { continue; }
+		Effects[Index].ReactGuard = ReactionRules::Guard;
+		if (Reactions.Num() < MaxReactions) { Reactions.Add({ Row.Reaction, Positions[Index] }); }
+	}
 }
 
 void FHordeSim::LoseHealth(FHordeEnemyState& State, float Damage, EHordeDamage Source)
@@ -700,6 +712,11 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 {
 	const float WetPush = SoakedRules::GetPushFactor(Effects[Index].Soak, EffectStrength);
 	ApplyEffect(Index, Effect);
+	// Bare angrepene til spilleren, ellers ville brannen i hagen holdt alle fast.
+	const bool bAttack = Source == EHordeDamage::Basic || Source == EHordeDamage::Trail || Source == EHordeDamage::Burst;
+	const EHordeEffect Also = bAttack && Effect != EHordeEffect::None && SecondEffect != Effect ? SecondEffect : EHordeEffect::None;
+	ApplyEffect(Index, Also);
+	auto Gives = [Effect, Also](EHordeEffect Wanted) { return Effect == Wanted || Also == Wanted; };
 	FHordeEnemyState& State = States[Index];
 	const FHordeEffects& On = Effects[Index];
 	FVector2f& Push = Pushes[Index];
@@ -717,7 +734,7 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	const float Taken = Damage * State.HurtScale * FirstHit * Crowded;
 	LoseHealth(State, Taken, Source);
 	AddMark(Index, Taken, Source, false);
-	if (Effect == EHordeEffect::Echo) { Effects[Index].EchoDamage += EchoRules::GetDamage(Taken, EffectStrength); }
+	if (Gives(EHordeEffect::Echo)) { Effects[Index].EchoDamage += EchoRules::GetDamage(Taken, EffectStrength); }
 	if (bBasic && State.Health > 0.f && State.Health < State.MaxHealth * HitBonus.ExecuteBelow && !EnemyKinds::IsBoss(State.Kind)) { LoseHealth(State, State.Health, Source); }
 	State.Flash = 1.f;
 	// Uten dytt heller ingen stans: sporet skal ikke bremse. Store fiender stopper ikke opp for hvert treff.
@@ -725,11 +742,11 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	if (State.Health > 0.f) { return false; }
 
 	// Drept foer full ladning: svakere boelge, saa et sterkere vaapen aldri fjerner den. Bare fra lydtreff, saa boelger ikke starter nye.
-	if (Effect == EHordeEffect::Resonance && On.Charges > 0)
+	if (Gives(EHordeEffect::Resonance) && On.Charges > 0)
 	{
 		PendingWaves.Add({ Positions[Index], static_cast<float>(On.Charges) / ElementEffects::MaxCharges });
 	}
-	Die(Index, Effect == EHordeEffect::Rooted || On.Root > 0.f);
+	Die(Index, Gives(EHordeEffect::Rooted) || On.Root > 0.f);
 	return true;
 }
 
@@ -798,6 +815,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 		On.RootGuard = FMath::Max(0.f, On.RootGuard - H);
 		On.Soak = FMath::Max(0.f, On.Soak - H);
 		On.Magnet = FMath::Max(0.f, On.Magnet - H);
+		On.ReactGuard = FMath::Max(0.f, On.ReactGuard - H);
 		if (On.Crush > 0.f)
 		{
 			On.Crush = FMath::Max(0.f, On.Crush - H);

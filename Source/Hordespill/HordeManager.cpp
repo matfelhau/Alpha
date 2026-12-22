@@ -232,6 +232,7 @@ void AHordeManager::ResetForRun()
 	Patterns.Reset(RunSeed);
 	Shots.Reset();
 	Scrap.Reset();
+	Wildfire.Reset();
 	if (Effects) { Effects->ResetForRun(); }
 	if (Bosses) { Bosses->ResetForRun(); }
 	if (Chests) { Chests->ResetForRun(); }
@@ -296,6 +297,19 @@ int32 AHordeManager::HitBurst(const FVector2f& Center, float Radius, float Damag
 	const int32 Hits = Sim.HitBurst(Center, Radius, Damage, Bonus, Knockback, PickEffect(Effect));
 	HandleDeaths();
 	return Hits;
+}
+
+void AHordeManager::HandleReactions(float DeltaSeconds, bool bActive)
+{
+	if (Effects)
+	{
+		for (const FHordeReactionEvent& Event : Sim.GetReactions())
+		{
+			if (Event.Reaction == EHordeReaction::Wildfire) { Wildfire.Ignite(Event.Position, WildfireRules::IgniteRadius, Effects->GetFlowers()); }
+		}
+		Wildfire.Step(DeltaSeconds, Effects->EditFlowers(), Sim, bActive);
+	}
+	Sim.ClearReactions();
 }
 
 void AHordeManager::HandleDeaths()
@@ -372,6 +386,8 @@ void AHordeManager::Tick(float DeltaSeconds)
 	}
 
 	const bool bChase = Ildri && Ildri->IsAlive() && !GameMode->IsRunOver();
+	// Rett etter en seier holder horden avstand.
+	const bool bHunt = bChase && !(Bosses && Bosses->GetMoments().IsCalm());
 	if (FixedPopulation >= 0)
 	{
 		if (Sim.GetAliveCount() != FixedPopulation) { Sim.SetPopulation(FixedPopulation, PlayerPosition, bMixedPopulation); }
@@ -390,20 +406,21 @@ void AHordeManager::Tick(float DeltaSeconds)
 	{
 		for (int32 Index = 0; Index < Sim.Num(); ++Index) { Sim.ApplyEffect(Index, ForcedEffect); }
 	}
-	Brain.Step(DeltaSeconds, PlayerPosition, Sim, Shots, bChase);
+	Brain.Step(DeltaSeconds, PlayerPosition, Sim, Shots, bHunt);
 	// Fast bestand er til maaling og bilder, uten bosser.
 	if (Bosses && FixedPopulation < 0 && GameMode) { Bosses->BeforeStep(DeltaSeconds, GameMode->GetRunTime(), PlayerPosition, bChase, Sim, Shots, Ildri); }
-	Sim.Step(DeltaSeconds, PlayerPosition, bChase);
-	Scrap.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), Sim, bChase);
+	Sim.Step(DeltaSeconds, PlayerPosition, bHunt);
+	Scrap.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), Sim, bHunt);
+	HandleReactions(FMath::Min(DeltaSeconds, HordeMaxShotFrame), bHunt);
 	HandleDeaths();
 
-	if (bChase)
+	if (bHunt)
 	{
 		const int32 Toucher = Sim.FindTouching(PlayerPosition);
 		if (Toucher != INDEX_NONE) { Ildri->TakeHit(Sim.GetTouchDamage(Toucher), HordeTo3D(Sim.GetPosition(Toucher), 0.f), Sim.GetState(Toucher).Kind); }
 	}
 	// Kula flyr videre naar hun ikke kunne ta skade. Lange hakk gaar i sakte film, som resten av horden.
-	Shots.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), PlayerPosition, bChase, [Ildri](const FEnemyShot& Shot)
+	Shots.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), PlayerPosition, bHunt, [Ildri](const FEnemyShot& Shot)
 	{
 		return Ildri->TakeHit(Shot.Damage, HordeTo3D(Shot.Position - Shot.Velocity * 0.1f, 0.f), Shot.Kind, true);
 	});
@@ -413,7 +430,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 	{
 		for (const FHordeWave& Wave : Sim.GetWaves()) { Effects->AddWave(Wave); }
 		for (const FHordeEcho& Echo : Sim.GetEchoes()) { Effects->AddEcho(Echo); }
-		Effects->Update(DeltaSeconds, Sim, Scrap);
+		Effects->Update(DeltaSeconds, Sim, Scrap, Wildfire);
 	}
 	Sim.ClearWaves();
 	Sim.ClearEchoes();
@@ -443,6 +460,7 @@ void AHordeManager::DrawEnemies()
 
 	// Bossene har egne tegneplasser bakerst, og tegnes ikke her.
 	for (FKindDraw& Kind : Kinds) { Kind.UsedSlots = 0; }
+	Tough.Reset();
 	auto Count = [this](EHordeKind Kind, int32 Slot)
 	{
 		if (EnemyKinds::IsBoss(Kind)) { return; }
@@ -451,7 +469,10 @@ void AHordeManager::DrawEnemies()
 	};
 	for (int32 Index = 0; Index < NumEnemies; ++Index)
 	{
-		if (Sim.IsAlive(Index)) { Count(Sim.GetState(Index).Kind, Sim.GetState(Index).Slot); }
+		if (!Sim.IsAlive(Index)) { continue; }
+		const EHordeKind Kind = Sim.GetState(Index).Kind;
+		Count(Kind, Sim.GetState(Index).Slot);
+		if (EnemyKinds::IsTough(Kind)) { Tough.Add(Index); }
 	}
 	for (const FHordeDying& Dead : Dying) { Count(Dead.Kind, Dead.Slot); }
 

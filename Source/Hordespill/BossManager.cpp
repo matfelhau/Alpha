@@ -9,7 +9,9 @@
 #include "HordeSim.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
@@ -155,10 +157,29 @@ void ABossManager::ResetForRun()
 	Shown = FBossView();
 	bAlive = false;
 	FallTime = -1.f;
+	BossEffects = FHordeEffects();
+	Moments.Reset();
+	SetTimeScale(1.f);
+}
+
+void ABossManager::SetTimeScale(float Scale)
+{
+	if (Scale == TimeScale) { return; }
+	TimeScale = Scale;
+	UGameplayStatics::SetGlobalTimeDilation(this, Scale);
+}
+
+void ABossManager::StepMoments(bool bWasAlive)
+{
+	if (bAlive && !bWasAlive) { Moments.Arrive(Shown.Kind, RunTimeNow); }
+	else if (bWasAlive && !bAlive) { Moments.Defeat(Shown.Kind, RunTimeNow); }
+	else { Moments.Step(static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1))); }
+	SetTimeScale(Moments.GetTimeScale());
 }
 
 void ABossManager::BeforeStep(float DeltaSeconds, float RunTime, const FVector2f& Player, bool bChase, FHordeSim& Sim, FEnemyShotSim& Shots, AIldriPawn* Ildri)
 {
+	RunTimeNow = RunTime;
 	const EBossMove Before = Brain.GetView().Move;
 	Brain.Step(DeltaSeconds, RunTime, Player, bChase, Sim, Shots, [this, Ildri](float Damage, const FVector2f& From)
 	{
@@ -258,12 +279,17 @@ void ABossManager::Update(float DeltaSeconds, const FHordeSim& Sim)
 		Age += DeltaSeconds;
 		Animate(DeltaSeconds, Sim);
 	}
-	else if (bWasAlive) { FallTime = 0.f; }
+	else if (bWasAlive)
+	{
+		FallTime = 0.f;
+		BossEffects = FHordeEffects();
+	}
 	else if (FallTime >= 0.f)
 	{
 		FallTime += DeltaSeconds;
 		if (FallTime >= BossLook::FallDuration) { FallTime = -1.f; }
 	}
+	StepMoments(bWasAlive);
 
 	for (FPool* Pool : { &Balls, &Cones, &Cylinders, &Marks, &Orbs, &Models[0], &Models[1] }) { Pool->Used = 0; }
 	if (bAlive || FallTime >= 0.f) { DrawBoss(); }
@@ -284,6 +310,7 @@ void ABossManager::Animate(float DeltaSeconds, const FHordeSim& Sim)
 	{
 		if (Sim.GetState(Index).Slot != Shown.Slot || !Sim.IsAlive(Index)) { continue; }
 		const FHordeEffects& On = Sim.GetEffects(Index);
+		BossEffects = On;
 		// Dempet, for den treffes nesten hele tiden.
 		Pose.Flash = 0.55f * Sim.GetState(Index).Flash;
 		Pose.On = FShownEffects(On);

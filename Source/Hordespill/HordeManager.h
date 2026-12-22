@@ -8,6 +8,7 @@
 #include "Fiender/PatternSim.h"
 #include "HordeSim.h"
 #include "ScrapSim.h"
+#include "WildfireSim.h"
 #include "Meny/Skadetall.h"
 #include "HordeManager.generated.h"
 
@@ -58,6 +59,8 @@ public:
 	float GetEffectStrength() const { return Sim.GetEffectStrength(); }
 	/** Vaapenet i grunnangrepene. Se FHordeSim::SetHitBonus. */
 	void SetHitBonus(const FHordeHitBonus& Bonus) { Sim.SetHitBonus(Bonus); }
+	/** Element nummer to. Se FHordeSim::SetSecondEffect. */
+	void SetSecondEffect(EHordeEffect Effect) { Sim.SetSecondEffect(Effect); }
 	/** Hvor mye av den vanlige stroemmen som slipper inn, f.eks. mindre under en bosskamp. ResetForRun setter 1. */
 	void SetSpawnScale(float Scale) { Sim.SetSpawnScale(Scale); }
 	/** Til bossene. Styr dem foer horden tikker, og ikke hold paa indekser fra en rute til den neste. */
@@ -73,6 +76,10 @@ public:
 	const TArray<FSkadetall>& GetNumbers() const { return Numbers.GetNumbers(); }
 	ABossManager* GetBosses() const { return Bosses; }
 	AChestManager* GetChests() const { return Chests; }
+	/** Om det er noen av typen ute naa. Alltid nei i maalinger med fast bestand. */
+	bool IsOut(EHordeKind Kind) const { return FixedPopulation < 0 && !EnemyKinds::IsBoss(Kind) && Kinds[static_cast<int32>(Kind)].UsedSlots > 0; }
+	/** De toeffe fiendene i denne ruten, som indekser i GetSim(). */
+	const TArray<int32>& GetTough() const { return Tough; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	/** Tar med effektene og blomstene, saa de ikke staar igjen bak menyene. */
@@ -84,6 +91,8 @@ protected:
 private:
 	/** Slipper EXP og planter blomster for alle drap siden sist, uansett aarsak. */
 	void HandleDeaths();
+	/** Lar reaksjonene mellom elementene virke, og flytter brannen i hagen. */
+	void HandleReactions(float DeltaSeconds, bool bActive);
 	/** Lydangrep gjoer hoeyst 4 skade, saa en framtvunget Resonance maa ogsaa det for aa naa fem ladninger. */
 	float PickDamage(float Damage) const { return ForcedEffect == EHordeEffect::Resonance ? FMath::Min(Damage, 4.f) : Damage; }
 	/** Effekten et treff skal gi, eller den som er tvunget fram med -HordeEffekt. */
@@ -160,6 +169,7 @@ private:
 	bool bEffectOnAll = false;
 
 	FKindDraw Kinds[MonsterLook::NumKinds];
+	TArray<int32> Tough;
 	FPool Warnings;
 	FPool ShotBalls;
 	/** Sist opplastede treffblink per plass, saa custom data bare sendes ved endring. */
@@ -173,6 +183,7 @@ private:
 	FPatternSim Patterns;
 	FEnemyShotSim Shots;
 	FScrapSim Scrap;
+	FWildfireSim Wildfire;
 	FVector2f PlayerPosition = FVector2f(0.f, 0.f);
 	int32 FixedPopulation = -1;
 	/** Til pulsen i varslene. */

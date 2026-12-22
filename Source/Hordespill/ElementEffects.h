@@ -64,6 +64,8 @@ struct FHordeEffects
 	/** Hvor mange knuste som staar inntil. Telles i hvert steg. */
 	int32 Crowd = 0;
 	float Magnet = 0.f;
+	/** Til den kan reagere igjen. Se ReactionRules.h. */
+	float ReactGuard = 0.f;
 	/** Til sporet kan skade igjen. Litt under null er resten som trekkes fra neste gang, saa takten holder ved alle bildefrekvenser. */
 	float TrailGuard = 0.f;
 	int32 Charges = 0;
