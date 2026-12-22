@@ -183,9 +183,11 @@ bool UHordeProgress::UpgradeTalent(FName Figure, int32 Talent)
 	return Next.Talents.Upgrade(Figure, Talent, Next.Wallet.Embers, TalentRules::IsReady(Figure, Talent)) && Commit(Next);
 }
 
-bool UHordeProgress::Grant(int32 Starlight)
+bool UHordeProgress::GrantGoal(FName Goal, int32 Starlight)
 {
+	if (Progress.PaidGoals.Contains(Goal)) { return true; }
 	FProgress Next = Progress;
+	Next.PaidGoals.Add(Goal);
 	Next.Wallet.Earn(Starlight);
 	return Commit(Next);
 }

@@ -144,6 +144,14 @@ int32 GoalRules::Claim(FName Id, const FGoalFacts& Facts, FGoalBook& Book)
 	return Goal->Starlight;
 }
 
+bool GoalRules::Settle(TConstArrayView<FName> Paid, FGoalBook& Book)
+{
+	const int32 Before = Book.Claimed.Num();
+	for (const FName Id : Paid) { Book.Claimed.AddUnique(Id); }
+	Book.Limit();
+	return Book.Claimed.Num() != Before;
+}
+
 bool FGoalBook::TogglePin(FName Id)
 {
 	if (!GoalRules::Find(Id) || Claimed.Contains(Id)) { return false; }

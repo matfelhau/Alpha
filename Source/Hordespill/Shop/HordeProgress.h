@@ -38,8 +38,10 @@ public:
 	/** Gjelder foerst naar det er lagret. false uten aa endre noe hvis det ikke gaar. */
 	bool Buy(EShopItem Item);
 	bool Exchange(int32 Amount);
-	/** Starlight som ikke kommer fra en runde, f.eks. fra et maal. false uten aa endre noe hvis det ikke kan lagres. */
-	bool Grant(int32 Starlight);
+	/** Starlight for et maal, og kvitteringen i samme fil. Et maal betales bare en gang. false uten aa endre noe hvis det ikke kan lagres. */
+	bool GrantGoal(FName Goal, int32 Starlight);
+	/** Maalene det er betalt for. */
+	const TArray<FName>& GetPaidGoals() const { return Progress.PaidGoals; }
 	const FSummonBook& GetSummons() const { return Progress.Summons; }
 	FSummonSaving GetSaving() const;
 	/** Tom uten aa betale noe hvis det ikke gaar, eller ikke kan lagres. */
@@ -78,6 +80,8 @@ public:
 	void EndRun(const FRunRecord& Run, float Factor = 1.f);
 	/** Starlight for tiden i den siste runden. */
 	int32 GetLastReward() const { return LastReward; }
+	/** Det AddRunBonus har samlet i runden som er i gang. */
+	int32 GetRunBonus() const { return RunBonus; }
 	/** Starlight fra AddRunBonus i den siste runden. Kommer i tillegg til GetLastReward. */
 	int32 GetLastBonus() const { return LastBonus; }
 

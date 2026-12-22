@@ -27,6 +27,7 @@ struct FProgress
 	FTalentBook Talents;
 	FStoryBook Story;
 	FChallenges Challenges;
+	TArray<FName> PaidGoals;
 };
 
 /** Framgangen spilleren beholder mellom rundene, slik den ligger i filen. */
@@ -49,6 +50,8 @@ public:
 	UPROPERTY() FStoryBook Story;
 	/** Reglene spilleren sist valgte. En eldre utgave glemmer dem bare, saa versjonen er den samme. */
 	UPROPERTY() FChallenges Challenges;
+	/** Kvitteringer for maalene. En eldre utgave glemmer dem bare, og da gjelder kryssene i Home.json, saa versjonen er den samme. */
+	UPROPERTY() TArray<FName> PaidGoals;
 
 	static FString GetBackup(const FString& Slot) { return Slot + TEXT("_Backup"); }
 	static FString GetUnreadable(const FString& Slot) { return Slot + TEXT("_Unreadable"); }

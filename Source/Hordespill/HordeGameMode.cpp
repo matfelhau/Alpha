@@ -330,7 +330,10 @@ void AHordeGameMode::EndRunEarly()
 	Menu->NotifyPlayerDied();
 }
 
-int32 AHordeGameMode::GetReward() const { return bRunIsTraining ? 0 : FWallet::GetReward(RunTime); }
+int32 AHordeGameMode::GetReward() const { return bRunIsTraining ? 0 : FWallet::GetReward(RunTime * GetRewardFactor()); }
+
+// Tillegget for reglene ganges med det Danger Level gir.
+float AHordeGameMode::GetRewardFactor() const { return (Horde ? Horde->GetDanger().GetAverageReward() : 1.f) * Challenges.GetReward(); }
 
 const FUpgradeFactors& AHordeGameMode::GetFactors() const
 {
@@ -451,8 +454,7 @@ void AHordeGameMode::RewardRun()
 		for (int32 Index = 0; Index < EnemyKinds::Num; ++Index) { Bosses += EnemyKinds::IsBoss(static_cast<EHordeKind>(Index)) && Run.KillsByKind[Index] > 0 ? 1 : 0; }
 		Run.Tally.Reach(ERunPeak::Bosses, Bosses);
 	}
-	// Tillegget for reglene ganges med det Danger Level gir.
-	Progress->EndRun(Run, (Horde ? Horde->GetDanger().GetAverageReward() : 1.f) * Challenges.GetReward());
+	Progress->EndRun(Run, GetRewardFactor());
 }
 
 void AHordeGameMode::EndPlay(const EEndPlayReason::Type Reason)
