@@ -114,7 +114,8 @@ void SInnstillingSide::Construct(const FArguments& Args, AMenyActor* InOwner)
 	ChildSlot
 	[
 		SNew(SOverlay)
-		+ SOverlay::Slot() [ Veil(0.9f, 0.f, 0.35f, 0.35f) ]
+		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.35f, 0.35f) ]
+		+ SOverlay::Slot() [ ReadingVeil() ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(130.f, 84.f, 0.f, 0.f)
 		[
 			SNew(SVerticalBox)
