@@ -19,6 +19,8 @@ struct FOvergrowthSettings
 	float Damage = 2.f;
 	/** Sekunder mellom hver skade paa samme fiende. */
 	float Interval = 0.5f;
+	/** Fiender som staar fast, tar saa mye mer skade fra angrepene, hele runden. */
+	float RootedDamage = 1.f;
 };
 
 /** Alle tallene til Harvest, E-evnen til Juniper. */
@@ -35,6 +37,8 @@ struct FHarvestSettings
 	float LinkTime = 0.1f;
 	/** Selv en blomst som staar helt alene, gaar av innen dette. */
 	float MaxTime = 1.2f;
+	/** Hver saa mange blomst vokser opp igjen der den sto. 0 = ingen. */
+	int32 RegrowEvery = 0;
 };
 
 /** Hagen som vokser. Kjenner ikke horden, saa den kan testes alene. */
@@ -44,6 +48,8 @@ public:
 	explicit FOvergrowthSim(const FOvergrowthSettings& InSettings = FOvergrowthSettings()) : Settings(InSettings) {}
 
 	void Reset() { Age = -1.f; }
+	/** Ved rundestart. */
+	void SetSettings(const FOvergrowthSettings& InSettings) { Settings = InSettings; }
 	/** Planter rundt Center og setter hagen i gang. */
 	void Begin(const FVector2f& Center, FFlowerSim& Garden);
 	/** Strike faar hver staaende blomst og hvor langt rankene naar. Strike kan drepe fiender som blir til nye blomster. */
@@ -72,6 +78,8 @@ public:
 	explicit FHarvestSim(const FHarvestSettings& InSettings = FHarvestSettings()) : Settings(InSettings) {}
 
 	void Reset() { Fuses.Reset(); Next = 0; }
+	/** Ved rundestart. */
+	void SetSettings(const FHarvestSettings& InSettings) { Settings = InSettings; }
 	/** Starter fra den naermeste blomsten. false naar ingen staar. */
 	bool Begin(const FVector2f& Player, const FFlowerSim& Garden);
 	/** Kaller Burst for hver blomst som gaar av naa, og fjerner den fra hagen foerst. Struck er merkene den deler med hver tredje blomst. */
