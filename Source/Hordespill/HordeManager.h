@@ -7,6 +7,8 @@
 #include "Fiender/MonsterSim.h"
 #include "Fiender/PatternSim.h"
 #include "HordeSim.h"
+#include "ScrapSim.h"
+#include "WildfireSim.h"
 #include "Meny/Skadetall.h"
 #include "HordeManager.generated.h"
 
@@ -57,6 +59,8 @@ public:
 	float GetEffectStrength() const { return Sim.GetEffectStrength(); }
 	/** Vaapenet i grunnangrepene. Se FHordeSim::SetHitBonus. */
 	void SetHitBonus(const FHordeHitBonus& Bonus) { Sim.SetHitBonus(Bonus); }
+	/** Element nummer to. Se FHordeSim::SetSecondEffect. */
+	void SetSecondEffect(EHordeEffect Effect) { Sim.SetSecondEffect(Effect); }
 	/** Hvor mye av den vanlige stroemmen som slipper inn, f.eks. mindre under en bosskamp. ResetForRun setter 1. */
 	void SetSpawnScale(float Scale) { Sim.SetSpawnScale(Scale); }
 	/** Til bossene. Styr dem foer horden tikker, og ikke hold paa indekser fra en rute til den neste. */
@@ -64,6 +68,8 @@ public:
 	const FHordeSim& GetSim() const { return Sim; }
 	/** Alle fiendekulene. Horden flytter, tegner og lar dem treffe, uansett hvem som skjoet. */
 	FEnemyShotSim& GetShots() { return Shots; }
+	/** Naermeste magnetiserte fiende, som prosjektilene til spilleren svinger mot. false hvis ingen. */
+	bool FindMagnet(const FVector& From, float Range, FVector& OutLocation) const;
 	/** Effekter og blomster paa slagfeltet. */
 	AEffectManager* GetEffects() const { return Effects; }
 	/** Tallene over fiendene, etter valget i Settings. */
@@ -81,6 +87,8 @@ protected:
 private:
 	/** Slipper EXP og planter blomster for alle drap siden sist, uansett aarsak. */
 	void HandleDeaths();
+	/** Lar reaksjonene mellom elementene virke, og flytter brannen i hagen. */
+	void HandleReactions(float DeltaSeconds, bool bActive);
 	/** Lydangrep gjoer hoeyst 4 skade, saa en framtvunget Resonance maa ogsaa det for aa naa fem ladninger. */
 	float PickDamage(float Damage) const { return ForcedEffect == EHordeEffect::Resonance ? FMath::Min(Damage, 4.f) : Damage; }
 	/** Effekten et treff skal gi, eller den som er tvunget fram med -HordeEffekt. */
@@ -169,6 +177,8 @@ private:
 	FMonsterSim Brain;
 	FPatternSim Patterns;
 	FEnemyShotSim Shots;
+	FScrapSim Scrap;
+	FWildfireSim Wildfire;
 	FVector2f PlayerPosition = FVector2f(0.f, 0.f);
 	int32 FixedPopulation = -1;
 	/** Til pulsen i varslene. */

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ElementEffects.h"
 #include "Fiender/BossSim.h"
 #include "GameFramework/Actor.h"
 #include "BossManager.generated.h"
@@ -69,9 +70,7 @@ private:
 		FVector Stretch = FVector::OneVector;
 		float Flash = 0.f;
 		/** Effektene paa fienden. */
-		bool bBurning = false;
-		bool bRooted = false;
-		int32 Charges = 0;
+		FShownEffects On;
 		/** The Bellwether: hodet ned, og svingen paa bjella. */
 		float Head = 0.f;
 		float Bell = 0.f;

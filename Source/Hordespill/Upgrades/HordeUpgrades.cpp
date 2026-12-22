@@ -6,6 +6,9 @@
 #include "../HordeRoster.h"
 #include "../IldriPawn.h"
 #include "../Meny/MenyActor.h"
+#include "../Meny/MenyFigurer.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogUpgrades, Log, All);
 
@@ -28,6 +31,16 @@ void UHordeUpgrades::ResetForRun()
 	Weapon.Reset(WeaponRules::GetEffect(Equipped ? Equipped->Id : FName()), Equipped && Selection->IsSignature(Selection->GetSelected().Id, Equipped->Id));
 	const AHordeGameMode* GameMode = GetGameMode();
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetHitBonus(Weapon.GetHitBonus()); }
+	SecondChoices = GetSecondChoices(Selection ? Selection->GetElement(Selection->GetSelected().Id) : EHordeElement::Fire);
+	Sim.SetElements(SecondChoices.Num());
+	SetSecond(INDEX_NONE);
+	// -HordeElement2=Bloom starter runden med element nummer to, til bilder og proeving.
+	FString Wanted;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeElement2="), Wanted))
+	{
+		SetSecond(SecondChoices.IndexOfByPredicate([&Wanted](EHordeElement Element) { return MenyFigurer::GetElementName(Element) == Wanted; }));
+		if (Second != INDEX_NONE) { Sim.SetElements(0); }
+	}
 	UpdateFactors();
 }
 
@@ -46,6 +59,30 @@ FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWe
 	Cards.AttackSpeed *= Stats.AttackSpeed;
 	Cards.Area *= Stats.Area;
 	return Cards;
+}
+
+TArray<EHordeElement> UHordeUpgrades::GetSecondChoices(EHordeElement Own)
+{
+	// De tre foerste elementene. De andre kan legges til her naar de er proevd i spillet.
+	TArray<EHordeElement> Choices = { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom };
+	Choices.Remove(Own);
+	return Choices;
+}
+
+bool UHordeUpgrades::GetSecondElement(EHordeElement& OutElement) const
+{
+	if (!SecondChoices.IsValidIndex(Second)) { return false; }
+	OutElement = SecondChoices[Second];
+	return true;
+}
+
+void UHordeUpgrades::SetSecond(int32 Choice)
+{
+	Second = Choice;
+	EHordeElement Element = EHordeElement::Fire;
+	const EHordeEffect Effect = GetSecondElement(Element) ? EffectFor(Element) : EHordeEffect::None;
+	const AHordeGameMode* GameMode = GetGameMode();
+	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetSecondEffect(Effect); }
 }
 
 int32 UHordeUpgrades::GetTotalTaken() const
@@ -86,6 +123,11 @@ void UHordeUpgrades::ShowOffer()
 	TArray<FMenyKort> Cards;
 	for (const FUpgradeOffer& Offer : Sim.GetOffer())
 	{
+		if (Offer.IsElement())
+		{
+			Cards.Add_GetRef(MakeElementCard(SecondChoices[Offer.Element])).Stars = Offer.Stars;
+			continue;
+		}
 		FMenyKort& Card = Cards.Add_GetRef(MakeCard(Offer.Card, GetElement(), Sim.GetTaken(Offer.Card), Offer.GetLevels()));
 		Card.Stars = Offer.Stars;
 	}
@@ -96,6 +138,12 @@ void UHordeUpgrades::Take(int32 Index)
 {
 	FUpgradeOffer Taken;
 	if (!Sim.Choose(Index, Taken)) { return; }
+	if (Taken.IsElement())
+	{
+		SetSecond(Taken.Element);
+		UE_LOG(LogUpgrades, Display, TEXT("ELEMENT2 %s"), *MenyFigurer::GetElementName(SecondChoices[Taken.Element]));
+		return;
+	}
 	Apply(Taken.Card == EHordeUpgrade::Mend ? Taken.GetLevels() : 0);
 	if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(MakeCard(Taken.Card, GetElement(), 0).Icon, Taken.Stars, Taken.Card == EHordeUpgrade::Potency); }
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP kort=%d stjerner=%d nivaa=%d venter=%d"), static_cast<int32>(Taken.Card), Taken.Stars, Sim.GetTaken(Taken.Card), Sim.GetWaiting());
@@ -131,6 +179,17 @@ void UHordeUpgrades::Apply(int32 MendLevels)
 	if (Player) { Player->Heal(Player->GetMaxHealth() - HealthBefore + Player->GetMaxHealth() * UpgradeRules::Mend * MendLevels); }
 }
 
+FMenyKort UHordeUpgrades::MakeElementCard(EHordeElement Element)
+{
+	FMenyKort Card;
+	const FString Name = MenyFigurer::GetElementName(Element);
+	Card.Icon = FName(Name);
+	Card.Name = Name;
+	Card.Text = GameText::SecondElementText(MenyFigurer::GetEffectName(Element));
+	Card.MaxLevel = 1;
+	return Card;
+}
+
 FMenyKort UHordeUpgrades::MakeCard(EHordeUpgrade Card, EHordeElement Element, int32 Level, int32 Gain)
 {
 	FMenyKort Result;
@@ -156,6 +215,10 @@ FMenyKort UHordeUpgrades::MakeCard(EHordeUpgrade Card, EHordeElement Element, in
 		{
 		case EHordeElement::Sound: Fill(TEXT("Potency"), GameText::PotencySound, &GameText::PotencySoundText, UpgradeRules::Potency); break;
 		case EHordeElement::Bloom: Fill(TEXT("Potency"), GameText::PotencyBloom, &GameText::PotencyBloomText, UpgradeRules::Potency); break;
+		case EHordeElement::Water: Fill(TEXT("Potency"), GameText::PotencyWater, &GameText::PotencyWaterText, UpgradeRules::Potency); break;
+		case EHordeElement::Time: Fill(TEXT("Potency"), GameText::PotencyTime, &GameText::PotencyTimeText, UpgradeRules::Potency); break;
+		case EHordeElement::Gravity: Fill(TEXT("Potency"), GameText::PotencyGravity, &GameText::PotencyGravityText, UpgradeRules::Potency); break;
+		case EHordeElement::Magnetism: Fill(TEXT("Potency"), GameText::PotencyMagnetism, &GameText::PotencyMagnetismText, UpgradeRules::Potency); break;
 		default: Fill(TEXT("Potency"), GameText::PotencyFire, &GameText::PotencyFireText, UpgradeRules::Potency); break;
 		}
 		break;

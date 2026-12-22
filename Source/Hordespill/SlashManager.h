@@ -44,6 +44,8 @@ private:
 	FSlashSim Sim;
 	FWaveSim Wave;
 	FLinearColor Color = FLinearColor::White;
+	/** Dette sveipet har fargen til element nummer to. */
+	bool bSecondColor = false;
 	/** Sveipet som gaar, skal sende ut en boelge naar det treffer. */
 	bool bWaveNext = false;
 	bool bPetals = false;

@@ -5,6 +5,9 @@ void FUpgradeSim::Reset(int32 Seed)
 	for (int32& Level : Taken) { Level = 0; }
 	Random.Initialize(Seed);
 	WithoutFive = 0;
+	NumElements = 0;
+	NumOffers = 0;
+	bElementTaken = false;
 	DropChoices();
 }
 
@@ -41,6 +44,14 @@ void FUpgradeSim::DrawOffer()
 {
 	Offer.Reset();
 	if (Waiting <= 0) { return; }
+	++NumOffers;
+	if (IsElementReady())
+	{
+		FUpgradeOffer Card;
+		Card.Stars = 4;
+		Card.Element = Random.RandRange(0, NumElements - 1);
+		Offer.Add(Card);
+	}
 	TArray<EHordeUpgrade> Deck = GetDeck();
 	while (Offer.Num() < UpgradeRules::CardsPerOffer && Deck.Num() > 0)
 	{
@@ -52,6 +63,11 @@ void FUpgradeSim::DrawOffer()
 	DrawStars();
 }
 
+bool FUpgradeSim::IsElementReady() const
+{
+	return NumElements > 0 && !bElementTaken && NumOffers >= UpgradeRules::ElementFrom && (NumOffers - UpgradeRules::ElementFrom) % UpgradeRules::ElementEvery == 0;
+}
+
 void FUpgradeSim::DrawStars()
 {
 	const float Five = UpgradeRules::FiveStars + UpgradeRules::FiveStarsGrowth * WithoutFive;
@@ -59,6 +75,7 @@ void FUpgradeSim::DrawStars()
 	TArray<int32> Open;
 	for (int32 Index = 0; Index < Offer.Num(); ++Index)
 	{
+		if (Offer[Index].IsElement()) { continue; }
 		Offer[Index].Stars = RollStars(Offer[Index].Card, Five);
 		bFive |= Offer[Index].Stars == 5;
 		if (GetMaxStars(Offer[Index].Card) == 5) { Open.Add(Index); }
@@ -76,6 +93,14 @@ bool FUpgradeSim::Choose(int32 Index, FUpgradeOffer& OutTaken)
 {
 	if (!Offer.IsValidIndex(Index)) { return false; }
 	OutTaken = Offer[Index];
+	if (OutTaken.IsElement())
+	{
+		// Gir ingen nivaaer.
+		bElementTaken = true;
+		--Waiting;
+		DrawOffer();
+		return true;
+	}
 	int32& Level = Taken[static_cast<int32>(OutTaken.Card)];
 	Level += OutTaken.GetLevels();
 	// En kiste kan ha gitt nivaaer mens tilbudet laa der.

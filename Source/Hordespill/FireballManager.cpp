@@ -133,6 +133,7 @@ void AFireballManager::Tick(float DeltaSeconds)
 	const EHordeEffect Effect = Ildri ? EffectFor(Ildri->GetElement()) : EHordeEffect::None;
 	const FUpgradeFactors Factors = GameMode ? GameMode->GetFactors() : FUpgradeFactors();
 	SizeFactor = Factors.Area;
+	if (bFighting) { Sim.Steer(DeltaSeconds, MagnetRules::ShotTurn, [Horde](const FVector& From, FVector& OutTarget) { return Horde->FindMagnet(From, MagnetRules::ShotRange, OutTarget); }); }
 	const FFireballStepResult Result = Sim.Step(DeltaSeconds, [Horde, Effect, &Factors](const FVector& Start, const FVector& End)
 	{
 		FFireballHit Out;

@@ -25,9 +25,12 @@ struct FUpgradeOffer
 	EHordeUpgrade Card = EHordeUpgrade::Power;
 	/** 3 til 5. */
 	int32 Stars = 3;
+	/** Element nummer to, som tallet i listen til SetElements. INDEX_NONE for alle andre kort, og da gjelder Card. */
+	int32 Element = INDEX_NONE;
+	bool IsElement() const { return Element != INDEX_NONE; }
 	/** 3 stjerner gir ett nivaa, 4 gir to og 5 gir tre. */
 	int32 GetLevels() const { return Stars - 2; }
-	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars; }
+	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars && Element == Other.Element; }
 };
 
 /** Det alle nivaaene gir til sammen. Faktorer er 1 uten kort. */
@@ -64,6 +67,10 @@ namespace UpgradeRules
 	inline constexpr float FiveStarsGrowth = 0.01f;
 	/** Senest dette tilbudet har et kort med 5 stjerner. */
 	inline constexpr int32 FiveStarsBy = 10;
+
+	/** Tilbudet der kortet med element nummer to kommer foerst, og hvor mange det er til neste naar det ikke ble tatt. */
+	inline constexpr int32 ElementFrom = 5;
+	inline constexpr int32 ElementEvery = 3;
 }
 
 /** Nivaaene paa kortene og koeen av valg i en runde. Ren C++, saa den kan testes alene. */
@@ -72,6 +79,9 @@ class HORDESPILL_API FUpgradeSim
 public:
 	/** Eget froe per runde. Toemmer nivaaer, koe og tilbud. */
 	void Reset(int32 Seed);
+	/** Hvor mange elementer det kan velges mellom som nummer to. Ett kan tas i hver runde. Kalles etter Reset. */
+	void SetElements(int32 Count) { NumElements = Count; }
+	bool HasSecondElement() const { return bElementTaken; }
 	/** Hele tallet fra FExpProgress::Add. Hvert nivaa gir ett valg. */
 	void AddLevels(int32 Levels);
 	/** Forkaster valgene som venter, men beholder nivaaene, f.eks. naar spilleren doer. */
@@ -96,6 +106,7 @@ public:
 private:
 	void DrawOffer();
 	void DrawStars();
+	bool IsElementReady() const;
 	/** Kortene som ikke er paa topp. Uten Mend. */
 	TArray<EHordeUpgrade> GetDeck() const;
 	/** Terningkastet for ett kort. Five er sjansen for 5 stjerner. */
@@ -109,4 +120,8 @@ private:
 	int32 Waiting = 0;
 	/** Tilbud paa rad uten 5 stjerner. */
 	int32 WithoutFive = 0;
+	int32 NumElements = 0;
+	/** Tilbud som er lagt fram i runden. */
+	int32 NumOffers = 0;
+	bool bElementTaken = false;
 };
