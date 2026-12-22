@@ -113,6 +113,11 @@ EMenyside SMenyRot::GetSide() const
 	return Owner.IsValid() ? Owner->GetFlow().GetSide() : EMenyside::Playing;
 }
 
+bool SMenyRot::IsSelected(int32 Index) const
+{
+	return Owner.IsValid() && Owner->IsSelected(Index);
+}
+
 float SMenyRot::GetScale() const
 {
 	return FMath::Clamp(FMath::Min(LastSize.X / 1920.f, LastSize.Y / 1080.f), 0.3f, 4.f);
@@ -207,10 +212,10 @@ TSharedRef<SWidget> SMenyRot::BuildList(EMenyside Side, float Width)
 			[
 				SNew(SMenyKnapp)
 				.Text(T(GetLabel(Choice, Side)))
-				.Note_Lambda([Choice]
+				.Note_Lambda([this, Choice]
 				{
 					if (!FMenyFlyt::IsEnabled(Choice)) { return T(TEXT("Coming soon")); }
-					return Choice == EMenyvalg::Play ? T(MenyFigurer::All()[MenyFigurer::GetSelected()].Name) : FText::GetEmpty();
+					return Choice == EMenyvalg::Play ? T(MenyFigurer::All()[MenyFigurer::GetSelected(Owner.Get())].Name) : FText::GetEmpty();
 				})
 				.Usable(FMenyFlyt::IsEnabled(Choice))
 				.Marked_Lambda([this, Index, Side] { return Owner.IsValid() && Owner->GetFlow().GetSide() == Side && Owner->GetFlow().GetMarked() == Index; })
@@ -285,7 +290,7 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 				[
 					SNew(SMenyKnapp)
 					.Text(T(Figure.Name))
-					.Note_Lambda([Index, &Figure] { return !Figure.bPlayable ? T(TEXT("Coming soon")) : MenyFigurer::GetSelected() == Index ? T(TEXT("Selected")) : FText::GetEmpty(); })
+					.Note_Lambda([this, Index, &Figure] { return !Figure.bPlayable ? T(TEXT("Coming soon")) : IsSelected(Index) ? T(TEXT("Selected")) : FText::GetEmpty(); })
 					.Marked_Lambda([this, Index] { return Owner.IsValid() && Owner->GetShownFigure() == Index; })
 					.OnPress_Lambda([this, Index] { if (Owner.IsValid()) { Owner->ShowFigure(Index); } })
 				]
@@ -383,8 +388,8 @@ TSharedRef<SWidget> SMenyRot::BuildDetails(int32 Index)
 			SNew(SMenyKnapp)
 			.Centered(true)
 			.Size(20.f)
-			.Text_Lambda([Index, bPlayable = Figure.bPlayable] { return T(!bPlayable ? TEXT("Coming soon") : MenyFigurer::GetSelected() == Index ? TEXT("Selected") : TEXT("Select")); })
-			.Usable_Lambda([Index, bPlayable = Figure.bPlayable] { return bPlayable && MenyFigurer::GetSelected() != Index; })
+			.Text_Lambda([this, Index, bPlayable = Figure.bPlayable] { return T(!bPlayable ? TEXT("Coming soon") : IsSelected(Index) ? TEXT("Selected") : TEXT("Select")); })
+			.Usable_Lambda([this, Index, bPlayable = Figure.bPlayable] { return bPlayable && !IsSelected(Index); })
 			.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->SelectShownFigure(); } })
 		]
 	];

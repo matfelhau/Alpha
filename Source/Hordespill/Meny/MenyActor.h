@@ -37,6 +37,7 @@ public:
 	/** 0..1, svart over alt. */
 	float GetCurtain() const;
 	int32 GetShownFigure() const { return ShownFigure; }
+	bool IsSelected(int32 Index) const;
 	/** Tallene paa resultatskjermen. */
 	float GetRunTime() const;
 	int32 GetKills() const;

@@ -11,6 +11,7 @@ struct FMenyEvne
 	bool bReady = false;
 };
 
+/** En figur slik menyene viser den: figurlisten (HordeRoster.h) med tekst og farge. */
 struct FMenyFigur
 {
 	FName Id;
@@ -18,22 +19,17 @@ struct FMenyFigur
 	FString Element;
 	/** Tom naar vaapenet ikke er bestemt. Da skjules linjen. */
 	FString Weapon;
+	/** Static Mesh, tom naar modellen mangler. */
+	FString WeaponMesh;
 	FString Tagline;
 	FLinearColor Tint = FLinearColor::White;
 	TArray<FMenyEvne> Abilities;
-	/** Vises paa podiet naar figuren ikke er spillbar. Ligger utenfor git og kan mangle. */
-	FString WeaponMesh;
 	bool bPlayable = false;
 };
 
-/**
- * Det menyene vet om figurene. Midlertidig: byttes ut med den felles figurlisten naar den er klar.
- * Bare dette laget skal endres da, for menyene leser ikke figurer noe annet sted.
- */
 namespace MenyFigurer
 {
+	/** Aldri tom. Bygges av figurlisten foerste gang. */
 	HORDESPILL_API const TArray<FMenyFigur>& All();
-	HORDESPILL_API int32 GetSelected();
-	/** false hvis figuren ikke finnes eller ikke er spillbar. Valget beholdes da. */
-	HORDESPILL_API bool Select(int32 Index);
+	HORDESPILL_API int32 GetSelected(const UObject* WorldContext);
 }

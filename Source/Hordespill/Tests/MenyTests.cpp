@@ -1,3 +1,4 @@
+#include "../HordeRoster.h"
 #include "../Meny/MenyFigurer.h"
 #include "../Meny/MenyFlyt.h"
 #include "Misc/AutomationTest.h"
@@ -71,19 +72,19 @@ bool FMenyTilbakeTest::RunTest(const FString&)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyFigurTest, "Hordespill.Meny.Figurvalg", MenyTest::Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyFigurTest, "Hordespill.Meny.FigurerFraListen", MenyTest::Flags)
 bool FMenyFigurTest::RunTest(const FString&)
 {
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
-	const int32 Before = MenyFigurer::GetSelected();
-	TestTrue(TEXT("Den valgte figuren er spillbar"), Figures.IsValidIndex(Before) && Figures[Before].bPlayable);
-	TestFalse(TEXT("Ugyldig figur"), MenyFigurer::Select(-1) || MenyFigurer::Select(Figures.Num()));
+	const TArray<FHordeCharacter>& Characters = UHordeRoster::Get().GetCharacters();
+	if (!TestEqual(TEXT("Alle figurene i listen vises"), Figures.Num(), Characters.Num())) { return false; }
 	for (int32 Index = 0; Index < Figures.Num(); ++Index)
 	{
-		TestEqual(TEXT("Bare spillbare figurer kan velges"), MenyFigurer::Select(Index), Figures[Index].bPlayable);
-		TestTrue(TEXT("Alt som vises er fylt ut"), !Figures[Index].Name.IsEmpty() && !Figures[Index].Element.IsEmpty() && Figures[Index].Abilities.Num() > 0);
+		TestEqual(TEXT("Samme rekkefoelge"), Figures[Index].Id, Characters[Index].Id);
+		TestEqual(TEXT("Bare spillbare figurer kan velges"), Figures[Index].bPlayable, UHordeRoster::IsPlayable(Characters[Index]));
+		TestTrue(TEXT("Navn, element og tekst er fylt ut"), !Figures[Index].Name.IsEmpty() && !Figures[Index].Element.IsEmpty() && !Figures[Index].Tagline.IsEmpty());
+		TestTrue(TEXT("Ingen evner i listen mangler paa siden"), Figures[Index].Abilities.Num() >= Characters[Index].Abilities.Num());
 	}
-	MenyFigurer::Select(Before);
 	return true;
 }
 

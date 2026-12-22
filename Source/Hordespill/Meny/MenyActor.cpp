@@ -10,6 +10,7 @@
 #include "../FireballManager.h"
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
+#include "../HordeRoster.h"
 #include "../IldriPawn.h"
 #include "../PickupManager.h"
 #include "GameFramework/PlayerController.h"
@@ -18,7 +19,6 @@
 #include "MenyFigurer.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
-#include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "SMenyRot.h"
@@ -123,7 +123,7 @@ bool AMenyActor::IsWanted()
 void AMenyActor::BeginPlay()
 {
 	Super::BeginPlay();
-	ShownFigure = MenyFigurer::GetSelected();
+	ShownFigure = MenyFigurer::GetSelected(this);
 	Shot = MenyActorPriv::GetShot(EMenyside::Title);
 	SAssignNew(Widget, SMenyRot, this);
 	if (GEngine && GEngine->GameViewport) { GEngine->GameViewport->AddViewportWidgetContent(Widget.ToSharedRef(), 50); }
@@ -153,6 +153,11 @@ float AMenyActor::GetCurtain() const
 	const float Opening = 1.f - FMath::SmoothStep(0.3f, OpenSeconds, OpenTime);
 	const float Swap = CurtainTime > 0.f ? FMath::Clamp(2.2f * (1.f - FMath::Abs(2.f * CurtainTime / CurtainSeconds - 1.f)), 0.f, 1.f) : 0.f;
 	return FMath::Max(Opening, Swap);
+}
+
+bool AMenyActor::IsSelected(int32 Index) const
+{
+	return MenyFigurer::GetSelected(this) == Index;
 }
 
 float AMenyActor::GetRunTime() const
@@ -220,7 +225,8 @@ void AMenyActor::ShowFigure(int32 Index)
 
 void AMenyActor::SelectShownFigure()
 {
-	MenyFigurer::Select(ShownFigure);
+	UHordeSelection* Selection = UHordeSelection::Get(this);
+	if (Selection && Selection->SelectCharacter(MenyFigurer::All()[ShownFigure].Id)) { UE_LOG(LogMeny, Display, TEXT("MENY figur=%d"), ShownFigure); }
 }
 
 void AMenyActor::NotifyPlayerDied()
@@ -235,7 +241,7 @@ void AMenyActor::SyncSide()
 	if (Flow.GetSide() == LastSide) { return; }
 	LastSide = Flow.GetSide();
 	SideTime = 0.f;
-	if (LastSide == EMenyside::Characters) { ShownFigure = MenyFigurer::GetSelected(); }
+	if (LastSide == EMenyside::Characters) { ShownFigure = MenyFigurer::GetSelected(this); }
 	ApplyInput();
 	UE_LOG(LogMeny, Display, TEXT("MENY side=%d"), static_cast<int32>(LastSide));
 }
@@ -377,7 +383,7 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	{
 		PodiumFigure = ShownFigure;
 		const FString& Path = Figures[ShownFigure].WeaponMesh;
-		UStaticMesh* Mesh = !Path.IsEmpty() && FPackageName::DoesPackageExist(Path) ? LoadObject<UStaticMesh>(nullptr, *Path) : nullptr;
+		UStaticMesh* Mesh = !Path.IsEmpty() ? LoadObject<UStaticMesh>(nullptr, *Path) : nullptr;
 		Podium->SetStaticMesh(Mesh);
 		Podium->SetVisibility(Mesh != nullptr);
 	}

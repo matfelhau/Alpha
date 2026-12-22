@@ -30,6 +30,7 @@ private:
 	};
 
 	EMenyside GetSide() const;
+	bool IsSelected(int32 Index) const;
 	float GetScale() const;
 	/** Page toner inn og ut etter hvilken skjerm som er oppe. */
 	void AddPage(const TSharedRef<class SOverlay>& Stack, EMenyside Side, const TSharedRef<SWidget>& Content);
