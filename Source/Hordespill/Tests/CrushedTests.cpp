@@ -65,6 +65,48 @@ bool FCrushedBonusTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCrushedNeighbourTest, "Hordespill.Crushed.NaboerTellerLiktOveralt", CrushedTest::Flags)
+bool FCrushedNeighbourTest::RunTest(const FString& Parameters)
+{
+	// Om begge har Wanted naboer naar avstanden er Share av rekkevidden.
+	auto BothHave = [](int32 Wanted, EHordeKind Kind, int32 Seed, const FVector2f& From, const FVector2f& Direction, float Share)
+	{
+		FHordeSim Measure(Seed);
+		Measure.AddEnemy(From, Kind);
+		Measure.AddEnemy(From);
+		const float Apart = (Measure.GetRadius(0) + Measure.GetRadius(1)) * CrushedRules::NeighbourReach * Share;
+		FHordeSim Sim(Seed);
+		Sim.AddEnemy(From, Kind);
+		Sim.AddEnemy(From + Direction * Apart);
+		CrushedTest::Crush(Sim);
+		Sim.Step(1.f / 60.f, FVector2f(-2500.f, 0.f), true);
+		return Sim.GetEffects(0).Crowd == Wanted && Sim.GetEffects(1).Crowd == Wanted;
+	};
+	for (const EHordeKind Kind : { EHordeKind::Gloamling, EHordeKind::Bellwether })
+	{
+		int32 Near = 0;
+		int32 Far = 0;
+		int32 Tried = 0;
+		for (int32 Seed = 1; Seed <= 40; ++Seed)
+		{
+			// Over hele bredden av en rute, saa paret havner paa begge sider av grensene.
+			for (float Shift = 0.f; Shift < 120.f; Shift += 10.f)
+			{
+				for (const FVector2f& Direction : { FVector2f(1.f, 0.f), FVector2f(0.f, 1.f) })
+				{
+					const FVector2f From(600.f + Shift, 600.f + Shift);
+					++Tried;
+					Near += BothHave(1, Kind, Seed, From, Direction, 0.99f) ? 1 : 0;
+					Far += BothHave(0, Kind, Seed, From, Direction, 1.01f) ? 1 : 0;
+				}
+			}
+		}
+		TestEqual(TEXT("Innenfor teller begge veier"), Near, Tried);
+		TestEqual(TEXT("Utenfor teller ingen"), Far, Tried);
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCrushedPullTest, "Hordespill.Crushed.DrasSammenVedAlleBildefrekvenser", CrushedTest::Flags)
 bool FCrushedPullTest::RunTest(const FString& Parameters)
 {

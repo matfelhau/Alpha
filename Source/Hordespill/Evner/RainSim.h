@@ -39,22 +39,6 @@ struct FStillwaterSettings
 	float Interval = 0.5f;
 };
 
-/** Alle tallene til First Frost, E-evnen. */
-struct FFirstFrostSettings
-{
-	float Cooldown = 10.f;
-	/** Saa lenge staar de i is foer de foerste knuses. */
-	float FreezeTime = 0.45f;
-	/** Knusingen brer seg utover fra henne, og de siste knuses innen MaxSpread. */
-	float Speed = 3000.f;
-	float MaxSpread = 0.45f;
-	float Damage = 28.f;
-	/** Andelen av livet store fiender mister i tillegg. Gjelder ikke bosser. */
-	float HealthShare = 0.2f;
-
-	float GetDamage(float MaxHealth, float Factor, bool bBoss) const { return Damage * Factor + (bBoss ? 0.f : HealthShare * MaxHealth); }
-};
-
 struct FPuddle
 {
 	FVector2f Position = FVector2f(0.f, 0.f);
@@ -104,33 +88,4 @@ private:
 	float LakeRadius = 0.f;
 	float LakeAge = -1.f;
 	float SinceStrike = 0.f;
-};
-
-/** Isen i First Frost. Husker hvem som ble frosset, paa tegneplassen, for indeksene i horden flytter seg. */
-class HORDESPILL_API FFrostSim
-{
-public:
-	struct FFrozen
-	{
-		int32 Slot = INDEX_NONE;
-		FVector2f Position = FVector2f(0.f, 0.f);
-		/** Sekunder etter starten. */
-		float Time = 0.f;
-	};
-
-	void Reset() { Frozen.Reset(); Next = 0; }
-	void Begin(const FVector2f& Center, TArray<FFrozen>&& Wet);
-	/** Shatter kalles for hver som knuses i dette bildet. */
-	void Step(float DeltaSeconds, TFunctionRef<void(const FFrozen&)> Shatter);
-	bool IsRunning() const { return Next < Frozen.Num(); }
-	/** De som fortsatt staar i is. */
-	TConstArrayView<FFrozen> GetFrozen() const { return TConstArrayView<FFrozen>(Frozen.GetData() + Next, Frozen.Num() - Next); }
-	float GetAge() const { return Age; }
-	const FFirstFrostSettings& GetSettings() const { return Settings; }
-
-private:
-	FFirstFrostSettings Settings;
-	TArray<FFrozen> Frozen;
-	int32 Next = 0;
-	float Age = 0.f;
 };
