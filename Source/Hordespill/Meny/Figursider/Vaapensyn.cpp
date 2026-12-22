@@ -131,7 +131,8 @@ void FVaapensyn::Draw(const RundeTegning::FPen& Pen) const
 		Put(Above(Top, 2), Detail.Title, Body(LabelFont, EWeight::SemiBold), Label.X + Size.X * 0.5f, Label.Y + Size.Y * 0.5f, EAlign::Center, Gold());
 	}
 	// Naar vaapenet er naert, ligger det under tekst og taster.
-	DrawGradient(Up.Out, Up.Layer - 1, Up.Geometry, FVector2f(-1000.f, 780.f), FVector2f(3920.f, 300.f), Ink(0.f), Ink(0.9f * Pen.Fade), false);
+	DrawGradient(Up.Out, Up.Layer - 1, Up.Geometry, FVector2f(-1000.f, 700.f), FVector2f(3920.f, 200.f), Ink(0.f), Ink(0.85f * Pen.Fade), false);
+	DrawGradient(Up.Out, Up.Layer - 1, Up.Geometry, FVector2f(-1000.f, 900.f), FVector2f(3920.f, 600.f), Ink(0.85f * Pen.Fade), Ink(0.95f * Pen.Fade), false);
 	if (Details.IsValidIndex(Marked)) { Put(Up, Details[Marked].Text, Heading(27.f, 20), TextX, 936.f, EAlign::Center, Cream()); }
 
 	TArray<FString> Keys = { TEXT("A / D"), SideTekst::Turn, TEXT("W / S"), SideTekst::Zoom };
