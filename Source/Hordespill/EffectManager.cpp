@@ -2,6 +2,7 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "EchoRules.h"
 #include "Engine/StaticMesh.h"
 #include "HordespillTypes.h"
 #include "Materials/MaterialInterface.h"
@@ -15,10 +16,21 @@ namespace EffectLook
 	const FColor Leaf(0xA8, 0xE0, 0x3C);
 	const FColor LeafLight(0xE2, 0xF5, 0x7A);
 	const FColor Coral(0xFF, 0x6F, 0x7D);
+	const FColor Water(0x1E, 0x8C, 0xFF);
+	const FColor Foam(0xD2, 0xF6, 0xFF);
+	const FColor Violet(0x8A, 0x4D, 0xFF);
+	const FColor PaleGold(0xFF, 0xEE, 0xA8);
+	const FColor Void(0x12, 0x0A, 0x2E);
+	const FColor Rim(0xE6, 0xD8, 0xFF);
+	const FColor Steel(0xB9, 0xC6, 0xD2);
+	const FColor Spark(0x1F, 0xE0, 0xC4);
 
 	constexpr int32 MaxWaves = 16;
 	constexpr int32 WaveParts = 36;
 	constexpr float WaveTime = 0.38f;
+	constexpr int32 MaxEchoes = 96;
+	constexpr int32 EchoParts = 12;
+	constexpr float EchoTime = 0.3f;
 	constexpr int32 Petals = 5;
 
 	// Med full horde faar hver fiende faerre deler. Fargen paa kroppen viser fortsatt effekten.
@@ -69,6 +81,7 @@ void AEffectManager::BeginPlay()
 	SetUp(Balls, BallMesh, TEXT("/Engine/BasicShapes/Sphere.Sphere"), EffectLook::MaxBalls);
 	SetUp(Cones, ConeMesh, TEXT("/Engine/BasicShapes/Cone.Cone"), EffectLook::MaxCones);
 	Waves.Reserve(EffectLook::MaxWaves);
+	Echoes.Reserve(EffectLook::MaxEchoes);
 }
 
 void AEffectManager::SetUp(FPool& Pool, UInstancedStaticMeshComponent* Mesh, const TCHAR* MeshPath, int32 Count)
@@ -86,6 +99,7 @@ void AEffectManager::ResetForRun()
 {
 	Flowers.Reset();
 	Waves.Reset();
+	Echoes.Reset();
 }
 
 void AEffectManager::AddWave(const FHordeWave& Wave)
@@ -95,7 +109,13 @@ void AEffectManager::AddWave(const FHordeWave& Wave)
 	Waves.Add({ Wave, 0.f });
 }
 
-void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde)
+void AEffectManager::AddEcho(const FHordeEcho& Echo)
+{
+	// Fullt: resten synes paa blinket i kroppen.
+	if (Echoes.Num() < EffectLook::MaxEchoes) { Echoes.Add({ Echo, 0.f }); }
+}
+
+void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FScrapSim& Scrap, const FWildfireSim& Wildfire)
 {
 	if (!Balls.Mesh) { return; }
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
@@ -104,7 +124,10 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde)
 	Balls.Used = 0;
 	Cones.Used = 0;
 	DrawWaves();
+	DrawEchoes();
+	DrawScrap(Scrap);
 	DrawFlowers();
+	DrawWildfire(Wildfire);
 	DrawEnemies(Horde);
 	Flush(Balls);
 	Flush(Cones);
@@ -115,25 +138,47 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde)
 		Waves[Index].Age += DeltaSeconds;
 		if (Waves[Index].Age >= EffectLook::WaveTime) { Waves.RemoveAt(Index, EAllowShrinking::No); }
 	}
+	for (int32 Index = Echoes.Num() - 1; Index >= 0; --Index)
+	{
+		Echoes[Index].Age += DeltaSeconds;
+		if (Echoes[Index].Age >= EffectLook::EchoTime) { Echoes.RemoveAtSwap(Index, EAllowShrinking::No); }
+	}
 }
 
-FLinearColor AEffectManager::TintBody(const FLinearColor& Base, bool bBurning, int32 Charges, bool bRooted, float& OutGlow)
+FLinearColor AEffectManager::TintBody(const FLinearColor& Base, const FShownEffects& On, float& OutGlow)
 {
 	FLinearColor Color = Base;
 	OutGlow = 0.f;
-	if (bRooted)
+	if (On.bMagnetized)
+	{
+		Color = FMath::Lerp(Color, FMath::Lerp(FLinearColor(EffectLook::Steel), FLinearColor(EffectLook::Spark), 0.35f), 0.6f);
+		OutGlow = 0.2f;
+	}
+	if (On.bCrushed) { Color = FMath::Lerp(Color, FLinearColor(EffectLook::Void), 0.6f); }
+	if (On.bEcho)
+	{
+		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Violet), 0.45f);
+		OutGlow = 0.25f;
+	}
+	if (On.bSoaked)
+	{
+		// Vaat glans, ikke heldekkende, saa man fortsatt ser hvilken fiende det er.
+		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Water), 0.55f);
+		OutGlow = 0.3f;
+	}
+	if (On.bRooted)
 	{
 		// Lys og gulhvit, for groent forsvinner mot gresset.
 		Color = FMath::Lerp(Color, FMath::Lerp(FLinearColor(EffectLook::LeafLight), FLinearColor(Hordespill::Cream), 0.5f), 0.7f);
 		OutGlow = 0.3f;
 	}
-	if (Charges > 0)
+	if (On.Charges > 0)
 	{
-		const float Loaded = static_cast<float>(Charges) / ElementEffects::MaxCharges;
+		const float Loaded = static_cast<float>(On.Charges) / ElementEffects::MaxCharges;
 		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Pink), 0.45f + 0.45f * Loaded);
 		OutGlow = FMath::Max(OutGlow, 0.25f + 0.75f * Loaded);
 	}
-	if (bBurning)
+	if (On.bBurning)
 	{
 		Color = FMath::Lerp(Color, FLinearColor(Hordespill::Red), 0.7f);
 		OutGlow = FMath::Max(OutGlow, 0.5f);
@@ -152,15 +197,26 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 	const FLinearColor CreamColor(Hordespill::Cream);
 	const FLinearColor PinkColor(Pink);
 	const FLinearColor LemonColor(Lemon);
+	const FLinearColor WaterColor(Water);
+	const FLinearColor FoamColor(Foam);
+	const FLinearColor VioletColor(Violet);
+	const FLinearColor GoldColor(PaleGold);
+	const FLinearColor VoidColor(Void);
+	const FLinearColor RimColor(Rim);
+	const FLinearColor SteelColor(Steel);
+	const FLinearColor SparkColor(Spark);
 	const bool bMany = Horde.GetAliveCount() > ManyEnemies;
 	const int32 Flames = bMany ? 1 : 3;
 	const int32 Vines = bMany ? 3 : 6;
+	const int32 Drops = bMany ? 2 : 5;
+	const int32 Hours = bMany ? 4 : 8;
+	const int32 Shards = bMany ? 2 : 4;
 
 	for (int32 Index = 0; Index < Horde.Num(); ++Index)
 	{
 		if (!Horde.IsAlive(Index)) { continue; }
 		const FHordeEffects& On = Horde.GetEffects(Index);
-		if (On.Burn <= 0.f && On.Charges == 0 && On.Root <= 0.f) { continue; }
+		if (!FShownEffects(On).IsAny()) { continue; }
 
 		const FHordeEnemyState& State = Horde.GetState(Index);
 		const FVector2f& Flat = Horde.GetPosition(Index);
@@ -197,6 +253,53 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 				const double Angle = Clock * 4.0 + UE_DOUBLE_TWO_PI * Charge / (ElementEffects::MaxCharges - 1);
 				const double Beat = 1.0 + 0.2 * FMath::Sin(Clock * 14.0 + Charge);
 				Push(Balls, Ground + Around(Angle, 21.0 * PartSize, 88.0 * Height), FVector(25.0 * PartSize * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
+			}
+		}
+		if (On.Crush > 0.f)
+		{
+			// En svart kule over hodet, med lys skive. Den vokser naar fienden staar tett og tar mer skade.
+			const double Heavy = static_cast<double>(FMath::Min(On.Crowd, CrushedRules::MaxNeighbours)) / CrushedRules::MaxNeighbours;
+			const double Wide = (24.0 + 22.0 * Heavy) * PartSize * FMath::Min(1.f, On.Crush / 0.4f);
+			const FVector Place = Ground + FVector(0.0, 0.0, 112.0 * Height + 4.0 * FMath::Sin(Clock * 4.0 + Phase));
+			Push(Balls, Place, FVector(Wide), FQuat::Identity, VoidColor, 0.f);
+			Push(Balls, Place, FVector(Wide * 1.8, Wide * 1.8, 3.5), LeanOut(Clock * 2.0 + Phase, 0.3), RimColor, 1.2f + 1.2f * static_cast<float>(Heavy));
+		}
+		if (On.Magnet > 0.f)
+		{
+			// Spisser av staal som staar rett ut fra kroppen og dirrer, med gnister mellom.
+			const int32 AllShards = Shards * More;
+			const double Strength = PartSize * FMath::Min(1.f, On.Magnet / 0.5f);
+			for (int32 Shard = 0; Shard < AllShards; ++Shard)
+			{
+				const double Angle = Phase + UE_DOUBLE_TWO_PI * Shard / AllShards + 0.12 * FMath::Sin(Clock * 23.0 + Shard * 2.0);
+				Push(Cones, Ground + Around(Angle, 50.0 * Size, 62.0 * Height), FVector(13.0 * Strength, 13.0 * Strength, 40.0 * Strength), LeanOut(Angle, UE_DOUBLE_HALF_PI), SteelColor, 0.5f);
+				if (FMath::Sin(Clock * 19.0 + Shard * 2.7 + Phase) > 0.0) { Push(Balls, Ground + Around(Angle, 70.0 * Size, 62.0 * Height), FVector(13.0 * Strength), FQuat::Identity, SparkColor, 2.4f); }
+			}
+		}
+		if (On.Echo > 0.f)
+		{
+			// En ring av lys som snurrer fortere og trekker seg sammen til ekkoet slaar.
+			const double Closing = EchoRules::GetProgress(On.Echo);
+			const int32 AllHours = Hours * More;
+			const double Reach = (66.0 - 30.0 * Closing) * Size;
+			for (int32 Hour = 0; Hour < AllHours; ++Hour)
+			{
+				const double Angle = Phase + Closing * Closing * 9.0 + UE_DOUBLE_TWO_PI * Hour / AllHours;
+				const bool bHand = Hour == 0;
+				Push(Balls, Ground + Around(Angle, Reach, 46.0 * Height), FVector((bHand ? 24.0 : 14.0) * PartSize), FQuat::Identity, bHand ? GoldColor : VioletColor, 1.2f + 1.2f * static_cast<float>(Closing));
+			}
+		}
+		if (On.Soak > 0.f)
+		{
+			// Draaper som renner nedover kroppen. De blir faerre mot slutten, saa man ser at den toerker.
+			const double Wet = FMath::Min(1.f, On.Soak / 1.f);
+			const int32 AllDrops = More > 1 ? 5 * More : Drops;
+			for (int32 Drop = 0; Drop < AllDrops; ++Drop)
+			{
+				const double Angle = Phase + UE_DOUBLE_TWO_PI * Drop / AllDrops;
+				const double Fall = FMath::Frac(Clock * 1.1 + Phase + Drop * 0.37);
+				const double Thick = 19.0 * PartSize * Wet * (1.0 - 0.6 * Fall);
+				Push(Balls, Ground + Around(Angle, (34.0 + 14.0 * Fall) * Size, (86.0 - 78.0 * Fall) * Height), FVector(Thick, Thick, Thick * 1.7), FQuat::Identity, Drop % 2 == 0 ? FoamColor : WaterColor, 1.4f);
 			}
 		}
 		if (On.Root > 0.f)
@@ -250,6 +353,48 @@ void AEffectManager::DrawWaves()
 	}
 }
 
+void AEffectManager::DrawEchoes()
+{
+	using namespace EffectLook;
+	const FLinearColor VioletColor(Violet);
+	const FLinearColor GoldColor(PaleGold);
+	for (const FEchoLook& Look : Echoes)
+	{
+		const double Time = Look.Age / EchoTime;
+		const double Out = 1.0 - FMath::Square(1.0 - Time);
+		const double Radius = Look.Echo.Radius * (0.8 + 1.5 * Out);
+		const double Fade = 1.0 - Time;
+		const FVector Center(Look.Echo.Position.X, Look.Echo.Position.Y, 45.0);
+		for (int32 Part = 0; Part < EchoParts; ++Part)
+		{
+			// Streker som timene paa en urskive.
+			const double Angle = UE_DOUBLE_TWO_PI * Part / EchoParts;
+			const bool bLong = Part % 3 == 0;
+			Push(Balls, Center + Around(Angle, Radius, 0.0), FVector((bLong ? 52.0 : 30.0) * Fade, 11.0 * Fade, 11.0 * Fade), FQuat(FVector::UpVector, Angle), bLong ? GoldColor : VioletColor, 2.0f);
+		}
+	}
+}
+
+void AEffectManager::DrawScrap(const FScrapSim& Scrap)
+{
+	using namespace EffectLook;
+	const FLinearColor SteelColor(Steel);
+	const FLinearColor SparkColor(Spark);
+	for (const FScrap& Piece : Scrap.GetPieces())
+	{
+		const double Hop = FMath::Clamp(Piece.Age / FScrapSim::HopTime, 0.f, 1.f);
+		const bool bFlying = Piece.Speed > 0.f;
+		// Ligger paa bakken til noen trekker i det. Krymper bort hvis ingen gjoer det.
+		const double High = 10.0 + 70.0 * FMath::Sin(Hop * UE_DOUBLE_PI) + (bFlying ? FMath::Min(40.0, Piece.Speed * 0.08) : 0.0);
+		const double Left = bFlying ? 1.0 : FMath::Clamp((MagnetRules::ScrapLife - Piece.Age) / 0.5f, 0.f, 1.f);
+		const double Yaw = bFlying ? FMath::Atan2(Piece.Velocity.Y, Piece.Velocity.X) : Piece.Variation * UE_DOUBLE_TWO_PI + Hop * 6.0;
+		const FVector Place(Piece.Position.X, Piece.Position.Y, High);
+		const FQuat Turn(FVector::UpVector, Yaw);
+		Push(Balls, Place, FVector(bFlying ? 46.0 : 30.0, 15.0, 9.0) * Left, Turn, SteelColor, 0.6f);
+		Push(Balls, Place, FVector(bFlying ? 70.0 : 13.0, 7.0, 13.0) * Left, Turn, SparkColor, 2.2f);
+	}
+}
+
 void AEffectManager::DrawFlowers()
 {
 	using namespace EffectLook;
@@ -272,6 +417,35 @@ void AEffectManager::DrawFlowers()
 			Push(Balls, Head + Around(Angle, 17.0 * Size, 3.0 * Size), FVector(30.0, 20.0, 7.0) * Size, Rotation, Petal, 0.6f);
 		}
 		Push(Balls, Head + FVector(0.0, 0.0, 5.0 * Size), FVector(15.0, 15.0, 10.0) * Size, FQuat::Identity, Center, 0.8f);
+	}
+}
+
+void AEffectManager::DrawWildfire(const FWildfireSim& Wildfire)
+{
+	using namespace EffectLook;
+	const FLinearColor FlameOuter = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
+	const FLinearColor FlameInner(Hordespill::Yellow);
+	const FLinearColor PetalColor(Coral);
+	for (const FBurningFlower& Fire : Wildfire.GetBurning())
+	{
+		const double Phase = FMath::Frac(Fire.Id * 0.618034) * UE_DOUBLE_TWO_PI;
+		// Blaffer opp, og dabber av den siste biten.
+		const double Strength = FMath::Min(1.f, Fire.Age / 0.15f) * FMath::Clamp((WildfireRules::BurnTime - Fire.Age) / 0.6f, 0.f, 1.f);
+		const FVector Ground(Fire.Position.X, Fire.Position.Y, 0.0);
+		// Flat glo viser hvor det er farlig for fiendene.
+		Push(Balls, Ground + FVector(0.0, 0.0, 1.0), FVector(120.0, 120.0, 6.0) * Strength, FQuat::Identity, FlameOuter, 0.6f);
+		for (int32 Flame = 0; Flame < 3; ++Flame)
+		{
+			const double Angle = Phase + UE_DOUBLE_TWO_PI * Flame / 3.0;
+			const double Tall = (Flame == 0 ? 96.0 : 66.0) * Strength * (1.0 + 0.25 * FMath::Sin(Clock * (16.0 + 3.0 * Flame) + Phase * 5.0));
+			Push(Cones, Ground + Around(Angle, 20.0, Tall * 0.5), FVector(38.0 * Strength, 38.0 * Strength, Tall), LeanOut(Clock * 3.0 + Phase + Flame, 0.18), Flame == 0 ? FlameInner : FlameOuter, 1.7f);
+		}
+		// Kronblader som loeftes av varmen, saa den ikke ligner paa vanlig ild.
+		for (int32 Petal = 0; Petal < 3; ++Petal)
+		{
+			const double Rise = FMath::Frac(Clock * 0.7 + Phase + Petal / 3.0);
+			Push(Balls, Ground + Around(Phase + Petal * 2.1 + Rise * 3.0, 30.0 + 26.0 * Rise, 40.0 + 130.0 * Rise), FVector(17.0, 11.0, 5.0) * (Strength * (1.0 - Rise)), FQuat(FVector::UpVector, Clock * 4.0 + Petal), PetalColor, 1.5f);
+		}
 	}
 }
 

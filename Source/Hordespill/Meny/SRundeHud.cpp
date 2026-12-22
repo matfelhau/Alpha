@@ -363,10 +363,10 @@ int32 SRundeHud::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 	const float Scale = FMath::Clamp(FMath::Min(Size.X / 1920.f, Size.Y / 1080.f), 0.3f, 4.f);
 	const FGeometry Page = Geometry.MakeChild(Size / Scale, FSlateLayoutTransform(Scale));
 	// Det som hoerer til verden, ligger under resten av skjermen.
-	const FPen World{ Out, Layer, Page, Size.X / Scale, Size.Y / Scale, View->Shown };
+	const FPen World{ Out, Layer, Page, Size.X / Scale, Size.Y / Scale, View->Shown * (1.f - View->Quiet) };
 	// Tallene og buene bruker de fem foerste.
 	constexpr int32 Own = 5;
-	const int32 Above = FRundeLagListe::Draw(Layers.Under, FPen{ Out, Layer + Own, Page, World.W, World.H, World.Fade }, *View);
+	const int32 Above = FRundeLagListe::Draw(Layers.Under, FPen{ Out, Layer + Own, Page, World.W, World.H, View->Shown }, *View);
 	const FPen Pen{ Out, Above, Page, World.W, World.H, World.Fade };
 
 	DrawNumbers(World, *View);
@@ -400,5 +400,5 @@ int32 SRundeHud::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 	const float Kills = Put(Quiet, RundeTekst::Grouped(View->Kills), Body(21.f, EWeight::SemiBold), Pen.W - 48.f, KillsY, EAlign::Right, Cream());
 	DrawIcon(Quiet, TEXT("Skull"), FVector2f(Pen.W - 48.f - Kills - 28.f, KillsY), 12.5f, Gold(Quiet.Fade), 2.1f);
 	if (View->Fps > 0) { Put(Pen, GameText::Fps(View->Fps), Body(10.f), Pen.W - 16.f, Pen.H - 14.f, EAlign::Right, Cream(0.6f)); }
-	return FRundeLagListe::Draw(Layers.Over, FPen{ Out, Above + 8, Page, Pen.W, Pen.H, Pen.Fade }, *View);
+	return FRundeLagListe::Draw(Layers.Over, FPen{ Out, Above + 8, Page, Pen.W, Pen.H, View->Shown }, *View);
 }

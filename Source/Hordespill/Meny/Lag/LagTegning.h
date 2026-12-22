@@ -17,6 +17,8 @@ struct FKartmerke
 struct FRundeLagVisning
 {
 	int32 Streak = 0;
+	/** 0 mens ankomsten til en boss fyller skjermen. Nedtellingen vises uansett. */
+	float Quiet = 1.f;
 	float StreakShown = 0.f;
 	float StreakLeft = 0.f;
 	float StreakPop = 0.f;

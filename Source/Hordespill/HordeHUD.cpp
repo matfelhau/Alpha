@@ -74,6 +74,9 @@ void AHordeHUD::DrawHUD()
 	const float Step = 6.f * static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1));
 	View->Shown = bMenuHides || GameMode->IsRunOver() ? FMath::Max(0.f, View->Shown - Step) : FMath::Min(1.f, View->Shown + Step);
 	CountFps();
+	// Maalerne viker mens bossen presenteres.
+	const AHordeManager* Horde = GameMode->GetHorde();
+	View->Quiet = Horde && Horde->GetBosses() ? Horde->GetBosses()->GetMoments().GetArrival() : 0.f;
 	if (bMenuHides) { return; }
 
 	if (!HudFont)
@@ -332,7 +335,7 @@ void AHordeHUD::DrawLevelUp(const AHordeGameMode& GameMode)
 	const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
 	// Lavere og mindre under en bosskamp, saa den ikke dekker bossen og navnet paa angrepet.
 	const bool bBoss = View->Boss.Shown > 0.f;
-	PutText(GameText::LevelUp(Pickups->GetProgress().GetLevel()), ScreenW * 0.5f, ScreenH * (bBoss ? 0.74f : 0.27f), (bBoss ? 34.f : 52.f) * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
+	PutText(GameText::LevelUp(Pickups->GetProgress().GetLevel()), ScreenW * 0.5f, ScreenH * (bBoss ? 0.66f : 0.27f), (bBoss ? 34.f : 52.f) * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
 }
 
 void AHordeHUD::DrawWarning(const AHordeGameMode& GameMode)

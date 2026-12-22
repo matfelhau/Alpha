@@ -122,6 +122,8 @@ struct FRundeVisning
 	float Shown = 0.f;
 	/** Hvor synlige tallene og linjene er. 0 naar det er rolig, se FRundeRo. */
 	float Awake = 1.f;
+	/** 1 mens en boss presenteres. Da viker maalerne, men ikke lagene i HudLag.h. */
+	float Quiet = 0.f;
 
 	float Health = 0.f;
 	/** Livet foer den groenne delen, se FRundeHeling. */

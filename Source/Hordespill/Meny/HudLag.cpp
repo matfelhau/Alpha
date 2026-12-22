@@ -33,7 +33,7 @@ int32 FRundeLagListe::Draw(const TArray<FDel>& Layers, RundeTegning::FPen Pen, c
 	const float Fade = Pen.Fade;
 	for (const FDel& Part : Layers)
 	{
-		Pen.Fade = Part.bQuiet ? Fade * View.Awake : Fade;
+		Pen.Fade = Part.bQuiet ? Fade * View.Awake * (1.f - View.Quiet) : Fade;
 		if (Pen.Fade > 0.f) { Part.Layer->Draw(Pen, View); }
 		Pen.Layer += LayersEach;
 	}
