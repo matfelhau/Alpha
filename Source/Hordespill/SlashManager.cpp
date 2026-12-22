@@ -1,6 +1,7 @@
 #include "SlashManager.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
+#include "AbilityManager.h"
 #include "ElementEffects.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
@@ -13,6 +14,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Meadow/MeadowManager.h"
 #include "ProceduralMeshComponent.h"
+#include "Talents/TalentEffects.h"
 #include "Upgrades/HordeUpgrades.h"
 
 namespace SlashLook
@@ -148,18 +150,28 @@ void ASlashManager::ResetForRun()
 
 bool ASlashManager::GetSettings(const AIldriPawn& Ildri, FSlashSettings& Out) const
 {
-	if (UHordeSelection::HasAbility(this, TEXT("RadiantArc"))) { Out = SlashNumbers::GetArc(Ildri.GetElement()); }
-	else if (UHordeSelection::HasAbility(this, SlashLook::Reap)) { Out = SlashNumbers::GetReap(); }
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const int32 Level = GameMode && GameMode->GetAbilities() ? GameMode->GetAbilities()->GetBasicLevel() : 1;
+	if (UHordeSelection::HasAbility(this, TEXT("RadiantArc")))
+	{
+		Out = SlashNumbers::GetArc(Ildri.GetElement());
+		TalentEffects::ApplyArc(Out, Level);
+	}
+	else if (UHordeSelection::HasAbility(this, SlashLook::Reap))
+	{
+		Out = SlashNumbers::GetReap();
+		TalentEffects::ApplyReap(Out, Level);
+	}
 	else if (UHordeSelection::HasAbility(this, TEXT("FlareKick"))) { Out = SlashNumbers::GetKick(); }
 	else { return false; }
-	if (const AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { Out = SlashNumbers::WithFactors(Out, GameMode->GetFactors()); }
+	if (GameMode) { Out = SlashNumbers::WithFactors(Out, GameMode->GetFactors()); }
 	return true;
 }
 
 void ASlashManager::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	if (!Ildri || !Horde) { return; }
@@ -207,7 +219,8 @@ void ASlashManager::Tick(float DeltaSeconds)
 		int32 Kills = 0;
 		// Treffet faller paa samme bilde som i animasjonen.
 		const FSlashSettings& Swing = Sim.GetSwing();
-		Horde->HitInCircle(Body, Swing.Radius, Swing.Damage, Swing.Knockback, EffectFor(Ildri->GetElement()), Sim.GetStruck(),
+		const float Crit = GameMode->RollCrit();
+		Horde->HitInCircle(Body, Swing.Radius, Swing.Damage * Crit, Swing.Knockback, EffectFor(Ildri->GetElement()), Sim.GetStruck(),
 			[this](const FVector2f& Offset, float EnemyRadius) { return Sim.IsInArc(Offset, EnemyRadius); },
 			[&](const FHordeHit& Hit) { bHit = true; Kills += Hit.bKilled ? 1 : 0; AMeadowManager::HitGrass(*GameMode, Hit.Location, EffectFor(Ildri->GetElement())); });
 		if (bWaveNext)
@@ -217,7 +230,7 @@ void ASlashManager::Tick(float DeltaSeconds)
 		}
 		bWaveNext = false;
 		Ildri->Heal(Ildri->GetMaxHealth() * GameMode->GetUpgrades()->GetWeapon().GetSweepHeal(Kills));
-		if (bHit) { Ildri->AddCameraKick((Kills > 0 ? SlashLook::KillKick : SlashLook::HitKick) + (Sim.IsHeavy() ? SlashLook::HeavyKick : 0.f)); }
+		if (bHit) { Ildri->AddCameraKick((Kills > 0 ? SlashLook::KillKick : SlashLook::HitKick) + (Sim.IsHeavy() || Crit > 1.f ? SlashLook::HeavyKick : 0.f)); }
 	}
 	Draw(Ildri);
 	DrawWaves(Ildri);
@@ -262,9 +275,11 @@ void ASlashManager::Draw(const AIldriPawn* Ildri)
 	const FVector Base(FVector2D(Ildri->GetActorLocation()), Ildri->GetSweepHeight());
 	const double Radius = Sim.GetSwing().Radius;
 	DrawPetals(Base, bPetals);
-	DrawArc(Trail, Paint, Base, Radius * InnerShare, Radius, Color, [this](float Along)
+	// En hel ring paa skraa ville hatt et hopp der den moeter seg selv.
+	const bool bTilt = Sim.IsHeavy() && Sim.GetSwing().Arc < 359.f;
+	DrawArc(Trail, Paint, Base, Radius * InnerShare, Radius, Color, [this, bTilt](float Along)
 	{
-		return FArcEdge{ Sim.GetAngle(Along), Sim.IsHeavy() ? HeavyTilt * (1.f - 2.f * Along) : 0.f, Along };
+		return FArcEdge{ Sim.GetAngle(Along), bTilt ? HeavyTilt * (1.f - 2.f * Along) : 0.f, Along };
 	});
 }
 

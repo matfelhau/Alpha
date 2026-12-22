@@ -26,6 +26,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Meny/MenyActor.h"
+#include "Meny/InnstillingLagring.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -242,48 +243,11 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		MoveAction->ValueType = EInputActionValueType::Axis2D;
 		MoveAction->AccumulationBehavior = EInputActionAccumulationBehavior::Cumulative;
 
-		auto MapMove = [this](const FKey& Key, bool bVertical, bool bNegative)
-		{
-			FEnhancedActionKeyMapping& Mapping = InputMapping->MapKey(MoveAction, Key);
-			if (bNegative) { Mapping.Modifiers.Add(NewObject<UInputModifierNegate>(InputMapping.Get())); }
-			if (bVertical) { Mapping.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(InputMapping.Get())); }
-		};
-		MapMove(EKeys::W, true, false);
-		MapMove(EKeys::S, true, true);
-		MapMove(EKeys::D, false, false);
-		MapMove(EKeys::A, false, true);
-		MapMove(EKeys::Up, true, false);
-		MapMove(EKeys::Down, true, true);
-		MapMove(EKeys::Right, false, false);
-		MapMove(EKeys::Left, false, true);
-
-		FEnhancedActionKeyMapping& Stick = InputMapping->MapKey(MoveAction, EKeys::Gamepad_Left2D);
-		Stick.Modifiers.Add(NewObject<UInputModifierDeadZone>(InputMapping.Get()));
-
-		InputMapping->MapKey(RestartAction, EKeys::R);
-		InputMapping->MapKey(ConfirmAction, EKeys::Enter);
-		InputMapping->MapKey(ConfirmAction, EKeys::SpaceBar);
-		InputMapping->MapKey(ConfirmAction, EKeys::Gamepad_FaceButton_Bottom);
-		InputMapping->MapKey(ConfirmAction, EKeys::Gamepad_Special_Right);
-		InputMapping->MapKey(QuitAction, EKeys::Escape);
-		InputMapping->MapKey(TrainingAction, EKeys::T);
-		InputMapping->MapKey(TrainingAction, EKeys::Gamepad_Special_Left);
-
-		const FKey AbilityKeys[AAbilityManager::NumSlots][2] = { { EKeys::Q, EKeys::Gamepad_LeftShoulder }, { EKeys::E, EKeys::Gamepad_RightShoulder } };
-		for (int32 Slot = 0; Slot < AAbilityManager::NumSlots; ++Slot)
-		{
-			UInputAction* Action = NewObject<UInputAction>(this, *FString::Printf(TEXT("IldriAbility%d"), Slot));
-			AbilityActions.Add(Action);
-			for (const FKey& Key : AbilityKeys[Slot]) { InputMapping->MapKey(Action, Key); }
-		}
-		const FKey HelperKeys[TeamRules::NumHelpers][2] = { { EKeys::F, EKeys::Gamepad_LeftTrigger }, { EKeys::C, EKeys::Gamepad_RightTrigger } };
-		for (int32 Helper = 0; Helper < TeamRules::NumHelpers; ++Helper)
-		{
-			UInputAction* Action = NewObject<UInputAction>(this, *FString::Printf(TEXT("IldriHelper%d"), Helper));
-			HelperActions.Add(Action);
-			for (const FKey& Key : HelperKeys[Helper]) { InputMapping->MapKey(Action, Key); }
-		}
+		for (int32 Slot = 0; Slot < AAbilityManager::NumSlots; ++Slot) { AbilityActions.Add(NewObject<UInputAction>(this, *FString::Printf(TEXT("IldriAbility%d"), Slot))); }
+		for (int32 Helper = 0; Helper < TeamRules::NumHelpers; ++Helper) { HelperActions.Add(NewObject<UInputAction>(this, *FString::Printf(TEXT("IldriHelper%d"), Helper))); }
+		if (UInnstillingLagring* Settings = UInnstillingLagring::Get()) { Settings->OnKeysChanged.AddUObject(this, &AIldriPawn::MapKeys); }
 	}
+	MapKeys();
 
 	const APlayerController* PlayerController = Cast<APlayerController>(GetController());
 	const ULocalPlayer* LocalPlayer = PlayerController ? PlayerController->GetLocalPlayer() : nullptr;
@@ -300,6 +264,45 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	Enhanced->BindAction(TrainingAction, ETriggerEvent::Started, this, &AIldriPawn::OnTrainingPressed);
 	for (int32 Slot = 0; Slot < AbilityActions.Num(); ++Slot) { Enhanced->BindAction(AbilityActions[Slot].Get(), ETriggerEvent::Started, this, &AIldriPawn::OnAbilityPressed, Slot); }
 	for (int32 Helper = 0; Helper < HelperActions.Num(); ++Helper) { Enhanced->BindAction(HelperActions[Helper].Get(), ETriggerEvent::Started, this, &AIldriPawn::OnHelperPressed, Helper); }
+}
+
+void AIldriPawn::MapKeys()
+{
+	const FMenyTaster& Keys = UInnstillingLagring::GetCurrentKeys();
+	InputMapping->UnmapAll();
+	auto MapMove = [this](const FKey& Key, bool bVertical, bool bNegative)
+	{
+		FEnhancedActionKeyMapping& Mapping = InputMapping->MapKey(MoveAction, Key);
+		if (bNegative) { Mapping.Modifiers.Add(NewObject<UInputModifierNegate>(InputMapping.Get())); }
+		if (bVertical) { Mapping.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(InputMapping.Get())); }
+	};
+	MapMove(Keys.Get(EMenytast::Up, false), true, false);
+	MapMove(Keys.Get(EMenytast::Down, false), true, true);
+	MapMove(Keys.Get(EMenytast::Right, false), false, false);
+	MapMove(Keys.Get(EMenytast::Left, false), false, true);
+	// Pilene gaar alltid, saa lenge de ikke er valgt til noe annet.
+	if (!Keys.IsUsed(EKeys::Up)) { MapMove(EKeys::Up, true, false); }
+	if (!Keys.IsUsed(EKeys::Down)) { MapMove(EKeys::Down, true, true); }
+	if (!Keys.IsUsed(EKeys::Right)) { MapMove(EKeys::Right, false, false); }
+	if (!Keys.IsUsed(EKeys::Left)) { MapMove(EKeys::Left, false, true); }
+	FEnhancedActionKeyMapping& Stick = InputMapping->MapKey(MoveAction, EKeys::Gamepad_Left2D);
+	Stick.Modifiers.Add(NewObject<UInputModifierDeadZone>(InputMapping.Get()));
+
+	for (const bool bPad : { false, true })
+	{
+		InputMapping->MapKey(RestartAction, Keys.Get(EMenytast::Restart, bPad));
+		InputMapping->MapKey(QuitAction, Keys.Get(EMenytast::Pause, bPad));
+		InputMapping->MapKey(TrainingAction, Keys.Get(EMenytast::Training, bPad));
+		for (int32 Helper = 0; Helper < HelperActions.Num(); ++Helper) { InputMapping->MapKey(HelperActions[Helper], Keys.Get(static_cast<EMenytast>(static_cast<int32>(EMenytast::Helper1) + Helper), bPad)); }
+		for (int32 Slot = 0; Slot < AbilityActions.Num(); ++Slot) { InputMapping->MapKey(AbilityActions[Slot], Keys.Get(static_cast<EMenytast>(static_cast<int32>(EMenytast::Ability1) + Slot), bPad)); }
+	}
+	// Esc pauser alltid.
+	if (Keys.Get(EMenytast::Pause, false) != EKeys::Escape) { InputMapping->MapKey(QuitAction, EKeys::Escape); }
+	for (const FKey& Key : { EKeys::Enter, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom }) { InputMapping->MapKey(ConfirmAction, Key); }
+
+	const APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	const ULocalPlayer* LocalPlayer = PlayerController ? PlayerController->GetLocalPlayer() : nullptr;
+	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LocalPlayer)) { Subsystem->RequestRebuildControlMappings(); }
 }
 
 void AIldriPawn::OnRestartPressed()
@@ -418,7 +421,11 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, boo
 	Hits.Add(Hit);
 	HitProtection = IldriPawnPriv::HitProtectionTime;
 	AddCameraKick(0.8f);
-	if (GameMode) { GameMode->GetRunLog().AddHit(); }
+	if (GameMode)
+	{
+		GameMode->GetRunLog().AddHit();
+		GameMode->GetCounter().AddHit(Kind, Hit.Before - Hit.After, bShot);
+	}
 
 	// Paa Training Ground reiser hun seg med en gang.
 	if (!IsAlive() && GameMode && GameMode->GetTraining()) { Health = GetMaxHealth(); }
@@ -684,10 +691,12 @@ void AIldriPawn::TickCamera(float DeltaSeconds, bool bSnap)
 
 	const FRotator Rotation(NearPitch < 0.f ? NearPitch : CameraPitch, NearYaw, 0.f);
 	const FRotationMatrix Axes(Rotation);
-	const float Amount = ShakeAmplitude * ShakeLevel;
+	const UInnstillingLagring* Settings = UInnstillingLagring::Get();
+	const float Amount = ShakeAmplitude * ShakeLevel * (Settings ? Settings->GetScreenShake() : 1.f);
+	const float Wanted = NearCamera > 0.f ? NearCamera : CameraDistance * (Settings ? Settings->GetCameraScale() : 1.f);
 	const FVector Shake = Axes.GetUnitAxis(EAxis::Y) * (Amount * FMath::PerlinNoise1D(ShakeTime * 19.f))
 		+ Axes.GetUnitAxis(EAxis::Z) * (Amount * FMath::PerlinNoise1D(ShakeTime * 19.f + 71.3f));
-	Camera->SetWorldLocationAndRotation(CameraFocus - Rotation.Vector() * (NearCamera > 0.f ? NearCamera : CameraDistance) + Shake, Rotation);
+	Camera->SetWorldLocationAndRotation(CameraFocus - Rotation.Vector() * Wanted + Shake, Rotation);
 }
 
 // --- Plassholderfigur ---

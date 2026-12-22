@@ -610,7 +610,7 @@ def shop_buy(v):
     return rom(legg(*mynt, (0.12, klokke(A5, 0.9, 0.2), 0.3), (0.2, klokke(D6, 1.0, 0.24), 0.34), (0, dunk(230, 110, 0.12, 0.03), 0.4)), 0.3, 0.24, 9000)
 
 
-# --- Tamsin, Fire ---
+# --- Ronja, Fire ---
 
 @lyd(3, -16)
 def flare_kick(v):
@@ -635,7 +635,7 @@ def flashpoint(v):
     return rom(varm(legg((0, gnist, 1), *smell, (0.35, knitring(1.1, 70), 0.16)), 1.4), 0.4, 0.28, 4500)
 
 
-# --- Clementine, Bloom ---
+# --- Maya, Bloom ---
 
 @lyd(3, -18)
 def petal_ring(v):
@@ -665,7 +665,7 @@ def golden_hour(v):
     return rom(legg((0, storm, 0.8), (0, blad, 0.3), *akk, (0, kor, 0.05), (0.35, dunk(150, 45, 0.9, 0.24), 0.9), (0.4, glitter(1.8, 34, (D6, FS6, A6, B5), 0.14, 1.2), 0.09)), 0.7, 0.36, 7500)
 
 
-# --- Isolde, Water ---
+# --- Cinderella, Water ---
 
 @lyd(3, -20)
 def drizzle(v):
@@ -693,7 +693,7 @@ def first_frost(v):
     return rom(legg((0, frys, 0.8), (0.6, knus, 1)), 0.5, 0.32, 9500)
 
 
-# --- Sable, Time ---
+# --- Mia, Time ---
 
 @lyd(3, -17)
 def nightfall(v):

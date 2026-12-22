@@ -16,8 +16,9 @@ void SMenyKnapp::Construct(const FArguments& Args)
 
 	const TSharedRef<STextBlock> Label = SNew(STextBlock)
 		.Text(Args._Text)
-		.Font(bCentered ? MenyStil::Body(Args._Size, MenyStil::EWeight::SemiBold, 80) : MenyStil::Heading(Args._Size, 30))
+		.Font(MenyStil::Scaled(bCentered ? MenyStil::Body(Args._Size, MenyStil::EWeight::SemiBold, 80) : MenyStil::Heading(Args._Size, 30)))
 		.ColorAndOpacity(this, &SMenyKnapp::GetTextColor);
+	Name = Label;
 	if (bCentered)
 	{
 		ChildSlot.HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(28.f, 0.f) [ Label ];
@@ -32,10 +33,15 @@ void SMenyKnapp::Construct(const FArguments& Args)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Label ]
 			+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right).VAlign(VAlign_Center)
 			[
-				SNew(STextBlock).Text(Args._Note).Font(MenyStil::Body(14.f, MenyStil::EWeight::Medium, 40)).ColorAndOpacity(MenyStil::Cream(0.6f))
+				SNew(STextBlock).Text(Args._Note).Font(MenyStil::Scaled(MenyStil::Body(14.f, MenyStil::EWeight::Medium, 40))).ColorAndOpacity(MenyStil::Cream(0.6f))
 			]
 		]
 	];
+}
+
+float SMenyKnapp::GetTextEnd() const
+{
+	return 46.f + 10.f * Glow + (Name ? static_cast<float>(Name->GetDesiredSize().X) : 0.f);
 }
 
 FSlateColor SMenyKnapp::GetTextColor() const

@@ -22,13 +22,14 @@
   - Time, Echo: en del av skaden treffer samme fiende én gang til etter to sekunder. Et ekko lager aldri nye ekko. Tallene, og at Aurora kan velge Time, er valgt av Claude
   - Gravity, Crushed: fiender dras sammen, men aldri mot spilleren, og tar mer skade når de står i klynge. Bosser dras ikke. Tallene, og at Aurora kan velge Gravity, er valgt av Claude
   - Magnetism, Magnetized: fiender som dør, etterlater skrap, og levende magnetiserte fiender trekker til seg skrapet og prosjektilene til spilleren. Tallene, og at Aurora kan velge Magnetism, er valgt av Claude
-  - Ink, Inked: merkede fiender deler smerten. En del av skaden én av dem tar, treffer også de andre, men går aldri videre derfra. Hører til Odette Quill. Tallene, og taket på hvor mye som deles, er valgt av Claude
+  - Ink, Inked: merkede fiender deler smerten. En del av skaden én av dem tar, treffer også de andre, men går aldri videre derfra. Hører til Frida. Tallene, og taket på hvor mye som deles, er valgt av Claude
 - Spilleren kan få et element til senere i runden, som et kort ved nytt nivå, og elementene reagerer med hverandre. Første reaksjon: Burning og Rooted får hagen til å brenne. At kortet kommer på det femte valget, at det gir Fire, Sound eller Bloom, og tallene for brannen, er valgt av Claude
 - Living Meadow: gresset svarer på elementet. Fire kommer først: gresset tar fyr, brannen sprer seg og gir fiender Burning, og brent gress er borte en stund. Tallene ligger i Meadow/MeadowSim.h
 - Angrepene kommer fra kroppen, aldri fra våpenet. Våpen er passive og vises bare på Weapon-fanen
 - Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
 - Ved nytt nivå stopper runden, og spilleren velger ett av tre kort. Hvert kort kan tas flere ganger og blir sterkere
 - Kortene har 3, 4 eller 5 stjerner, som gir ett, to eller tre nivåer. Sjansen for 5 øker til den kommer, senest på det tiende valget
+- Card Sets: tre kort av samme slag (Attack, Speed eller Life) gir en liten, fast fordel ut runden
 - Ved kortvalget kan spilleren bytte kortene (Reroll), fjerne et kort ut runden (Banish) eller spare et til neste nivå (Hold). Kortene viser evnen de passer best til, og kan snus for å se alle nivåene
 - Et kort med 5 stjerner snus med lys, og en powerup på maks nivå får et eget øyeblikk og gullikon. Fusion har sin egen skjerm, og veien dit vises i pausen og ved kortvalget
 - Spilleren kan merke opptil tre favoritter og la spillet velge kort etter en liste (Auto Pick). Det endrer ikke sjansene
@@ -40,6 +41,9 @@
 - Skjermen under runden viser rekken av drap uten pause, det spilleren plukker opp, et lite kart over horden, og korte setninger fra figuren. Etter pause og kortvalg telles det ned fra tre før runden går videre. Alle fem kan slås av
 - Valutaer: Starlight tjenes i runder. Moonglass er premium og veksles én til én til Starlight, bare den veien. Trekk og Shards tar bare Starlight som er tjent i runder. Embers er til Talents og Shards til våpen
 - Shop i hovedmenyen. Moonglass vises, men kan ikke kjøpes ennå, og ingen betaling er koblet til. Priser og belønninger er forslag og står i Source/Hordespill/Shop/WalletSim.h
+- Records i hovedmenyen: rekordene, en detaljert statistikk med nisjetall, og Field Guide over fiendene
+- Cards i hovedmenyen: alle kortene, med hvor mange ganger de er valgt og hva de gir. Kort som ikke er funnet, er skjult
+- Figurene har egne tall for liv, fart og krit. De vises på Stats-fanen og side om side på Compare.
 - Play går innom Prepare før runden. Der velger spilleren figur, element og to hjelpere, og ser bossene som kommer og beste tid
 - Fra Characters åpnes egne sider for hver figur: snu henne og velge positur (Pose), se evnene i bruk (Watch), historien (Story), båndet (Bond) og elementet (Element), og samlingen av alle våpen og figurer (Weapons, Collection)
 - Bond øker når figuren spilles, og åpner bare historier og positurer. Det gjør aldri angrepene sterkere
@@ -49,17 +53,20 @@
 
 ## Forslag, ikke endelig bestemt
 - Fusion er bestemt: en powerup på maks nivå og signaturvåpenet gir et eget 5★-kort. Navn, krav og virkning er forslag: Daybreak (Aurora, Power), hvert sveip sender en bølge i alle retninger. Wall of Sound (Lyric, Tempo), hver ring får to ekko. Wild Garden (Juniper, Reach), Reap går hele veien rundt og når lenger
+- Settene: Power, Reach og Potency er Attack (+10 % skade). Tempo og Swift er Speed (+8 % angrepsfart). Magnet, Vitality og Mend er Life (+15 % maks liv). Kort fra kister teller. Tallene står i `SetRules`
 - Antallet per runde: to Reroll, ett Banish og ett Hold. Hvilke evner hvert kort passer til, står i `UpgradeRules::GetGoodWith`
-- Tamsin er Fire: Flare Kick, Wildfire Dash (Q) og Flashpoint (E). Maya (id clementine) er Bloom: Petal Ring, Safe Garden (Q) og Golden Hour (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
-- Cinderella (id isolde) er Water: Drizzle, Stillwater (Q) og First Frost (E). Sable er Time: Nightfall, Borrowed Time (Q) og Midnight (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
-- Signaturvåpnene Winter's Vow (Cinderella), Ember Waltz (Tamsin), Nightshade (Sable), Sunday Best (Maya) og Last Word (Odette): utseendet er godkjent, men navnene og virkningene er forslag, og de gir ingen virkning ennå
-- Odette er Ink: Long Stroke, Second Draft (Q) og Final Page (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
-- Luna og Vesper kan prøves med Fireball fra Aurora. Navnet Luna er valgt av Mathias, Vesper er et arbeidsnavn. Element, våpen og evner er ikke bestemt
+- Ronja (id tamsin) er Fire: Flare Kick, Wildfire Dash (Q) og Flashpoint (E). Maya (id clementine) er Bloom: Petal Ring, Safe Garden (Q) og Golden Hour (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
+- Cinderella (id isolde) er Water: Drizzle, Stillwater (Q) og First Frost (E). Mia (id sable) er Time: Nightfall, Borrowed Time (Q) og Midnight (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
+- Signaturvåpnene Winter's Vow (Cinderella), Ember Waltz (Ronja), Nightshade (Mia), Sunday Best (Maya) og Last Word (Frida): utseendet er godkjent, men navnene og virkningene er forslag, og de gir ingen virkning ennå
+- Frida (id odette) er Ink: Long Stroke, Second Draft (Q) og Final Page (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
+- Luna og Selma (id vesper) kan prøves med Fireball fra Aurora. Navnene er bestemt. Element, våpen og evner er ikke bestemt
 - Tallene for Bond (BondRules i Meny/Figursider/BondSim.h), når hver positur åpnes, og historiene i Meny/Figursider/FigurHistorie.cpp. Historiene er skrevet av Claude og ikke lest av Mathias ennå
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver
-- Prisene på talents (Talents/TalentSim.h) og hva nivå 3 og 5 gjør med hver evne (Meny/TalentVisning.cpp)
+- Merkene i Field Guide og hvor lang en runde må være for å telle som fullført (Records/RecordBook.h), og tekstene om fiendene
+- Liv, fart, kritsjanse og kritskade per figur (Stats i Config/DefaultGame.ini), og at kritiske treff bare gjelder grunnangrepet og Burst, og da alle angrepet treffer
+- Prisene på talents (Talents/TalentSim.h) og hva nivå 3 og 5 gjør med hver evne (tall i Talents/TalentEffects.h, tekst i Meny/TalentVisning.cpp)
 - Senere kort skal endre hvordan angrep virker, ikke bare øke tall
 - To riktige oppgraderinger kan smelte sammen til en sterkere
 - Runder på 10-15 minutter med bølger, minibosser og sluttboss

@@ -2,11 +2,25 @@
 	{
 		"version": "v11",
 		"date": "2026-12-22",
-		"title": "Shop and Summon",
+		"title": "Shop, Talents and goals",
 		"changes": [
+			"New look for Trail and Burst: a crown of flames for Fire, woven vines and petals for Bloom, and bars that beat in a ring for Sound",
+			"The Bellwether, Mother Lantern, Lancer and Thornback have clearer faces, horns and wings",
 			"Shop: earn Starlight in runs and spend it on boons and Shards",
+			"New filled symbols for every element and almost every card",
 			"Shards buy a 4-star weapon you choose, or temper one you own",
-			"Summon: spend Starlight on characters and weapons, with every chance shown"
+			"Summon: spend Starlight on characters and weapons, with every chance shown",
+			"Talents: spend Embers to strengthen and change the abilities of Aurora, Lyric and Juniper",
+			"Card Sets: three Attack, Speed or Life cards give a small bonus for the rest of the run",
+			"Milestones with rewards, and one you can pin as a quest during a run",
+			"Your team stands behind you in the main menu, by day, evening or night",
+			"A profile with your name and title, and hints for your first run",
+			"Change any key or controller button, and set text size, camera distance and screen shake in Settings",
+			"Rings at your feet show when your abilities are ready, and the screen goes quiet when no enemies are near",
+			"Drag every part of the screen where you want it, and compare graphics quality side by side",
+			"Cards, Records, Statistics and a Field Guide in the main menu",
+			"Every character has their own stats and critical hits, and you can compare them side by side",
+			"See how far you were from your best time, and get told the moment you beat it"
 		]
 	},
 	{
@@ -19,9 +33,9 @@
 			"A Team tab on Characters that shows how your helpers work together",
 			"Prepare: choose your character, element and helpers before every run",
 			"New pages for every character: poses, abilities in action, story, bond, element wheel, weapon rack and collection",
-			"Tamsin, Maya, Cinderella, Sable and Odette have their own attacks and abilities",
+			"Ronja, Maya, Cinderella, Mia and Frida have their own attacks and abilities",
 			"Four fighters have new idle moves",
-			"Two more fighters to try: Luna and Vesper",
+			"Two more fighters to try: Luna and Selma",
 			"Heartbreaker and Last Harvest do a little more for Lyric and Juniper",
 			"Reroll, banish or hold cards, mark favourites, or let Auto Pick choose for you",
 			"A Fusion screen that shows what you still need",
@@ -51,7 +65,7 @@
 		"title": "Abilities for everyone, and sound",
 		"changes": [
 			"Lyric's Drop and Encore, Juniper's Overgrowth and Harvest",
-			"Four new fighters to try: Tamsin, Cinderella, Sable and Maya",
+			"Four new fighters to try: Ronja, Cinderella, Mia and Maya",
 			"Every weapon has its own effect in a run",
 			"New looks for the horde",
 			"Sounds for attacks, pickups, bosses and menus",

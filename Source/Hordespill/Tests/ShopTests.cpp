@@ -267,7 +267,9 @@ bool FShopFailedSaveTest::RunTest(const FString&)
 	TestFalse(TEXT("heller ikke en veksling"), Progress->Exchange(50));
 	TestTrue(TEXT("Ingenting er trukket"), Progress->GetWallet().Starlight == 100 && Progress->GetWallet().Moonglass == 50 && Progress->GetWallet().PowerBoons == 0);
 	TestTrue(TEXT("Spilleren faar vite det"), Progress->HasSaveFailed());
-	Progress->EndRun(600.f);
+	FRunRecord Run;
+	Run.Seconds = 600.f;
+	Progress->EndRun(Run);
 	TestTrue(TEXT("Premien beholdes til den kan lagres"), Progress->GetWallet().Starlight == 300 && Progress->HasSaveFailed() && OnDisk().Starlight == 100);
 
 	Disk->Refused.Reset();
@@ -276,6 +278,36 @@ bool FShopFailedSaveTest::RunTest(const FString&)
 	const FWallet Saved = OnDisk();
 	TestTrue(TEXT("Premien er med, og kjoepet er trukket en gang"), Saved.Starlight == 300 - ShopRules::BoonPrice && Saved.PowerBoons == 1 && Saved.Moonglass == 50);
 	TestEqual(TEXT("Det samme vises"), Progress->GetWallet().Starlight, Saved.Starlight);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTalentStoreTest, "Hordespill.Talents.KjoepetLagres", ShopTest::Flags)
+bool FTalentStoreTest::RunTest(const FString&)
+{
+	using namespace ShopTest;
+	const FName Aurora(TEXT("aurora"));
+	const TSharedRef<FBadDisk> Disk = MakeShared<FBadDisk>();
+	const FString Main(Slot);
+	FWallet Start;
+	Start.Starlight = 100;
+	FProgressStore(Main, Disk).Write({ Start });
+	UHordeProgress* Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
+	Progress->Open(FProgressStore(Main, Disk));
+	TestFalse(TEXT("Uten Embers gaar det ikke"), Progress->UpgradeTalent(Aurora, 1));
+	TestTrue(TEXT("Embers kjoepes i shoppen"), Progress->Buy(EShopItem::Embers));
+
+	AddExpectedMessage(TEXT("kunne ikke lagres"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	Disk->Refused = Main;
+	TestFalse(TEXT("Et kjoep som ikke lagres, gjelder ikke"), Progress->UpgradeTalent(Aurora, 1));
+	TestTrue(TEXT("og ingenting er trukket"), Progress->GetWallet().Embers == ShopRules::EmbersAmount && Progress->GetTalents().GetLevel(Aurora, 1) == 1);
+	Disk->Refused.Reset();
+	TestTrue(TEXT("Kjoept"), Progress->UpgradeTalent(Aurora, 1));
+	TestFalse(TEXT("En figur som ikke er ferdig, kan ikke oppgraderes"), Progress->UpgradeTalent(TEXT("isolde"), 0));
+
+	const FProgress Read = FProgressStore(Main, Disk).Read();
+	TestEqual(TEXT("Nivaaet er der etter en ny start"), Read.Talents.GetLevel(Aurora, 1), 2);
+	TestEqual(TEXT("De andre er uroert"), Read.Talents.GetLevel(Aurora, 0), 1);
+	TestEqual(TEXT("Prisen er trukket en gang"), Read.Wallet.Embers, ShopRules::EmbersAmount - TalentRules::GetPrice(1));
 	return true;
 }
 

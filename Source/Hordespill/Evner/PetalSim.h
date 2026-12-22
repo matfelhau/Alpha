@@ -61,6 +61,8 @@ public:
 		float Age = 0.f;
 		/** Ganges med alle maal. */
 		float Area = 1.f;
+		/** Ganges med skaden, over 1 naar boelgen er kritisk. */
+		float Power = 1.f;
 		float Angle = 0.f;
 		TBitArray<> Struck;
 	};
@@ -72,7 +74,7 @@ public:
 	void Reset() { Waves.Reset(); Cooldown = 0.f; Count = 0; }
 	/** true naar en ny boelge skal ut. Kall Launch da. */
 	bool TickTrigger(float DeltaSeconds, bool bHasTarget, float AttackSpeed);
-	void Launch(float Area);
+	void Launch(float Area, float Power = 1.f);
 	void Step(float DeltaSeconds, FStrike Strike);
 
 	bool Hits(const FWave& Wave, const FVector2f& Offset, float EnemyRadius) const;
