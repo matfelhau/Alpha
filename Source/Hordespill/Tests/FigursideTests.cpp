@@ -1,17 +1,24 @@
 #include "Fiender/BossSim.h"
+#include "HordeRoster.h"
 #include "Meny/Figursider/BondSim.h"
+#include "Meny/Figursider/ElementRom.h"
 #include "Meny/Figursider/Elementside.h"
 #include "Meny/Figursider/Evnefilm.h"
 #include "Meny/Figursider/FigurHistorie.h"
 #include "Meny/Figursider/FigurVending.h"
 #include "Meny/Figursider/Filmside.h"
+#include "Meny/Figursider/Forside.h"
 #include "Meny/Figursider/Historieside.h"
 #include "Meny/Figursider/Hjelpevalg.h"
 #include "Meny/Figursider/PoseSim.h"
 #include "Meny/Figursider/Positurside.h"
 #include "Meny/Figursider/Prepareside.h"
 #include "Meny/Figursider/Samlingside.h"
+#include "Meny/Figursider/Spillestil.h"
 #include "Meny/Figursider/Vaapenside.h"
+#include "Meny/Figursider/Vaapensyn.h"
+#include "Meny/MenyStil.h"
+#include "Meny/RundeTegning.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -290,6 +297,15 @@ bool FVaapenstativTest::RunTest(const FString&)
 	Page.Key(ESidetast::Confirm);
 	TestTrue(TEXT("Et vaapen for en annen kan ikke brukes"), Equipped == FName(TEXT("a4")));
 
+	FName Seen;
+	FVaapenside Inspected(TEXT("A"), Weapons, [](FName) { return true; }, [&Seen](const FStativvaapen& Weapon) { Seen = Weapon.Id; });
+	TestTrue(TEXT("Uten noen som viser vaapenet er knappen borte"), FigursideTest::Find(Page, FVaapenside::Inspect, 0).Size.X == 0.f && FigursideTest::Find(Inspected, FVaapenside::Inspect, 0).Size.X > 0.f);
+	Inspected.MarkWeapon(TEXT("b4"));
+	Inspected.Key(ESidetast::Next);
+	TestTrue(TEXT("Inspect gjelder det markerte vaapenet"), Seen == FName(TEXT("b4")));
+	Inspected.MarkWeapon(TEXT("finnes ikke"));
+	TestTrue(TEXT("Et ukjent vaapen flytter ikke markeringen"), Inspected.GetMarked()->Id == FName(TEXT("b4")));
+
 	TArray<FStativvaapen> Many;
 	for (int32 Index = 0; Index < 11; ++Index) { Many.Add(Make(*FString::Printf(TEXT("v%02d"), Index), Index, TEXT(""), 4)); }
 	FVaapenside Long(TEXT("A"), Many, [](FName) { return true; });
@@ -325,6 +341,160 @@ bool FEvnefilmTest::RunTest(const FString&)
 	TestTrue(TEXT("Neste evne begynner fra starten"), Page.GetShown() == 1 && Page.GetTime() == 0.f);
 	Page.Key(ESidetast::Down);
 	TestEqual(TEXT("Stopper nederst"), Page.GetShown(), 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FElementRomTest, "Hordespill.Figursider.ElementRom", FigursideTest::Flags)
+bool FElementRomTest::RunTest(const FString&)
+{
+	const TCHAR* const Elements[] = { TEXT("Fire"), TEXT("Sound"), TEXT("Bloom"), TEXT("Water"), TEXT("Time"), TEXT("Gravity"), TEXT("Magnetism"), TEXT("Ink"), TEXT("") };
+	for (const TCHAR* Element : Elements)
+	{
+		bool bInRoom = true;
+		bool bClear = true;
+		bool bSmooth = true;
+		for (int32 Index = 0; Index < ElementRom::NumMotes; ++Index)
+		{
+			ElementRom::FSvev Before = ElementRom::GetMote(Element, Index, 0.f);
+			for (int32 Frame = 1; Frame < 1800; ++Frame)
+			{
+				const ElementRom::FSvev Now = ElementRom::GetMote(Element, Index, Frame / 60.f);
+				bInRoom &= Now.Place.Z > -15.0 && Now.Place.X < 320.0 && Now.Size >= 0.f && Now.Size < 20.f;
+				bClear &= Now.Place.X >= 60.0 || FMath::Abs(Now.Place.Y) >= ElementRom::ClearWidth - 0.1;
+				// Hopp er lov bare mens tegnet er borte.
+				bSmooth &= Now.Size < 0.5f || Before.Size < 0.5f || (FMath::Abs(Now.Place.Y - Before.Place.Y) < 6.0 && FMath::Abs(Now.Place.Z - Before.Place.Z) < 6.0 && FMath::Abs(Now.Place.X - Before.Place.X) < 6.0);
+				Before = Now;
+			}
+		}
+		TestTrue(FString::Printf(TEXT("%s: alt er foran veggen og over gulvet"), Element), bInRoom);
+		TestTrue(FString::Printf(TEXT("%s: ingenting svever foran figuren"), Element), bClear);
+		TestTrue(FString::Printf(TEXT("%s: ingenting hopper"), Element), bSmooth);
+		TestTrue(FString::Printf(TEXT("%s har et tegn"), Element), ElementRom::GetShape(Element).Num() > 0);
+	}
+	const FLinearColor Orange(1.f, 0.3f, 0.09f);
+	const FLinearColor Blue(0.16f, 0.58f, 1.f);
+	const FLinearColor Warm = ElementRom::GetShade(Orange, 1.f, 0.0, 130.0);
+	const FLinearColor Cold = ElementRom::GetShade(Blue, 1.f, 0.0, 130.0);
+	TestTrue(TEXT("Rommet har fargen til elementet"), Warm.R > Warm.B && Cold.B > Cold.R);
+	TestTrue(TEXT("Moerkt foer det tennes"), ElementRom::GetShade(Orange, 0.f, 0.0, 130.0).R < Warm.R * 0.2f);
+
+	ElementRom::FFlate Surface;
+	auto IsWhole = [&Surface]
+	{
+		bool bWhole = Surface.Places.Num() == Surface.Colors.Num() && Surface.Triangles.Num() > 0 && Surface.Triangles.Num() % 3 == 0;
+		for (const int32 Corner : Surface.Triangles) { bWhole &= Corner >= 0 && Corner < Surface.Places.Num(); }
+		return bWhole;
+	};
+	ElementRom::BuildSheet(Surface, Orange, 1.f);
+	TestTrue(TEXT("Gulv og vegg"), IsWhole());
+	ElementRom::BuildShadow(Surface, Orange, 1.f);
+	TestTrue(TEXT("Skyggen"), IsWhole());
+	ElementRom::BuildRays(Surface, Orange);
+	TestTrue(TEXT("Straalene"), IsWhole());
+	ElementRom::BuildMotes(Surface, TEXT("Fire"), Orange, 1.f, 1.f, 3.f);
+	const int32 Count = Surface.Places.Num();
+	TestTrue(TEXT("Tegnene"), IsWhole());
+	ElementRom::BuildMotes(Surface, TEXT("Fire"), Orange, 1.f, 0.f, 9.f);
+	TestEqual(TEXT("Like mange hjoerner hver gang, saa flaten kan brukes om igjen"), Surface.Places.Num(), Count);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FForsideTest, "Hordespill.Figursider.Forside", FigursideTest::Flags)
+bool FForsideTest::RunTest(const FString&)
+{
+	TArray<FSidefigur> Figures;
+	for (const TCHAR* Called : { TEXT("Aurora"), TEXT("Lyric Valentine"), TEXT("Mia") }) { Figures.AddDefaulted_GetRef().Name = Called; }
+	Figures[0].Element = TEXT("Fire");
+	int32 Shown = INDEX_NONE;
+	int32 Plays = 0;
+	FForside Page(Figures, 0, [&Shown](int32 Index) { Shown = Index; }, [&Plays] { ++Plays; });
+	Page.Key(ESidetast::Confirm);
+	TestEqual(TEXT("Enter viser hvordan hun spilles"), Plays, 1);
+	Page.Key(ESidetast::Left);
+	TestTrue(TEXT("Ett trykk, og rundt i enden"), Page.GetShown() == 2 && Shown == 2);
+	Page.Key(ESidetast::Confirm);
+	TestEqual(TEXT("Uten element er det ingenting aa vise"), Plays, 1);
+	TestTrue(TEXT("Og knappen er borte"), FigursideTest::Find(Page, FForside::Play, 0).Size.X == 0.f);
+	Page.Press(FigursideTest::Find(Page, FForside::Move, 1));
+	TestTrue(TEXT("Pilen gaar videre"), Page.GetShown() == 0 && Shown == 0);
+	TestFalse(TEXT("Esc gaar tilbake"), Page.Key(ESidetast::Back));
+
+	for (const TCHAR* Word : { TEXT("MIA"), TEXT("CINDERELLA"), TEXT("LYRIC") })
+	{
+		float Tall = 0.f;
+		const float Wide = RundeTegning::Measure(Word, MenyStil::Heading(FForside::GetNameSize(Word, 1780.f), 0), Tall);
+		TestTrue(FString::Printf(TEXT("%s er stort og faar plass"), Word), Wide > 600.f && Wide < 1800.f);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSpillestilTest, "Hordespill.Figursider.Spillestil", FigursideTest::Flags)
+bool FSpillestilTest::RunTest(const FString&)
+{
+	for (const TCHAR* Id : { TEXT("aurora"), TEXT("lyric"), TEXT("juniper"), TEXT("tamsin"), TEXT("clementine"), TEXT("isolde"), TEXT("sable"), TEXT("odette") })
+	{
+		const TArray<FSpilletrinn> Steps = Spillestil::Find(Id);
+		TestEqual(FString::Printf(TEXT("%s har tre steg"), Id), Steps.Num(), Spillestil::NumSteps);
+		const FHordeCharacter* Character = UHordeRoster::Get().Find(Id);
+		for (const FSpilletrinn& Step : Steps)
+		{
+			TestTrue(FString::Printf(TEXT("%s: %s er en av evnene hennes, og kan tegnes"), Id, *Step.Ability.ToString()), Character && Character->Abilities.Contains(Step.Ability) && Evnefilm::Knows(Step.Ability));
+			// Bildet er 540 bredt, og teksten staar under det.
+			float Tall = 0.f;
+			TestTrue(FString::Printf(TEXT("%s faar plass"), *Step.Text), !Step.Text.IsEmpty() && RundeTegning::Measure(Step.Text, MenyStil::Heading(36.f, 20), Tall) < 540.f);
+		}
+	}
+	TestEqual(TEXT("En ukjent figur har ingen"), Spillestil::Find(TEXT("ukjent")).Num(), 0);
+	FSpillestilside Page(FSidefigur(), Spillestil::Find(TEXT("aurora")));
+	TestEqual(TEXT("Foerste bilde foerst"), Page.GetLit(), 0);
+	Page.Tick(1.7f);
+	TestEqual(TEXT("Saa det neste"), Page.GetLit(), 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVaapensynTest, "Hordespill.Figursider.Vaapensyn", FigursideTest::Flags)
+bool FVaapensynTest::RunTest(const FString&)
+{
+	for (const FHordeWeapon& Weapon : UHordeRoster::Get().GetWeapons())
+	{
+		const TArray<FVaapendetalj> Details = Vaapendetaljer::Find(Weapon.Id);
+		TestTrue(FString::Printf(TEXT("%s har punkter"), *Weapon.Name), Details.Num() >= 2 && Details.Num() <= 3);
+		for (const FVaapendetalj& Detail : Details) { TestTrue(FString::Printf(TEXT("%s sitter paa vaapenet"), *Detail.Title), FMath::Abs(Detail.Place.X) <= 1.f && FMath::Abs(Detail.Place.Y) <= 1.f && !Detail.Text.IsEmpty()); }
+	}
+
+	FStativvaapen Guitar;
+	Guitar.Id = TEXT("heartbreaker");
+	FVaapensyn Page(Guitar);
+	auto Wait = [&Page] { for (int32 Frame = 0; Frame < 300; ++Frame) { Page.Tick(1.f / 60.f); } };
+	auto IsNear = [](const FVector2f& A, const FVector2f& B, float Most) { return (A - B).Size() < Most; };
+	const FVector2f Screen(960.f, 540.f);
+	Wait();
+	TestTrue(TEXT("Midten av vaapenet staar midt paa skjermen"), IsNear(Page.GetPoint(FVector2f(0.f, 0.f)), Screen, 1.f));
+	const FVector2f Top = Page.GetPoint(FVector2f(0.f, 1.f));
+	TestTrue(TEXT("Toppen er oppe til hoeyre, og synlig"), Top.X > 1200.f && Top.X < 1920.f && Top.Y > 0.f && Top.Y < 540.f);
+	TestFalse(TEXT("Esc gaar tilbake naar ingenting er valgt"), Page.Key(ESidetast::Back));
+
+	Page.Key(ESidetast::Next);
+	Wait();
+	TestTrue(TEXT("Punktet kommer midt i bildet, og naermere"), IsNear(Page.GetPoint(Page.GetDetails()[0].Place), Screen, 4.f) && Page.GetDistance() < 260.0);
+	for (int32 Press = 0; Press < Page.GetDetails().Num(); ++Press) { Page.Key(ESidetast::Next); }
+	TestEqual(TEXT("Etter det siste vises hele vaapenet"), Page.GetMarked(), static_cast<int32>(INDEX_NONE));
+	Page.Key(ESidetast::Next);
+	TestTrue(TEXT("Esc gaar foerst ut av punktet"), Page.Key(ESidetast::Back) && Page.GetMarked() == INDEX_NONE);
+
+	Page.Drag(FVector2f(720.f, 0.f));
+	Page.Scroll(40.f);
+	Wait();
+	TestTrue(TEXT("Dra 720 punkter er en halv omgang"), FMath::Abs(FMath::Abs(Page.GetYaw()) - 180.0) < 1.0);
+	TestTrue(TEXT("Zoomen stopper foer kameraet er inne i vaapenet"), Page.GetDistance() > 0.9 * FVaapensyn::NearBy && Page.GetDistance() < 1.1 * FVaapensyn::NearBy);
+	// Snudd en halv omgang bytter venstre og hoeyre side plass.
+	const FVector Left = Page.GetSpot(FVector2f(-1.f, 0.f));
+	TestTrue(TEXT("Baksiden er speilvendt"), Left.Y > 0.0);
+	Page.Scroll(-40.f);
+	// Kameraet svaier, og da skal punktene foelge modellen.
+	Page.SetScene(0.5f, FVector(-FVaapensyn::FarAway, 7.0, 0.0), 1920.f);
+	Wait();
+	TestTrue(TEXT("Kameraet til hoeyre flytter vaapenet til venstre"), Page.GetPoint(FVector2f(0.f, 0.f)).X < 950.f);
 	return true;
 }
 
