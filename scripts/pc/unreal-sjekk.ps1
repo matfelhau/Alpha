@@ -67,7 +67,7 @@ try {
             "-abslog=$logg" "-ExecCmds=Automation RunTests $Tester;Quit" | Out-Host
         $kode = $LASTEXITCODE
 
-        # Resultatet leses fra loggen. «Error:» brukes ikke, for Unreals egne selvtester skriver slike linjer.
+        # Testresultatene leses fra loggen, og exit-koden fanger krasj. «Error:» brukes ikke, for Unreals egne selvtester skriver slike linjer.
         $linjer = @(Get-Content $logg)
         $resultater = @($linjer | Select-String 'Test Completed\. Result=\{(\w+)\}')
         $feilet = @($resultater | Where-Object { $_.Matches[0].Groups[1].Value -ne 'Success' })
@@ -81,6 +81,7 @@ try {
 
     if ($resultater.Count -eq 0) { $tilstand = 'failure'; $tekst = 'Bygget virker, men ingen tester ble kjørt' }
     elseif ($feilet.Count -gt 0) { $tilstand = 'failure'; $tekst = "$($feilet.Count) av $($resultater.Count) tester feilet" }
+    elseif ($kode -ne 0) { $tilstand = 'failure'; $tekst = "Unreal avsluttet med feilkode $kode" }
     elseif (-not $avsluttet) { $tilstand = 'failure'; $tekst = 'Testkjøringen stoppet før den var ferdig' }
     else { $tilstand = 'success'; $tekst = "Bygget virker, $($resultater.Count) tester er grønne"; if ($forsok -eq 2) { $tekst += ' på andre forsøk' } }
     Meld $tilstand $tekst; $ferdig = $true

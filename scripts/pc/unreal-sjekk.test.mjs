@@ -58,7 +58,7 @@ test('mangler bare sluttlinjen, prøves testene én gang til, og det andre fors�
 });
 
 test('krasj og røde tester prøves ikke på nytt', { skip }, () => {
-  for (const c of [{ log: OK, log2: OK + END, exit: 3 }, { log: OK + FAIL, log2: OK + END }]) {
+  for (const c of [{ log: OK, log2: OK + END, exit: 3 }, { log: OK + END, exit: 3 }, { log: OK + FAIL, log2: OK + END }]) {
     const r = sjekk(c);
     assert.deepEqual([r.ok, r.runs], [false, 1]);
     assert.match(r.last, /state=failure/);
