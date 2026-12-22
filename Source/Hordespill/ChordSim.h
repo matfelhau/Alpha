@@ -7,7 +7,7 @@
 /** Alle tallene til Lyric staar her. */
 struct FChordSettings
 {
-	float Damage = 6.f;
+	float Damage = 4.f;
 	float Knockback = 170.f;
 	float StartRadius = 40.f;
 	float MaxRadius = 430.f;

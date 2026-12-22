@@ -12,7 +12,7 @@
 #include "IldriPawn.h"
 #include "LandskapActor.h"
 #include "PickupManager.h"
-#include "ReapManager.h"
+#include "SlashManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -46,7 +46,7 @@ void AHordeGameMode::StartPlay()
 	Horde = World->SpawnActor<AHordeManager>();
 	Fireballs = World->SpawnActor<AFireballManager>();
 	Chords = World->SpawnActor<AChordManager>();
-	Reaper = World->SpawnActor<AReapManager>();
+	Slashes = World->SpawnActor<ASlashManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
 
@@ -131,7 +131,7 @@ void AHordeGameMode::RestartRun()
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
 	Chords->ResetForRun();
-	Reaper->ResetForRun();
+	Slashes->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
 	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }

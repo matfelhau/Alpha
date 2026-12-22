@@ -135,7 +135,7 @@ void AFireballManager::Tick(float DeltaSeconds)
 		FFireballHit Out;
 		if (Horde)
 		{
-			const FHordeHit Hit = Horde->HitAlongSegment(Start, End, Hordespill::FireballRadius, Hordespill::FireballDamage, FireballLook::Knockback);
+			const FHordeHit Hit = Horde->HitAlongSegment(Start, End, Hordespill::FireballRadius, Hordespill::FireballDamage, FireballLook::Knockback, EHordeEffect::Burning);
 			Out.bHit = Hit.bHit;
 			Out.bKilled = Hit.bKilled;
 			Out.Location = Hit.Location;

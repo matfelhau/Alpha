@@ -8,7 +8,6 @@ namespace ChordTest
 {
 	constexpr EAutomationTestFlags Flags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 	const FVector2f Center(0.f, 0.f);
-	bool Everyone(const FVector2f&, float) { return true; }
 
 	/** Slag og totalt tidspunkt for hvert av dem, over ti sekunder med bildene Next gir. */
 	TArray<double> BeatTimes(TFunctionRef<float(int32)> Next)
@@ -80,7 +79,7 @@ bool FChordOnceTest::RunTest(const FString&)
 		{
 			Chord.Step(1.f / Fps, [&](FChordRing& Ring, float Radius)
 			{
-				Horde.HitInCircle(Ring.Center, Radius, 1.f, 0.f, Ring.Struck, ChordTest::Everyone, [&Hits](const FHordeSimHit&) { ++Hits; });
+				Horde.HitInCircle(Ring.Center, Radius, 1.f, 0.f, EHordeEffect::None, Ring.Struck, [&Hits](const FHordeSimHit&) { ++Hits; });
 			});
 		}
 		TestEqual(FString::Printf(TEXT("Tre treff ved %.0f FPS"), Fps), Hits, 3);
@@ -97,16 +96,16 @@ bool FChordKillTest::RunTest(const FString&)
 	TBitArray<> Struck(false, FHordeSim::MaxSlots);
 	int32 Kills = 0;
 	auto Count = [&Kills](const FHordeSimHit& Hit) { Kills += Hit.bKilled ? 1 : 0; };
-	Horde.HitInCircle(ChordTest::Center, 400.f, 1.f, 600.f, Struck, ChordTest::Everyone, Count);
+	Horde.HitInCircle(ChordTest::Center, 400.f, 1.f, 600.f, EHordeEffect::None, Struck, Count);
 	const float Before = Horde.GetPosition(0).X;
 	Horde.Step(0.05f, ChordTest::Center, true);
 	TestTrue(TEXT("Dyttet bort fra midten"), Horde.GetPosition(0).X > Before);
-	Horde.HitInCircle(ChordTest::Center, 400.f, 1000.f, 0.f, Struck, ChordTest::Everyone, Count);
+	Horde.HitInCircle(ChordTest::Center, 400.f, 1000.f, 0.f, EHordeEffect::None, Struck, Count);
 	TestEqual(TEXT("Merket fiende treffes ikke igjen"), Kills, 0);
 	Struck.Init(false, FHordeSim::MaxSlots);
-	Horde.HitInCircle(ChordTest::Center, 400.f, 1000.f, 0.f, Struck, ChordTest::Everyone, Count);
+	Horde.HitInCircle(ChordTest::Center, 400.f, 1000.f, 0.f, EHordeEffect::None, Struck, Count);
 	Struck.Init(false, FHordeSim::MaxSlots);
-	Horde.HitInCircle(ChordTest::Center, 400.f, 1000.f, 0.f, Struck, ChordTest::Everyone, Count);
+	Horde.HitInCircle(ChordTest::Center, 400.f, 1000.f, 0.f, EHordeEffect::None, Struck, Count);
 	TestEqual(TEXT("Dreper en gang"), Kills, 1);
 	TestEqual(TEXT("Ett drap telles"), Horde.GetKillCount(), 1);
 	return true;

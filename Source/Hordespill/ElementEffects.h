@@ -1,0 +1,59 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+enum class EHordeElement : uint8;
+
+/** Det et treff legger paa fienden. Kjenner ikke angrepet, saa hugg, kuler og ringer virker likt. */
+enum class EHordeEffect : uint8
+{
+	/** Ogsaa all skade fra effektene selv, saa de aldri utloeser seg selv. */
+	None,
+	Burning,
+	Resonance,
+	Rooted,
+};
+
+/** Alle tallene for effektene. En vanlig fiende har 20 HP. */
+namespace ElementEffects
+{
+	/** Ett ildtreff paa 12 skal vaere nok hvis fienden faar brenne ferdig. Nye treff forlenger, men brenner ikke fortere. */
+	inline constexpr float BurnPerSecond = 3.f;
+	inline constexpr float BurnTime = 3.f;
+
+	/** Treffet som loeser ut sjokkboelgen. */
+	inline constexpr int32 MaxCharges = 5;
+	/** Ladningene forsvinner naar fienden faar vaere i fred saa lenge. */
+	inline constexpr float ChargeTime = 6.f;
+	inline constexpr float WaveDamage = 10.f;
+	inline constexpr float WaveRadius = 300.f;
+	inline constexpr float WaveKnockback = 700.f;
+	/** Hver fiende tar skade fra hoeyst en sjokkboelge i dette tidsrommet, saa ti boelger paa en gang ikke sletter alt. */
+	inline constexpr float WaveGuard = 0.25f;
+
+	inline constexpr float RootTime = 1.5f;
+	/** Pausen foer fienden kan holdes fast igjen, saa raske angrep ikke laaser den for alltid. */
+	inline constexpr float RootGuard = 1.5f;
+}
+
+/** Det som ligger paa en fiende. Effektene er uavhengige, saa flere kan ligge der samtidig. Alt er sekunder igjen, unntatt Charges. */
+struct FHordeEffects
+{
+	float Burn = 0.f;
+	float ChargeLeft = 0.f;
+	float WaveGuard = 0.f;
+	float Root = 0.f;
+	float RootGuard = 0.f;
+	int32 Charges = 0;
+};
+
+/** En sjokkboelge fra Resonance. Strength er 1 ved full ladning. */
+struct FHordeWave
+{
+	FVector2f Position = FVector2f(0.f, 0.f);
+	float Strength = 1.f;
+	float GetRadius() const { return ElementEffects::WaveRadius * (0.5f + 0.5f * Strength); }
+};
+
+/** Effekten som hoerer til elementet. */
+EHordeEffect EffectFor(EHordeElement Element);

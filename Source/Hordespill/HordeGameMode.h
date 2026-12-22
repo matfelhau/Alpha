@@ -10,7 +10,7 @@ class AHordeManager;
 class AChordManager;
 class AFireballManager;
 class APickupManager;
-class AReapManager;
+class ASlashManager;
 
 /** Setter sammen arena, spiller, horde og ildkuler, og styrer en runde. */
 UCLASS()
@@ -51,7 +51,7 @@ private:
 	UPROPERTY() TObjectPtr<AHordeManager> Horde;
 	UPROPERTY() TObjectPtr<AFireballManager> Fireballs;
 	UPROPERTY() TObjectPtr<AChordManager> Chords;
-	UPROPERTY() TObjectPtr<AReapManager> Reaper;
+	UPROPERTY() TObjectPtr<ASlashManager> Slashes;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 
 	FBeatClock Beat;
