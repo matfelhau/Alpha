@@ -86,6 +86,8 @@ private:
 	TSharedPtr<SBox> Cards;
 	int32 CardsNumber = INDEX_NONE;
 	TSharedPtr<SBox> ChestCards;
+	TArray<TSharedPtr<SBox>> ChestCardBoxes;
+	TSharedPtr<SBox> ChestButton;
 	int32 ChestNumber = 0;
 	TSharedPtr<SBox> Details;
 	int32 DetailsFigure = INDEX_NONE;

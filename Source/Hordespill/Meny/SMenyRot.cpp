@@ -178,6 +178,12 @@ void SMenyRot::Tick(const FGeometry& Geometry, const double Time, const float De
 		BodyShown = FMath::FInterpConstantTo(BodyShown, 1.f, FMath::Min(DeltaSeconds, 0.05f), 5.f);
 		TabBody->SetRenderOpacity(FMath::InterpEaseOut(0.f, 1.f, BodyShown, 2.f));
 	}
+	const int32 ChestNum = ChestCardBoxes.Num();
+	for (int32 Place = 0; Place < ChestNum; ++Place)
+	{
+		ChestCardBoxes[Place]->SetRenderOpacity(FMath::InterpEaseOut(0.f, 1.f, GetChestCardShown(Place, ChestNum), 2.f));
+	}
+	if (ChestButton) { ChestButton->SetRenderOpacity(GetChestCardShown(ChestNum / 2, ChestNum)); }
 	DetailsShown = FMath::FInterpConstantTo(DetailsShown, 1.f, FMath::Min(DeltaSeconds, 0.05f), 3.5f);
 	const float Soft = FMath::InterpEaseOut(0.f, 1.f, DetailsShown, 2.5f);
 	Details->SetRenderOpacity(Soft);
@@ -860,8 +866,7 @@ TSharedRef<SWidget> SMenyRot::BuildChest()
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ SAssignNew(ChestCards, SBox).HeightOverride(570.f).VAlign(VAlign_Center) ]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 44.f, 0.f, 0.f)
 			[
-				SNew(SBox).WidthOverride(340.f).HeightOverride(62.f)
-				.RenderOpacity_Lambda([this] { return Owner.IsValid() ? GetChestCardShown(Owner->GetChest().Num() / 2, Owner->GetChest().Num()) : 1.f; })
+				SAssignNew(ChestButton, SBox).WidthOverride(340.f).HeightOverride(62.f)
 				[
 					SNew(SMenyKnapp)
 					.Text(T(GameText::Continue))
@@ -878,6 +883,7 @@ TSharedRef<SWidget> SMenyRot::BuildChestCards()
 	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 	const TArray<FMenyKort>& Shown = Owner->GetChest();
 	const int32 Num = Shown.Num();
+	ChestCardBoxes.Reset();
 	for (int32 Place = 0; Place < Num; ++Place)
 	{
 		// Det beste er stoerst, og kortene blir mindre utover.
@@ -885,9 +891,8 @@ TSharedRef<SWidget> SMenyRot::BuildChestCards()
 		const float Scale = Out == 0 ? 1.1f : Out == 1 ? 0.92f : 0.82f;
 		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(14.f, 0.f)
 		[
-			SNew(SBox)
+			SAssignNew(ChestCardBoxes.AddDefaulted_GetRef(), SBox)
 			.RenderTransformPivot(FVector2D(0.5, 0.5))
-			.RenderOpacity_Lambda([this, Place, Num] { return FMath::InterpEaseOut(0.f, 1.f, GetChestCardShown(Place, Num), 2.f); })
 			.RenderTransform_Lambda([this, Place, Num]() -> TOptional<FSlateRenderTransform>
 			{
 				const float In = FMath::InterpEaseOut(0.f, 1.f, GetChestCardShown(Place, Num), 3.f);
