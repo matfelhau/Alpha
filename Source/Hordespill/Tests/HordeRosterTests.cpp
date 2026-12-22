@@ -71,21 +71,13 @@ bool FRosterListTest::RunTest(const FString&)
 	TestTrue(TEXT("Med laant angrep kan den proeves"), UHordeRoster::IsPlayable(Undecided));
 	Undecided.bReady = false;
 	TestFalse(TEXT("Men ikke foer angrepet virker"), UHordeRoster::IsPlayable(Undecided));
-	for (const TCHAR* Id : { TEXT("tamsin"), TEXT("clementine") })
+	for (const TCHAR* Id : { TEXT("tamsin"), TEXT("clementine"), TEXT("isolde"), TEXT("sable") })
 	{
 		const FHordeCharacter* New = Roster.Find(Id);
 		if (!TestNotNull(FString(Id) + TEXT(" finnes"), New)) { continue; }
 		TestFalse(FString(Id) + TEXT(" har egne evner"), New->bUndecided);
 		TestEqual(FString(Id) + TEXT(" har angrep, Q og E"), New->Abilities.Num(), 3);
 		TestEqual(FString(Id) + TEXT(" kan hjelpe i laget"), TeamRules::GetAssist(New->Abilities).IsNone(), false);
-	}
-	for (const TCHAR* Id : { TEXT("isolde"), TEXT("sable") })
-	{
-		const FHordeCharacter* New = Roster.Find(Id);
-		if (!TestNotNull(FString(Id) + TEXT(" finnes"), New)) { continue; }
-		TestTrue(FString(Id) + TEXT(" er ikke bestemt"), New->bUndecided);
-		TestTrue(FString(Id) + TEXT(" har et angrep hvis hun kan proeves"), !New->bTrial || New->Abilities.Num() > 0);
-		TestEqual(FString(Id) + TEXT(" spilles bare naar modellen er importert"), UHordeRoster::IsPlayable(*New), New->bReady && New->bTrial && UHordeRoster::HasModel(*New));
 	}
 	const FHordeCharacter* Odette = Roster.Find(TEXT("odette"));
 	TestTrue(TEXT("Odette vises, men kan ikke spilles ennaa"), Odette && Odette->bUndecided && !UHordeRoster::IsPlayable(*Odette));

@@ -10,6 +10,7 @@
 #include "HordeRoster.h"
 #include "HordespillTypes.h"
 #include "IldriAnim.h"
+#include "Meny/Figursider/FigurPositur.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
@@ -520,7 +521,7 @@ void UIldriFigure::UpdateFigure(const FIldriFigureState& State, float DeltaSecon
 	Anim->DeathTime = State.bAlive ? -1.f : State.TimeSinceDeath * FallRate;
 	if (Anim->Idle)
 	{
-		Resting.Step(DeltaSeconds, State.bLively, Anim->Idle->GetPlayLength(), ActLengths);
+		Resting.Step(DeltaSeconds, State.bLively, Anim->Idle->GetPlayLength(), ActLengths, UFigurPositur::GetClip(this, CharacterId));
 		auto GetSequence = [this](int32 Clip) { return Anim->Acts.IsValidIndex(Clip) ? Anim->Acts[Clip] : Anim->Idle; };
 		Anim->Standing = GetSequence(Resting.GetClip());
 		Anim->IdleTime = Resting.GetTime();
