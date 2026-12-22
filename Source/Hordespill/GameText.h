@@ -372,6 +372,15 @@ namespace GameText
 	inline const TCHAR* const NotEnoughEmbers = TEXT("Not enough Embers. Get more in the Shop.");
 	inline FString EmbersCount(int32 Count) { return FString::FormatAsNumber(Count) + TEXT(" Embers"); }
 	inline FString MoreDamage(int32 Percent) { return FString::Printf(TEXT("+%d%% damage"), Percent); }
+	inline const TCHAR* const AwakenAurora = TEXT("Complete runs with each element to awaken Aurora.");
+	inline const TCHAR* const Awakened = TEXT("Awakened");
+	inline FString RunsOf(int32 Done, int32 Needed) { return FString::Printf(TEXT("%d / %d runs"), Done, Needed); }
+	inline const TCHAR* const KindredFlame = TEXT("Kindred Flame");
+	inline const TCHAR* const KindredFlameText = TEXT("Enemies that die while Burning ignite the nearest one.");
+	inline const TCHAR* const FourthBeat = TEXT("Fourth Beat");
+	inline const TCHAR* const FourthBeatText = TEXT("Resonance triggers on every fourth hit.");
+	inline const TCHAR* const BurstBloom = TEXT("Burst Bloom");
+	inline const TCHAR* const BurstBloomText = TEXT("Rooted enemies burst when they die.");
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");
 	inline const TCHAR* const KeysTabs = TEXT("A / D");
 	inline const TCHAR* const HintTabs = TEXT("Tabs");

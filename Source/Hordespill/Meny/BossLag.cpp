@@ -121,7 +121,7 @@ namespace BossLagPriv
 		Put(Pen, Value, Body(21.f, EWeight::SemiBold), X + 44.f, Y + 15.f, EAlign::Left, Tint);
 	}
 
-	void DrawBossEffects(const FPen& Pen, const FHordeEffects& On)
+	void DrawBossEffects(const FPen& Pen, const FHordeEffects& On, int32 MaxCharges)
 	{
 		struct FTimed
 		{
@@ -144,7 +144,7 @@ namespace BossLagPriv
 		float X = Pen.W * 0.5f - 60.f - Apart * 0.5f * static_cast<float>(Num - 1);
 		if (On.Charges > 0)
 		{
-			DrawEffect(Pen, X, EHordeElement::Sound, GameText::Resonance, FString::Printf(TEXT("%d / %d"), On.Charges, ElementEffects::MaxCharges));
+			DrawEffect(Pen, X, EHordeElement::Sound, GameText::Resonance, FString::Printf(TEXT("%d / %d"), On.Charges, MaxCharges));
 			X += Apart;
 		}
 		for (const FTimed& Each : Timed)
@@ -254,7 +254,11 @@ namespace BossLagPriv
 			FString Name;
 			float Health = 0.f;
 			Shown = Bosses && Bosses->GetBossBar(Name, Health) ? 1.f - Bosses->GetMoments().GetArrival() : 0.f;
-			if (Shown > 0.f) { On = Bosses->GetBossEffects(); }
+			if (Shown > 0.f)
+			{
+				On = Bosses->GetBossEffects();
+				MaxCharges = Horde->GetSim().GetMaxCharges();
+			}
 		}
 
 		virtual void Draw(const FPen& Pen, const FRundeVisning& View) const override
@@ -262,11 +266,12 @@ namespace BossLagPriv
 			if (Shown <= 0.f) { return; }
 			FPen Faded = Pen;
 			Faded.Fade *= Shown;
-			DrawBossEffects(Faded, On);
+			DrawBossEffects(Faded, On, MaxCharges);
 		}
 
 	private:
 		FHordeEffects On;
+		int32 MaxCharges = ElementEffects::MaxCharges;
 		float Shown = 0.f;
 	};
 

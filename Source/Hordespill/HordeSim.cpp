@@ -80,6 +80,9 @@ void FHordeSim::Reset(int32 Seed)
 	InkPool = 0.f;
 	InkClock = 0.f;
 	ClearLure();
+	PendingFlames.Reset();
+	PendingBursts.Reset();
+	ClearAwakeningEvents();
 	Marks.Reset();
 	EffectStrength = 1.f;
 	PendingWaves.Reset();
@@ -401,13 +404,14 @@ int32 FHordeSim::CountCrushedBeyond(int32 Index) const
 	return Count;
 }
 
-int32 FHordeSim::FindNearest(const FVector2f& From, float Range, EHordeEffect Needs) const
+int32 FHordeSim::FindNearest(const FVector2f& From, float Range, EHordeEffect Needs, EHordeEffect Lacks) const
 {
 	if (AliveCount == 0 || Range <= 0.f) { return INDEX_NONE; }
 	EnsureGrid();
 
 	const int32 CenterX = CellCoord(From.X);
 	const int32 CenterY = CellCoord(From.Y);
+	auto Fits = [this, Needs, Lacks](int32 Index) { return IsAlive(Index) && (Needs == EHordeEffect::None || HasEffect(Index, Needs)) && (Lacks == EHordeEffect::None || !HasEffect(Index, Lacks)); };
 	int32 Best = INDEX_NONE;
 	float BestDistance = Range;
 	float BestSquared = Range * Range;
@@ -415,7 +419,7 @@ int32 FHordeSim::FindNearest(const FVector2f& From, float Range, EHordeEffect Ne
 	for (const int32 Index : LargeItems)
 	{
 		const float Squared = FVector2f::DistSquared(Positions[Index], From);
-		if (Squared <= BestSquared && IsAlive(Index) && (Needs == EHordeEffect::None || HasEffect(Index, Needs)))
+		if (Squared <= BestSquared && Fits(Index))
 		{
 			Best = Index;
 			BestSquared = Squared;
@@ -439,7 +443,7 @@ int32 FHordeSim::FindNearest(const FVector2f& From, float Range, EHordeEffect Ne
 				for (int32 Place = CellStart[Cell]; Place < CellStart[Cell + 1]; ++Place)
 				{
 					const float Squared = FVector2f::DistSquared(CellPositions[Place], From);
-					if (Squared <= BestSquared && IsAlive(CellItems[Place]) && (Needs == EHordeEffect::None || HasEffect(CellItems[Place], Needs)))
+					if (Squared <= BestSquared && Fits(CellItems[Place]))
 					{
 						Best = CellItems[Place];
 						BestSquared = Squared;
@@ -671,7 +675,7 @@ void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 	case EHordeEffect::Burning: On.Burn = BurnTime; break;
 	case EHordeEffect::Resonance:
 		On.ChargeLeft = ChargeTime;
-		if (++On.Charges < MaxCharges) { break; }
+		if (++On.Charges < GetMaxCharges()) { break; }
 		PendingWaves.Add({ Positions[Index], 1.f });
 		On.Charges = 0;
 		// Den har nettopp tatt treffet som loeste ut boelgen.
@@ -769,7 +773,7 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	// Drept foer full ladning: svakere boelge, saa et sterkere vaapen aldri fjerner den. Bare fra lydtreff, saa boelger ikke starter nye.
 	if (Gives(EHordeEffect::Resonance) && On.Charges > 0)
 	{
-		PendingWaves.Add({ Positions[Index], static_cast<float>(On.Charges) / ElementEffects::MaxCharges });
+		PendingWaves.Add({ Positions[Index], static_cast<float>(On.Charges) / static_cast<float>(GetMaxCharges()) });
 	}
 	Die(Index, Gives(EHordeEffect::Rooted) || On.Root > 0.f);
 	return true;
@@ -789,6 +793,8 @@ void FHordeSim::Die(int32 Index, bool bFlower)
 	--AliveCount;
 	--AliveByKind[static_cast<int32>(State.Kind)];
 	++KillCount;
+	if (Awakening.bKindredFlame && Effects[Index].Burn > 0.f && PendingFlames.Num() < AwakeningRules::MaxFlames) { PendingFlames.Add(Positions[Index]); }
+	if (Awakening.bBurstBloom && Effects[Index].Root > 0.f) { PendingBursts.Add(Positions[Index]); }
 	Deaths.Add({ Positions[Index], bFlower, State.Kind, Effects[Index].Magnet > 0.f });
 	if (Dying.Num() >= MaxDying)
 	{
@@ -839,6 +845,37 @@ void FHordeSim::ShareInk(float H, bool bDamage)
 	}
 }
 
+void FHordeSim::StepAwakening(bool bDamage)
+{
+	// De som doer av dette, venter til neste steg. Da ser man kjeden gaa.
+	const int32 NumBursts = bDamage ? PendingBursts.Num() : 0;
+	for (int32 Number = 0; Number < NumBursts; ++Number)
+	{
+		const FVector2f Center = PendingBursts[Number];
+		ForEachInCircle(Center, AwakeningRules::BurstRadius, [&](int32 Index)
+		{
+			FHordeEffects& On = Effects[Index];
+			if (On.BurstGuard > 0.f) { return; }
+			On.BurstGuard = AwakeningRules::BurstGuard;
+			FVector2f Direction;
+			SimSplitLength(Positions[Index] - Center, States[Index].Facing * -1.f, Direction);
+			Hurt(Index, Direction, AwakeningRules::BurstDamage * EffectStrength, AwakeningRules::BurstKnockback, EHordeEffect::None, EHordeDamage::Effect);
+		});
+		if (StruckBursts.Num() < MaxAwakeningEvents) { StruckBursts.Add(Center); }
+	}
+	if (bDamage) { PendingBursts.RemoveAt(0, NumBursts, EAllowShrinking::No); }
+	else { PendingBursts.Reset(); }
+
+	for (const FVector2f& From : PendingFlames)
+	{
+		const int32 Next = bDamage ? FindNearest(From, AwakeningRules::FlameRange, EHordeEffect::None, EHordeEffect::Burning) : INDEX_NONE;
+		if (Next == INDEX_NONE) { continue; }
+		ApplyEffect(Next, EHordeEffect::Burning);
+		if (Leaps.Num() < MaxAwakeningEvents) { Leaps.Add({ From, Positions[Next] }); }
+	}
+	PendingFlames.Reset();
+}
+
 void FHordeSim::StepEffects(float H, bool bDamage)
 {
 	using namespace ElementEffects;
@@ -863,6 +900,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 	}
 	PendingWaves.Reset();
 	ShareInk(H, bDamage);
+	StepAwakening(bDamage);
 
 	for (int32 Index = 0; Index < Effects.Num(); ++Index)
 	{
@@ -874,6 +912,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 		On.Magnet = FMath::Max(0.f, On.Magnet - H);
 		On.Ink = FMath::Max(0.f, On.Ink - H);
 		On.InkFlash = FMath::Max(0.f, On.InkFlash - H);
+		On.BurstGuard = FMath::Max(0.f, On.BurstGuard - H);
 		On.ReactGuard = FMath::Max(0.f, On.ReactGuard - H);
 		if (On.Crush > 0.f)
 		{
@@ -926,7 +965,12 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 					On.BurnDone = 0.f;
 				}
 			}
-			if (States[Index].Health <= 0.f) { Die(Index, On.Root > 0.f); }
+			if (States[Index].Health <= 0.f)
+			{
+				// Den doede av brannen, ogsaa naar det siste av den nettopp brant ut.
+				On.Burn = FMath::Max(On.Burn, UE_KINDA_SMALL_NUMBER);
+				Die(Index, On.Root > 0.f);
+			}
 		}
 	}
 	// Resten av steget regner med at alle lever.
