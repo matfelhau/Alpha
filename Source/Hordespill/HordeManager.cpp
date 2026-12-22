@@ -352,9 +352,10 @@ void AHordeManager::HandleDeaths()
 {
 	if (Sim.GetDeaths().Num() == 0) { return; }
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
-	// Training Ground gir verken EXP eller kister.
 	const bool bRewards = !GameMode || !GameMode->GetTraining();
-	if (APickupManager* Pickups = GameMode && bRewards ? GameMode->GetPickups() : nullptr)
+	// Training Ground gir verken EXP eller kister. Boss Rush gir ett kortvalg i stedet.
+	const bool bLoot = bRewards && !(GameMode && GameMode->GetRush());
+	if (APickupManager* Pickups = GameMode && bLoot ? GameMode->GetPickups() : nullptr)
 	{
 		for (const FHordeDeath& Death : Sim.GetDeaths())
 		{
@@ -371,7 +372,7 @@ void AHordeManager::HandleDeaths()
 		if (Death.bScrap) { Scrap.Drop(Death.Position); }
 		// Paa Training Ground kommer bossen igjen og igjen, uten opptrinn.
 		if (Bosses && bRewards && EnemyKinds::IsBoss(Death.Kind)) { Bosses->NoteFinalHit(Death.LastHit); }
-		if (Chests && bRewards && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
+		if (Chests && bLoot && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
 	}
 	Sim.ClearDeaths();
 }

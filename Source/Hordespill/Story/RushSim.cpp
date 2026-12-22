@@ -31,8 +31,18 @@ bool FRushSim::Step(float DeltaSeconds, const TArray<FRundeBosskamp>& Fights)
 		Times[Index].Seconds = Fights[Index].To - Fights[Index].From;
 		Times[Index].bDefeated = Fights[Index].bDefeated;
 	}
+	CardAge = GetDone() > Cards ? CardAge + DeltaSeconds : 0.f;
 	if (GetDone() == Times.Num()) { State = ERushState::Cleared; }
 	return false;
+}
+
+bool FRushSim::TakeCard(EHordeKind& OutBoss)
+{
+	if (State != ERushState::Running || CardAge < RushRules::CardDelay) { return false; }
+	OutBoss = Times[Cards].Boss;
+	++Cards;
+	CardAge = 0.f;
+	return true;
 }
 
 void FRushSim::Fail()

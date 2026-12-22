@@ -10,6 +10,8 @@ namespace RushRules
 	/** Sekunder til den foerste er her, og fra en boss faller til den neste er her. Tiden til bossene staar stille imens. */
 	inline constexpr float First = 4.f;
 	inline constexpr float Pause = 9.f;
+	/** Sekunder fra en boss faller til kortvalget, saa seieren er vist foerst. */
+	inline constexpr float CardDelay = 3.5f;
 	/** Sekunder fra den siste bossen faller til resultatet. */
 	inline constexpr float ClearedSeconds = 3.f;
 
@@ -44,6 +46,8 @@ public:
 	void Stop() { *this = FRushSim(); }
 	/** En gang per rute mens runden er i gang. Fights er kampene i runden saa langt. true den ene gangen runden skal avsluttes. */
 	bool Step(float DeltaSeconds, const TArray<FRundeBosskamp>& Fights);
+	/** true en gang for hver boss, unntatt den siste: spilleren skal velge ett av tre kort. OutBoss er den som falt. */
+	bool TakeCard(EHordeKind& OutBoss);
 	/** Spilleren falt. Gjoer ingenting naar alle er slaatt. */
 	void Fail();
 
@@ -60,6 +64,9 @@ public:
 private:
 	TArray<FRushTime> Times;
 	ERushState State = ERushState::None;
+	/** Kortvalg som er gitt, og sekunder siden det neste ble tjent. */
+	int32 Cards = 0;
+	float CardAge = 0.f;
 	/** Sekunder siden den siste falt. */
 	float Since = 0.f;
 	bool bEnded = false;

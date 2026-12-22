@@ -55,8 +55,12 @@ void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 	}
 	const AHordeGameMode* GameMode = GetGameMode();
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetHitBonus(Weapon.GetHitBonus()); }
-	// Livet kommer ikke tilbake i Boss Rush, saa kortet ville nesten ikke gitt noe.
-	if (GameMode && GameMode->IsRushChosen()) { Sim.LeaveOut(EHordeUpgrade::Vitality); }
+	if (GameMode && GameMode->IsRushChosen())
+	{
+		// Livet kommer ikke tilbake i Boss Rush, og det er ingenting aa plukke opp. Kortene ville vaert bortkastet.
+		Sim.LeaveOut(EHordeUpgrade::Vitality);
+		Sim.LeaveOut(EHordeUpgrade::Magnet);
+	}
 	if (Selection)
 	{
 		for (const int32 Card : SpecialRules::GetStarting(Selection->GetSelected().Id, Selection->GetHelpers())) { AddSpecial(Card); }
