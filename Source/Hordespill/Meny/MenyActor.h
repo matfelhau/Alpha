@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "MenyFlyt.h"
+#include "MenyInnstillinger.h"
 #include "MenyActor.generated.h"
 
 class AHordeGameMode;
@@ -10,6 +11,20 @@ class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
 class UStaticMeshComponent;
+
+/** Et kort i oppgraderingsvalget. All tekst paa engelsk. */
+struct FMenyKort
+{
+	/** Tegnet paa kortet: Reach, Tempo, Power, Swift, Magnet, Vitality eller Potency. Andre faar en ruter. */
+	FName Icon;
+	FString Name;
+	FString Text;
+	/** Nivaaet spilleren har fra foer (0 = nytt), og det hoeyeste. Kortet viser nivaaet det gir, altsaa Level + 1. */
+	int32 Level = 0;
+	int32 MaxLevel = 0;
+};
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnMenyKortValgt, int32);
 
 /**
  * Menyene fra spillet aapnes til runden starter, og pause og resultat etterpaa.
@@ -32,7 +47,8 @@ public:
 	const FMenyFlyt& GetFlow() const { return Flow; }
 	/** Tittel, hovedmeny, figurer eller paa vei inn: runden staar stille. */
 	bool IsBeforeRun() const;
-	bool IsPaused() const { return Flow.GetSide() == EMenyside::Paused; }
+	/** Pausemenyen eller oppgraderingskortene er oppe: runden er i gang, men staar stille. */
+	bool IsPaused() const { return Flow.IsHoldingRun(); }
 	/** Sekunder paa denne skjermen. */
 	float GetSideTime() const { return SideTime; }
 	/** 0..1, svart over alt. */
@@ -54,12 +70,31 @@ public:
 	void SelectShownFigure();
 	void MoveTab(int32 Step) { Flow.MoveTab(Step); }
 	void ShowTab(EMenyfane Tab) { Flow.ShowTab(Tab); }
+	const FMenyInnstillinger& GetSettings() const { return Settings; }
+	/** Skjerm og grafikk som er endret, men ikke tatt i bruk. */
+	bool HasPendingVideo() const { return !Settings.HasSameVideo(InUse); }
+	void ChangeSetting(EMenyinnstilling Row, int32 Step);
+	/** Volum gjelder med en gang. */
+	void SetVolume(EMenyinnstilling Row, int32 Percent);
+	void ApplyVideo();
 	/** Neste element paa Overview og neste vaapen paa Weapon. */
 	void MoveOption(int32 Step);
 	/** Hvor mange det er aa velge mellom paa fanen som vises. */
 	int32 GetNumOptions() const;
 
 	void NotifyPlayerDied();
+
+	/**
+	 * Viser kortene og stopper runden. Tom liste lukker dem og lar runden gaa videre.
+	 * Kalles paa nytt etter hvert valg, ogsaa naar flere nivaaer kom paa en gang.
+	 */
+	void SetOffer(const TArray<FMenyKort>& Cards);
+	const TArray<FMenyKort>& GetOffer() const { return Offer; }
+	/** Oeker hver gang tilbudet er nytt. */
+	int32 GetOfferNumber() const { return OfferNumber; }
+	/** Kortet med denne plassen i tilbudet er valgt. */
+	FOnMenyKortValgt OnCardPicked;
+	void PickCard(int32 Index);
 
 protected:
 	virtual void BeginPlay() override;
@@ -80,6 +115,8 @@ private:
 	void ClearPodium();
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
+	void OpenSettings();
+	void CloseSettings();
 
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Podium;
@@ -96,6 +133,13 @@ private:
 	float CurtainTime = 0.f;
 	bool bLeavePending = false;
 	int32 ShownFigure = 0;
+	FMenyInnstillinger Settings;
+	/** Slik det var sist det ble tatt i bruk. */
+	FMenyInnstillinger InUse;
+	TArray<FIntPoint> Resolutions;
+	bool bVolumeChanged = false;
+	TArray<FMenyKort> Offer;
+	int32 OfferNumber = 0;
 	int32 PodiumFigure = INDEX_NONE;
 	/** None naar det er figuren som staar der. */
 	FName PodiumWeapon;

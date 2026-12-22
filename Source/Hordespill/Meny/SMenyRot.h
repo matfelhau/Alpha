@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "../HordeRoster.h"
 #include "MenyFlyt.h"
+#include "MenyInnstillinger.h"
 #include "Widgets/SCompoundWidget.h"
 
 class AMenyActor;
@@ -17,6 +18,11 @@ public:
 
 	void Construct(const FArguments& Args, AMenyActor* InOwner);
 
+	/**
+	 * Bygger det som er endret siden sist. Kalles fra AMenyActor::Tick, ikke fra Tick her: den kommer etter at Slate har
+	 * maalt alt, saa nye deler ville hatt stoerrelse null og blitt tegnet oppaa hverandre i ett bilde.
+	 */
+	void Refresh();
 	virtual void Tick(const FGeometry& Geometry, const double Time, const float DeltaSeconds) override;
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
@@ -53,6 +59,10 @@ private:
 	TSharedRef<SWidget> BuildEntering();
 	TSharedRef<SWidget> BuildPaused();
 	TSharedRef<SWidget> BuildResult();
+	TSharedRef<SWidget> BuildSettings();
+	TSharedRef<SWidget> BuildSetting(EMenyinnstilling Row);
+	TSharedRef<SWidget> BuildUpgrade();
+	TSharedRef<SWidget> BuildCards();
 	TSharedRef<SWidget> BuildList(EMenyside Side, float Width);
 	TSharedRef<SWidget> BuildNumber(const TCHAR* Label, TFunction<FString(const AMenyActor&)> Value);
 	TSharedRef<SWidget> BuildHint(const TCHAR* Key, const TCHAR* Meaning);
@@ -61,6 +71,8 @@ private:
 
 	TWeakObjectPtr<AMenyActor> Owner;
 	TArray<FPage> Pages;
+	TSharedPtr<SBox> Cards;
+	int32 CardsNumber = INDEX_NONE;
 	TSharedPtr<SBox> Details;
 	int32 DetailsFigure = INDEX_NONE;
 	float DetailsShown = 0.f;

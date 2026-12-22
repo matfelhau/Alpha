@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 
 /** Skjermene fra spillet aapnes til runden er i gang, og veien tilbake. */
-enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result };
+enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result, Upgrade, Settings };
 
 enum class EMenyvalg : uint8 { Play, Characters, Settings, Quit, Resume, Restart, MainMenu };
 
@@ -18,13 +18,15 @@ class HORDESPILL_API FMenyFlyt
 {
 public:
 	EMenyside GetSide() const { return Side; }
+	/** Tittel, hovedmeny, figurer eller paa vei inn. */
+	bool IsBeforeRun() const { return Side < EMenyside::Playing || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Main); }
+	/** Runden er i gang, men skal staa helt stille. */
+	bool IsHoldingRun() const { return Side == EMenyside::Paused || Side == EMenyside::Upgrade || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Paused); }
 	/** Valgene paa skjermen, ovenfra og ned. Tom for skjermer uten liste. */
 	static TConstArrayView<EMenyvalg> GetChoices(EMenyside Side);
-	/** Innstillingene lages i #10 og er av til da. */
-	static bool IsEnabled(EMenyvalg Choice) { return Choice != EMenyvalg::Settings; }
 	int32 GetMarked() const { return Marked; }
 
-	/** Flytter markeringen, hopper over valg som er av, og gaar rundt i endene. */
+	/** Flytter markeringen og gaar rundt i endene. */
 	void Move(int32 Step);
 	/** Musa over et valg. */
 	void Mark(int32 Index);
@@ -45,10 +47,21 @@ public:
 	void FinishEntering();
 	void PlayerDied();
 
+	/** Nytt nivaa: Count kort aa velge mellom. Et nytt tilbud erstatter det gamle. Er spillet pauset, kommer kortene etter pausen. */
+	void OfferUpgrade(int32 Count);
+	/** Alle valgene er tatt. */
+	void EndUpgrade();
+
 private:
 	void Show(EMenyside NewSide);
+	/** Antall ting aa markere paa skjermen: valg, kort eller innstillinger. */
+	int32 GetNumRows() const;
 
 	EMenyside Side = EMenyside::Title;
+	/** Innstillingene aapnes baade fra hovedmenyen og fra pausen. */
+	EMenyside SettingsFrom = EMenyside::Main;
 	EMenyfane Tab = EMenyfane::Overview;
 	int32 Marked = 0;
+	/** Kort som venter paa et valg. 0 = ingen. */
+	int32 NumCards = 0;
 };
