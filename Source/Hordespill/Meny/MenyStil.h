@@ -23,11 +23,15 @@ namespace MenyStil
 	/** Fylt ruter med midtpunkt i Center. Radius er fra midten til spissen. */
 	void DrawDiamond(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Tint);
 	void DrawDiamondLine(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness);
+<<<<<<< HEAD
 	/** Bakgrunn og ramme paa et kort. Glow 0..1 er hvor markert det er. Bruker fire lag. */
 	void DrawCard(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Size, float Glow, float Fade, bool bDiamonds = true);
 	/** Pil mot hoeyre. */
 	void DrawArrow(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Start, float Length, const FLinearColor& Tint);
 	/** Tegnet for et element (Fire, Sound, Bloom, Water, Time, Gravity, Magnetism), i en ruter. */
+=======
+	/** Tegnet for et element (Fire, Sound, Bloom, Water, Time, Gravity, Magnetism, Ink), i en ruter. */
+>>>>>>> origin/claude/versjon-10
 	void DrawElement(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FString& Element, const FLinearColor& Tint);
 	/** Fylt stjerne. Radius er fra midten til spissen. */
 	void DrawStar(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Tint);
@@ -35,6 +39,6 @@ namespace MenyStil
 	void DrawRays(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Length, float Turn, const FLinearColor& Tint);
 	/** Fargen til 3, 4 og 5 stjerner: blaa, lilla og gull. */
 	FLinearColor Rarity(int32 Stars, float Alpha = 1.f);
-	/** Tegnet for en oppgradering, i en ruter. Ukjente navn faar en liten ruter. */
-	void DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, FName Icon, const FLinearColor& Tint);
+	/** Tegnet for en oppgradering, i en ruter. Ukjente navn faar en liten ruter. Full (0..1) fyller den med gull: powerupen er paa topp. */
+	void DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, FName Icon, const FLinearColor& Tint, float Full = 0.f);
 }

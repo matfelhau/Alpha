@@ -208,7 +208,7 @@ namespace RundeHudPriv
 			// Tettere naar raden er full, saa den ikke naar bort i livlinja til bossen.
 			const float Apart = View.Powerups.Num() > 6 ? 80.f : 92.f;
 			const float X = 76.f + Apart * Index;
-			DrawUpgrade(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X, 62.f), 36.f, Powerup.Icon, Tint);
+			DrawUpgrade(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X, 62.f), 36.f, Powerup.Icon, Tint, Powerup.bMaxed ? 1.f : 0.f);
 			DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X - 0.5f * (Apart - 8.f), 105.f), FVector2f(Apart - 8.f, 20.f), Ink(0.62f * Pen.Fade));
 			for (int32 Pip = 0; Pip < 5; ++Pip)
 			{

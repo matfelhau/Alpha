@@ -28,6 +28,8 @@ namespace
 			ThrowNew = Anim->CastNew;
 			CastTwist = Anim->CastTwist;
 			CastBones = Anim->CastBones;
+			LegBones = Anim->LegBones;
+			LegWeight = Anim->LegWeight;
 			CastAfter = Anim->CastAfter;
 			CastBefore = Anim->CastBefore;
 			CastMix = Anim->CastMix;
@@ -142,18 +144,42 @@ namespace
 			FPoseContext Before(this);
 			Sample(ThrowOld, CastAfter, false, After);
 			Sample(ThrowNew, CastBefore, false, Before);
-			for (const FName Name : CastBones)
+			auto Take = [&](const TArray<FName>& Bones, float Weight)
 			{
-				const FCompactPoseBoneIndex Bone = FindBone(Name);
-				if (!Bone.IsValid()) { continue; }
-				const FQuat Arm = FQuat::Slerp(After.Pose[Bone].GetRotation(), Before.Pose[Bone].GetRotation(), CastMix);
-				Output.Pose[Bone].SetRotation(FQuat::Slerp(Output.Pose[Bone].GetRotation(), Arm, CastWeight).GetNormalized());
+				for (const FName Name : Bones)
+				{
+					const FCompactPoseBoneIndex Bone = FindBone(Name);
+					if (!Bone.IsValid()) { continue; }
+					const FQuat Thrown = FQuat::Slerp(After.Pose[Bone].GetRotation(), Before.Pose[Bone].GetRotation(), CastMix);
+					Output.Pose[Bone].SetRotation(FQuat::Slerp(Output.Pose[Bone].GetRotation(), Thrown, Weight).GetNormalized());
+				}
+			};
+			Take(CastBones, CastWeight);
+			const bool bLegs = LegWeight > 0.01f && LegBones.Num() > 0;
+			if (bLegs)
+			{
+				Take(LegBones, LegWeight);
+				// Hofta flytter seg litt, ellers glir foten hun staar paa.
+				const FCompactPoseBoneIndex Hips = FindBone(LegBones[0]);
+				if (Hips.IsValid())
+				{
+					const FVector Moved = FMath::Lerp(After.Pose[Hips].GetTranslation(), Before.Pose[Hips].GetTranslation(), static_cast<double>(CastMix));
+					Output.Pose[Hips].SetTranslation(FMath::Lerp(Output.Pose[Hips].GetTranslation(), Moved, static_cast<double>(LegWeight)));
+				}
+				Turn(Output, LegBones[0], CastTwist * LegWeight);
 			}
-			const FCompactPoseBoneIndex First = CastBones.Num() > 0 ? FindBone(CastBones[0]) : FCompactPoseBoneIndex(INDEX_NONE);
-			if (!First.IsValid() || FMath::IsNearlyZero(CastTwist)) { return; }
-			const FQuat Now = ComponentRotation(Output, First);
-			const FQuat Turned = FQuat(FVector::UpVector, FMath::DegreesToRadians(CastTwist * CastWeight)) * Now;
-			Output.Pose[First].SetRotation((Output.Pose[First].GetRotation() * Now.Inverse() * Turned).GetNormalized());
+			// Overkroppen arver det hofta alt har vridd seg.
+			if (CastBones.Num() > 0) { Turn(Output, CastBones[0], CastTwist * (bLegs ? CastWeight - LegWeight : CastWeight)); }
+		}
+
+		/** Vrir benet, og alt under, rundt loddlinjen. */
+		void Turn(FPoseContext& Output, FName Name, float Degrees)
+		{
+			const FCompactPoseBoneIndex Bone = FindBone(Name);
+			if (!Bone.IsValid() || FMath::IsNearlyZero(Degrees)) { return; }
+			const FQuat Now = ComponentRotation(Output, Bone);
+			const FQuat Turned = FQuat(FVector::UpVector, FMath::DegreesToRadians(Degrees)) * Now;
+			Output.Pose[Bone].SetRotation((Output.Pose[Bone].GetRotation() * Now.Inverse() * Turned).GetNormalized());
 		}
 
 		static void Sample(const UAnimSequence* Sequence, double Time, bool bLoop, FPoseContext& Context)
@@ -201,6 +227,8 @@ namespace
 		float CastBefore = 0.f;
 		float CastMix = 0.f;
 		float CastWeight = 0.f;
+		TArray<FName> LegBones;
+		float LegWeight = 0.f;
 		float RunWeight = 0.f;
 		float CastPose = 0.f;
 		float DeathTime = -1.f;

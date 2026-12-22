@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "BeatClock.h"
+#include "Fiender/TrainingSim.h"
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
 #include "Records/RunCounter.h"
@@ -14,6 +15,8 @@ class AHordeManager;
 class AChordManager;
 class AFireballManager;
 class AGardenManager;
+class ABlazeManager;
+class APetalManager;
 class APickupManager;
 class ASlashManager;
 class ATeamManager;
@@ -44,6 +47,8 @@ public:
 	APickupManager* GetPickups() const { return Pickups; }
 	AAbilityManager* GetAbilities() const { return Abilities; }
 	AGardenManager* GetGarden() const { return Garden; }
+	ABlazeManager* GetBlaze() const { return Blaze; }
+	APetalManager* GetPetals() const { return Petals; }
 	ATeamManager* GetTeam() const { return Team; }
 	/** Alt som hoerer til runden, bortsett fra spilleren. Menyene skjuler og stopper det. */
 	TArray<AActor*> GetRunActors() const;
@@ -75,6 +80,14 @@ public:
 	/** Gir figuren boons, vaapen og fullt liv. Kalles ogsaa naar runden startes fra menyen, for de kan vaere kjoept eller byttet der. */
 	void PreparePlayer();
 
+	/** Oppsettet paa Training Ground, eller null i en vanlig runde. Der doer man ikke, og ingenting skal lagres eller telle som rekord. */
+	const FTrainingSetup* GetTraining() const { return bTraining ? &Training : nullptr; }
+	/** Det som sist ble valgt, ogsaa naar runden er vanlig. */
+	const FTrainingSetup& GetLastTraining() const { return Training; }
+	/** Gjelder fra neste RestartRun. */
+	void SetTraining(const FTrainingSetup& Setup) { Training = Setup; bTraining = true; }
+	void EndTraining() { bTraining = false; }
+
 private:
 	/** Gir Starlight for runden, en gang. Automatiske kjoeringer gir ingenting. */
 	void RewardRun();
@@ -94,6 +107,8 @@ private:
 	UPROPERTY() TObjectPtr<ASlashManager> Slashes;
 	UPROPERTY() TObjectPtr<AAbilityManager> Abilities;
 	UPROPERTY() TObjectPtr<AGardenManager> Garden;
+	UPROPERTY() TObjectPtr<ABlazeManager> Blaze;
+	UPROPERTY() TObjectPtr<APetalManager> Petals;
 	UPROPERTY() TObjectPtr<ATeamManager> Team;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;
@@ -104,7 +119,12 @@ private:
 	FRundeLogg RunLog;
 	FRunCounter Counter;
 	bool bRunOver = false;
+<<<<<<< HEAD
 	bool bRewarded = false;
+=======
+	FTrainingSetup Training;
+	bool bTraining = false;
+>>>>>>> origin/claude/versjon-10
 
 	TArray<int32> BenchCounts;
 	int32 BenchIndex = -1;

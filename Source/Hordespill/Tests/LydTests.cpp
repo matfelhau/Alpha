@@ -132,6 +132,10 @@ bool FLydRundeTest::RunTest(const FString&)
 	TestTrue(TEXT("Lyd"), Only(Listen(Before, Now), ELyd::AttackSound));
 	Now.Element = EHordeElement::Bloom;
 	TestTrue(TEXT("Blomst"), Only(Listen(Before, Now), ELyd::AttackBloom));
+	Now.Element = EHordeElement::Water;
+	TestTrue(TEXT("Vann"), Only(Listen(Before, Now), ELyd::AttackWater));
+	Now.Element = EHordeElement::Magnetism;
+	TestTrue(TEXT("Magnetisme"), Only(Listen(Before, Now), ELyd::AttackMagnetism));
 
 	Now = Before;
 	Now.Health = 80.f;
@@ -147,9 +151,16 @@ bool FLydRundeTest::RunTest(const FString&)
 	TestTrue(TEXT("Nytt nivaa"), Only(Listen(Before, Now), ELyd::LevelUp));
 
 	Now = Before;
-	Now.EffectDamage = 5.0;
-	TestEqual(TEXT("Brann tikker uten lyd"), Listen(Before, Now).Num(), 0);
-	Now.Element = EHordeElement::Sound;
+	Now.BasicDamage = 5.0;
+	TestTrue(TEXT("Treff med ild"), Only(Listen(Before, Now), ELyd::Hit));
+	Now.Element = EHordeElement::Water;
+	TestTrue(TEXT("Treff med vann"), Only(Listen(Before, Now), ELyd::HitWater));
+	Now.Element = EHordeElement::Magnetism;
+	TestTrue(TEXT("Treff med magnetisme"), Only(Listen(Before, Now), ELyd::HitMagnetism));
+
+	// Sound kan vaere element nummer to, saa dette gjelder for alle.
+	Now = Before;
+	Now.Waves = 1;
 	TestTrue(TEXT("Sjokkboelge"), Only(Listen(Before, Now), ELyd::Shockwave));
 
 	Now = Before;
@@ -173,6 +184,94 @@ bool FLydRundeTest::RunTest(const FString&)
 	Late.Bosses = 1;
 	Late.Health = 200.f;
 	TestEqual(TEXT("Ny runde er stille"), Listen(Late, Before).Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLydElementTest, "Hordespill.Lyd.ElementerOgBrann", LydTest::Flags)
+bool FLydElementTest::RunTest(const FString&)
+{
+	using namespace LydTest;
+	const FLydBilde Before = InRun();
+	FLydBilde Now = Before;
+	Now.Echoes = 3;
+	TestTrue(TEXT("Ekko"), Only(Listen(Before, Now), ELyd::Echo));
+	Now = Before;
+	Now.ScrapHits = 2;
+	TestTrue(TEXT("Skrap"), Only(Listen(Before, Now), ELyd::Scrap));
+
+	Now = Before;
+	Now.RunTime += 0.1f;
+	Now.Burning = 4;
+	const TArray<ELyd> Lit = Listen(Before, Now);
+	TestTrue(TEXT("Hagen tar fyr og knitrer"), Lit.Num() == 2 && Lit[0] == ELyd::Wildfire && Lit[1] == ELyd::MeadowFire);
+	TestEqual(TEXT("Stille naar runden staar"), Listen(Now, Now).Num(), 0);
+	FLydBilde Later = Now;
+	Later.RunTime += 0.1f;
+	TestTrue(TEXT("Knitrer videre"), Only(Listen(Now, Later), ELyd::MeadowFire));
+	Later.Burning = 0;
+	TestEqual(TEXT("Brent ut"), Listen(Now, Later).Num(), 0);
+
+	// Et minutt med brann er et teppe, ikke en lyd per bilde.
+	FLydRegler Rules;
+	FLydAvspilling Out;
+	int32 Started = 0;
+	for (int32 Frame = 0; Frame < 7200; ++Frame) { Started += Rules.Request(ELyd::MeadowFire, Frame / 120.0, 60, 2.2f, Out) ? 1 : 0; }
+	TestTrue(TEXT("Omtrent en i sekundet"), Started >= 50 && Started <= 61);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLydEvneTest, "Hordespill.Lyd.EvnerMedEgenLyd", LydTest::Flags)
+bool FLydEvneTest::RunTest(const FString&)
+{
+	using namespace LydTest;
+	TestEqual(TEXT("Den foerste"), static_cast<int32>(FLydRegler::FindAbility(TEXT("FlareKick"))), static_cast<int32>(ELyd::FlareKick));
+	TestEqual(TEXT("Den siste"), static_cast<int32>(FLydRegler::FindAbility(TEXT("Midnight"))), static_cast<int32>(ELyd::Midnight));
+	TestEqual(TEXT("Uten egen lyd"), static_cast<int32>(FLydRegler::FindAbility(TEXT("Trail"))), static_cast<int32>(ELyd::Count));
+	TestEqual(TEXT("Tom plass"), static_cast<int32>(FLydRegler::FindAbility(NAME_None)), static_cast<int32>(ELyd::Count));
+
+	FLydBilde Before = InRun();
+	Before.Element = EHordeElement::Water;
+	Before.Abilities[0] = TEXT("Drizzle");
+	Before.Abilities[1] = TEXT("Stillwater");
+	Before.Abilities[2] = TEXT("Burst");
+	FLydBilde Now = Before;
+	++Now.Casts;
+	TestTrue(TEXT("Angrepet"), Only(Listen(Before, Now), ELyd::Drizzle));
+	Now = Before;
+	Now.CooldownLeft[0] = 8.f;
+	TestTrue(TEXT("Q"), Only(Listen(Before, Now), ELyd::Stillwater));
+	Now = Before;
+	Now.CooldownLeft[1] = 8.f;
+	TestTrue(TEXT("E uten egen lyd faar den til elementet"), Only(Listen(Before, Now), ELyd::BurstWater));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLydFusionTest, "Hordespill.Lyd.Fusion", LydTest::Flags)
+bool FLydFusionTest::RunTest(const FString&)
+{
+	using namespace LydTest;
+	FLydBilde Playing;
+	Playing.Side = static_cast<int32>(EMenyside::Playing);
+	FLydBilde Offer = Playing;
+	Offer.Side = static_cast<int32>(EMenyside::Upgrade);
+	Offer.OfferNumber = 1;
+	TestEqual(TEXT("Vanlige kort"), Listen(Playing, Offer).Num(), 0);
+	Offer.FusionCard = 2;
+	TestTrue(TEXT("Fusion blant kortene"), Only(Listen(Playing, Offer), ELyd::FusionOffer));
+	TestEqual(TEXT("Bare en gang"), Listen(Offer, Offer).Num(), 0);
+
+	FLydBilde Done = Playing;
+	Done.OfferNumber = 2;
+	Done.Picks = 1;
+	Done.Picked = 2;
+	TestTrue(TEXT("Fusion valgt"), Only(Listen(Offer, Done), ELyd::FusionPick));
+	Done.Picked = 0;
+	TestTrue(TEXT("Et annet kort valgt"), Only(Listen(Offer, Done), ELyd::CardPick));
+
+	FLydBilde Chest = Playing;
+	Chest.Side = static_cast<int32>(EMenyside::Chest);
+	Chest.bFusionInChest = true;
+	TestTrue(TEXT("Fusion i kisten"), Only(Listen(Playing, Chest), ELyd::FusionPick));
 	return true;
 }
 
@@ -202,8 +301,21 @@ bool FLydMenyTest::RunTest(const FString&)
 	Now.Marked = 1;
 	TestTrue(TEXT("Flytte mellom kortene"), Only(Listen(Before, Now), ELyd::MenuMove));
 	Now.OfferNumber = 1;
+	TestTrue(TEXT("Nye kort uten valg"), Only(Listen(Before, Now), ELyd::MenuMove));
+	Now.Picks = 1;
+	Now.Picked = 1;
 	Now.Side = static_cast<int32>(EMenyside::Playing);
 	TestTrue(TEXT("Velge kort"), Only(Listen(Before, Now), ELyd::CardPick));
+	Now = Before;
+	Now.bMaxed = true;
+	const TArray<ELyd> Topped = Listen(Before, Now);
+	TestTrue(TEXT("Kortet som naar toppen"), Topped.Num() == 2 && Topped.Contains(ELyd::CardPick) && Topped.Contains(ELyd::LevelUp));
+	FLydBilde After = Before;
+	After.OfferNumber = 1;
+	TestTrue(TEXT("Kortet lyder ikke en gang til naar det neste tilbudet kommer"), Listen(Now, After).Num() == 0);
+	Now = Before;
+	Now.bRevealed = true;
+	TestTrue(TEXT("Fem stjerner snus"), Only(Listen(Before, Now), ELyd::LevelUp));
 	Now = Before;
 	Now.Setting = 5;
 	TestTrue(TEXT("Stille paa noe"), Only(Listen(Before, Now), ELyd::MenuMove));

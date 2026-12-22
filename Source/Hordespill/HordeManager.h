@@ -6,6 +6,7 @@
 #include "Fiender/MonsterLook.h"
 #include "Fiender/MonsterSim.h"
 #include "Fiender/PatternSim.h"
+#include "Fiender/TrainingSim.h"
 #include "HordeSim.h"
 #include "ScrapSim.h"
 #include "WildfireSim.h"
@@ -22,6 +23,14 @@ struct FHordeHit
 	bool bHit = false;
 	bool bKilled = false;
 	FVector Location = FVector::ZeroVector;
+};
+
+/** Hvor mange ganger dette har skjedd i runden. Simuleringen toemmer listene sine hvert bilde, saa lydene leser disse. */
+struct FHordeHendelser
+{
+	uint32 Waves = 0;
+	uint32 Echoes = 0;
+	uint32 ScrapHits = 0;
 };
 
 /** Eier alle fiendene. Ingen actor per fiende: simulering i rene arrayer, tegning med instancing. */
@@ -47,6 +56,9 @@ public:
 	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Burst);
 	/** Skaden i denne runden, fordelt paa hva som gjorde den. Se FHordeSim::GetDamageDone. */
 	double GetDamageDone(EHordeDamage Source) const { return Sim.GetDamageDone(Source); }
+	const FHordeHendelser& GetEvents() const { return Events; }
+	/** Blomstene i hagen som brenner naa. */
+	int32 GetBurningFlowers() const { return Wildfire.GetBurning().Num(); }
 	int32 GetAliveCount() const;
 	/** Gaar gjennom hele horden, saa bare en gang i blant. */
 	bool IsSurrounding(const FVector& Place) const;
@@ -78,6 +90,8 @@ public:
 	AEffectManager* GetEffects() const { return Effects; }
 	/** Tallene over fiendene, etter valget i Settings. */
 	const TArray<FSkadetall>& GetNumbers() const { return Numbers.GetNumbers(); }
+	/** Skaden per sekund paa Training Ground. */
+	float GetDamagePerSecond() const { return Training.GetDamagePerSecond(); }
 	ABossManager* GetBosses() const { return Bosses; }
 	AChestManager* GetChests() const { return Chests; }
 	/** Om det er noen av typen ute naa. Alltid nei i maalinger med fast bestand. */
@@ -188,9 +202,11 @@ private:
 	FSkadetallListe Numbers;
 	FMonsterSim Brain;
 	FPatternSim Patterns;
+	FTrainingSim Training;
 	FEnemyShotSim Shots;
 	FScrapSim Scrap;
 	FWildfireSim Wildfire;
+	FHordeHendelser Events;
 	FVector2f PlayerPosition = FVector2f(0.f, 0.f);
 	int32 FixedPopulation = -1;
 	/** Til pulsen i varslene. */

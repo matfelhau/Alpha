@@ -61,7 +61,6 @@ bool FHvileUtenKlippTest::RunTest(const FString&)
 	const UHordeRoster& Roster = UHordeRoster::Get();
 	for (const FHordeCharacter& Character : Roster.GetCharacters())
 	{
-		if (Character.bUndecided) { continue; }
 		TestEqual(Character.Id.ToString() + TEXT(" har to egne klipp"), Roster.GetIdleActs(Character).Num(), 2);
 	}
 	return true;
