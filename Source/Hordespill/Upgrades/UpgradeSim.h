@@ -85,8 +85,8 @@ public:
 	int32 GetWaiting() const { return Waiting; }
 	/** Tar kortet og legger fram neste tilbud. false hvis plassen er tom. */
 	bool Choose(int32 Index, FUpgradeOffer& OutTaken);
-	/** Ett nivaa paa hvert av Count tilfeldige kort, utenom valgene. Samme kort kan komme flere ganger. Er alt paa topp, blir det Mend. */
-	TArray<EHordeUpgrade> GrantRandom(int32 Count);
+	/** Count tilfeldige kort utenom valgene, med de samme sjansene for stjerner. Ulike kort saa langt det gaar. Er alt paa topp, blir det Mend. */
+	TArray<FUpgradeOffer> GrantRandom(int32 Count);
 
 	/** Et nivaa utenom valgene, f.eks. fra shoppen. false paa hoeyeste nivaa. */
 	bool Grant(EHordeUpgrade Card);
@@ -101,6 +101,8 @@ private:
 	void DrawStars();
 	/** Kortene som ikke er paa topp. Uten Mend. */
 	TArray<EHordeUpgrade> GetDeck() const;
+	/** Terningkastet for ett kort. Five er sjansen for 5 stjerner. */
+	int32 RollStars(EHordeUpgrade Card, float Five);
 	/** Et kort faar aldri flere stjerner enn det er nivaaer igjen til. */
 	int32 GetMaxStars(EHordeUpgrade Card) const;
 

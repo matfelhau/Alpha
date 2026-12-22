@@ -11,6 +11,8 @@ struct FFlower
 	float Wilt = 0.f;
 	/** 0..1, farge og vinkel. */
 	float Variation = 0.f;
+	/** Eget nummer i runden, for plassen i listen endrer seg. */
+	int32 Id = 0;
 	bool IsWilting() const { return Wilt > 0.f; }
 };
 
@@ -30,6 +32,8 @@ public:
 	/** Er det for mange, begynner den eldste aa visne. */
 	void Plant(const FVector2f& Position);
 	void Step(float DeltaSeconds);
+	/** Fjerner blomsten med en gang. false hvis den ikke finnes lenger. */
+	bool Pick(int32 Id);
 
 	int32 GetStandingCount() const { return Standing; }
 	const TArray<FFlower>& GetFlowers() const { return Flowers; }

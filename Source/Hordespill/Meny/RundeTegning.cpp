@@ -66,20 +66,82 @@ void RundeTegning::DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center
 			Path({ Out * 0.6f, Out * 1.1f });
 		}
 	}
+	else if (Icon == TEXT("Drop"))
+	{
+		// En fot som treffer bakken, og ringen den gir.
+		Path({ P(0.f, -1.f), P(0.f, 0.25f) });
+		Path({ P(-0.42f, -0.15f), P(0.f, 0.3f), P(0.42f, -0.15f) });
+		Path({ P(-0.45f, 0.6f), P(0.45f, 0.6f) });
+		Path({ P(-0.95f, 0.95f), P(0.95f, 0.95f) });
+	}
+	else if (Icon == TEXT("Encore"))
+	{
+		for (const float X : { -0.5f, 0.f, 0.5f }) { Arc(P(X, 0.f), 0.55f, 0.f, 1.f); }
+	}
+	else if (Icon == TEXT("Overgrowth"))
+	{
+		// En spire med to blader, og roetter.
+		Path({ P(0.f, 0.4f), P(0.f, -0.35f) });
+		Path({ P(0.f, -0.1f), P(-0.75f, -0.35f), P(-0.8f, -0.85f), P(-0.2f, -0.65f), P(0.f, -0.1f) });
+		Path({ P(0.f, -0.35f), P(0.6f, -0.45f), P(0.8f, -1.f), P(0.2f, -0.85f), P(0.f, -0.35f) });
+		Path({ P(-0.9f, 0.9f), P(-0.45f, 0.45f), P(0.f, 0.4f), P(0.45f, 0.45f), P(0.9f, 0.9f) });
+		Path({ P(0.f, 0.4f), P(0.f, 1.f) });
+	}
+	else if (Icon == TEXT("Harvest"))
+	{
+		Arc(P(0.f, 0.f), 0.26f, 0.f, 1.f);
+		for (int32 Petal = 0; Petal < 6; ++Petal)
+		{
+			const float Angle = Petal * UE_PI / 3.f;
+			Arc(P(FMath::Sin(Angle), FMath::Cos(Angle)) * 0.65f, 0.34f, 0.f, 1.f);
+		}
+	}
 	else if (Icon == TEXT("Skull"))
 	{
 		Arc(P(0.f, -0.15f), 0.85f, -0.36f, 0.36f);
 		Path({ P(-0.62f, 0.42f), P(-0.4f, 0.55f), P(-0.4f, 0.95f), P(0.4f, 0.95f), P(0.4f, 0.55f), P(0.62f, 0.42f) });
 		for (const float X : { -0.32f, 0.32f }) { Arc(P(X, -0.05f), 0.2f, 0.f, 1.f); }
 	}
+	else if (Icon == TEXT("Bell"))
+	{
+		Path({ P(-0.95f, 0.6f), P(-0.7f, 0.3f), P(-0.62f, -0.3f), P(-0.36f, -0.72f), P(0.f, -0.86f), P(0.36f, -0.72f), P(0.62f, -0.3f), P(0.7f, 0.3f), P(0.95f, 0.6f), P(-0.95f, 0.6f) });
+		Path({ P(-0.25f, 0.85f), P(0.f, 1.f), P(0.25f, 0.85f) });
+	}
+	else if (Icon == TEXT("Charge"))
+	{
+		for (const float X : { -0.8f, -0.1f, 0.6f }) { Path({ P(X - 0.2f, -0.7f), P(X + 0.4f, 0.f), P(X - 0.2f, 0.7f) }); }
+	}
+	else if (Icon == TEXT("Rings"))
+	{
+		Arc(P(0.f, 0.f), 0.4f, 0.12f, 0.88f);
+		Arc(P(0.f, 0.f), 0.95f, 0.08f, 0.92f);
+	}
+	else if (Icon == TEXT("Spiral"))
+	{
+		for (int32 Arm = 0; Arm < 3; ++Arm)
+		{
+			TArray<FVector2f> Points;
+			for (int32 Step = 0; Step <= 10; ++Step)
+			{
+				const float Far = 0.1f * Step;
+				const float Angle = UE_TWO_PI * (Arm / 3.f + 0.3f * Far);
+				Points.Add(Center + P(FMath::Sin(Angle), -FMath::Cos(Angle)) * Far * Radius);
+			}
+			Stroke(Pen, Points, Tint, Thickness);
+		}
+	}
+	else if (Icon == TEXT("Moth"))
+	{
+		Path({ P(0.f, -0.5f), P(0.f, 0.8f) });
+		for (const float Side : { -1.f, 1.f })
+		{
+			Path({ P(0.f, -0.1f), P(Side, -0.8f), P(Side * 0.85f, 0.1f), P(0.f, 0.25f), P(Side * 0.6f, 0.8f), P(0.f, 0.5f) });
+			Path({ P(0.f, -0.5f), P(Side * 0.3f, -0.95f) });
+		}
+	}
 	else if (Icon == TEXT("Check"))
 	{
 		Path({ P(-0.9f, 0.f), P(-0.25f, 0.7f), P(0.9f, -0.7f) });
-	}
-	else if (Icon == TEXT("Bell"))
-	{
-		Path({ P(-0.95f, 0.6f), P(-0.68f, 0.25f), P(-0.6f, -0.3f), P(-0.38f, -0.72f), P(0.f, -0.88f), P(0.38f, -0.72f), P(0.6f, -0.3f), P(0.68f, 0.25f), P(0.95f, 0.6f), P(-0.95f, 0.6f) });
-		Arc(P(0.f, 0.72f), 0.2f, 0.25f, 0.75f);
 	}
 	else if (Icon == TEXT("Lantern"))
 	{

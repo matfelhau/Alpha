@@ -48,9 +48,12 @@ private:
 	TSharedRef<SWidget> BuildCharacters();
 	TSharedRef<SWidget> BuildDetails(int32 Index);
 	TSharedRef<SWidget> BuildTabs();
+	/** Navnet paa en fane, som lyser naar den vises og kan klikkes. */
+	TSharedRef<SWidget> BuildTabLabel(const TCHAR* Name, TFunction<bool()> IsShown, TFunction<void(AMenyActor&)> OnPress);
 	/** Innholdet i fanen som vises. */
 	TSharedRef<SWidget> BuildTab(int32 Index, EMenyfane Tab);
 	TSharedRef<SWidget> BuildOverview(int32 Index);
+	TSharedRef<SWidget> BuildSelect(int32 Index);
 	TSharedRef<SWidget> BuildWeapons(int32 Index);
 	TSharedRef<SWidget> BuildTalents(int32 Index);
 	TSharedRef<SWidget> BuildAwakening(int32 Index);
@@ -61,6 +64,8 @@ private:
 	TSharedRef<SWidget> BuildEntering();
 	TSharedRef<SWidget> BuildPaused();
 	TSharedRef<SWidget> BuildResult();
+	/** Summary og Your run. */
+	TSharedRef<SWidget> BuildResultTabs();
 	TSharedRef<SWidget> BuildSettings();
 	TSharedRef<SWidget> BuildSetting(EMenyinnstilling Row);
 	TSharedRef<SWidget> BuildUpdates();
@@ -83,6 +88,11 @@ private:
 	TSharedRef<SWidget> BuildSaveWarning();
 	bool IsShopTab(EMenybutikk Tab) const;
 	TSharedRef<SWidget> BuildCards();
+	TSharedRef<SWidget> BuildChest();
+	/** Kortene fra kisten. De kommer ett og ett, og det beste sist. */
+	TSharedRef<SWidget> BuildChestCards();
+	/** 0..1 for kortet paa denne plassen. */
+	float GetChestCardShown(int32 Place, int32 Num) const;
 	TSharedRef<SWidget> BuildList(EMenyside Side, float Width);
 	/** Ett valg, som markeres og velges med baade taster og mus. */
 	TSharedRef<SWidget> BuildChoice(EMenyside Side, int32 Index, float Width);
@@ -98,6 +108,10 @@ private:
 	EMenyside RefreshedSide = EMenyside::Title;
 	TSharedPtr<SBox> Cards;
 	int32 CardsNumber = INDEX_NONE;
+	TSharedPtr<SBox> ChestCards;
+	TArray<TSharedPtr<SBox>> ChestCardBoxes;
+	TSharedPtr<SBox> ChestButton;
+	int32 ChestNumber = 0;
 	TSharedPtr<SBox> Details;
 	int32 DetailsFigure = INDEX_NONE;
 	float DetailsShown = 0.f;

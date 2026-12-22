@@ -24,6 +24,11 @@ void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 {
 	Sim.Reset(FMath::Rand());
 	for (const EHordeUpgrade Boon : Boons) { Sim.Grant(Boon); }
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	const FHordeWeapon* Equipped = Selection ? Selection->GetWeapon(Selection->GetSelected().Id) : nullptr;
+	Weapon.Reset(WeaponRules::GetEffect(Equipped ? Equipped->Id : FName()), Equipped && Selection->IsSignature(Selection->GetSelected().Id, Equipped->Id));
+	const AHordeGameMode* GameMode = GetGameMode();
+	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetHitBonus(Weapon.GetHitBonus()); }
 	UpdateFactors();
 }
 
@@ -36,11 +41,11 @@ void UHordeUpgrades::UpdateFactors()
 	Factors = WithWeapon(Factors, Selection->GetWeaponStats(Selection->GetSelected().Id));
 }
 
-FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWeaponStats& Weapon)
+FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWeaponStats& Stats)
 {
-	Cards.Damage *= Weapon.Damage;
-	Cards.AttackSpeed *= Weapon.AttackSpeed;
-	Cards.Area *= Weapon.Area;
+	Cards.Damage *= Stats.Damage;
+	Cards.AttackSpeed *= Stats.AttackSpeed;
+	Cards.Area *= Stats.Area;
 	return Cards;
 }
 
@@ -93,6 +98,7 @@ void UHordeUpgrades::Take(int32 Index)
 	FUpgradeOffer Taken;
 	if (!Sim.Choose(Index, Taken)) { return; }
 	Apply(Taken.Card == EHordeUpgrade::Mend ? Taken.GetLevels() : 0);
+	if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(MakeCard(Taken.Card, GetElement(), 0).Icon, Taken.Stars, Taken.Card == EHordeUpgrade::Potency); }
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP kort=%d stjerner=%d nivaa=%d venter=%d"), static_cast<int32>(Taken.Card), Taken.Stars, Sim.GetTaken(Taken.Card), Sim.GetWaiting());
 }
 
@@ -102,10 +108,14 @@ TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count)
 	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index) { Levels[Index] = Sim.GetTaken(static_cast<EHordeUpgrade>(Index)); }
 	TArray<FMenyKort> Cards;
 	int32 MendLevels = 0;
-	for (const EHordeUpgrade Card : Sim.GrantRandom(Count))
+	for (const FUpgradeOffer& Gift : Sim.GrantRandom(Count))
 	{
-		Cards.Add(MakeCard(Card, GetElement(), Levels[static_cast<int32>(Card)]++));
-		MendLevels += Card == EHordeUpgrade::Mend ? 1 : 0;
+		int32& Level = Levels[static_cast<int32>(Gift.Card)];
+		FMenyKort& Card = Cards.Add_GetRef(MakeCard(Gift.Card, GetElement(), Level, Gift.GetLevels()));
+		Card.Stars = Gift.Stars;
+		Level += Gift.GetLevels();
+		MendLevels += Gift.Card == EHordeUpgrade::Mend ? Gift.GetLevels() : 0;
+		if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(Card.Icon, Gift.Stars, Gift.Card == EHordeUpgrade::Potency); }
 	}
 	Apply(MendLevels);
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP utdelt=%d"), Cards.Num());

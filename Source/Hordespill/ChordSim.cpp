@@ -1,13 +1,28 @@
 #include "ChordSim.h"
 
-void FChordSim::Play(const FVector2f& Center, int64 Beat, float Age, float Area)
+void FChordSim::Play(const FVector2f& Center, int64 Beat, float Age, float Area, float Power)
+{
+	if (Latest.Num() >= Settings.EncoreRings) { Latest.RemoveAt(0, EAllowShrinking::No); }
+	Latest.Add({ Center, Beat, Area, Power });
+	AddRing(Latest.Last(), Age);
+}
+
+int32 FChordSim::Encore()
+{
+	for (const FPlayed& Played : Latest) { AddRing(Played, 0.f).bEncore = true; }
+	return Latest.Num();
+}
+
+FChordRing& FChordSim::AddRing(const FPlayed& From, float Age)
 {
 	FChordRing& Ring = Rings.AddDefaulted_GetRef();
-	Ring.Center = Center;
-	Ring.Beat = Beat;
-	Ring.Area = Area;
+	Ring.Center = From.Center;
+	Ring.Beat = From.Beat;
+	Ring.Area = From.Area;
+	Ring.Power = From.Power;
 	Ring.Age = FMath::Max(0.f, Age);
 	Ring.Struck.Init(false, FHordeSim::MaxSlots);
+	return Ring;
 }
 
 void FChordSim::Step(float DeltaSeconds, FStrike Strike)

@@ -223,7 +223,7 @@ void AHordeHUD::ReadArrows(const AHordeGameMode& GameMode, const AIldriPawn& Ild
 	if (Bosses && Bosses->GetBossPlace(Kind, Place))
 	{
 		// Navnet er alt lest av ReadBoss.
-		AddArrow(Ildri.GetActorLocation(), Place, Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern"), FLinearColor(FColor(0xC7, 0x9B, 0xFF)), View->BossName);
+		AddArrow(Ildri.GetActorLocation(), Place, Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern"), FLinearColor(FColor(0xC7, 0x9B, 0xFF)), View->Boss.Name);
 	}
 }
 
@@ -263,17 +263,20 @@ void AHordeHUD::ReadBoss(const AHordeGameMode& GameMode, float DeltaSeconds)
 	const bool bWaiting = Bosses && Bosses->GetNextBoss(Next.Name, Next.Time);
 	View->Timeline.Update(View->RunTime, bWaiting ? MakeArrayView(&Next, 1) : TConstArrayView<FRundeBoss>());
 
+	FRundeBosslinje& Boss = View->Boss;
 	float Health = 0.f;
-	if (!Bosses || !Bosses->GetBossBar(View->BossName, Health))
+	if (!Bosses || !Bosses->GetBossBar(Boss.Name, Health))
 	{
-		View->BossShown = 0.f;
+		Boss.Hide();
 		return;
 	}
-	// Fylles opp naar bossen kommer.
-	if (View->BossShown <= 0.f) { View->BossTrail = 0.f; }
-	View->BossShown = FMath::Min(1.f, View->BossShown + DeltaSeconds * 1.6f);
-	View->BossHealth = FMath::Min(Health, View->BossShown);
-	View->BossTrail = FMath::Max(View->BossHealth, FMath::Lerp(View->BossTrail, View->BossHealth, 1.f - FMath::Exp(-3.5f * DeltaSeconds)));
+	Boss.Update(Health, ABossManager::GetPhaseMarks(), DeltaSeconds);
+	FVector Place = FVector::ZeroVector;
+	Boss.AttackShown = Bosses->GetAttackNotice(Boss.Attack, Boss.AttackIcon, Place);
+	if (Boss.AttackShown <= 0.f) { return; }
+	const FVector Seen = Project(Place);
+	// Bak kameraet: midt paa hoeyre side.
+	Boss.AttackPlace = Seen.Z > 0.0 ? FVector2f(static_cast<float>(Seen.X) / ScreenW, static_cast<float>(Seen.Y) / ScreenH) : FVector2f(0.75f, 0.5f);
 }
 
 void AHordeHUD::DrawLevelUp(const AHordeGameMode& GameMode)
@@ -285,7 +288,9 @@ void AHordeHUD::DrawLevelUp(const AHordeGameMode& GameMode)
 	const float Shout = FMath::Clamp((1.6f - Since) / 0.4f, 0.f, 1.f);
 	if (Shout <= 0.f) { return; }
 	const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
-	PutText(GameText::LevelUp(Pickups->GetProgress().GetLevel()), ScreenW * 0.5f, ScreenH * 0.27f, 52.f * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
+	// Lavere og mindre under en bosskamp, saa den ikke dekker bossen og navnet paa angrepet.
+	const bool bBoss = View->Boss.Shown > 0.f;
+	PutText(GameText::LevelUp(Pickups->GetProgress().GetLevel()), ScreenW * 0.5f, ScreenH * (bBoss ? 0.74f : 0.27f), (bBoss ? 34.f : 52.f) * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
 }
 
 void AHordeHUD::DrawWarning(const AHordeGameMode& GameMode)

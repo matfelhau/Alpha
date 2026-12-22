@@ -65,9 +65,12 @@ public:
 	bool IsSelected(int32 Index) const;
 	/** Resultatet er lest, og skjermen kan vises. */
 	bool IsResultReady() const { return bResultReady; }
+	/** Leses ogsaa naar runden pauses. */
 	const FRundeResultat& GetResult() const { return *Result; }
 	/** Et eksempel paa de siste treffene. Bare til bilder. */
 	void ShowExampleDeath();
+	/** Et eksempel i stedet for den ekte runden. Bare til bilder. */
+	void SetExampleResult();
 	/** Starlight fra runden som nettopp ble ferdig. */
 	int32 GetReward() const;
 	const struct FWallet& GetWallet() const;
@@ -83,6 +86,7 @@ public:
 	void SelectShownFigure();
 	void MoveTab(int32 Step) { Flow.MoveTab(Step); }
 	void ShowTab(EMenyfane Tab) { Flow.ShowTab(Tab); }
+	void ShowRun(bool bShow) { Flow.ShowRun(bShow); }
 	const FMenyInnstillinger& GetSettings() const { return Settings; }
 	/** Skjerm og grafikk som er endret, men ikke tatt i bruk. */
 	bool HasPendingVideo() const { return !Settings.HasSameVideo(InUse); }
@@ -121,6 +125,15 @@ public:
 	 */
 	void SetOffer(const TArray<FMenyKort>& Cards);
 	const TArray<FMenyKort>& GetOffer() const { return Offer; }
+	/** Viser det en kiste ga, og stopper runden til spilleren gaar videre. Powerupene skal alt vaere delt ut. */
+	void ShowChest(const TArray<FMenyKort>& Cards, const FString& Boss);
+	/** Fra venstre, med det beste i midten. */
+	const TArray<FMenyKort>& GetChest() const { return Chest; }
+	const FString& GetChestBoss() const { return ChestBoss; }
+	/** Oeker for hver kiste. */
+	int32 GetChestNumber() const { return ChestNumber; }
+	/** Foerste trykk viser alt med en gang, det neste lukker. */
+	void SkipOrCloseChest();
 	/** Oeker hver gang tilbudet er nytt. */
 	int32 GetOfferNumber() const { return OfferNumber; }
 	/** Kortet med denne plassen i tilbudet er valgt. */
@@ -190,6 +203,9 @@ private:
 	int32 WantedExchange = 0;
 	TArray<FMenyKort> Offer;
 	int32 OfferNumber = 0;
+	TArray<FMenyKort> Chest;
+	FString ChestBoss;
+	int32 ChestNumber = 0;
 	int32 PodiumFigure = INDEX_NONE;
 	/** None naar det er figuren som staar der. */
 	FName PodiumWeapon;

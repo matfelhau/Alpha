@@ -112,8 +112,10 @@ struct FHordeCharacter
 	UPROPERTY(Config) FHordeHandMount Hand;
 	/** Evnene er ferdige. Se UHordeRoster::IsPlayable. */
 	UPROPERTY(Config) bool bReady = false;
-	/** Element, vaapen og evner er ikke bestemt. Figuren vises uten dem og kan ikke spilles. */
+	/** Element, vaapen og evner er ikke bestemt. Figuren vises uten dem og kan ikke spilles, om ikke bTrial er satt. */
 	UPROPERTY(Config) bool bUndecided = false;
+	/** Med bUndecided: kan likevel proeves i en runde, med et laant angrep i Abilities. */
+	UPROPERTY(Config) bool bTrial = false;
 	/** Kan spilles med den midlertidige figuren paa Unreals mannequin naar modellen mangler. */
 	UPROPERTY(Config) bool bStandIn = false;
 	/** Navnene paa evnene, i rekkefoelge. Den foerste er grunnangrepet. */

@@ -5,11 +5,13 @@
 #include "Fiender/EnemyShotSim.h"
 #include "Fiender/MonsterLook.h"
 #include "Fiender/MonsterSim.h"
+#include "Fiender/PatternSim.h"
 #include "HordeSim.h"
 #include "Meny/Skadetall.h"
 #include "HordeManager.generated.h"
 
 class ABossManager;
+class AChestManager;
 class AEffectManager;
 class UInstancedStaticMeshComponent;
 
@@ -38,6 +40,9 @@ public:
 	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Se FHordeSim::HitInCircle. */
 	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
 	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, FHordeSim::FReaches Reaches, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
+	/** Se FHordeSim::HitTrail og HitBurst. */
+	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect);
+	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect);
 	/** Skaden i denne runden, fordelt paa hva som gjorde den. Se FHordeSim::GetDamageDone. */
 	double GetDamageDone(EHordeDamage Source) const { return Sim.GetDamageDone(Source); }
 	int32 GetAliveCount() const;
@@ -50,6 +55,8 @@ public:
 	/** 1 er vanlig styrke. Gjelder ut runden, ResetForRun setter 1 igjen. Se FHordeSim::SetEffectStrength. */
 	void SetEffectStrength(float Strength) { Sim.SetEffectStrength(Strength); }
 	float GetEffectStrength() const { return Sim.GetEffectStrength(); }
+	/** Vaapenet i grunnangrepene. Se FHordeSim::SetHitBonus. */
+	void SetHitBonus(const FHordeHitBonus& Bonus) { Sim.SetHitBonus(Bonus); }
 	/** Hvor mye av den vanlige stroemmen som slipper inn, f.eks. mindre under en bosskamp. ResetForRun setter 1. */
 	void SetSpawnScale(float Scale) { Sim.SetSpawnScale(Scale); }
 	/** Til bossene. Styr dem foer horden tikker, og ikke hold paa indekser fra en rute til den neste. */
@@ -62,6 +69,7 @@ public:
 	/** Tallene over fiendene, etter valget i Settings. */
 	const TArray<FSkadetall>& GetNumbers() const { return Numbers.GetNumbers(); }
 	ABossManager* GetBosses() const { return Bosses; }
+	AChestManager* GetChests() const { return Chests; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	/** Tar med effektene og blomstene, saa de ikke staar igjen bak menyene. */
@@ -127,6 +135,10 @@ private:
 	void DrawEnemies();
 	/** Strekene paa bakken foran en Lancer som sikter. */
 	void DrawWarnings();
+	/** Shifting Horde: merker rundt spilleren som viser hvor de kommer fra, og hvor ringen er aapen. */
+	void DrawPattern();
+	/** En vinkel paa bakken som peker langs Way. */
+	void PushArrow(const FVector& Tip, const FVector& Way, const FLinearColor& Color, float Glow);
 	void DrawShots();
 	void WriteSlot(EHordeKind Kind, int32 Slot, const FMonsterPose& Pose);
 	void SetFlash(EHordeKind Kind, int32 Slot, float Flash);
@@ -140,6 +152,7 @@ private:
 
 	UPROPERTY() TObjectPtr<AEffectManager> Effects;
 	UPROPERTY() TObjectPtr<ABossManager> Bosses;
+	UPROPERTY() TObjectPtr<AChestManager> Chests;
 	EHordeEffect ForcedEffect = EHordeEffect::None;
 	bool bEffectOnAll = false;
 
@@ -154,9 +167,12 @@ private:
 	FHordeSim Sim;
 	FSkadetallListe Numbers;
 	FMonsterSim Brain;
+	FPatternSim Patterns;
 	FEnemyShotSim Shots;
 	FVector2f PlayerPosition = FVector2f(0.f, 0.f);
 	int32 FixedPopulation = -1;
+	/** Til pulsen i varslene. */
+	float DrawClock = 0.f;
 	bool bMixedPopulation = false;
 	int32 RunSeed = 1;
 	bool bHasTickPrerequisite = false;

@@ -39,7 +39,8 @@ void FFlowerSim::Plant(const FVector2f& Position)
 		const float Angle = Try * 2.4f;
 		Flower.Position = Position + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * (Spacing * 0.75f * FMath::Sqrt(static_cast<float>(Try)));
 	}
-	Flower.Variation = FMath::Frac(++Planted * 0.618034f);
+	Flower.Id = ++Planted;
+	Flower.Variation = FMath::Frac(Flower.Id * 0.618034f);
 	Flowers.Add(Flower);
 	++Standing;
 }
@@ -56,6 +57,15 @@ void FFlowerSim::Step(float DeltaSeconds)
 		// Rekkefoelgen er alderen, saa den beholdes.
 		if (Flower.Wilt >= WiltTime) { Flowers.RemoveAt(Index, EAllowShrinking::No); }
 	}
+}
+
+bool FFlowerSim::Pick(int32 Id)
+{
+	const int32 Index = Flowers.IndexOfByPredicate([Id](const FFlower& Flower) { return Flower.Id == Id; });
+	if (Index == INDEX_NONE) { return false; }
+	if (!Flowers[Index].IsWilting()) { --Standing; }
+	Flowers.RemoveAt(Index, EAllowShrinking::No);
+	return true;
 }
 
 float FFlowerSim::GetSize(const FFlower& Flower)

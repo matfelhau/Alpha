@@ -1,5 +1,6 @@
 #include "IldriPawn.h"
 
+#include "AbilityManager.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -137,30 +138,25 @@ void AIldriPawn::ShowSelected()
 	const FHordeCharacter& Character = Selection->GetSelected();
 	const EHordeElement Chosen = Selection->GetElement(Character.Id);
 	if (ShownId == Character.Id && Element == Chosen && (Figure || FigureRoot)) { return; }
-	ShownId = Character.Id;
 	Element = Chosen;
-	if (Figure)
-	{
-		// Kropp, haar og vaapen er egne komponenter og forsvinner ikke av seg selv.
-		TArray<USceneComponent*> Parts;
-		Figure->GetChildrenComponents(true, Parts);
-		for (USceneComponent* Part : Parts) { Part->DestroyComponent(); }
-		Figure->DestroyComponent();
-		Figure = nullptr;
-	}
-	if (FigureRoot) { return; }
+	ShowCharacter(Character, FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")));
+}
+
+void AIldriPawn::ShowCharacter(const FHordeCharacter& Character, bool bSimple)
+{
+	ShownId = Character.Id;
+	ClearFigure();
 	Figure = NewObject<UIldriFigure>(this);
 	Figure->SetupAttachment(Capsule);
 	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
 	Figure->RegisterComponent();
-	if (!FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")) && Figure->Build(Character))
+	if (!bSimple && Figure->Build(Character))
 	{
 		// Tegneseriestilen med en gang. Landskapet merker nye deler bare to ganger i sekundet, og til da er hun moerk.
 		ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part) { Part->SetRenderCustomDepth(true); });
 		return;
 	}
-	Figure->DestroyComponent();
-	Figure = nullptr;
+	ClearFigure();
 	BuildFigure();
 }
 
@@ -174,6 +170,24 @@ void AIldriPawn::ShowChoice()
 	if (Figure) { Figure->SnapFigure(); }
 	TickFigure(0.f);
 	TickPaint();
+}
+
+void AIldriPawn::ClearFigure()
+{
+	// Kropp, haar, vaapen og ledd er egne komponenter og forsvinner ikke av seg selv.
+	for (USceneComponent* Root : { static_cast<USceneComponent*>(Figure.Get()), FigureRoot.Get() })
+	{
+		if (!Root) { continue; }
+		TArray<USceneComponent*> Parts;
+		Root->GetChildrenComponents(true, Parts);
+		for (USceneComponent* Part : Parts) { Part->DestroyComponent(); }
+		Root->DestroyComponent();
+	}
+	Figure = nullptr;
+	FigureRoot = BodyPivot = HeadPivot = LeftLeg = RightLeg = LeftArm = RightArm = FlamePivot = LanternPivot = nullptr;
+	TailPivots.Reset();
+	CapePivots.Reset();
+	Paints.Reset();
 }
 
 void AIldriPawn::ResetForRun()
@@ -249,6 +263,14 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		InputMapping->MapKey(ConfirmAction, EKeys::Gamepad_FaceButton_Bottom);
 		InputMapping->MapKey(ConfirmAction, EKeys::Gamepad_Special_Right);
 		InputMapping->MapKey(QuitAction, EKeys::Escape);
+
+		const FKey AbilityKeys[AAbilityManager::NumSlots][2] = { { EKeys::Q, EKeys::Gamepad_LeftShoulder }, { EKeys::E, EKeys::Gamepad_RightShoulder } };
+		for (int32 Slot = 0; Slot < AAbilityManager::NumSlots; ++Slot)
+		{
+			UInputAction* Action = NewObject<UInputAction>(this, *FString::Printf(TEXT("IldriAbility%d"), Slot));
+			AbilityActions.Add(Action);
+			for (const FKey& Key : AbilityKeys[Slot]) { InputMapping->MapKey(Action, Key); }
+		}
 	}
 
 	const APlayerController* PlayerController = Cast<APlayerController>(GetController());
@@ -263,6 +285,7 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	Enhanced->BindAction(RestartAction, ETriggerEvent::Started, this, &AIldriPawn::OnRestartPressed);
 	Enhanced->BindAction(ConfirmAction, ETriggerEvent::Started, this, &AIldriPawn::OnConfirmPressed);
 	Enhanced->BindAction(QuitAction, ETriggerEvent::Started, this, &AIldriPawn::OnQuitPressed);
+	for (int32 Slot = 0; Slot < AbilityActions.Num(); ++Slot) { Enhanced->BindAction(AbilityActions[Slot].Get(), ETriggerEvent::Started, this, &AIldriPawn::OnAbilityPressed, Slot); }
 }
 
 void AIldriPawn::OnRestartPressed()
@@ -291,6 +314,12 @@ void AIldriPawn::TryRestartAfterDeath()
 void AIldriPawn::OnQuitPressed()
 {
 	if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->OpenPauseMenu(); }
+}
+
+void AIldriPawn::OnAbilityPressed(int32 Slot)
+{
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (AAbilityManager* Abilities = GameMode ? GameMode->GetAbilities() : nullptr) { Abilities->Press(Slot); }
 }
 
 FVector AIldriPawn::ReadMoveInput() const
@@ -357,6 +386,7 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, boo
 	Hits.Add(Hit);
 	HitProtection = IldriPawnPriv::HitProtectionTime;
 	AddCameraKick(0.8f);
+	if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->GetRunLog().AddHit(); }
 
 	if (!IsAlive())
 	{
@@ -388,6 +418,7 @@ void AIldriPawn::NotifyCast(const FVector& Direction)
 		CastFacingTime = IldriPawnPriv::CastFacingHold;
 	}
 	CastPose = 1.f;
+	++CastCount;
 	TimeSinceCast = 0.f;
 	LanternHeat = FMath::Min(1.f, LanternHeat + 0.3f);
 }

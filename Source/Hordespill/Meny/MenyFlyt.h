@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 
 /** Skjermene fra spillet aapnes til runden er i gang, og veien tilbake. */
-enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result, Upgrade, Settings, Updates, Shop };
+enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result, Upgrade, Settings, Updates, Chest, Shop };
 
 enum class EMenyvalg : uint8 { Play, Characters, Shop, Settings, Updates, Quit, Resume, Restart, MainMenu };
 
@@ -28,7 +28,7 @@ public:
 	/** Figuren paa forsiden staar bare paa tittelen. Fra hovedmenyen og videre vises den spilleren skal spille. */
 	bool IsShowingCover() const { return Side == EMenyside::Title; }
 	/** Runden er i gang, men skal staa helt stille. */
-	bool IsHoldingRun() const { return Side == EMenyside::Paused || Side == EMenyside::Upgrade || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Paused); }
+	bool IsHoldingRun() const { return Side == EMenyside::Paused || Side == EMenyside::Upgrade || Side == EMenyside::Chest || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Paused); }
 	/** Maalerne og hintene fra runden skal ikke skinne gjennom menyene og kortene. */
 	bool IsHidingMeters() const { return IsBeforeRun() || IsHoldingRun(); }
 	/** Valgene paa skjermen, ovenfra og ned. Tom for skjermer uten liste. */
@@ -58,6 +58,10 @@ public:
 	void MoveShopTab(int32 Step);
 	void ShowShopTab(EMenybutikk NewTab);
 
+	/** Resultatet har to sider: tallene, og historien om runden. Tallene vises foerst. */
+	bool IsShowingRun() const { return bShowingRun; }
+	void ShowRun(bool bShow) { bShowingRun = bShow && Side == EMenyside::Result; }
+
 	/** Kamerareisen inn i runden er ferdig. */
 	void FinishEntering();
 	void PlayerDied();
@@ -66,6 +70,10 @@ public:
 	void OfferUpgrade(int32 Count);
 	/** Alle valgene er tatt. */
 	void EndUpgrade();
+
+	/** En kiste er aapnet. false hvis en annen skjerm er oppe. Kort som kommer mens den vises, venter til den er lukket. */
+	bool OpenChest();
+	void CloseChest();
 
 private:
 	void Show(EMenyside NewSide);
@@ -80,4 +88,5 @@ private:
 	int32 Marked = 0;
 	/** Kort som venter paa et valg. 0 = ingen. */
 	int32 NumCards = 0;
+	bool bShowingRun = false;
 };

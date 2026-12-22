@@ -14,6 +14,7 @@ class UInputMappingContext;
 class UMaterialInstanceDynamic;
 class USceneComponent;
 class UStaticMesh;
+struct FHordeCharacter;
 
 /** Spilleren: WASD, kamera skraatt ovenfra, plassholderfigur, liv. */
 UCLASS()
@@ -41,6 +42,8 @@ public:
 	FVector GetMuzzleLocation() const;
 	/** Kalles naar en ildkule skytes, retning i XY. */
 	void NotifyCast(const FVector& Direction);
+	/** Alle kast og sveip til naa. Lydene ser paa den. */
+	uint32 GetCastCount() const { return CastCount; }
 	/** Sveiper med armen. Step er plassen i figurens Sweeps, Rate farten paa animasjonen. */
 	void NotifySweep(const FVector& Direction, int32 Step, float Rate);
 	/** Verdenshoeyden buen skal ligge i, der haanden er. */
@@ -51,6 +54,7 @@ public:
 	void AddCameraKick(float Strength);
 	/** For autotest: styrer bevegelse uten tastatur. */
 	void SetAutopilot(bool bEnabled) { bAutopilot = bEnabled; }
+	bool IsAutopilot() const { return bAutopilot; }
 	void SetInvulnerable(bool bEnabled) { bInvulnerable = bEnabled; }
 	/** Flammen er tegnet for spillkameraet, saa den tennes foerst paa vei inn i runden. */
 	void SetFlameWanted(bool bWanted) { bFlameWanted = bWanted; }
@@ -58,6 +62,10 @@ public:
 	void SetLively(bool bWanted) { bLively = bWanted; }
 	/** Figuren som vises naa. */
 	FName GetShownId() const { return ShownId; }
+
+	/** Bytter figuren som vises. bSimple tvinger fram den enkle reservefiguren, som ellers bare brukes naar modellene mangler. */
+	void ShowCharacter(const FHordeCharacter& Character, bool bSimple);
+	bool IsShowingSimple() const { return FigureRoot != nullptr; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -69,6 +77,8 @@ private:
 	void OnRestartPressed();
 	void OnConfirmPressed();
 	void OnQuitPressed();
+	/** Q og E. Se AAbilityManager. */
+	void OnAbilityPressed(int32 Slot);
 	void TryRestartAfterDeath();
 
 	FVector ReadMoveInput() const;
@@ -84,6 +94,7 @@ private:
 	void ShowSelected();
 	/** Et nytt valg i menyen vises med en gang. */
 	void ShowChoice();
+	void ClearFigure();
 	void BuildFigure();
 	USceneComponent* AddPivot(USceneComponent* Parent, const FVector& Offset);
 	/** Size er ferdig stoerrelse i cm. Paint er indeks i Paints. */
@@ -97,6 +108,7 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> RestartAction;
 	UPROPERTY() TObjectPtr<UInputAction> ConfirmAction;
 	UPROPERTY() TObjectPtr<UInputAction> QuitAction;
+	UPROPERTY() TArray<TObjectPtr<UInputAction>> AbilityActions;
 
 	/** Null hvis mannequinen mangler; da brukes den enkle figuren under. */
 	UPROPERTY() TObjectPtr<UIldriFigure> Figure;
@@ -141,6 +153,7 @@ private:
 	float TimeToCast = 100.f;
 	int32 Sweep = -1;
 	int32 SweepCount = 0;
+	uint32 CastCount = 0;
 	float SweepTime = 0.f;
 	float SweepRate = 1.f;
 	float NearCamera = 0.f;

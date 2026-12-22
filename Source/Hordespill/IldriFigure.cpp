@@ -155,6 +155,7 @@ bool UIldriFigure::BuildModel(const FHordeCharacter& Character)
 		HasBlink.Add(Paint && Paint->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Blink")), Value));
 		if (HasBlink.Last()) { Paints.Add(Paint); }
 	}
+	bCanBlink = FigurRegler::BlinksWithMaterial(HasBlink);
 	return true;
 }
 

@@ -247,3 +247,21 @@ void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeo
 		DrawDiamond(Out, Layer + 1, Geometry, Center, R * 0.6f, Tint);
 	}
 }
+
+void MenyStil::DrawRays(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Length, float Turn, const FLinearColor& Tint)
+{
+	constexpr int32 NumRays = 14;
+	for (int32 Ray = 0; Ray < NumRays; ++Ray)
+	{
+		const float Angle = Turn + UE_TWO_PI * static_cast<float>(Ray) / NumRays;
+		const float Reach = Length * (Ray % 2 == 0 ? 1.f : 0.72f);
+		const FVector2f Way(FMath::Cos(Angle), FMath::Sin(Angle));
+		// Flere tynnere streker oppaa hverandre gir en myk kant.
+		for (const float Width : { 64.f, 40.f, 18.f })
+		{
+			const TArray<FVector2f> Points = { Center, Center + Way * (Reach * 0.5f), Center + Way * Reach };
+			const TArray<FLinearColor> Colors = { Tint, Tint.CopyWithNewOpacity(Tint.A * 0.55f), Tint.CopyWithNewOpacity(0.f) };
+			FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), Points, Colors, ESlateDrawEffect::None, FLinearColor::White, true, Width);
+		}
+	}
+}

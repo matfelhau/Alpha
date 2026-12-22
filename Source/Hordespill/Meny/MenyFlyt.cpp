@@ -23,6 +23,7 @@ void FMenyFlyt::Show(EMenyside NewSide)
 	Marked = 0;
 	Tab = EMenyfane::Overview;
 	ShopTab = EMenybutikk::Supplies;
+	bShowingRun = false;
 }
 
 int32 FMenyFlyt::GetNumRows() const
@@ -161,4 +162,16 @@ void FMenyFlyt::EndUpgrade()
 {
 	NumCards = 0;
 	if (Side == EMenyside::Upgrade) { Show(EMenyside::Playing); }
+}
+
+bool FMenyFlyt::OpenChest()
+{
+	if (Side != EMenyside::Playing) { return false; }
+	Show(EMenyside::Chest);
+	return true;
+}
+
+void FMenyFlyt::CloseChest()
+{
+	if (Side == EMenyside::Chest) { Show(NumCards > 0 ? EMenyside::Upgrade : EMenyside::Playing); }
 }

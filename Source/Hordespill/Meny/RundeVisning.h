@@ -8,12 +8,16 @@
 /** En evne med egen tast. Den som eier evnen, setter tallene hver rute. */
 struct FRundeEvne
 {
-	/** Trail eller Burst. Andre faar en ruter. */
+	/** Navnet paa evnen, se RundeTegning::DrawIcon. Ukjente faar en ruter. */
 	FName Icon;
 	FString Key;
 	/** Ventetiden i sekunder, og hvor mye som er igjen av den. */
 	float Cooldown = 0.f;
 	float Left = 0.f;
+	/** Kort tekst i hjoernet: kjeden til Drop, eller hvor mange blomster Harvest har. Tom vises ikke. */
+	FString Badge;
+	/** Paa vei mot slaget, 0..1, der 1 er naa. Under null for evner uten takt. */
+	float Pulse = -1.f;
 
 	bool IsReady() const { return Left <= 0.f; }
 	/** Hvor mye av ventetiden som er gaatt, 0..1. */
@@ -81,6 +85,36 @@ private:
 	float Start = 0.f;
 };
 
+/** Livlinja til bossen, og navnet paa angrepet den varsler. */
+struct HORDESPILL_API FRundeBosslinje
+{
+	FString Name;
+	/** Det linja viser, 0..1. Fylles opp naar bossen kommer. */
+	float Health = 0.f;
+	float Trail = 0.f;
+	/** 0 naar ingen boss lever. */
+	float Shown = 0.f;
+	/** Fasene skifter ved disse andelene av livet, fra hoeyest til lavest. */
+	TArray<float> Marks;
+	int32 Phase = 1;
+
+	FString Attack;
+	FName AttackIcon;
+	float AttackShown = 0.f;
+	/** Andel av skjermen, 0..1. */
+	FVector2f AttackPlace = FVector2f(0.5f, 0.5f);
+
+	/** Hver rute mens en boss lever. InHealth er andelen den har igjen. */
+	void Update(float InHealth, TConstArrayView<float> InMarks, float DeltaSeconds);
+	void Hide();
+	int32 GetPhases() const { return Marks.Num() + 1; }
+	/** Aldri 0 mens bossen lever. */
+	int32 GetPercent() const { return Percent; }
+
+private:
+	int32 Percent = 0;
+};
+
 /** Alt skjermen under runden viser. Fylles av AHordeHUD og tegnes av SRundeHud. */
 struct FRundeVisning
 {
@@ -114,11 +148,7 @@ struct FRundeVisning
 	float RunTime = 0.f;
 	FRundeTidslinje Timeline;
 
-	FString BossName;
-	float BossHealth = 0.f;
-	float BossTrail = 0.f;
-	/** 0 naar ingen boss lever. */
-	float BossShown = 0.f;
+	FRundeBosslinje Boss;
 
 	int32 Fps = 0;
 };
