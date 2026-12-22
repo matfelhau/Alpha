@@ -1,4 +1,4 @@
-#include "RundeLag.h"
+#include "LagRegler.h"
 
 // --- Rekken ---
 
