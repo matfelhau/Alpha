@@ -17,7 +17,8 @@ namespace ChordLook
 	const FColor Pink(0xFF, 0x2E, 0x9A);
 	const FColor Lemon(0xFF, 0xE8, 0x3C);
 
-	constexpr int32 MaxRings = 6;
+	/** Plass til ekkoene i Wall of Sound ogsaa. */
+	constexpr int32 MaxRings = 14;
 	constexpr int32 Segments = 72;
 	/** Per segment: en flat bit av ringen og en stav. */
 	constexpr int32 PartsPerSegment = 2;
@@ -85,7 +86,7 @@ void AChordManager::Tick(float DeltaSeconds)
 	bool bKilled = false;
 	auto Strike = [&](FChordRing& Ring, float Radius)
 	{
-		Horde->HitInCircle(FVector(FVector2D(Ring.Center), 0.0), Radius, Sim.GetDamage(Factors), Knockback, EHordeEffect::Resonance, Ring.Struck, [&](const FHordeHit& Hit)
+		Horde->HitInCircle(FVector(FVector2D(Ring.Center), 0.0), Radius, Sim.GetDamage(Factors) * Ring.Strength, Knockback, EHordeEffect::Resonance, Ring.Struck, [&](const FHordeHit& Hit)
 		{
 			bHit = true;
 			bKilled |= Hit.bKilled;
@@ -99,8 +100,9 @@ void AChordManager::Tick(float DeltaSeconds)
 		Ildri->SetTimeToCast(Beat.GetTimeToNext());
 		Rhythm.Advance(Beat, Factors.AttackSpeed, [&](int32 BeatsBack, float Age)
 		{
-			const float WeaponArea = GameMode->GetUpgrades()->GetWeapon().NextAttack().Area;
-			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area * WeaponArea);
+			const FWeaponAttack Attack = GameMode->GetUpgrades()->GetWeapon().NextAttack();
+			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area * Attack.Area);
+			Sim.PlayEchoes(Attack.Echoes, FusionRules::EchoDelay, FusionRules::EchoDamage);
 			Ildri->NotifyCast(FVector::ZeroVector);
 		});
 	}
@@ -128,6 +130,7 @@ void AChordManager::Draw()
 
 	for (const FChordRing& Ring : Sim.GetRings())
 	{
+		if (!FChordSim::HasStarted(Ring)) { continue; }
 		const float Radius = Sim.GetRadius(Ring);
 		const float Fade = Sim.GetFade(Ring);
 		const bool bEven = Ring.Beat % 2 == 0;

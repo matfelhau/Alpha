@@ -6,6 +6,8 @@
 #include "../HordeRoster.h"
 #include "../IldriPawn.h"
 #include "../Meny/MenyActor.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogUpgrades, Log, All);
 
@@ -26,6 +28,13 @@ void UHordeUpgrades::ResetForRun()
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const FHordeWeapon* Equipped = Selection ? Selection->GetWeapon(Selection->GetSelected().Id) : nullptr;
 	Weapon.Reset(WeaponRules::GetEffect(Equipped ? Equipped->Id : FName()), Equipped && Selection->IsSignature(Selection->GetSelected().Id, Equipped->Id));
+	Recipe = Equipped ? FusionRules::Find(Selection->GetSelected().Id, Equipped->Id) : nullptr;
+	if (Recipe)
+	{
+		Sim.SetFusion(Recipe->Needs);
+		// -HordeFusion starter runden med kortet paa topp, saa Fusion kommer ved foerste nivaa.
+		if (FParse::Param(FCommandLine::Get(), TEXT("HordeFusion"))) { Sim.Give(Recipe->Needs, UpgradeRules::MaxLevel); }
+	}
 	const AHordeGameMode* GameMode = GetGameMode();
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetHitBonus(Weapon.GetHitBonus()); }
 	UpdateFactors();
@@ -86,16 +95,42 @@ void UHordeUpgrades::ShowOffer()
 	TArray<FMenyKort> Cards;
 	for (const FUpgradeOffer& Offer : Sim.GetOffer())
 	{
-		FMenyKort& Card = Cards.Add_GetRef(MakeCard(Offer.Card, GetElement(), Sim.GetTaken(Offer.Card), Offer.GetLevels()));
-		Card.Stars = Offer.Stars;
+		Cards.Add(MakeOfferCard(Offer, Sim.GetTaken(Offer.Card)));
 	}
 	Menu->SetOffer(Cards);
+}
+
+FMenyKort UHordeUpgrades::MakeOfferCard(const FUpgradeOffer& Offer, int32 Level) const
+{
+	if (Offer.bFusion && Recipe) { return MakeFusionCard(*Recipe); }
+	FMenyKort Card = MakeCard(Offer.Card, GetElement(), Level, Offer.GetLevels());
+	Card.Stars = Offer.Stars;
+	return Card;
+}
+
+FMenyKort UHordeUpgrades::MakeFusionCard(const FFusionRecipe& InRecipe)
+{
+	FMenyKort Card;
+	Card.Icon = TEXT("Fusion");
+	Card.Name = InRecipe.Name;
+	Card.Text = InRecipe.Text;
+	Card.MaxLevel = 1;
+	Card.Stars = 5;
+	return Card;
+}
+
+void UHordeUpgrades::Fuse()
+{
+	if (!Recipe) { return; }
+	Weapon.SetFusion(Recipe->Fusion);
+	UE_LOG(LogUpgrades, Display, TEXT("FUSION %s"), Recipe->Name);
 }
 
 void UHordeUpgrades::Take(int32 Index)
 {
 	FUpgradeOffer Taken;
 	if (!Sim.Choose(Index, Taken)) { return; }
+	if (Taken.bFusion) { Fuse(); }
 	Apply(Taken.Card == EHordeUpgrade::Mend ? Taken.GetLevels() : 0);
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP kort=%d stjerner=%d nivaa=%d venter=%d"), static_cast<int32>(Taken.Card), Taken.Stars, Sim.GetTaken(Taken.Card), Sim.GetWaiting());
 }
@@ -109,8 +144,8 @@ TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count)
 	for (const FUpgradeOffer& Gift : Sim.GrantRandom(Count))
 	{
 		int32& Level = Levels[static_cast<int32>(Gift.Card)];
-		FMenyKort& Card = Cards.Add_GetRef(MakeCard(Gift.Card, GetElement(), Level, Gift.GetLevels()));
-		Card.Stars = Gift.Stars;
+		Cards.Add(MakeOfferCard(Gift, Level));
+		if (Gift.bFusion) { Fuse(); }
 		Level += Gift.GetLevels();
 		MendLevels += Gift.Card == EHordeUpgrade::Mend ? Gift.GetLevels() : 0;
 	}

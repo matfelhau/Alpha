@@ -27,6 +27,8 @@ struct FChordRing
 	int64 Beat = 0;
 	/** Faktor paa stoerrelsen, satt da ringen ble slaatt. */
 	float Area = 1.f;
+	/** Faktor paa skaden. */
+	float Strength = 1.f;
 	TBitArray<> Struck;
 };
 
@@ -74,6 +76,9 @@ public:
 	void Reset() { Rings.Reset(); }
 	/** Age er tiden siden slaget, saa ringen er like stor uansett bildefrekvens. */
 	void Play(const FVector2f& Center, int64 Beat, float Age, float Area = 1.f);
+	/** Ekko av den siste ringen, fra samme sted. Delay er sekunder mellom dem. Alderen er under 0 til ekkoet starter. */
+	void PlayEchoes(int32 Count, float Delay, float Strength);
+	static bool HasStarted(const FChordRing& Ring) { return Ring.Age >= 0.f; }
 	/** Flytter ringene som fantes fra foer, og lar alle slaa. */
 	void Step(float DeltaSeconds, FStrike Strike);
 

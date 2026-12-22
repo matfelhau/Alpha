@@ -29,6 +29,7 @@
 - Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk
 
 ## Forslag, ikke endelig bestemt
+- Fusion er bestemt: en powerup på maks nivå og signaturvåpenet gir et eget 5★-kort. Navn, krav og virkning er forslag: Daybreak (Aurora, Power), hvert sveip sender en bølge i alle retninger. Wall of Sound (Lyric, Tempo), hver ring får to ekko. Wild Garden (Juniper, Reach), Reap går hele veien rundt og når lenger
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver

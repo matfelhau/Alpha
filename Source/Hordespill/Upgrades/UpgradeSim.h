@@ -25,9 +25,11 @@ struct FUpgradeOffer
 	EHordeUpgrade Card = EHordeUpgrade::Power;
 	/** 3 til 5. */
 	int32 Stars = 3;
+	/** Fusion av Card og vaapenet. Gir ingen nivaaer, og har alltid 5 stjerner. */
+	bool bFusion = false;
 	/** 3 stjerner gir ett nivaa, 4 gir to og 5 gir tre. */
-	int32 GetLevels() const { return Stars - 2; }
-	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars; }
+	int32 GetLevels() const { return bFusion ? 0 : Stars - 2; }
+	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars && bFusion == Other.bFusion; }
 };
 
 /** Det alle nivaaene gir til sammen. Faktorer er 1 uten kort. */
@@ -72,6 +74,11 @@ class HORDESPILL_API FUpgradeSim
 public:
 	/** Eget froe per runde. Toemmer nivaaer, koe og tilbud. */
 	void Reset(int32 Seed);
+	/** Naar Needs er paa topp, kommer Fusion foerst i hvert tilbud, eller i en kiste, til den er tatt. Kalles etter Reset. */
+	void SetFusion(EHordeUpgrade Needs) { FusionNeeds = Needs; }
+	bool IsFused() const { return bFused; }
+	/** Nivaaer utenom valgene, bare til proevekjoeringer og tester. */
+	void Give(EHordeUpgrade Card, int32 Levels);
 	/** Hele tallet fra FExpProgress::Add. Hvert nivaa gir ett valg. */
 	void AddLevels(int32 Levels);
 	/** Forkaster valgene som venter, men beholder nivaaene, f.eks. naar spilleren doer. */
@@ -96,6 +103,8 @@ public:
 private:
 	void DrawOffer();
 	void DrawStars();
+	bool IsFusionReady() const;
+	FUpgradeOffer MakeFusion() const;
 	/** Kortene som ikke er paa topp. Uten Mend. */
 	TArray<EHordeUpgrade> GetDeck() const;
 	/** Terningkastet for ett kort. Five er sjansen for 5 stjerner. */
@@ -109,4 +118,7 @@ private:
 	int32 Waiting = 0;
 	/** Tilbud paa rad uten 5 stjerner. */
 	int32 WithoutFive = 0;
+	/** Count = ingen Fusion med dette vaapenet. */
+	EHordeUpgrade FusionNeeds = EHordeUpgrade::Count;
+	bool bFused = false;
 };

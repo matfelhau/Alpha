@@ -5,6 +5,8 @@ void FUpgradeSim::Reset(int32 Seed)
 	for (int32& Level : Taken) { Level = 0; }
 	Random.Initialize(Seed);
 	WithoutFive = 0;
+	FusionNeeds = EHordeUpgrade::Count;
+	bFused = false;
 	DropChoices();
 }
 
@@ -19,6 +21,27 @@ void FUpgradeSim::AddLevels(int32 Levels)
 	if (Levels <= 0) { return; }
 	Waiting += Levels;
 	if (!IsChoosing()) { DrawOffer(); }
+}
+
+void FUpgradeSim::Give(EHordeUpgrade Card, int32 Levels)
+{
+	int32& Level = Taken[static_cast<int32>(Card)];
+	Level += Levels;
+	if (GetMaxLevel(Card) > 0) { Level = FMath::Min(Level, GetMaxLevel(Card)); }
+}
+
+bool FUpgradeSim::IsFusionReady() const
+{
+	return FusionNeeds != EHordeUpgrade::Count && !bFused && GetTaken(FusionNeeds) >= GetMaxLevel(FusionNeeds);
+}
+
+FUpgradeOffer FUpgradeSim::MakeFusion() const
+{
+	FUpgradeOffer Card;
+	Card.Card = FusionNeeds;
+	Card.Stars = 5;
+	Card.bFusion = true;
+	return Card;
 }
 
 TArray<EHordeUpgrade> FUpgradeSim::GetDeck() const
@@ -41,6 +64,7 @@ void FUpgradeSim::DrawOffer()
 {
 	Offer.Reset();
 	if (Waiting <= 0) { return; }
+	if (IsFusionReady()) { Offer.Add(MakeFusion()); }
 	TArray<EHordeUpgrade> Deck = GetDeck();
 	while (Offer.Num() < UpgradeRules::CardsPerOffer && Deck.Num() > 0)
 	{
@@ -59,6 +83,8 @@ void FUpgradeSim::DrawStars()
 	TArray<int32> Open;
 	for (int32 Index = 0; Index < Offer.Num(); ++Index)
 	{
+		// Fusion har alltid fem stjerner, og bruker ikke opp garantien.
+		if (Offer[Index].bFusion) { continue; }
 		Offer[Index].Stars = RollStars(Offer[Index].Card, Five);
 		bFive |= Offer[Index].Stars == 5;
 		if (GetMaxStars(Offer[Index].Card) == 5) { Open.Add(Index); }
@@ -76,10 +102,9 @@ bool FUpgradeSim::Choose(int32 Index, FUpgradeOffer& OutTaken)
 {
 	if (!Offer.IsValidIndex(Index)) { return false; }
 	OutTaken = Offer[Index];
-	int32& Level = Taken[static_cast<int32>(OutTaken.Card)];
-	Level += OutTaken.GetLevels();
-	// En kiste kan ha gitt nivaaer mens tilbudet laa der.
-	if (GetMaxLevel(OutTaken.Card) > 0) { Level = FMath::Min(Level, GetMaxLevel(OutTaken.Card)); }
+	bFused |= OutTaken.bFusion;
+	// En kiste kan ha gitt nivaaer mens tilbudet laa der, saa taket gjelder ogsaa her.
+	Give(OutTaken.Card, OutTaken.GetLevels());
 	--Waiting;
 	DrawOffer();
 	return true;
@@ -88,8 +113,16 @@ bool FUpgradeSim::Choose(int32 Index, FUpgradeOffer& OutTaken)
 TArray<FUpgradeOffer> FUpgradeSim::GrantRandom(int32 Count)
 {
 	TArray<FUpgradeOffer> Granted;
+	bool bOffered = false;
+	for (const FUpgradeOffer& Entry : Offer) { bOffered |= Entry.bFusion; }
 	for (int32 Number = 0; Number < Count; ++Number)
 	{
+		if (!bOffered && IsFusionReady())
+		{
+			bFused = true;
+			Granted.Add(MakeFusion());
+			continue;
+		}
 		const TArray<EHordeUpgrade> Deck = GetDeck();
 		TArray<EHordeUpgrade> Fresh;
 		for (const EHordeUpgrade Card : Deck)

@@ -163,5 +163,13 @@ namespace GameText
 	inline const TCHAR* const Mend = TEXT("Mend");
 	inline FString MendText(int32 Percent) { return FString::Printf(TEXT("Restore %d%% of your health."), Percent); }
 
+	// Fusion-kortene. Se Upgrades/FusionRules.h.
+	inline const TCHAR* const Daybreak = TEXT("Daybreak");
+	inline const TCHAR* const DaybreakText = TEXT("Every sweep sends a wave in all directions.");
+	inline const TCHAR* const WallOfSound = TEXT("Wall of Sound");
+	inline const TCHAR* const WallOfSoundText = TEXT("Every ring is followed by two echoes.");
+	inline const TCHAR* const WildGarden = TEXT("Wild Garden");
+	inline const TCHAR* const WildGardenText = TEXT("Reap goes all the way around you and reaches farther.");
+
 	inline const TCHAR* const Survive = TEXT("Survive the horde");
 }
