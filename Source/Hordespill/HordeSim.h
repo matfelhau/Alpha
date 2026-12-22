@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CrushedRules.h"
 #include "ElementEffects.h"
 #include "Fiender/EnemyKinds.h"
 #include "HordespillTypes.h"
@@ -223,6 +224,9 @@ private:
 	TArray<FHordeDeath> Deaths;
 	TArray<FHordeWave> StruckWaves;
 	TArray<FHordeEcho> StruckEchoes;
+	/** Bare gyldig i steg der bAnyCrushed er satt. */
+	FGravityField Gravity;
+	bool bAnyCrushed = false;
 	/** Slaar i neste steg, saa et angrep er ferdig med aa telle treff foerst. */
 	TArray<FHordeWave> PendingWaves;
 	TArray<int32> FreeSlots[EnemyKinds::Num];

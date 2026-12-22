@@ -13,6 +13,7 @@ enum class EHordeElement : uint8
 	Bloom,
 	Water,
 	Time,
+	Gravity,
 };
 
 /** Hvordan vaapenet holdes. Armens og vaapenets stilling for hver type staar i Vaapengrep.h. */

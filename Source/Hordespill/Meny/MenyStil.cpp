@@ -116,6 +116,21 @@ void MenyStil::DrawElement(FSlateWindowElementList& Out, int32 Layer, const FGeo
 		}
 		Lines(Out, Layer + 1, Geometry, { At(0.f, -0.72f), At(0.f, 0.f), At(0.45f, 0.3f) }, Tint, Thick);
 	}
+	else if (Element == TEXT("Gravity"))
+	{
+		// Kule med en skraa bane rundt.
+		constexpr int32 Steps = 40;
+		TArray<FVector2f> Ball;
+		for (int32 Step = 0; Step <= Steps; ++Step)
+		{
+			const float Angle = UE_TWO_PI * Step / Steps;
+			const float X = FMath::Cos(Angle) * 1.2f;
+			const float Y = FMath::Sin(Angle) * 0.4f;
+			Points.Add(At(X * 0.9f + Y * 0.44f, Y * 0.9f - X * 0.44f));
+			Ball.Add(At(FMath::Cos(Angle) * 0.5f, FMath::Sin(Angle) * 0.5f));
+		}
+		Lines(Out, Layer + 1, Geometry, Ball, Tint, Thick * 1.4f);
+	}
 	else if (Element == TEXT("Water"))
 	{
 		// Draape med spiss topp, og et gjenskinn i siden.

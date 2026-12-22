@@ -20,6 +20,8 @@ namespace EffectLook
 	const FColor Foam(0xD2, 0xF6, 0xFF);
 	const FColor Violet(0x8A, 0x4D, 0xFF);
 	const FColor PaleGold(0xFF, 0xEE, 0xA8);
+	const FColor Void(0x12, 0x0A, 0x2E);
+	const FColor Rim(0xE6, 0xD8, 0xFF);
 
 	constexpr int32 MaxWaves = 16;
 	constexpr int32 WaveParts = 36;
@@ -143,6 +145,7 @@ FLinearColor AEffectManager::TintBody(const FLinearColor& Base, const FShownEffe
 {
 	FLinearColor Color = Base;
 	OutGlow = 0.f;
+	if (On.bCrushed) { Color = FMath::Lerp(Color, FLinearColor(EffectLook::Void), 0.6f); }
 	if (On.bEcho)
 	{
 		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Violet), 0.45f);
@@ -189,6 +192,8 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 	const FLinearColor FoamColor(Foam);
 	const FLinearColor VioletColor(Violet);
 	const FLinearColor GoldColor(PaleGold);
+	const FLinearColor VoidColor(Void);
+	const FLinearColor RimColor(Rim);
 	const bool bMany = Horde.GetAliveCount() > ManyEnemies;
 	const int32 Flames = bMany ? 1 : 3;
 	const int32 Vines = bMany ? 3 : 6;
@@ -237,6 +242,15 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 				const double Beat = 1.0 + 0.2 * FMath::Sin(Clock * 14.0 + Charge);
 				Push(Balls, Ground + Around(Angle, 21.0 * PartSize, 88.0 * Height), FVector(25.0 * PartSize * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
 			}
+		}
+		if (On.Crush > 0.f)
+		{
+			// En svart kule over hodet, med lys skive. Den vokser naar fienden staar tett og tar mer skade.
+			const double Heavy = static_cast<double>(FMath::Min(On.Crowd, CrushedRules::MaxNeighbours)) / CrushedRules::MaxNeighbours;
+			const double Wide = (24.0 + 22.0 * Heavy) * PartSize * FMath::Min(1.f, On.Crush / 0.4f);
+			const FVector Place = Ground + FVector(0.0, 0.0, 112.0 * Height + 4.0 * FMath::Sin(Clock * 4.0 + Phase));
+			Push(Balls, Place, FVector(Wide), FQuat::Identity, VoidColor, 0.f);
+			Push(Balls, Place, FVector(Wide * 1.8, Wide * 1.8, 3.5), LeanOut(Clock * 2.0 + Phase, 0.3), RimColor, 1.2f + 1.2f * static_cast<float>(Heavy));
 		}
 		if (On.Echo > 0.f)
 		{

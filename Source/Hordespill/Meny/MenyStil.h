@@ -23,7 +23,7 @@ namespace MenyStil
 	/** Fylt ruter med midtpunkt i Center. Radius er fra midten til spissen. */
 	void DrawDiamond(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Tint);
 	void DrawDiamondLine(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness);
-	/** Tegnet for et element (Fire, Sound, Bloom, Water, Time), i en ruter. */
+	/** Tegnet for et element (Fire, Sound, Bloom, Water, Time, Gravity), i en ruter. */
 	void DrawElement(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FString& Element, const FLinearColor& Tint);
 	/** Fylt stjerne. Radius er fra midten til spissen. */
 	void DrawStar(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Tint);

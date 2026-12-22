@@ -227,7 +227,7 @@ bool FMenyUtstyrTest::RunTest(const FString&)
 	const int32 Lyric = Figures.IndexOfByPredicate([](const FMenyFigur& Figure) { return Figure.Id == TEXT("lyric"); });
 	TestTrue(TEXT("Lyric har signaturvaapenet sitt"), MenyFigurer::GetWeapons(Selection, Lyric).ContainsByPredicate([](const FMenyVaapen& Weapon) { return Weapon.bSignature; }));
 	const int32 Aurora = Figures.IndexOfByPredicate([](const FMenyFigur& Figure) { return Figure.Id == TEXT("aurora"); });
-	TestEqual(TEXT("Aurora viser fem elementer"), MenyFigurer::GetElements(Selection, Aurora).Num(), 5);
+	TestEqual(TEXT("Aurora viser seks elementer"), MenyFigurer::GetElements(Selection, Aurora).Num(), 6);
 	for (const EHordeElement Element : MenyFigurer::GetElements(Selection, Aurora))
 	{
 		MenyFigurer::SetElement(Selection, Aurora, Element);

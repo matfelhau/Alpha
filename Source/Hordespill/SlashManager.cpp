@@ -39,6 +39,7 @@ namespace SlashLook
 		case EHordeElement::Bloom: return FLinearColor(FColor(0xC6, 0xFF, 0x7A));
 		case EHordeElement::Water: return FLinearColor(FColor(0x4A, 0xB8, 0xFF));
 		case EHordeElement::Time: return FLinearColor(FColor(0xA5, 0x7B, 0xFF));
+		case EHordeElement::Gravity: return FLinearColor(FColor(0x4B, 0x2F, 0xA6));
 		default: return FLinearColor(Hordespill::Orange);
 		}
 	}
