@@ -94,9 +94,9 @@ bool FInkedLateTest::RunTest(const FString& Parameters)
 		Run(Late, 0.5f, Fps);
 		TestEqual(TEXT("Bare treffet etter merket"), Lost(Late, 3), 5.f * InkedRules::Share, 0.001f);
 		TestEqual(TEXT("De som var merket, faar begge"), Lost(Late, 2), 15.f * InkedRules::Share, 0.001f);
-		Hit(Late, 0, 10.f);
+		Hit(Late, 0, 5.f);
 		Run(Late, 0.5f, Fps);
-		TestEqual(TEXT("Neste deling er som for de andre"), Lost(Late, 3), 15.f * InkedRules::Share, 0.001f);
+		TestEqual(TEXT("Neste deling er som for de andre"), Lost(Late, 3), 10.f * InkedRules::Share, 0.001f);
 	}
 
 	FHordeSim Fresh(1);
