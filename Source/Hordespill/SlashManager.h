@@ -7,6 +7,8 @@
 
 class AIldriPawn;
 class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UProceduralMeshComponent;
 
 /** Radiant Arc, armsveipet til Aurora, og Reap, det store sveipet til Juniper. Treffer alt i buen foran henne. */
 UCLASS()
@@ -26,16 +28,18 @@ private:
 	/** Tallene for den valgte figuren, elementet, kortene og vaapenet. false naar hun ikke sveiper. */
 	bool GetSettings(const AIldriPawn& Ildri, FSlashSettings& Out) const;
 	void Draw(const AIldriPawn* Ildri);
-
 	/** Loev og blomsterblader som foelger haanden i Reap. */
-	void AddPetals(const FVector& Base, bool bShow, TArray<FTransform>& Parts, TArray<float>& Data) const;
+	void DrawPetals(const FVector& Base, bool bShow);
 
 	/** Lysbuen etter haanden. */
-	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Trail;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Trail;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Paint;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Petals;
 
 	FSlashSim Sim;
 	FLinearColor Color = FLinearColor::White;
+	bool bBuilt = false;
 	bool bPetals = false;
-	bool bHidden = true;
+	bool bPetalsShown = false;
 	bool bLinked = false;
 };

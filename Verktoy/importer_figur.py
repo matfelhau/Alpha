@@ -155,7 +155,14 @@ def importer_klipp(monster):
     mesh = EAL.load_asset(MAPPE + "/Modell")
     if not mesh:
         feil("importer figuren først, fant ikke %s/Modell" % MAPPE)
-    for a in importer(finn(monster), "Anim", fbx_valg(True, mesh.get_editor_property("skeleton"))):
+    fil = finn(monster)
+    for a in importer(fil, "Anim", fbx_valg(True, mesh.get_editor_property("skeleton"))):
+        if a.get_name() == "Anim":
+            # En fil med ett klipp mister navnet sitt. Juniper_Reap.fbx blir Anim_Armature_Reap.
+            sti = "%s/Anim_Armature_%s" % (MAPPE, os.path.splitext(os.path.basename(fil))[0].split("_", 1)[-1])
+            if EAL.does_asset_exist(sti):
+                feil("%s finnes fra før, slett det først" % sti)
+            EAL.rename_loaded_asset(a, sti)
         logg("klipp %s %.3f s" % (a.get_name(), a.get_play_length()))
 
 

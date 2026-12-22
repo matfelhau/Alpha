@@ -11,13 +11,14 @@
 
 | Figur | Element | Våpen | Grunnangrep | Evner |
 |---|---|---|---|---|
-| Aurora | Fire | - | Fireball | ikke bestemt |
+| Aurora | Fire, Sound eller Bloom | First Light, sverd | Radiant Arc: bredt sveip med armen i valgt element, hvert tredje er større | ikke bestemt |
 | Lyric Valentine | Sound | Heartbreaker, gitarøks | Power Chord: lydring på hvert slag i en fast takt | Drop: trykk på takten bygger en kjede som gjør ringene sterkere. Encore: de siste ringene spilles om igjen samtidig |
-| Juniper Vale | Bloom | Last Harvest, ljå | Reap: bred ljåsveip, og fiender hun dreper, blir blomster | Overgrowth: hagen vokser og holder fiender fast. Harvest: sprenger alle blomstene i en kjedereaksjon |
+| Juniper Vale | Bloom | Last Harvest, ljå | Reap: bredt sveip med armen, med løv og blomsterblader, og fiender hun dreper, blir blomster | Overgrowth: hagen vokser og holder fiender fast. Harvest: sprenger alle blomstene i en kjedereaksjon |
 - Hvert element legger en effekt på fienden. Disse tre prøves først:
   - Fire, Burning: tar skade hvert sekund
   - Sound, Resonance: hvert treff lader, og det femte sender ut en sjokkbølge
   - Bloom, Rooted: holder fienden fast, og den blir til en blomst når den dør
+- Angrepene kommer fra kroppen, aldri fra våpenet. Våpen er passive og vises bare på Weapon-fanen
 - Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
 
 ## Forkastet
