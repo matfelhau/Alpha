@@ -161,6 +161,8 @@ public:
 	void Reset(int32 Seed);
 	/** Den foerste blir denne, saa mange sekunder ut i runden. Gjelder ogsaa etter Reset. */
 	void Force(EHordeKind Kind, float Seconds);
+	/** Reglene spilleren har valgt. InPace ganges med farten naar bossen gaar, ikke med angrepene og varslene. InSchedule ganges med naar de vanlige bossene kommer, fra neste Reset. */
+	void SetRules(float InPace, float InSchedule) { Pace = FMath::Max(0.f, InPace); Schedule = FMath::Max(0.f, InSchedule); }
 	/** Bare denne, saa mange sekunder etter start og etter hver seier. bInOnce gir den bare en gang. Count gir ingen bosser. Gjelder fra neste Reset. */
 	void Repeat(EHordeKind Kind, float Seconds, bool bInOnce = false) { StopRepeating(); bRepeat = true; bOnce = bInOnce; RepeatKind = Kind; RepeatTime = Seconds; }
 	/** Disse etter hverandre, en gang hver og med vanlig styrke, og etter det ingen flere. Gjelder fra neste Reset. */
@@ -237,7 +239,10 @@ private:
 	FRandomStream Random;
 	FVector2f LastPlayer = FVector2f(0.f, 0.f);
 	EHordeKind FirstKind = EHordeKind::Bellwether;
-	float FirstTime = BossTuning::Period;
+	/** Negativ naar Force ikke er brukt. */
+	float FirstTime = -1.f;
+	float Pace = 1.f;
+	float Schedule = 1.f;
 	bool bRepeat = false;
 	bool bOnce = false;
 	/** Den ene har kommet og falt. */
