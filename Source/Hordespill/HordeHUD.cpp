@@ -1,6 +1,7 @@
 #include "HordeHUD.h"
 
 #include "BossManager.h"
+#include "ChestManager.h"
 #include "GameText.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
@@ -12,7 +13,9 @@
 #include "HordeManager.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Meny/Lag/RundeLagSystem.h"
 #include "Meny/MenyActor.h"
+#include "Meny/MenyStil.h"
 #include "Meny/RundePil.h"
 #include "Meny/RundeResultat.h"
 #include "Meny/RundeTreff.h"
@@ -38,7 +41,8 @@ void AHordeHUD::BeginPlay()
 	const TSharedRef<FRundeVisning> NewView = MakeShared<FRundeVisning>();
 	View = NewView;
 	if (!FApp::CanEverRender() || !GEngine || !GEngine->GameViewport) { return; }
-	SAssignNew(Meters, SRundeHud, NewView);
+	ExtraLayers = FRundeLagListe::Make();
+	SAssignNew(Meters, SRundeHud, NewView).Layers(ExtraLayers);
 	// Under menyene.
 	GEngine->GameViewport->AddViewportWidgetContent(Meters.ToSharedRef(), 10);
 }
@@ -53,11 +57,6 @@ void AHordeHUD::EndPlay(const EEndPlayReason::Type Reason)
 void AHordeHUD::SetAbilities(const TArray<FRundeEvne>& Abilities)
 {
 	if (View) { View->Abilities = Abilities; }
-}
-
-void AHordeHUD::SetHelpers(const TArray<FRundeHjelper>& Helpers)
-{
-	if (View) { View->Helpers = Helpers; }
 }
 
 void AHordeHUD::DrawHUD()
@@ -117,11 +116,13 @@ void AHordeHUD::DrawHUD()
 		ReadPowerups(*GameMode);
 		ReadBoss(*GameMode, DeltaSeconds);
 		ReadArrows(*GameMode, *Ildri);
+		ExtraLayers.Read({ *this, *GameMode, *Ildri, DeltaSeconds, FVector2f(ScreenW, ScreenH) });
 		DrawLevelUp(*GameMode);
 		DrawWarning(*GameMode);
 		DrawHint(GameMode->GetRunTime());
 	}
-	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()))
+	const URundeLagSystem* Lag = URundeLagSystem::Get(this);
+	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()) && !(Lag && Lag->IsCountingDown() && FApp::HasFocus()))
 	{
 		DrawRect(FLinearColor(0.02f, 0.01f, 0.03f, 0.6f), 0.f, 0.f, ScreenW, ScreenH);
 		PutText(GameText::Paused, ScreenW * 0.5f, ScreenH * 0.44f, 54.f, HordeHUDPriv::Tinted(Hordespill::Cream, 1.f), true, true);
@@ -230,6 +231,18 @@ void AHordeHUD::ReadArrows(const AHordeGameMode& GameMode, const AIldriPawn& Ild
 		// Navnet er alt lest av ReadBoss.
 		AddArrow(Ildri.GetActorLocation(), Place, Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern"), FLinearColor(FColor(0xC7, 0x9B, 0xFF)), View->Boss.Name);
 	}
+	// Bare den naermeste kisten. De andre faar pil naar den er aapnet.
+	const AChestManager* Chests = Horde ? Horde->GetChests() : nullptr;
+	const FVector2f Player(static_cast<float>(Ildri.GetActorLocation().X), static_cast<float>(Ildri.GetActorLocation().Y));
+	const FHordeChest* Nearest = nullptr;
+	if (Chests)
+	{
+		for (const FHordeChest& Chest : Chests->GetChests())
+		{
+			if (!Nearest || FVector2f::DistSquared(Chest.Position, Player) < FVector2f::DistSquared(Nearest->Position, Player)) { Nearest = &Chest; }
+		}
+	}
+	if (Nearest) { AddArrow(Ildri.GetActorLocation(), Nearest->Position, TEXT("Chest"), MenyStil::Gold(), GameText::BossChest); }
 }
 
 void AHordeHUD::AddArrow(const FVector& From, const FVector2f& Target, FName Icon, const FLinearColor& Tint, const FString& Name)

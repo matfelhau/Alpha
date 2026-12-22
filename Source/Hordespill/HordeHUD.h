@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
+#include "Meny/HudLag.h"
 #include "HordeHUD.generated.h"
 
 class AHordeGameMode;
@@ -9,7 +10,6 @@ class AIldriPawn;
 class SRundeHud;
 class UFont;
 struct FRundeEvne;
-struct FRundeHjelper;
 struct FRundeVisning;
 
 /**
@@ -24,8 +24,6 @@ public:
 	virtual void DrawHUD() override;
 	/** Evnene med egen tast, i rekkefoelgen de skal staa. Settes hver rute av den som eier dem. Tom liste viser ingen. */
 	void SetAbilities(const TArray<FRundeEvne>& Abilities);
-	/** Hjelperne paa laget. Settes hver rute, som evnene. */
-	void SetHelpers(const TArray<FRundeHjelper>& Helpers);
 
 protected:
 	virtual void BeginPlay() override;
@@ -56,6 +54,8 @@ private:
 
 	TSharedPtr<FRundeVisning> View;
 	TSharedPtr<SRundeHud> Meters;
+	/** Det andre filer har meldt inn, se Meny/HudLag.h. */
+	FRundeLagListe ExtraLayers;
 
 	float Unit = 1.f;
 	float ScreenW = 0.f;

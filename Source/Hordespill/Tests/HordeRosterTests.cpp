@@ -3,6 +3,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
+#include "Evner/TeamSim.h"
 #include "HordeRoster.h"
 #include "IldriFigure.h"
 #include "IldriPawn.h"

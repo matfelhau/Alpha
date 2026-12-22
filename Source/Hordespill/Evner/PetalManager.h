@@ -7,7 +7,7 @@
 #include "PetalSim.h"
 #include "PetalManager.generated.h"
 
-/** Petal Ring, Safe Garden og Golden Hour, angrepet og evnene til Clementine. Evnene utloeses av AAbilityManager. */
+/** Petal Ring, Safe Garden og Golden Hour, angrepet og evnene til Maya. Evnene utloeses av AAbilityManager. */
 UCLASS()
 class HORDESPILL_API APetalManager : public AActor
 {

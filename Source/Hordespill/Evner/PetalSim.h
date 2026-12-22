@@ -4,7 +4,7 @@
 #include "../FlowerSim.h"
 #include "Templates/Function.h"
 
-/** Alle tallene til Petal Ring, grunnangrepet til Clementine. */
+/** Alle tallene til Petal Ring, grunnangrepet til Maya. */
 struct FPetalRingSettings
 {
 	float Interval = 1.f;
@@ -19,7 +19,7 @@ struct FPetalRingSettings
 	float Knockback = 140.f;
 };
 
-/** Alle tallene til Safe Garden, Q-evnen til Clementine. */
+/** Alle tallene til Safe Garden, Q-evnen til Maya. */
 struct FSafeGardenSettings
 {
 	float Cooldown = 14.f;
@@ -36,7 +36,7 @@ struct FSafeGardenSettings
 	int32 Flowers = 14;
 };
 
-/** Alle tallene til Golden Hour, E-evnen til Clementine. */
+/** Alle tallene til Golden Hour, E-evnen til Maya. */
 struct FGoldenHourSettings
 {
 	float Cooldown = 12.f;

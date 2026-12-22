@@ -108,7 +108,7 @@ void ABlazeManager::Tick(float DeltaSeconds)
 	}
 
 	const FUpgradeFactors& Factors = GameMode->GetFactors();
-	const FVector2f Place(FVector2D(Ildri->GetActorLocation()));
+	const FVector2f Place = FVector2f(FVector2D(Ildri->GetActorLocation()));
 	if (bDashing)
 	{
 		const FVector2f Start = LastPlace;

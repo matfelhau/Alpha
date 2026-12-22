@@ -49,6 +49,17 @@ namespace GameText
 	inline FString Meters(int32 Count) { return FString::Printf(TEXT("%d m"), Count); }
 	inline FString Lost(int32 Amount) { return FString::Printf(TEXT("\u2212%d"), Amount); }
 
+	// Laget oppaa skjermen: rekke, nedtelling, plukkliste, kart og replikker. Setningene staar i Meny/Lag/RundeReplikker.cpp.
+	inline const TCHAR* const KillStreak = TEXT("Kill Streak");
+	inline const TCHAR* const BestStreak = TEXT("Best streak");
+	inline const TCHAR* const GetReady = TEXT("Get ready");
+	inline const TCHAR* const Exp = TEXT("EXP");
+	inline FString Gained(int32 Amount) { return FString::Printf(TEXT("+%d"), Amount); }
+	inline const TCHAR* const Countdown = TEXT("Countdown after a pause");
+	inline const TCHAR* const PickupFeed = TEXT("Pickup feed");
+	inline const TCHAR* const Minimap = TEXT("Minimap");
+	inline const TCHAR* const Callouts = TEXT("Character callouts");
+
 	// Resultatet
 	inline const TCHAR* const WhatGotYou = TEXT("What got you");
 	inline const TCHAR* const OneHit = TEXT("One hit.");

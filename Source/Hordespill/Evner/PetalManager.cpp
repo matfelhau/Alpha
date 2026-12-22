@@ -97,7 +97,7 @@ void APetalManager::Tick(float DeltaSeconds)
 	const FUpgradeFactors& Factors = GameMode->GetFactors();
 	AreaScale = Factors.Area;
 	const FVector Body = Ildri->GetActorLocation();
-	const FVector2f Place(FVector2D(Body));
+	const FVector2f Place = FVector2f(FVector2D(Body));
 	FVector Target = FVector::ZeroVector;
 	FVector TargetVelocity = FVector::ZeroVector;
 	if (bFighting && UHordeSelection::HasAbility(this, PetalLook::Ability))
@@ -132,7 +132,7 @@ void APetalManager::Tick(float DeltaSeconds)
 	{
 		const FVector2f& Eye = Storm.GetCenter();
 		const bool bTarget = Horde->FindNearest(FVector(Eye.X, Eye.Y, 0.0), 2500.f, Target, TargetVelocity);
-		const FVector2f Goal(FVector2D(Target));
+		const FVector2f Goal = FVector2f(FVector2D(Target));
 		Storm.Step(DeltaSeconds, bTarget ? &Goal : nullptr, [&]()
 		{
 			Struck.Init(false, FHordeSim::MaxSlots);

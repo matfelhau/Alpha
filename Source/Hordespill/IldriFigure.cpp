@@ -565,12 +565,20 @@ void UIldriFigure::SetUpThrow(const FHordeCharacter& Character)
 		const bool bLoose = Character.CastLoose.ContainsByPredicate([&Name](const FString& Word) { return Name.ToString().StartsWith(Word); });
 		if (!bLoose && (Bone == First || Skeleton.BoneIsChildOf(Bone, First))) { Anim->CastBones.Add(Name); }
 	}
+	const int32 Root = Character.SweepFrom.IsNone() ? INDEX_NONE : Skeleton.FindBoneIndex(Character.SweepFrom);
+	for (int32 Bone = Root; Root != INDEX_NONE && Bone < Skeleton.GetNum(); ++Bone)
+	{
+		const FName Name = Skeleton.GetBoneName(Bone);
+		const bool bLoose = Character.CastLoose.ContainsByPredicate([&Name](const FString& Word) { return Name.ToString().StartsWith(Word); });
+		if (!bLoose && !Anim->CastBones.Contains(Name) && (Bone == Root || Skeleton.BoneIsChildOf(Bone, Root))) { Anim->LegBones.Add(Name); }
+	}
 }
 
 void UIldriFigure::UpdateThrow(const FIldriFigureState& State, float DeltaSeconds)
 {
-	// Uten egne sveip brukes kastet.
-	if (State.Sweep >= 0 && Anim->Sweeps.Num() > 0) { UpdateSweep(State, DeltaSeconds); return; }
+	Anim->LegWeight = 0.f;
+	// Uten egne sveip, eller foer klippet er importert, brukes kastet.
+	if (Anim->Sweeps.IsValidIndex(State.Sweep) && Anim->Sweeps[State.Sweep]) { UpdateSweep(State, DeltaSeconds); return; }
 	if (!Anim->Cast) { return; }
 	Anim->CastOld = Anim->CastNew = Anim->Cast;
 	Anim->CastTwist = 0.f;
@@ -606,6 +614,9 @@ void UIldriFigure::UpdateSweep(const FIldriFigureState& State, float DeltaSecond
 	// Holdes til neste sveip kan ta over, og slippes rolig hvis det ikke kommer noe.
 	const float Goal = State.bAlive && State.SweepTime < Length ? 1.f : 0.f;
 	Anim->CastWeight = FMath::Lerp(Goal, Anim->CastWeight, FMath::Exp((Goal > 0.f ? -35.f : -14.f) * DeltaSeconds));
+	// Loeper hun, tar sparket bare beina rundt treffet. Staar hun, er de med hele veien.
+	const float Kick = FMath::SmoothStep(0.08f, 0.24f, State.SweepTime) * (1.f - FMath::SmoothStep(0.44f, 0.62f, State.SweepTime));
+	Anim->LegWeight = Anim->CastWeight * FMath::Lerp(1.f, Kick, Anim->RunWeight);
 }
 
 FVector UIldriFigure::RibbonAnchor(int32 Side) const

@@ -23,9 +23,6 @@ enum class EHordeHold : uint8
 	Pole,
 	/** Om halsen. */
 	Guitar,
-	/** Tamsin og Clementine. Ingen vaapen av disse typene er laget ennaa. */
-	TwinSabres,
-	Parasol,
 };
 
 /** Faktorer paa angrepet. 1 = uendret. */
@@ -141,6 +138,8 @@ struct FHordeCharacter
 	/** Kastet styrer dette benet og alt over, men ikke bein som begynner paa ett av ordene i CastLoose. */
 	UPROPERTY(Config) FName CastFrom = TEXT("Spine1");
 	UPROPERTY(Config) TArray<FString> CastLoose;
+	/** Valgfritt. Sveipene tar ogsaa over dette benet og alt under, rundt treffet. Til spark, der beina maa vaere med. */
+	UPROPERTY(Config) FName SweepFrom;
 
 	/** 0 = regnes ut, saa figuren blir Height cm hoey. */
 	UPROPERTY(Config) float Scale = 0.f;

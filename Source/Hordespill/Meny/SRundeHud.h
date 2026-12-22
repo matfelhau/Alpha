@@ -1,15 +1,17 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "HudLag.h"
 #include "Widgets/SLeafWidget.h"
 
 struct FRundeVisning;
 
-/** Skjermen under runden: liv, nivaa, EXP og evner nederst, powerups, tid og drap oeverst. Tegner bare det FRundeVisning sier. */
+/** Skjermen under runden: liv, nivaa, EXP og evner nederst, powerups, tid og drap oeverst. Tegner bare det FRundeVisning sier. Nye deler meldes inn i HudLag.h. */
 class SRundeHud : public SLeafWidget
 {
 public:
 	SLATE_BEGIN_ARGS(SRundeHud) {}
+		SLATE_ARGUMENT(FRundeLagListe, Layers)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, const TSharedRef<const FRundeVisning>& InView);
@@ -19,4 +21,5 @@ public:
 
 private:
 	TSharedPtr<const FRundeVisning> View;
+	FRundeLagListe Layers;
 };

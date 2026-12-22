@@ -4,7 +4,9 @@
 #include "../GameText.h"
 #include "InputCoreTypes.h"
 #include "MenyActor.h"
+#include "MenyDeler.h"
 #include "MenyFigurer.h"
+#include "MenyMelding.h"
 #include "MenyStil.h"
 #include "MenyVersjoner.h"
 #include "RundeBygg.h"
@@ -26,14 +28,14 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
+using namespace MenyDeler;
 using namespace MenyStil;
 
 namespace
 {
-	FText T(const FString& Line) { return FText::FromString(Line); }
-
 	FString GetLabel(EMenyvalg Choice, EMenyside Side)
 	{
+		if (const FMenySide* Page = MenyMelding::FindSide(Choice)) { return Page->Title; }
 		switch (Choice)
 		{
 		case EMenyvalg::Play: return GameText::Play;
@@ -47,48 +49,9 @@ namespace
 		}
 	}
 
-	TSharedRef<STextBlock> Text(const FString& Line, const FSlateFontInfo& Font, const FLinearColor& Tint)
-	{
-		return SNew(STextBlock).Text(T(Line)).Font(Font).ColorAndOpacity(Tint).ShadowOffset(FVector2D(0.0, 1.5)).ShadowColorAndOpacity(Ink(0.55f * Tint.A));
-	}
-
-	/** Tynn gyllen strek med en ruter. Midtstilt toner begge ender ut. */
-	TSharedRef<SWidget> Rule(float Width, bool bCentered)
-	{
-		return SNew(SMenyTegning).Size(FVector2D(Width, 20.0)).Draw([bCentered](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
-		{
-			const FVector2f Size = Geometry.GetLocalSize();
-			const float Y = Size.Y * 0.5f;
-			if (bCentered)
-			{
-				const float Half = Size.X * 0.5f;
-				DrawGradient(Out, Layer, Geometry, FVector2f(0.f, Y - 0.75f), FVector2f(Half - 18.f, 1.5f), Gold(0.f), Gold(0.9f * Fade), true);
-				DrawGradient(Out, Layer, Geometry, FVector2f(Half + 18.f, Y - 0.75f), FVector2f(Half - 18.f, 1.5f), Gold(0.9f * Fade), Gold(0.f), true);
-				DrawDiamond(Out, Layer + 1, Geometry, FVector2f(Half, Y), 5.f, Gold(Fade));
-				DrawDiamondLine(Out, Layer + 1, Geometry, FVector2f(Half, Y), 10.f, Gold(0.8f * Fade), 1.2f);
-				return;
-			}
-			DrawDiamond(Out, Layer + 1, Geometry, FVector2f(6.f, Y), 5.f, Gold(Fade));
-			DrawGradient(Out, Layer, Geometry, FVector2f(18.f, Y - 0.75f), FVector2f(Size.X - 18.f, 1.5f), Gold(0.9f * Fade), Gold(0.f), true);
-		});
-	}
-
-	/** Moerkt sloer fra venstre, hoeyre, bunn og topp, saa teksten kan leses uten at bildet dekkes av en boks. */
-	TSharedRef<SWidget> Veil(float Left, float Right, float Bottom, float Everywhere, float Top = 0.f)
-	{
-		return SNew(SMenyTegning).Draw([=](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
-		{
-			const FVector2f Size = Geometry.GetLocalSize();
-			if (Everywhere > 0.f) { DrawBox(Out, Layer, Geometry, FVector2f::ZeroVector, Size, Ink(Everywhere * Fade)); }
-			if (Left > 0.f) { DrawGradient(Out, Layer + 1, Geometry, FVector2f::ZeroVector, FVector2f(Size.X * 0.48f, Size.Y), Ink(Left * Fade), Ink(0.f), true); }
-			if (Right > 0.f) { DrawGradient(Out, Layer + 1, Geometry, FVector2f(Size.X * 0.5f, 0.f), FVector2f(Size.X * 0.32f, Size.Y), Ink(0.f), Ink(Right * Fade), true); DrawBox(Out, Layer + 1, Geometry, FVector2f(Size.X * 0.82f, 0.f), FVector2f(Size.X * 0.18f, Size.Y), Ink(Right * Fade)); }
-			if (Top > 0.f) { DrawGradient(Out, Layer + 1, Geometry, FVector2f::ZeroVector, FVector2f(Size.X, Size.Y * 0.38f), Ink(Top * Fade), Ink(0.f), false); }
-			if (Bottom > 0.f) { DrawGradient(Out, Layer + 1, Geometry, FVector2f(0.f, Size.Y * 0.62f), FVector2f(Size.X, Size.Y * 0.38f), Ink(0.f), Ink(Bottom * Fade), false); }
-		});
-	}
-
 	const TCHAR* GetTabName(EMenyfane Tab)
 	{
+		if (const FMenyFane* Extra = MenyMelding::FindTab(Tab)) { return Extra->Title; }
 		switch (Tab)
 		{
 		case EMenyfane::Weapon: return GameText::Weapon;
@@ -185,7 +148,8 @@ namespace
 		const FNumber Numbers[] = {
 			{ RundeTekst::Clock(Result.Time), GameText::Time },
 			{ FString::FromInt(Result.Level), GameText::Level },
-			{ RundeTekst::Grouped(Result.Kills), GameText::Kills } };
+			{ RundeTekst::Grouped(Result.Kills), GameText::Kills },
+			{ RundeTekst::Grouped(Result.BestStreak), GameText::BestStreak } };
 		float X = Left;
 		for (const FNumber& Number : Numbers)
 		{
@@ -274,6 +238,11 @@ void SMenyRot::Construct(const FArguments& Args, AMenyActor* InOwner)
 	AddPage(Stack, EMenyside::Chest, BuildChest());
 	AddPage(Stack, EMenyside::Settings, BuildSettings());
 	AddPage(Stack, EMenyside::Updates, BuildUpdates());
+	const TArray<FMenySide>& Extras = TMeldt<FMenySide>::All();
+	for (int32 Place = 0; Place < Extras.Num(); ++Place)
+	{
+		if (!Extras[Place].Id.IsNone()) { AddPage(Stack, static_cast<EMenyside>(MenyMelding::First + Place), SNew(SOverlay), Extras[Place].Build); }
+	}
 	Stack->AddSlot()
 	[
 		SNew(SMenyTegning).Draw([this](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float)
@@ -303,13 +272,24 @@ float SMenyRot::GetScale() const
 	return FMath::Clamp(FMath::Min(LastSize.X / 1920.f, LastSize.Y / 1080.f), 0.3f, 4.f);
 }
 
-void SMenyRot::AddPage(const TSharedRef<SOverlay>& Stack, EMenyside Side, const TSharedRef<SWidget>& Content)
+void SMenyRot::AddPage(const TSharedRef<SOverlay>& Stack, EMenyside Side, const TSharedRef<SWidget>& Content, const FBuild& Build)
 {
-	Content->SetVisibility(EVisibility::Collapsed);
 	FPage& Page = Pages.AddDefaulted_GetRef();
 	Page.Side = Side;
-	Page.Widget = Content;
-	Stack->AddSlot() [ Content ];
+	if (Build) { Page.Parts.Add({ Build }); }
+	for (const FMenyTillegg& Extra : TMeldt<FMenyTillegg>::All())
+	{
+		if (Extra.Side == Side && Extra.Build) { Page.Parts.Add({ Extra.Build }); }
+	}
+	if (Page.Parts.Num() == 0) { Page.Widget = Content; }
+	else
+	{
+		const TSharedRef<SOverlay> Whole = SNew(SOverlay) + SOverlay::Slot() [ Content ];
+		for (FPart& Part : Page.Parts) { Whole->AddSlot() [ SAssignNew(Part.Box, SBox).Visibility(EVisibility::SelfHitTestInvisible) ]; }
+		Page.Widget = Whole;
+	}
+	Page.Widget->SetVisibility(EVisibility::Collapsed);
+	Stack->AddSlot() [ Page.Widget.ToSharedRef() ];
 }
 
 void SMenyRot::Tick(const FGeometry& Geometry, const double Time, const float DeltaSeconds)
@@ -365,6 +345,17 @@ void SMenyRot::Refresh()
 		ChestNumber = Owner->GetChestNumber();
 		ChestCards->SetContent(BuildChestCards());
 	}
+	const int32 Number = Owner->GetFlow().GetNumber();
+	for (FPage& Page : Pages)
+	{
+		if (Page.Side != GetSide() || Page.Number == Number) { continue; }
+		Page.Number = Number;
+		for (FPart& Part : Page.Parts)
+		{
+			Part.Widget = Part.Build(*Owner);
+			Part.Box->SetContent(Part.Widget.ToSharedRef());
+		}
+	}
 	const int32 Figure = Owner->GetShownFigure();
 	const EMenyfane Tab = Owner->GetFlow().GetTab();
 	const EHordeElement Element = MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Figure);
@@ -376,18 +367,36 @@ void SMenyRot::Refresh()
 		Details->SetContent(BuildDetails(Figure));
 		DetailsShown = 0.f;
 	}
-	if (TabBody && (bNewFigure || BodyTab != Tab || BodyElement != Element || BodyWeapon != Weapon))
+	if (TabBody && (bNewFigure || BodyTab != Tab || BodyElement != Element || BodyWeapon != Weapon || (GetSide() == EMenyside::Characters && BodyNumber != Number)))
 	{
 		// Et nytt element eller vaapen skal ikke faa fanen til aa blinke.
 		if (BodyTab != Tab) { BodyShown = 0.f; }
 		BodyTab = Tab;
 		BodyElement = Element;
 		BodyWeapon = Weapon;
-		TabBody->SetContent(BuildTab(Figure, Tab));
+		BodyNumber = Number;
+		TabWidget = BuildTab(Figure, Tab);
+		TabBody->SetContent(TabWidget.ToSharedRef());
 	}
 }
 
 // --- Inndata ---
+
+bool SMenyRot::SendToParts(const FGeometry& Geometry, const FKeyEvent& Event)
+{
+	// Tilleggene ligger oppaa siden, og faar tastene foerst. Holdes i live her: en tast kan bytte skjerm.
+	TArray<TSharedPtr<SWidget>> Order;
+	if (const FPage* Page = Pages.FindByPredicate([this](const FPage& Each) { return Each.Side == GetSide(); }))
+	{
+		for (int32 Index = Page->Parts.Num() - 1; Index >= 0; --Index) { Order.Add(Page->Parts[Index].Widget); }
+	}
+	if (GetSide() == EMenyside::Characters) { Order.Add(TabWidget); }
+	for (const TSharedPtr<SWidget>& Each : Order)
+	{
+		if (Each && Each->OnKeyDown(Geometry, Event).IsEventHandled()) { return true; }
+	}
+	return false;
+}
 
 FReply SMenyRot::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
@@ -400,6 +409,7 @@ FReply SMenyRot::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 		if (!Event.IsRepeat()) { Owner->Confirm(); }
 		return FReply::Handled();
 	}
+	if (SendToParts(Geometry, Event)) { return FReply::Handled(); }
 	if (GetSide() == EMenyside::Updates)
 	{
 		const bool bUp = Key == EKeys::Up || Key == EKeys::W || Key == EKeys::Gamepad_DPad_Up || Key == EKeys::Gamepad_LeftStick_Up;
@@ -462,13 +472,6 @@ FReply SMenyRot::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEven
 
 // --- Skjermene ---
 
-TSharedRef<SWidget> SMenyRot::BuildHint(const TCHAR* Key, const TCHAR* Meaning)
-{
-	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Text(Key, Body(15.f, EWeight::SemiBold, 40), Gold()) ]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(9.f, 0.f, 34.f, 0.f) [ Text(Meaning, Body(15.f), Cream(0.85f)) ];
-}
-
 TSharedRef<SWidget> SMenyRot::Clickable(const TSharedRef<SWidget>& Content, TFunction<void(AMenyActor&)> OnPress)
 {
 	return SNew(SBorder)
@@ -488,15 +491,15 @@ TSharedRef<SWidget> SMenyRot::Clickable(const TSharedRef<SWidget>& Content, TFun
 TSharedRef<SWidget> SMenyRot::BuildHints(bool bCanGoBack, bool bTabs)
 {
 	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysUpDown, GameText::HintMove) ];
+		+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeysUpDown, GameText::HintMove) ];
 	if (bTabs)
 	{
-		Row->AddSlot().AutoWidth() [ BuildHint(GameText::KeysTabs, GameText::HintTabs) ];
+		Row->AddSlot().AutoWidth() [ Hint(GameText::KeysTabs, GameText::HintTabs) ];
 		Row->AddSlot().AutoWidth()
 		[
 			SNew(SBox)
 			.Visibility_Lambda([this] { return Owner.IsValid() && Owner->GetNumOptions() > 1 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-			[ BuildHint(GameText::KeysOption, GameText::HintChange) ]
+			[ Hint(GameText::KeysOption, GameText::HintChange) ]
 		];
 	}
 	if (bTabs)
@@ -507,23 +510,23 @@ TSharedRef<SWidget> SMenyRot::BuildHints(bool bCanGoBack, bool bTabs)
 		[
 			SNew(SBox)
 			.Visibility_Lambda([IsTalents] { return IsTalents() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-			[ BuildHint(GameText::KeyEnter, GameText::Select) ]
+			[ Hint(GameText::KeyEnter, GameText::Select) ]
 		];
 		Row->AddSlot().AutoWidth()
 		[
 			SNew(SBox)
 			.Visibility_Lambda([this, IsTalents] { return IsTalents() && Owner->GetTalents().Answer == ETalentAnswer::Ready ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-			[ BuildHint(GameText::KeyEnter, GameText::Upgrade) ]
+			[ Hint(GameText::KeyEnter, GameText::Upgrade) ]
 		];
 	}
 	else
 	{
-		Row->AddSlot().AutoWidth() [ BuildHint(GameText::KeyEnter, GameText::Select) ];
+		Row->AddSlot().AutoWidth() [ Hint(GameText::KeyEnter, GameText::Select) ];
 	}
 	if (bCanGoBack)
 	{
 		// Ser ut som de andre, men kan ogsaa klikkes.
-		Row->AddSlot().AutoWidth() [ Clickable(BuildHint(GameText::KeyEscape, GameText::Back), [](AMenyActor& Menu) { Menu.Back(); }) ];
+		Row->AddSlot().AutoWidth() [ Clickable(Hint(GameText::KeyEscape, GameText::Back), [](AMenyActor& Menu) { Menu.Back(); }) ];
 	}
 	return Row;
 }
@@ -547,6 +550,8 @@ TSharedRef<SWidget> SMenyRot::BuildChoice(EMenyside Side, int32 Index, float Wid
 		.Text(T(GetLabel(Choice, Side)))
 		.Note_Lambda([this, Choice]
 		{
+			const FMenySide* Page = MenyMelding::FindSide(Choice);
+			if (Page && Page->Note && Owner.IsValid()) { return T(Page->Note(*Owner)); }
 			return Choice == EMenyvalg::Play ? T(MenyFigurer::All()[MenyFigurer::GetSelected(Owner.Get())].Name) : FText::GetEmpty();
 		})
 		.Marked_Lambda([this, Index, Side] { return Owner.IsValid() && Owner->GetFlow().GetSide() == Side && Owner->GetFlow().GetMarked() == Index; })
@@ -665,6 +670,7 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 TSharedRef<SWidget> SMenyRot::BuildDetails(int32 Index)
 {
 	TabBody.Reset();
+	TabWidget.Reset();
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
 	if (!Figures.IsValidIndex(Index)) { return SNullWidget::NullWidget; }
 	const FMenyFigur& Figure = Figures[Index];
@@ -701,9 +707,8 @@ TSharedRef<SWidget> SMenyRot::BuildTabLabel(const TCHAR* Name, TFunction<bool()>
 TSharedRef<SWidget> SMenyRot::BuildTabs()
 {
 	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
-	for (int32 Number = 0; Number < FMenyFlyt::NumTabs; ++Number)
+	for (const EMenyfane Tab : FMenyFlyt::GetTabs())
 	{
-		const EMenyfane Tab = static_cast<EMenyfane>(Number);
 		auto IsShown = [this, Tab] { return Owner.IsValid() && Owner->GetFlow().GetTab() == Tab; };
 		Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f) [ BuildTabLabel(GetTabName(Tab), IsShown, [Tab](AMenyActor& Menu) { Menu.ShowTab(Tab); }) ];
 	}
@@ -725,6 +730,7 @@ TSharedRef<SWidget> SMenyRot::BuildTab(int32 Index, EMenyfane Tab)
 		}
 		return Column;
 	}
+	if (const FMenyFane* Extra = MenyMelding::FindTab(Tab)) { return Extra->Build(*Owner, Index); }
 	switch (Tab)
 	{
 	case EMenyfane::Weapon: return BuildWeapons(Index);
@@ -998,9 +1004,9 @@ TSharedRef<SWidget> SMenyRot::BuildResult()
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(100.f, 0.f, 0.f, 48.f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysTabs, GameText::HintMove) ]
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysOption, GameText::HintTabs) ]
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeyEnter, GameText::Select) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeysTabs, GameText::HintMove) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeysOption, GameText::HintTabs) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeyEnter, GameText::Select) ]
 		];
 }
 
@@ -1019,9 +1025,9 @@ TSharedRef<SWidget> SMenyRot::BuildUpgrade()
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(34.f, 0.f, 0.f, 96.f) // over livmaaleren
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysTabs, GameText::HintMove) ]
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeyEnter, GameText::Select) ]
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysCards, GameText::Select) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeysTabs, GameText::HintMove) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeyEnter, GameText::Select) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeysCards, GameText::Select) ]
 		];
 }
 
@@ -1159,15 +1165,15 @@ TSharedRef<SWidget> SMenyRot::BuildSettings()
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(130.f, 0.f, 0.f, 48.f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysUpDown, GameText::HintMove) ]
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysTabs, GameText::HintChange) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeysUpDown, GameText::HintMove) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Hint(GameText::KeysTabs, GameText::HintChange) ]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
 				SNew(SBox)
 				.Visibility_Lambda([this] { return Owner.IsValid() && Owner->HasPendingVideo() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-				[ BuildHint(GameText::KeyEnter, GameText::Apply) ]
+				[ Hint(GameText::KeyEnter, GameText::Apply) ]
 			]
-			+ SHorizontalBox::Slot().AutoWidth() [ Clickable(BuildHint(GameText::KeyEscape, GameText::Back), [](AMenyActor& Menu) { Menu.Back(); }) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Clickable(Hint(GameText::KeyEscape, GameText::Back), [](AMenyActor& Menu) { Menu.Back(); }) ]
 		];
 }
 
@@ -1219,21 +1225,7 @@ TSharedRef<SWidget> SMenyRot::BuildUpdates()
 		Updates->AddSlot() [ BuildVersion(Versions[Index], Index == Versions.Num() - 1) ];
 	}
 	if (Versions.Num() == 0) { Updates->AddSlot() [ Text(GameText::NoUpdates, Body(20.f), Cream(0.78f)) ]; }
-	return SNew(SOverlay)
-		+ SOverlay::Slot() [ Veil(0.9f, 0.f, 0.35f, 0.35f) ]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(130.f, 84.f, 0.f, 0.f)
-		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::Updates, Heading(48.f, 60), Cream()) ]
-			+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 12.f, 0.f, 26.f) [ Rule(700.f, false) ]
-			+ SVerticalBox::Slot().AutoHeight() [ SNew(SBox).WidthOverride(840.f).MaxDesiredHeight(740.f) [ Updates.ToSharedRef() ] ]
-		]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(130.f, 0.f, 0.f, 48.f)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysUpDown, GameText::HintScroll) ]
-			+ SHorizontalBox::Slot().AutoWidth() [ Clickable(BuildHint(GameText::KeyEscape, GameText::Back), [](AMenyActor& Menu) { Menu.Back(); }) ]
-		];
+	return Frame(*Owner, GameText::Updates, SNew(SBox).WidthOverride(840.f).MaxDesiredHeight(740.f) [ Updates.ToSharedRef() ], { { GameText::KeysUpDown, GameText::HintScroll } });
 }
 
 TSharedRef<SWidget> SMenyRot::BuildSetting(EMenyinnstilling Row)
