@@ -51,17 +51,29 @@ void AChestManager::BeginPlay()
 	UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Hordespill::ToonInstancedMaterialPath);
 	for (int32 Shape = 0; Shape < NumShapes; ++Shape)
 	{
-		constexpr int32 Count = MaxDrawn * PerChest;
 		UInstancedStaticMeshComponent* Mesh = Meshes[Shape];
 		if (UStaticMesh* Model = LoadObject<UStaticMesh>(nullptr, ChestLook::Shapes[Shape])) { Mesh->SetStaticMesh(Model); }
 		if (Material) { Mesh->SetMaterial(0, Material); }
-		Places[Shape].Init(ChestLook::Hidden, Count);
-		Data[Shape].Init(0.f, Count * Hordespill::ToonCustomDataFloats);
 		Mesh->SetNumCustomDataFloats(Hordespill::ToonCustomDataFloats);
-		Mesh->AddInstances(Places[Shape], false, false, false);
 	}
+	MakeRoom(1);
 	RunSeed = static_cast<int32>(FPlatformTime::Cycles() & 0x7fffffff);
 	ResetForRun();
+}
+
+void AChestManager::MakeRoom(int32 Chests)
+{
+	const int32 Wanted = ChestRules::GetDrawRoom(Room, Chests);
+	if (Wanted == Room) { return; }
+	TArray<FTransform> Added;
+	Added.Init(ChestLook::Hidden, (Wanted - Room) * PerChest);
+	for (int32 Shape = 0; Shape < NumShapes; ++Shape)
+	{
+		Places[Shape].Append(Added);
+		Data[Shape].SetNumZeroed(Places[Shape].Num() * Hordespill::ToonCustomDataFloats);
+		Meshes[Shape]->AddInstances(Added, false, false, false);
+	}
+	Room = Wanted;
 }
 
 void AChestManager::ResetForRun()
@@ -155,14 +167,15 @@ void AChestManager::DrawChest(const FHordeChest& Chest)
 
 void AChestManager::Draw()
 {
-	if (Sim.GetChests().Num() == 0 && !bWasDrawn) { return; }
+	const int32 Count = Sim.GetChests().Num();
+	if (Count == 0 && !bWasDrawn) { return; }
+	MakeRoom(Count);
 	for (int32 Shape = 0; Shape < NumShapes; ++Shape)
 	{
 		Used[Shape] = 0;
 		for (FTransform& Place : Places[Shape]) { Place = ChestLook::Hidden; }
 	}
-	const int32 Count = FMath::Min(Sim.GetChests().Num(), MaxDrawn);
-	for (int32 Index = 0; Index < Count; ++Index) { DrawChest(Sim.GetChests()[Index]); }
+	for (const FHordeChest& Chest : Sim.GetChests()) { DrawChest(Chest); }
 	for (int32 Shape = 0; Shape < NumShapes; ++Shape)
 	{
 		Meshes[Shape]->BatchUpdateInstancesTransforms(0, Places[Shape], false, false, true);
