@@ -106,7 +106,9 @@ namespace MenyActorPriv
 				} },
 			{ TEXT("09_result"), 4.f, [](AMenyActor& Menu)
 				{
-					if (Menu.IsPaused()) { Menu.Back(); }
+					// Venter det kort, gaar Esc bare fram og tilbake mellom dem og pausen.
+					if (Menu.IsPaused()) { Menu.SetOffer({}); }
+					if (Menu.GetFlow().GetSide() == EMenyside::Paused) { Menu.Back(); }
 					const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
 					AIldriPawn* Player = GameMode ? GameMode->GetIldri() : nullptr;
 					if (Player) { Player->TakeHit(100000.f, Player->GetActorLocation() + FVector(100.0, 0.0, 0.0)); }
