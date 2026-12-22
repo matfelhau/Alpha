@@ -265,6 +265,12 @@ void AHordeHUD::ReadArrows(const AHordeGameMode& GameMode, const AIldriPawn& Ild
 	{
 		AddArrow(Ildri.GetActorLocation(), Place, Kind == EHordeKind::Bellwether ? TEXT("Bell") : TEXT("Lantern"), FLinearColor(FColor(0xC7, 0x9B, 0xFF)), SecondName);
 	}
+	const FStorySim* Story = GameMode.GetStory();
+	if (Story && !Story->IsCleared() && Story->GetPlaces().IsValidIndex(Story->GetNextPlace()))
+	{
+		const FStoryRun* Run = Story->GetRun();
+		AddArrow(Ildri.GetActorLocation(), Story->GetPlaces()[Story->GetNextPlace()].Position, Run->Kind == EStoryGoal::Reach ? TEXT("Bell") : TEXT("Flag"), MenyStil::Gold(), Run->Name);
+	}
 	// Bare den naermeste kisten. De andre faar pil naar den er aapnet.
 	const AChestManager* Chests = Horde ? Horde->GetChests() : nullptr;
 	const FVector2f Player(static_cast<float>(Ildri.GetActorLocation().X), static_cast<float>(Ildri.GetActorLocation().Y));
