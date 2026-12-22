@@ -1,3 +1,4 @@
+#include "../HordeRoster.h"
 #include "../Meny/MenyActor.h"
 #include "../Meny/Tegn.h"
 #include "../Upgrades/HordeUpgrades.h"

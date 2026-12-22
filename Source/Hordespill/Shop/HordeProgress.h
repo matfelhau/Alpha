@@ -58,12 +58,17 @@ public:
 	/** Siste forsoek paa aa lagre gikk ikke. Spilleren skal faa vite det. */
 	bool HasSaveFailed() const { return bSaveFailed || bHistoryFailed; }
 
+	/** Starlight for noe som er klart i runden. Utbetales i EndRun, saa ingenting lagres midt i kampen. */
+	void AddRunBonus(int32 Starlight) { RunBonus += FMath::Max(Starlight, 0); }
+
 	/** Kortene runden skal starte med. */
 	const TArray<EHordeUpgrade>& BeginRun();
 	/** Factor er det Danger Level ganger premien med. Foerer runden inn i statistikken, gir Starlight for den og bruker opp det den startet med. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
 	void EndRun(const FRunRecord& Run, float Factor = 1.f);
-	/** Starlight fra den siste runden. */
+	/** Starlight for tiden i den siste runden. */
 	int32 GetLastReward() const { return LastReward; }
+	/** Starlight fra AddRunBonus i den siste runden. Kommer i tillegg til GetLastReward. */
+	int32 GetLastBonus() const { return LastBonus; }
 
 	/** Eksempeltall til bilder. Etter dette lagres ingenting. */
 	void ShowSample();
@@ -87,6 +92,8 @@ private:
 	float BestBeforeRun = 0.f;
 	TArray<EHordeUpgrade> RunBoons;
 	int32 LastReward = 0;
+	int32 LastBonus = 0;
+	int32 RunBonus = 0;
 	TArray<FUnlock> LastUnlocks;
 	bool bLastCounted = false;
 	bool bSaveFailed = false;

@@ -162,6 +162,7 @@ const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 {
 	// En premie eller en runde fra sist kan vente paa aa bli lagret.
 	Retry();
+	RunBonus = 0;
 	RunBoons = Progress.Wallet.GetBoons();
 	BestBeforeRun = History.Records.Longest.Seconds;
 	bLastCounted = false;
@@ -180,12 +181,14 @@ void UHordeProgress::EndRun(const FRunRecord& Run, float Factor)
 	if (bRecorded || bCounted || bHistoryFailed) { SaveHistory(); }
 
 	LastReward = FWallet::GetReward(Run.Seconds * Factor);
-	Progress.Wallet.Earn(LastReward);
+	LastBonus = RunBonus;
+	RunBonus = 0;
+	Progress.Wallet.Earn(LastReward + LastBonus);
 	if (LastReward > 0) { Progress.Summons.Welcome(); }
 	const bool bSpend = Run.Seconds >= ShopRules::BoonSeconds && RunBoons.Num() > 0;
 	if (bSpend) { Progress.Wallet.SpendBoons(RunBoons); }
 	RunBoons.Reset();
-	if (LastReward > 0 || bSpend) { Save(Progress); }
+	if (LastReward > 0 || LastBonus > 0 || bSpend) { Save(Progress); }
 }
 
 void UHordeProgress::ShowSample()

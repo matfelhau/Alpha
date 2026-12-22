@@ -91,7 +91,7 @@ void SRundeShow::Construct(const FArguments& Args, AMenyActor* InOwner)
 	Unlocked = Progress->GetLastUnlocks();
 	const bool bRecord = FRundeShow::IsRecord(Seconds, Before);
 	if (bRecord) { Strike(); }
-	Show.Start(bRecord, FStjernehaug::GetBunches(Progress->GetLastReward(), Run.Seconds, Run.BossTimes), Unlocked.Num() > 0);
+	Show.Start(bRecord, FStjernehaug::GetBunches(Progress->GetLastReward() + Progress->GetLastBonus(), Run.Seconds, Run.BossTimes), Unlocked.Num() > 0);
 }
 
 void SRundeShow::ShowSample(ERundeScene Scene)
