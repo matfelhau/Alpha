@@ -44,7 +44,12 @@ void FHordeSim::Reset(int32 Seed)
 	Pushes.Reset();
 	Radii.Reset();
 	States.Reset();
+	Effects.Reset();
+	StruckWaves.Reset();
+	EffectStrength = 1.f;
+	PendingWaves.Reset();
 	Dying.Reset();
+	Deaths.Reset();
 	FreeSlots.Reset(MaxSlots);
 	// Lave plasser deles ut foerst, saa tegningen slipper aa oppdatere hele bufferet.
 	for (int32 Slot = MaxSlots - 1; Slot >= 0; --Slot) { FreeSlots.Add(Slot); }
@@ -80,6 +85,7 @@ bool FHordeSim::AddEnemy(const FVector2f& Position)
 	Pushes.Add(FVector2f(0.f, 0.f));
 	Radii.Add(Radius);
 	States.Add(State);
+	Effects.AddDefaulted();
 	++AliveCount;
 	bGridDirty = true;
 	return true;
@@ -100,6 +106,7 @@ void FHordeSim::RemoveDead()
 		Pushes.RemoveAtSwap(Index, EAllowShrinking::No);
 		Radii.RemoveAtSwap(Index, EAllowShrinking::No);
 		States.RemoveAtSwap(Index, EAllowShrinking::No);
+		Effects.RemoveAtSwap(Index, EAllowShrinking::No);
 		bGridDirty = true;
 	}
 }
@@ -296,7 +303,7 @@ int32 FHordeSim::FindTouching(const FVector2f& PlayerPosition) const
 	return Best;
 }
 
-FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback)
+FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback, EHordeEffect Effect)
 {
 	FHordeSimHit Hit;
 	if (AliveCount == 0) { return Hit; }
@@ -344,7 +351,6 @@ FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f&
 	}
 	if (Best == INDEX_NONE) { return Hit; }
 
-	FHordeEnemyState& State = States[Best];
 	Hit.bHit = true;
 	Hit.Time = BestTime;
 	Hit.EnemyPosition = Positions[Best];
@@ -355,10 +361,84 @@ FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f&
 	SimSplitLength(Delta, FVector2f(0.f, 0.f), Forward);
 	SimSplitLength(Positions[Best] - (Start + Delta * BestTime), Forward, Away);
 	FVector2f PushDirection;
-	SimSplitLength(Forward * 0.75f + Away * 0.25f, State.Facing * -1.f, PushDirection);
+	SimSplitLength(Forward * 0.75f + Away * 0.25f, States[Best].Facing * -1.f, PushDirection);
+	Hit.bKilled = Hurt(Best, PushDirection, Damage, Knockback, Effect);
+	return Hit;
+}
 
-	FVector2f& Push = Pushes[Best];
-	Push += PushDirection * Knockback;
+template <typename VisitType>
+void FHordeSim::ForEachInCircle(const FVector2f& Center, float Radius, VisitType Visit) const
+{
+	if (AliveCount == 0) { return; }
+	EnsureGrid();
+	const float MaxReach = FMath::Max(0.f, Radius) + MaxRadius;
+	const int32 MinX = CellCoord(Center.X - MaxReach);
+	const int32 MaxX = CellCoord(Center.X + MaxReach);
+	const int32 MaxY = CellCoord(Center.Y + MaxReach);
+	for (int32 Y = CellCoord(Center.Y - MaxReach); Y <= MaxY; ++Y)
+	{
+		const int32 RowEnd = CellStart[Y * GridWidth + MaxX + 1];
+		for (int32 Place = CellStart[Y * GridWidth + MinX]; Place < RowEnd; ++Place)
+		{
+			const int32 Index = CellItems[Place];
+			const float Reach = FMath::Max(0.f, Radius) + Radii[Index];
+			if (IsAlive(Index) && FVector2f::DistSquared(Positions[Index], Center) <= Reach * Reach) { Visit(Index); }
+		}
+	}
+}
+
+void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit)
+{
+	ForEachInCircle(Center, Radius, [&](int32 Index)
+	{
+		const int32 Slot = States[Index].Slot;
+		if (Struck[Slot]) { return; }
+		Struck[Slot] = true;
+		FVector2f Direction;
+		SimSplitLength(Positions[Index] - Center, States[Index].Facing * -1.f, Direction);
+		FHordeSimHit Hit;
+		Hit.bHit = true;
+		Hit.EnemyPosition = Positions[Index];
+		Hit.bKilled = Hurt(Index, Direction, Damage, Knockback, Effect);
+		OnHit(Hit);
+	});
+}
+
+void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
+{
+	using namespace ElementEffects;
+	if (!IsAlive(Index)) { return; }
+	FHordeEffects& On = Effects[Index];
+	switch (Effect)
+	{
+	case EHordeEffect::None: break;
+	case EHordeEffect::Burning: On.Burn = BurnTime; break;
+	case EHordeEffect::Resonance:
+		On.ChargeLeft = ChargeTime;
+		if (++On.Charges < MaxCharges) { break; }
+		PendingWaves.Add({ Positions[Index], 1.f });
+		On.Charges = 0;
+		// Den har nettopp tatt treffet som loeste ut boelgen.
+		On.WaveGuard = WaveGuard;
+		break;
+	case EHordeEffect::Rooted:
+		if (On.Root <= 0.f && On.RootGuard <= 0.f) 
+		{
+			On.Root = RootTime * EffectStrength;
+			On.RootAge = 0.f;
+		}
+		break;
+	}
+}
+
+bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect)
+{
+	ApplyEffect(Index, Effect);
+	FHordeEnemyState& State = States[Index];
+	const FHordeEffects& On = Effects[Index];
+	FVector2f& Push = Pushes[Index];
+	// Roettene holder, uansett hvor hardt den treffes.
+	Push = On.Root > 0.f ? FVector2f(0.f, 0.f) : Push + Direction * Knockback;
 	FVector2f ClampedDirection;
 	const float PushLength = SimSplitLength(Push, FVector2f(0.f, 0.f), ClampedDirection);
 	Push = ClampedDirection * FMath::Min(PushLength, SimMaxPush);
@@ -366,26 +446,94 @@ FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f&
 	State.Health -= Damage;
 	State.Flash = 1.f;
 	State.Stun = SimStunTime;
-	if (State.Health > 0.f) { return Hit; }
+	if (State.Health > 0.f) { return false; }
 
+	// Drept foer full ladning: svakere boelge, saa et sterkere vaapen aldri fjerner den. Bare fra lydtreff, saa boelger ikke starter nye.
+	if (Effect == EHordeEffect::Resonance && On.Charges > 0)
+	{
+		PendingWaves.Add({ Positions[Index], static_cast<float>(On.Charges) / ElementEffects::MaxCharges });
+	}
+	Die(Index, Effect == EHordeEffect::Rooted || On.Root > 0.f);
+	return true;
+}
+
+void FHordeSim::Die(int32 Index, bool bFlower)
+{
+	FHordeEnemyState& State = States[Index];
 	State.Health = 0.f;
-	Hit.bKilled = true;
 	--AliveCount;
 	++KillCount;
+	Deaths.Add({ Positions[Index], bFlower });
 	if (Dying.Num() >= MaxDying)
 	{
 		ReleaseSlot(Dying[0].Slot);
 		Dying.RemoveAtSwap(0, EAllowShrinking::No);
 	}
 	FHordeDying& Dead = Dying.AddDefaulted_GetRef();
-	Dead.Position = Positions[Best];
-	Dead.Velocity = Push;
+	Dead.Position = Positions[Index];
+	Dead.Velocity = Pushes[Index];
 	Dead.Facing = State.Facing;
-	Dead.Radius = Radii[Best];
+	Dead.Radius = Radii[Index];
 	Dead.Phase = State.Phase;
 	Dead.Slot = State.Slot;
 	State.Slot = INDEX_NONE;
-	return Hit;
+}
+
+// --- Effekter ---
+
+void FHordeSim::StepEffects(float H, bool bDamage)
+{
+	using namespace ElementEffects;
+	const int32 KillsBefore = KillCount;
+	if (PendingWaves.Num() > 0 && bDamage)
+	{
+		// Den sterkeste foerst, for hver fiende tar bare skade fra en.
+		PendingWaves.Sort([](const FHordeWave& A, const FHordeWave& B) { return A.Strength > B.Strength; });
+		for (const FHordeWave& Wave : PendingWaves)
+		{
+			ForEachInCircle(Wave.Position, Wave.GetRadius(), [&](int32 Index)
+			{
+				FHordeEffects& On = Effects[Index];
+				if (On.WaveGuard > 0.f) { return; }
+				On.WaveGuard = WaveGuard;
+				FVector2f Direction;
+				SimSplitLength(Positions[Index] - Wave.Position, States[Index].Facing * -1.f, Direction);
+				Hurt(Index, Direction, WaveDamage * EffectStrength * Wave.Strength, WaveKnockback * Wave.Strength, EHordeEffect::None);
+			});
+			StruckWaves.Add(Wave);
+		}
+	}
+	PendingWaves.Reset();
+
+	for (int32 Index = 0; Index < Effects.Num(); ++Index)
+	{
+		if (!IsAlive(Index)) { continue; }
+		FHordeEffects& On = Effects[Index];
+		On.WaveGuard = FMath::Max(0.f, On.WaveGuard - H);
+		On.RootGuard = FMath::Max(0.f, On.RootGuard - H);
+		if (On.Root > 0.f)
+		{
+			On.Root = FMath::Max(0.f, On.Root - H);
+			On.RootAge += H;
+			if (On.Root <= 0.f) { On.RootGuard = RootGuard; }
+		}
+		if (On.Charges > 0)
+		{
+			On.ChargeLeft -= H;
+			if (On.ChargeLeft <= 0.f) { On.Charges = 0; }
+		}
+		if (On.Burn > 0.f)
+		{
+			// Bare tiden som er igjen, saa samlet skade er lik ved alle bildefrekvenser.
+			const float Burned = FMath::Min(H, On.Burn);
+			On.Burn -= Burned;
+			if (!bDamage) { continue; }
+			States[Index].Health -= BurnPerSecond * EffectStrength * Burned;
+			if (States[Index].Health <= 0.f) { Die(Index, On.Root > 0.f); }
+		}
+	}
+	// Resten av steget regner med at alle lever.
+	if (KillCount != KillsBefore) { RemoveDead(); }
 }
 
 // --- Bevegelse ---
@@ -417,6 +565,7 @@ void FHordeSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool b
 void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 {
 	Clock += H;
+	StepEffects(H, bChase);
 	EnsureGrid();
 	OldPositions = Positions;
 	const float Steer = FMath::Min(1.f, SimSteerRate * H);
@@ -494,6 +643,14 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 
 		FVector2f& Velocity = Velocities[Index];
 		FVector2f& Push = Pushes[Index];
+		const bool bRooted = Effects[Index].Root > 0.f;
+		if (bRooted)
+		{
+			Desired = FVector2f(0.f, 0.f);
+			Velocity = Desired;
+			Push = Desired;
+			Separation = Desired;
+		}
 		Velocity += (Desired - Velocity) * Steer;
 		const FVector2f PushMove = Push * H;
 		Positions[Index] = Position + Velocity * H + PushMove + Separation;
@@ -509,6 +666,7 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 		State.Flash = FMath::Max(0.f, State.Flash - H / SimFlashTime);
 		State.Stun = FMath::Max(0.f, State.Stun - H);
 		State.Age += H;
+		if (bRooted) { continue; }
 		State.Phase = FMath::Frac(State.Phase + H * (0.9f + 1.7f * FMath::Min(ActualSpeed, FullSpeed) / Hordespill::EnemySpeed));
 	}
 	bGridDirty = true;

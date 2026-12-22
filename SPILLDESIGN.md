@@ -14,13 +14,21 @@
 | Aurora | Fire | - | Fireball | ikke bestemt |
 | Lyric Valentine | Sound | Heartbreaker, gitarøks | Power Chord: lydring på hvert slag i en fast takt | Drop: trykk på takten bygger en kjede som gjør ringene sterkere. Encore: de siste ringene spilles om igjen samtidig |
 | Juniper Vale | Bloom | Last Harvest, ljå | Reap: bred ljåsveip, og fiender hun dreper, blir blomster | Overgrowth: hagen vokser og holder fiender fast. Harvest: sprenger alle blomstene i en kjedereaksjon |
+- Hvert element legger en effekt på fienden. Disse tre prøves først:
+  - Fire, Burning: tar skade hvert sekund
+  - Sound, Resonance: hvert treff lader, og det femte sender ut en sjokkbølge
+  - Bloom, Rooted: holder fienden fast, og den blir til en blomst når den dør
+- Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
+- Ved nytt nivå stopper runden, og spilleren velger ett av tre kort. Hvert kort kan tas flere ganger og blir sterkere
 
 ## Forkastet
 - Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk
 
 ## Forslag, ikke endelig bestemt
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
-- Velg én av tre oppgraderinger ved nytt nivå. De skal endre hvordan angrep virker, ikke bare øke tall
+- Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
+- De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver
+- Senere kort skal endre hvordan angrep virker, ikke bare øke tall
 - To riktige oppgraderinger kan smelte sammen til en sterkere
 - Runder på 10-15 minutter med bølger, minibosser og sluttboss
 - Nye figurer og oppgraderinger låses opp mellom rundene

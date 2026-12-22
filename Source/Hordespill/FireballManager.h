@@ -28,7 +28,7 @@ protected:
 
 private:
 	void LinkTickOrder(AIldriPawn* Ildri, AHordeManager* Horde);
-	void TryShoot(float DeltaSeconds, AIldriPawn& Ildri, const AHordeManager& Horde);
+	void TryShoot(float DeltaSeconds, float AttackSpeed, AIldriPawn& Ildri, const AHordeManager& Horde);
 	void UpdateLight(float DeltaSeconds, const FFireballStepResult& Result);
 
 	void DrawAll();
@@ -55,4 +55,6 @@ private:
 
 	float LightLevel = 0.f;
 	float LightPulse = 0.f;
+	/** Oppgraderinger gjoer kulene stoerre. */
+	float SizeFactor = 1.f;
 };

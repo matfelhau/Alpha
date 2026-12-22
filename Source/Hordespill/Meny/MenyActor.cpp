@@ -16,6 +16,7 @@
 #include "../IldriPawn.h"
 #include "../LandskapActor.h"
 #include "../PickupManager.h"
+#include "../Upgrades/HordeUpgrades.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -60,6 +61,19 @@ namespace MenyActorPriv
 		TFunction<bool(AMenyActor&)> Before;
 	};
 
+	/** Ekte kort fra logikken, etter at spilleren har tatt Taken av dem. */
+	bool OfferCards(AMenyActor& Menu, int32 Taken)
+	{
+		const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
+		UHordeUpgrades* Upgrades = GameMode ? GameMode->GetUpgrades() : nullptr;
+		if (!Upgrades) { return true; }
+		const bool bShown = Menu.GetFlow().GetSide() == EMenyside::Upgrade;
+		if (!bShown) { Upgrades->AddLevels(1); }
+		if (Upgrades->GetTotalTaken() >= Taken) { return Menu.GetFlow().GetSide() == EMenyside::Upgrade; }
+		if (bShown) { Menu.PickCard(0); }
+		return false;
+	}
+
 	const TArray<FPhoto>& GetPhotos()
 	{
 		static const TArray<FPhoto> Photos = {
@@ -81,15 +95,14 @@ namespace MenyActorPriv
 			{ TEXT("05_tab_awakening"), 1.5f, [](AMenyActor& Menu) { Menu.ShowTab(EMenyfane::Awakening); return true; } },
 			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Play); return true; } },
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
-			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu)
+			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 0); } },
+			{ TEXT("08_upgrade_later"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 9); } },
+			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu)
 				{
-					Menu.SetOffer({
-						{ TEXT("Reach"), TEXT("Reach"), TEXT("Your attacks reach farther."), 1, 5 },
-						{ TEXT("Tempo"), TEXT("Tempo"), TEXT("You attack more often."), 0, 5 },
-						{ TEXT("Vitality"), TEXT("Vitality"), TEXT("You have more health."), 4, 5 } });
+					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
+					Menu.Back();
 					return true;
 				} },
-			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu) { Menu.SetOffer({}); Menu.Back(); return true; } },
 			{ TEXT("09_result"), 4.f, [](AMenyActor& Menu)
 				{
 					// Venter det kort, gaar Esc bare fram og tilbake mellom dem og pausen.

@@ -104,5 +104,28 @@ namespace GameText
 	inline const TCHAR* const ChooseUpgrade = TEXT("Choose an upgrade");
 	inline const TCHAR* const KeysCards = TEXT("1 / 2 / 3");
 	inline const TCHAR* const NewUpgrade = TEXT("New");
+
+	// Powerup-kortene. Percent er det ett nivaa gir.
+	inline const TCHAR* const Power = TEXT("Power");
+	inline FString PowerText(int32 Percent) { return FString::Printf(TEXT("Your attacks deal %d%% more damage."), Percent); }
+	inline const TCHAR* const Tempo = TEXT("Tempo");
+	inline FString TempoText(int32 Percent) { return FString::Printf(TEXT("You attack %d%% more often."), Percent); }
+	inline const TCHAR* const Reach = TEXT("Reach");
+	inline FString ReachText(int32 Percent) { return FString::Printf(TEXT("Your attacks grow %d%% larger."), Percent); }
+	inline const TCHAR* const Swift = TEXT("Swift");
+	inline FString SwiftText(int32 Percent) { return FString::Printf(TEXT("You move %d%% faster."), Percent); }
+	inline const TCHAR* const Magnet = TEXT("Magnet");
+	inline FString MagnetText(int32 Percent) { return FString::Printf(TEXT("You pull in EXP from %d%% farther away."), Percent); }
+	inline const TCHAR* const Vitality = TEXT("Vitality");
+	inline FString VitalityText(int32 Percent) { return FString::Printf(TEXT("Your maximum health grows by %d%%, and you heal the same amount."), Percent); }
+	inline const TCHAR* const PotencyFire = TEXT("Kindling");
+	inline FString PotencyFireText(int32 Percent) { return FString::Printf(TEXT("Burning deals %d%% more damage."), Percent); }
+	inline const TCHAR* const PotencySound = TEXT("Overdrive");
+	inline FString PotencySoundText(int32 Percent) { return FString::Printf(TEXT("Resonance shockwaves deal %d%% more damage."), Percent); }
+	inline const TCHAR* const PotencyBloom = TEXT("Deep Roots");
+	inline FString PotencyBloomText(int32 Percent) { return FString::Printf(TEXT("Roots hold enemies %d%% longer."), Percent); }
+	inline const TCHAR* const Mend = TEXT("Mend");
+	inline FString MendText(int32 Percent) { return FString::Printf(TEXT("Restore %d%% of your health."), Percent); }
+
 	inline const TCHAR* const Survive = TEXT("Survive the horde");
 }
