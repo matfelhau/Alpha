@@ -180,6 +180,17 @@ function Bytt([string]$navn) {
     Write-Host "Ferdig. $navn ligger i $Rot."
 }
 
+# Teksten til versjonsloggen i spillet. Kilder uten Config\Versions.json (v1-v3) bruker -Nytt.
+function LoggTekst([string]$navn, [string]$fra, [string]$ellers) {
+    $fil = Join-Path $fra "Config\Versions.json"
+    if (-not (Test-Path -LiteralPath $fil)) { return $ellers }
+    $liste = [IO.File]::ReadAllText($fil) | ConvertFrom-Json
+    $ny = @($liste)[0]
+    if ($ny.version -ne $navn) { throw "Øverst i Config\Versions.json står $($ny.version), ikke $navn. Før inn $navn før den lagres." }
+    if (-not $ny.title -or -not @($ny.changes).Count) { throw "$navn mangler title eller changes i Config\Versions.json." }
+    "$($ny.title): $(@($ny.changes) -join '; ')"
+}
+
 function KrevSikret {
     $naa = Installert
     if (-not $naa) { throw "$merke mangler, så jeg vet ikke hvilken versjon som ligger der. Lagre den først." }
@@ -195,7 +206,7 @@ try {
         'sjekk' { Kontroller $Navn; Write-Host "$Navn er hel." }
         'lagre' {
             if (-not $Navn -or -not $Kilde -or -not $Sha) { throw 'Trenger -Navn, -Kilde og -Sha.' }
-            Lagre $Navn $Kilde $Sha $Nytt "spill-$Navn"
+            Lagre $Navn $Kilde $Sha (LoggTekst $Navn $Kilde $Nytt) "spill-$Navn"
             Write-Host "$Navn er lagret i $Lager\$Navn."
         }
         'installer' { KrevLukket; Rydd; KrevSikret; Bytt $Navn }
