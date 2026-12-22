@@ -565,6 +565,8 @@ namespace GameText
 	/** Eksempelpris. Den ekte prisen maa komme fra butikken spillet selges i. */
 	inline FString Kroner(int32 Price) { return FString::Printf(TEXT("kr %d"), Price); }
 	inline FString Reward(int32 Count) { return TEXT("+") + FString::FormatAsNumber(Count); }
+	/** Tom naar ingen oppdrag ble loest i runden. */
+	inline FString QuestReward(int32 Count) { return Count > 0 ? TEXT("Quests ") + Reward(Count) : FString(); }
 
 	inline const TCHAR* const Fusion = TEXT("Fusion");
 	inline const TCHAR* const Fuse = TEXT("Fuse");

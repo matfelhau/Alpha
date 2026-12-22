@@ -103,6 +103,14 @@ namespace ValutaMelding
 					})
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ MenyDeler::Text(GameText::Starlight, Body(18.f), Gold()) ]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(28.f, 0.f, 0.f, 0.f)
+				[
+					ValutaDeler::Amount(Body(18.f), [Owner = TWeakObjectPtr<AMenyActor>(&Menu)]
+					{
+						const UHordeProgress* Progress = UHordeProgress::Get(Owner.Get());
+						return GameText::QuestReward(Progress ? Progress->GetLastBonus() : 0);
+					})
+				]
 			]
 			+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(812.f, 0.f, 0.f, 94.f) [ ValutaDeler::SaveWarning(Menu) ];
 	}

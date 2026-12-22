@@ -12,6 +12,7 @@
 #include "../Meny/MenyStil.h"
 #include "../Meny/ValutaDeler.h"
 #include "../PickupManager.h"
+#include "../Shop/HordeProgress.h"
 #include "GoalDrawing.h"
 #include "GoalText.h"
 #include "NextGoal.h"
@@ -147,7 +148,7 @@ namespace
 				Quest.Start(Keeper->GetFacts(), Keeper->GetGoals());
 			}
 			Time = Now;
-			ReadQuests(Source, *Horde, *Keeper);
+			ReadQuests(Source, *Horde);
 			if (!Quest.GetGoal()) { return; }
 			Sender = FString();
 			if (Quest.GetGoal()->IsWish())
@@ -191,7 +192,7 @@ namespace
 	private:
 		static constexpr float Top = 250.f;
 
-		void ReadQuests(const FRundeLagKilde& Source, const AHordeManager& Horde, UHomeKeeper& Keeper)
+		void ReadQuests(const FRundeLagKilde& Source, const AHordeManager& Horde)
 		{
 			const APickupManager* Pickups = Source.GameMode.GetPickups();
 			const FPatternView& Pattern = Horde.GetPattern();
@@ -203,16 +204,13 @@ namespace
 			Facts.Unhurt = Watch.GetUnhurt();
 			Facts.Rings = Watch.GetRings();
 			const int32 Earned = Quests.Update(Source.DeltaSeconds, Facts);
-			if (Earned <= 0) { return; }
-			// Kan det ikke lagres naa, proeves det igjen sammen med det neste oppdraget.
-			Owed += Earned;
-			if (Keeper.Reward(Owed)) { Owed = 0; }
+			UHordeProgress* Progress = Earned > 0 ? UHordeProgress::Get(&Source.GameMode) : nullptr;
+			if (Progress) { Progress->AddRunBonus(Earned); }
 		}
 
 		FRunQuestWatch Watch;
 		FRunQuests Quests;
 		FString Sender;
-		int32 Owed = 0;
 		bool bShown = false;
 		FGoalQuest Quest;
 		TSharedRef<FSlateBrush> Starlight = GoalDrawing::MakeStarlight();
