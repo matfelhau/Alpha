@@ -24,9 +24,10 @@ C = C > 0.75 ? 0.75 + 0.25 * (1.0 - exp(-(C - 0.75) / 0.25)) : C;
 C *= lerp(Skygge, 1.0.xxx, Lit);
 
 // Glans i haaret og lys kant mot sola.
-float Glans = smoothstep(0.955, 0.985, dot(Nn, normalize(Vn + float3(0.0, 0.0, 0.9)))) * Haar * Lit;
+float Glans = smoothstep(0.955, 0.985, dot(Nn, normalize(Vn + float3(0.0, 0.0, 0.9)))) * Haar * Lit * GlansStyrke;
 C += Glans * float3(0.16, 0.15, 0.17);
 float Rand = smoothstep(0.62, 0.80, 1.0 - saturate(dot(Nn, Vn))) * smoothstep(0.35, 0.75, Mot) * (1.0 - Ansikt) * Krok;
+Rand *= 1.0 - Flat * smoothstep(0.35, 0.75, Nn.z);
 C += Rand * Kant * float3(0.34, 0.32, 0.30) * (0.35 + C);
 
 // Ingen strek midt i ansiktet.

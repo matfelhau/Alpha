@@ -23,8 +23,9 @@ FIGURER = {
     "lyric": ("LyricV2", "lyric_v2/Lyric_v2.fbx", "lyric_v2/Lyric_v2_farger.png", 0.0, "lyric_v2/Lyric_v2_maske.png"),
     "juniper": ("JuniperV2", "juniper_v2/Juniper_v2.fbx", "juniper_v2/Juniper_v2_farger.png", 0.0, "juniper_v2/Juniper_v2_maske.png"),
 }
-# Styrken på den lyse kanten mot sola. Juniper er grønn og trenger mer for å synes mot gresset.
-KANT = {"juniper": 2.6}
+# Avvik fra vanlig lys per figur. Kant er styrken på den lyse kanten mot sola; Juniper er grønn og trenger mer
+# for å synes mot gresset. Flat tar kanten bort fra flater som vender opp, som hattebremmen. Glans er glansen i håret.
+LYS = {"lyric": {"Glans": 0.0}, "juniper": {"Kant": 2.6, "Flat": 1.0}}
 VAAPEN = {
     "Heartbreaker": ("vaapen/heartbreaker.fbx", "vaapen/heartbreaker_base_color.png"),
     "LastHarvest": ("vaapen/last-harvest.fbx", "vaapen/last-harvest_base_color.png"),
@@ -145,6 +146,7 @@ def lag_lysmateriale(tekstur, maske):
     def skalar(navn, verdi, y):
         return node(unreal.MaterialExpressionScalarParameter, y, parameter_name=navn, default_value=verdi)
 
+    avvik = LYS.get(HVA, {})
     # Mot sola i LandskapActor.cpp, FRotator(-46, -40, 0).
     sol = unreal.LinearColor(-0.532, 0.447, 0.719, 0.0)
     kilder = {
@@ -154,8 +156,10 @@ def lag_lysmateriale(tekstur, maske):
         "V": (node(unreal.MaterialExpressionCameraVectorWS, 600), ""),
         "Sol": (node(unreal.MaterialExpressionVectorParameter, 700, parameter_name="Sol", default_value=sol), ""),
         "Blink": (skalar("Blink", 0.0, 900), ""),
-        "Kant": (skalar("Kant", KANT.get(HVA, 1.0), 1000), ""),
+        "Kant": (skalar("Kant", avvik.get("Kant", 1.0), 1000), ""),
         "Metning": (skalar("Metning", 1.0, 1100), ""),
+        "GlansStyrke": (skalar("Glans", avvik.get("Glans", 1.0), 1150), ""),
+        "Flat": (skalar("Flat", avvik.get("Flat", 0.0), 1200), ""),
     }
     lys = node(unreal.MaterialExpressionCustom, 0, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     lys.set_editor_property("material_expression_editor_x", -500)
