@@ -8,6 +8,17 @@
 #include "RekordVisning.h"
 #include "RundeVisning.h"
 
+FMenyKort Korttekst::Make(const FCardId& Id)
+{
+	if (Id.Type == ECardType::SecondElement) { return UHordeUpgrades::MakeElementCard(Id.Element); }
+	if (Id.Type == ECardType::Fusion)
+	{
+		const FFusionRecipe* Recipe = FusionRules::GetRecipes().FindByPredicate([&Id](const FFusionRecipe& Entry) { return Entry.Fusion == Id.Fusion; });
+		return Recipe ? UHordeUpgrades::MakeFusionCard(*Recipe) : FMenyKort();
+	}
+	return UHordeUpgrades::MakeCard(Id.Card, Id.Element, 0);
+}
+
 FKortsamling FKortsamling::Read(const FStatBook& Book)
 {
 	FKortsamling View;
@@ -15,28 +26,29 @@ FKortsamling FKortsamling::Read(const FStatBook& Book)
 	for (const FCardId& Id : CardList::All())
 	{
 		FSamlekort& Card = View.Cards.AddDefaulted_GetRef();
-		Card.Key = CardList::GetKey(Id.Card, Id.Element);
-		Card.bElement = Id.Card == EHordeUpgrade::Potency;
+		Card.Key = CardList::GetKey(Id);
+		Card.bElement = Id.HasElement();
 		Card.Element = Id.Element;
 		const FCardRecord& Record = Book.GetCard(Card.Key);
 		Card.bFound = Record.IsFound();
 		if (!Card.bFound)
 		{
 			Card.Name = GameText::Unknown;
-			Card.Text = Card.bElement ? GameText::Stat::ShowsUpWith(MenyFigurer::GetElementName(Card.Element)) : FString(GameText::Stat::CardWhere);
+			Card.Text = Id.Type == ECardType::Fusion ? FString(GameText::Stat::FusionWhere) : Id.Type == ECardType::SecondElement ? FString(GameText::Stat::SecondWhere) : Card.bElement ? GameText::Stat::ShowsUpWith(MenyFigurer::GetElementName(Card.Element)) : FString(GameText::Stat::CardWhere);
 			continue;
 		}
 		++View.Found;
-		const FMenyKort Shown = UHordeUpgrades::MakeCard(Id.Card, Id.Element, 0);
+		const FMenyKort Shown = Korttekst::Make(Id);
 		Card.Icon = Shown.Icon;
 		Card.Name = Shown.Name;
 		Card.Text = Shown.Text;
 		Card.Picked = Record.Picked;
 		Card.Stars = Record.BestStars;
 		if (Record.Offered > 0) { Card.Rate = FMath::Clamp(FMath::RoundToInt32(100.0 * Record.Picked / Record.Offered), 0, 100); }
-		for (int32 Level = 1; Level <= Shown.MaxLevel; ++Level) { Card.Effect.Add(CardList::GetPercent(Id.Card, Level)); }
+		const bool bLevels = Id.Type == ECardType::Level && Shown.MaxLevel > 0;
+		for (int32 Level = 1; bLevels && Level <= Shown.MaxLevel; ++Level) { Card.Effect.Add(CardList::GetPercent(Id.Card, Level)); }
 
-		if (Shown.MaxLevel > 0 && Record.BestLevel > 0) { Card.Facts.Emplace(FString(GameText::Stat::HighestLevel), GameText::Stat::FoundOf(FMath::Min(Record.BestLevel, Shown.MaxLevel), Shown.MaxLevel)); }
+		if (bLevels && Record.BestLevel > 0) { Card.Facts.Emplace(FString(GameText::Stat::HighestLevel), GameText::Stat::FoundOf(FMath::Min(Record.BestLevel, Shown.MaxLevel), Shown.MaxLevel)); }
 		if (Record.BestStars > 0) { Card.Facts.Emplace(FString(GameText::Stat::BestStars), FString::FromInt(Record.BestStars)); }
 		int32 Most = 0;
 		FString Favorite;

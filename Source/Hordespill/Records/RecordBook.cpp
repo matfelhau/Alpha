@@ -54,6 +54,10 @@ FName RecordRules::GetKey(EHordeElement Element)
 	case EHordeElement::Fire: return TEXT("Fire");
 	case EHordeElement::Sound: return TEXT("Sound");
 	case EHordeElement::Bloom: return TEXT("Bloom");
+	case EHordeElement::Water: return TEXT("Water");
+	case EHordeElement::Time: return TEXT("Time");
+	case EHordeElement::Gravity: return TEXT("Gravity");
+	case EHordeElement::Magnetism: return TEXT("Magnetism");
 	default: return NAME_None;
 	}
 }

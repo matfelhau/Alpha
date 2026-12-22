@@ -4,6 +4,15 @@
 #include "../HordeRoster.h"
 #include "../Records/StatBook.h"
 
+struct FCardId;
+struct FMenyKort;
+
+namespace Korttekst
+{
+	/** Kortet slik det vises foer det er tatt. */
+	HORDESPILL_API FMenyKort Make(const FCardId& Id);
+}
+
 /** Et kort slik samlingen viser det. */
 struct FSamlekort
 {
@@ -13,7 +22,7 @@ struct FSamlekort
 	FString Name;
 	FString Text;
 	bool bFound = false;
-	/** Foelger elementet, og faar fargen til det. */
+	/** Faar fargen til elementet. */
 	bool bElement = false;
 	EHordeElement Element = EHordeElement::Fire;
 	int32 Picked = 0;

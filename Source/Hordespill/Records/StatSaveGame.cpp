@@ -24,7 +24,7 @@ namespace StatSavePriv
 	}
 }
 
-FStatBook UStatSaveGame::Read(const FString& Slot)
+FRunHistory UStatSaveGame::Read(const FString& Slot)
 {
 	const UStatSaveGame* Save = StatSavePriv::Load(Slot);
 	if (!Save)
@@ -37,17 +37,19 @@ FStatBook UStatSaveGame::Read(const FString& Slot)
 		}
 		Save = StatSavePriv::Load(GetBackup(Slot));
 	}
-	if (!Save) { return FStatBook(); }
-	FStatBook Book = Save->Stats;
-	Book.Limit();
-	return Book;
+	if (!Save) { return FRunHistory(); }
+	FRunHistory History{ Save->Records, Save->Stats };
+	History.Records.Limit();
+	History.Stats.Limit();
+	return History;
 }
 
-bool UStatSaveGame::Write(const FString& Slot, const FStatBook& Book)
+bool UStatSaveGame::Write(const FString& Slot, const FRunHistory& History)
 {
 	UStatSaveGame* Save = NewObject<UStatSaveGame>();
 	Save->Version = 1;
-	Save->Stats = Book;
+	Save->Records = History.Records;
+	Save->Stats = History.Stats;
 	TArray<uint8> Bytes;
 	const bool bPacked = UGameplayStatics::SaveGameToMemory(Save, Bytes);
 	const uint32 Sum = FCrc::MemCrc32(Bytes.GetData(), Bytes.Num());

@@ -228,6 +228,8 @@ void AHordeManager::ResetForRun()
 {
 	Numbers.Reset();
 	Sim.Reset(++RunSeed);
+	for (int32& Kills : KillsByKind) { Kills = 0; }
+	Flowers = 0;
 	Brain.Reset();
 	Patterns.Reset(RunSeed);
 	Shots.Reset();
@@ -326,6 +328,8 @@ void AHordeManager::HandleDeaths()
 	}
 	for (const FHordeDeath& Death : Sim.GetDeaths())
 	{
+		++KillsByKind[static_cast<int32>(Death.Kind)];
+		Flowers += Death.bFlower ? 1 : 0;
 		if (Death.bFlower && Effects) { Effects->AddFlower(Death.Position); }
 		if (Death.bScrap) { Scrap.Drop(Death.Position); }
 		if (Chests && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
@@ -346,6 +350,21 @@ bool AHordeManager::IsSurrounding(const FVector& Place) const
 
 int32 AHordeManager::GetAliveCount() const { return Sim.GetAliveCount(); }
 int32 AHordeManager::GetKillCount() const { return Sim.GetKillCount(); }
+
+int32 AHordeManager::GetKillCount(EHordeKind Kind) const
+{
+	int32 Kills = KillsByKind[static_cast<int32>(Kind)];
+	// Runden kan ende mellom drapet og HandleDeaths.
+	for (const FHordeDeath& Death : Sim.GetDeaths()) { Kills += Death.Kind == Kind ? 1 : 0; }
+	return Kills;
+}
+
+int32 AHordeManager::GetFlowerCount() const
+{
+	int32 Count = Flowers;
+	for (const FHordeDeath& Death : Sim.GetDeaths()) { Count += Death.bFlower ? 1 : 0; }
+	return Count;
+}
 
 void AHordeManager::SetFixedPopulation(int32 Count)
 {

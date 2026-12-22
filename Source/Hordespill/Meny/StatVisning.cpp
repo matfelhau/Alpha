@@ -5,6 +5,7 @@
 #include "../Records/RecordBook.h"
 #include "../Records/StatBook.h"
 #include "../Upgrades/HordeUpgrades.h"
+#include "KortVisning.h"
 #include "MenyActor.h"
 #include "MenyFigurer.h"
 #include "MenyStil.h"
@@ -105,10 +106,15 @@ namespace
 	{
 		FBar Bar;
 		Bar.Value = Amount;
-		if (Key == RecordRules::GetKey(EHordeElement::Fire)) { Bar.Name = GameText::Burning; Bar.Tint = MenyFigurer::GetTint(EHordeElement::Fire); }
-		else if (Key == RecordRules::GetKey(EHordeElement::Sound)) { Bar.Name = GameText::Resonance; Bar.Tint = MenyFigurer::GetTint(EHordeElement::Sound); }
-		else if (Key == RecordRules::GetKey(EHordeElement::Bloom)) { Bar.Name = GameText::Rooted; Bar.Tint = MenyFigurer::GetTint(EHordeElement::Bloom); }
-		else { Bar.Name = MenyFigurer::GetAbilityName(Key); }
+		for (int32 Index = 0; Index <= static_cast<int32>(EHordeElement::Magnetism); ++Index)
+		{
+			const EHordeElement Element = static_cast<EHordeElement>(Index);
+			if (Key != RecordRules::GetKey(Element)) { continue; }
+			Bar.Name = MenyFigurer::GetEffectName(Element);
+			Bar.Tint = MenyFigurer::GetTint(Element);
+			return Bar;
+		}
+		Bar.Name = Key == RecordRules::CombinedKey ? FString(Txt::CombinedElements) : MenyFigurer::GetAbilityName(Key);
 		return Bar;
 	}
 
@@ -182,6 +188,7 @@ namespace
 		AddFact(Details, Txt::BestDamageRun, BestDamage, Number(BestDamage));
 		AddFact(Details, Txt::FirstMinute, Stats.Get(ERunSum::KillsFirstMinute), Number(Per(Stats.Get(ERunSum::KillsFirstMinute), Stats.Runs)));
 		AddFact(Details, Txt::BossKills, Stats.Get(ERunSum::KillsWithBoss), Number(Stats.Get(ERunSum::KillsWithBoss)));
+		AddFact(Details, Txt::MostBosses, Stats.GetPeak(ERunPeak::Bosses).Value, Number(Stats.GetPeak(ERunPeak::Bosses).Value));
 		AddFact(Details, Txt::BossTime, Stats.Get(ERunSum::BossSeconds), Length(Stats.Get(ERunSum::BossSeconds)));
 		AddFact(Details, Txt::LowKills, Stats.Get(ERunSum::KillsLow), Number(Stats.Get(ERunSum::KillsLow)));
 		Group.Right.Add(Details);
@@ -229,10 +236,10 @@ namespace
 		int32 Found = 0;
 		for (const FCardId& Id : CardList::All())
 		{
-			const FCardRecord& Card = Stats.GetCard(CardList::GetKey(Id.Card, Id.Element));
+			const FCardRecord& Card = Stats.GetCard(CardList::GetKey(Id));
 			Found += Card.IsFound() ? 1 : 0;
-			const FString Name = UHordeUpgrades::MakeCard(Id.Card, Id.Element, 0).Name;
-			const FLinearColor Tint = Id.Card == EHordeUpgrade::Potency ? MenyFigurer::GetTint(Id.Element) : MenyStil::Gold();
+			const FString Name = Korttekst::Make(Id).Name;
+			const FLinearColor Tint = Id.HasElement() ? MenyFigurer::GetTint(Id.Element) : MenyStil::Gold();
 			Picked.Add({ Name, static_cast<double>(Card.Picked), Tint });
 			// Noen faa tilbud sier ikke noe om hva spilleren liker.
 			constexpr int32 Enough = 5;
@@ -307,6 +314,7 @@ namespace
 		AddFact(Fun, Txt::LongestWay, Stats.GetPeak(ERunPeak::Distance).Value, Way(Stats.GetPeak(ERunPeak::Distance).Value));
 		AddFact(Fun, Txt::Farthest, Stats.GetPeak(ERunPeak::Farthest).Value, Way(Stats.GetPeak(ERunPeak::Farthest).Value));
 		AddFact(Fun, Txt::LongestStill, Stats.GetPeak(ERunPeak::StillSeconds).Value, Txt::ShortSeconds(Stats.GetPeak(ERunPeak::StillSeconds).Value));
+		AddFact(Fun, Txt::Flowers, Stats.Get(ERunSum::Flowers), Number(Stats.Get(ERunSum::Flowers)));
 		AddFact(Fun, Txt::StillKills, Stats.Get(ERunSum::KillsStanding), Number(Stats.Get(ERunSum::KillsStanding)));
 		AddFact(Fun, Txt::ShortestRun, Stats.GetPeak(ERunPeak::ShortestRun).Value, Length(Stats.GetPeak(ERunPeak::ShortestRun).Value));
 		AddFact(Fun, Txt::BusiestHour, Busiest.IsEmpty() ? 0.0 : 1.0, Busiest);

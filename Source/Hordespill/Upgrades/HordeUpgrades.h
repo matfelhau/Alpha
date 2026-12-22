@@ -21,7 +21,8 @@ class HORDESPILL_API UHordeUpgrades : public UObject
 public:
 	/** Null i automatiske kjoeringer. Da velges kortene av seg selv, saa runden aldri stopper. */
 	void SetMenu(AMenyActor* InMenu);
-	void ResetForRun();
+	/** Boons er kort runden starter med paa nivaa 1. */
+	void ResetForRun(TConstArrayView<EHordeUpgrade> Boons = {});
 	void AddLevels(int32 Levels);
 	/** Valgene som venter, forsvinner. Resultatet skal vises i stedet. */
 	void NotifyPlayerDied() { Sim.DropChoices(); }
@@ -60,6 +61,8 @@ private:
 	/** Lar nivaaene virke. MendLevels er nivaaer paa Mend. */
 	void Apply(int32 MendLevels);
 	EHordeElement GetElement() const;
+	/** Navnet statistikken har paa kortet. */
+	FName GetKey(const FUpgradeOffer& Offer) const;
 	void UpdateFactors();
 	void SetSecond(int32 Choice);
 	AHordeGameMode* GetGameMode() const;
@@ -69,6 +72,8 @@ private:
 	FUpgradeFactors Factors;
 	FWeaponSim Weapon;
 	TArray<EHordeElement> SecondChoices;
+	/** Da tilbudet ble vist, i ekte tid. */
+	double OfferedAt = 0.0;
 	/** Plassen i SecondChoices, eller INDEX_NONE. */
 	int32 Second = INDEX_NONE;
 	/** Oppskriften til figuren og vaapenet i denne runden, eller null. */

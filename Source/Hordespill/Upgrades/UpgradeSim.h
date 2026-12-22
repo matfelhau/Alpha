@@ -105,6 +105,9 @@ public:
 	/** Count tilfeldige kort utenom valgene, med de samme sjansene for stjerner. Ulike kort saa langt det gaar. Er alt paa topp, blir det Mend. */
 	TArray<FUpgradeOffer> GrantRandom(int32 Count, float FourStars = UpgradeRules::FourStars, float FiveStars = UpgradeRules::FiveStars);
 
+	/** Et nivaa utenom valgene, f.eks. fra shoppen. false paa hoeyeste nivaa. */
+	bool Grant(EHordeUpgrade Card);
+
 	int32 GetTaken(EHordeUpgrade Card) const { return Taken[static_cast<int32>(Card)]; }
 	/** 0 = uten tak. */
 	static int32 GetMaxLevel(EHordeUpgrade Card) { return Card == EHordeUpgrade::Mend ? 0 : UpgradeRules::MaxLevel; }

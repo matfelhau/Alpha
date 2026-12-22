@@ -20,9 +20,9 @@ struct FMenyUtsnitt
 	FVector Shot = FVector(660.0, 0.36, 106.0);
 	/** Hvor mye figuren er snudd bort fra kameraet, i grader. */
 	float Yaw = 0.f;
-	/** Plassen i MenyFigurer::All(). INDEX_NONE er den spilleren har valgt. */
-	int32 Figure = INDEX_NONE;
-	/** Ingen figur bak siden. */
+	/** Id til en figur eller et vaapen i figurlisten som skal staa der i stedet for den valgte figuren. */
+	FName Subject;
+	/** Ingen staar der, for sider som har innhold i midten. */
 	bool bEmpty = false;
 };
 

@@ -1,16 +1,15 @@
 #include "../Meny/MenyFigurer.h"
-#include "../Meny/MenyFlyt.h"
+#include "../Meny/RekordValg.h"
 #include "../Meny/RekordSide.h"
 #include "../Meny/RekordVisning.h"
 #include "../Meny/StatVisning.h"
 #include "../Records/RecordBook.h"
+#include "../Records/StatSaveGame.h"
 #include "../Shop/HordeProgress.h"
-#include "../Shop/ProgressSaveGame.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
-#include "Misc/Crc.h"
 
 #include <limits>
 
@@ -107,44 +106,33 @@ bool FRecordSaveTest::RunTest(const FString&)
 	using namespace RecordTest;
 	// Egen fil, saa testen aldri roerer framgangen til spilleren.
 	const FString Slot = TEXT("AutomationRecords");
-	auto Clean = [&Slot] { for (const FString& Name : { Slot, UProgressSaveGame::GetBackup(Slot) }) { UGameplayStatics::DeleteGameInSlot(Name, 0); } };
+	auto Clean = [&Slot] { for (const FString& Name : { Slot, UStatSaveGame::GetBackup(Slot), UStatSaveGame::GetUnreadable(Slot) }) { UGameplayStatics::DeleteGameInSlot(Name, 0); } };
 	Clean();
 
-	FProgressData Data;
-	Data.Wallet.Starlight = 77;
+	FRunHistory Data;
 	Data.Records.Add(Make(TEXT("aurora"), 300.f, 400, 2), First);
-	TestTrue(TEXT("Lagres"), UProgressSaveGame::Write(Slot, Data));
-	FProgressData Read = UProgressSaveGame::Read(Slot);
-	TestTrue(TEXT("Summene er like"), Read.Wallet.Starlight == 77 && Read.Records.GetRuns() == 1 && Read.Records.GetKills() == 402 && Read.Records.Seconds == 300.0);
+	TestTrue(TEXT("Lagres"), UStatSaveGame::Write(Slot, Data));
+	FRunHistory Read = UStatSaveGame::Read(Slot);
+	TestTrue(TEXT("Summene er like"), Read.Records.GetRuns() == 1 && Read.Records.GetKills() == 402 && Read.Records.Seconds == 300.0);
 	TestTrue(TEXT("Lengste runde er lik"), Read.Records.Longest.Character == TEXT("aurora") && Read.Records.Longest.Bosses.Num() == 2);
 	TestEqual(TEXT("Runder per element er like"), Read.Records.GetCompleted(TEXT("aurora"), EHordeElement::Fire), 1);
 	const FEnemyRecord& Boss = Read.Records.GetEnemy(EHordeKind::Bellwether);
 	TestTrue(TEXT("Bossen er lik"), Boss.Kills == 2 && Boss.Fastest == 41.f && Boss.Met == First);
 
-	// En fil fra foer rekordene fantes: samme innhold, men uten feltet Records.
-	UProgressSaveGame* Old = NewObject<UProgressSaveGame>();
-	Old->Version = UProgressSaveGame::CurrentVersion;
-	Old->Wallet.Starlight = 55;
-	FProperty* Property = UProgressSaveGame::StaticClass()->FindPropertyByName(TEXT("Records"));
-	if (!TestNotNull(TEXT("Feltet heter Records"), Property)) { Clean(); return false; }
-	const EPropertyFlags Before = Property->GetPropertyFlags();
-	Property->SetPropertyFlags(CPF_Transient);
-	TArray<uint8> Bytes;
-	UGameplayStatics::SaveGameToMemory(Old, Bytes);
-	Property->ClearPropertyFlags(CPF_Transient);
-	TestTrue(TEXT("Feltet er som foer"), Property->GetPropertyFlags() == Before);
-	const uint32 Sum = FCrc::MemCrc32(Bytes.GetData(), Bytes.Num());
-	Bytes.Append(reinterpret_cast<const uint8*>(&Sum), sizeof(Sum));
-	UGameplayStatics::SaveDataToSlot(Bytes, Slot, 0);
-	Read = UProgressSaveGame::Read(Slot);
-	TestTrue(TEXT("Lommeboken overlever, og rekordene er tomme"), Read.Wallet.Starlight == 55 && Read.Records.GetRuns() == 0);
+	// En oedelagt fil: kopien brukes, og den oedelagte tas vare paa.
+	TArray<uint8> Broken = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	UGameplayStatics::SaveDataToSlot(Broken, Slot, 0);
+	AddExpectedMessage(TEXT("kan ikke leses"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	Read = UStatSaveGame::Read(Slot);
+	TestEqual(TEXT("Kopien er hel"), Read.Records.GetKills(), 402);
+	TestTrue(TEXT("Den oedelagte er tatt vare paa"), UGameplayStatics::DoesSaveGameExist(UStatSaveGame::GetUnreadable(Slot), 0));
 
 	Data.Records.Characters[TEXT("aurora")].Runs = -4;
 	Data.Records.Characters[TEXT("aurora")].Best = std::numeric_limits<float>::infinity();
 	Data.Records.Seconds = -1.0;
 	Data.Records.Enemies[RecordRules::GetKey(EHordeKind::Gloamling)].Kills = MAX_int32;
-	UProgressSaveGame::Write(Slot, Data);
-	Read = UProgressSaveGame::Read(Slot);
+	UStatSaveGame::Write(Slot, Data);
+	Read = UStatSaveGame::Read(Slot);
 	TestTrue(TEXT("Umulige tall holdes paa plass"), Read.Records.GetRuns() == 0 && Read.Records.Characters[TEXT("aurora")].Best == 0.f && Read.Records.Seconds == 0.0 && Read.Records.GetEnemy(EHordeKind::Gloamling).Kills == RecordRules::MaxAmount);
 	Read.Records.Add(Make(TEXT("aurora"), 60.f, 400, 0), Later);
 	TestEqual(TEXT("Stopper paa det hoeyeste"), Read.Records.GetEnemy(EHordeKind::Gloamling).Kills, RecordRules::MaxAmount);
@@ -185,41 +173,29 @@ bool FRecordViewTest::RunTest(const FString&)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRecordFlowTest, "Hordespill.Records.Menyen", RecordTest::Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRecordFlowTest, "Hordespill.Records.Siden", RecordTest::Flags)
 bool FRecordFlowTest::RunTest(const FString&)
 {
-	FMenyFlyt Flow;
-	Flow.ShowRecordTab(EMenyrekord::FieldGuide);
-	TestTrue(TEXT("Fanen finnes bare paa Records"), Flow.GetRecordTab() == EMenyrekord::Records);
-	Flow.Confirm();
-	Flow.Choose(EMenyvalg::Records);
-	TestTrue(TEXT("Aapnes foer runden"), Flow.GetSide() == EMenyside::Records && Flow.IsBeforeRun() && !Flow.HasFigureBehind() && !Flow.IsHoldingRun());
-	Flow.SetNumRecords(0);
-	Flow.Move(1);
-	Flow.ViewCharacter();
-	TestTrue(TEXT("Uten rekorder er det ingenting aa velge"), Flow.GetMarked() == 0 && Flow.GetSide() == EMenyside::Records);
-	Flow.SetNumRecords(3);
-	Flow.Move(-1);
-	TestEqual(TEXT("Rundt til den siste figuren"), Flow.GetMarked(), 2);
-	Flow.MoveRecordTab(-1);
-	TestTrue(TEXT("Stopper paa den foerste fanen"), Flow.GetRecordTab() == EMenyrekord::Records);
-	Flow.MoveRecordTab(1);
-	Flow.Move(-1);
-	TestTrue(TEXT("Statistics har sine egne grupper"), Flow.GetRecordTab() == EMenyrekord::Statistics && Flow.GetMarked() == FStatVisning::NumGroups - 1);
-	Flow.MoveRecordTab(1);
-	Flow.MoveRecordTab(1);
-	TestTrue(TEXT("og den siste er Field Guide"), Flow.GetRecordTab() == EMenyrekord::FieldGuide && Flow.GetMarked() == 0);
-	Flow.Move(-1);
-	TestEqual(TEXT("og til den siste fienden"), Flow.GetMarked(), EnemyKinds::Num - 1);
-	Flow.ViewCharacter();
-	TestTrue(TEXT("Fiender er ikke figurer"), Flow.GetSide() == EMenyside::Records);
-	Flow.ShowRecordTab(EMenyrekord::Records);
-	Flow.ViewCharacter();
-	TestTrue(TEXT("Til figuren"), Flow.GetSide() == EMenyside::Characters);
-	Flow.Back();
-	Flow.Choose(EMenyvalg::Records);
-	Flow.Back();
-	TestTrue(TEXT("Tilbake med Records markert"), Flow.GetSide() == EMenyside::Main && FMenyFlyt::GetChoices(EMenyside::Main)[Flow.GetMarked()] == EMenyvalg::Records);
+	FRekordValg Choice;
+	Choice.Move(1);
+	Choice.Mark(0);
+	TestTrue(TEXT("Uten rekorder er det ingenting aa velge"), Choice.GetTab() == ERekordfane::Records && Choice.GetMarked() == 0 && Choice.GetNumRows() == 0);
+	Choice.NumFigures = 3;
+	Choice.Move(-1);
+	TestEqual(TEXT("Rundt til den siste figuren"), Choice.GetMarked(), 2);
+	Choice.Mark(3);
+	TestEqual(TEXT("En rad som ikke finnes, kan ikke markeres"), Choice.GetMarked(), 2);
+	Choice.MoveTab(-1);
+	TestTrue(TEXT("Stopper paa den foerste fanen, uten aa miste markeringen"), Choice.GetTab() == ERekordfane::Records && Choice.GetMarked() == 2);
+	Choice.MoveTab(1);
+	TestEqual(TEXT("Ny fane starter oeverst"), Choice.GetMarked(), 0);
+	Choice.Move(-1);
+	TestTrue(TEXT("Statistics har sine egne grupper"), Choice.GetTab() == ERekordfane::Statistics && Choice.GetMarked() == FStatVisning::NumGroups - 1);
+	Choice.MoveTab(1);
+	Choice.MoveTab(1);
+	TestTrue(TEXT("Den siste er Field Guide"), Choice.GetTab() == ERekordfane::FieldGuide && Choice.GetMarked() == 0);
+	Choice.Move(-1);
+	TestEqual(TEXT("Rundt til den siste fienden"), Choice.GetMarked(), EnemyKinds::Num - 1);
 	return true;
 }
 
@@ -242,7 +218,7 @@ bool FRecordElementTest::RunTest(const FString&)
 	Book.Add(Run, Later);
 	TestEqual(TEXT("For korte og avbrutte runder er ikke fullfoert"), Book.GetCompleted(TEXT("aurora"), EHordeElement::Sound), 2);
 	TestEqual(TEXT("men de er spilt"), Book.GetRuns(), 4);
-	const EHordeElement All[] = { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom };
+	const EHordeElement All[] = { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom, EHordeElement::Water, EHordeElement::Time, EHordeElement::Gravity, EHordeElement::Magnetism };
 	for (const EHordeElement Element : All)
 	{
 		TestFalse(TEXT("Alle har en noekkel"), RecordRules::GetKey(Element).IsNone());

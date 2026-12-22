@@ -7,6 +7,7 @@
 #include "InputCoreTypes.h"
 #include "MenyActor.h"
 #include "MenyDeler.h"
+#include "MenyFigurer.h"
 #include "MenyMelding.h"
 #include "MenyStil.h"
 #include "RekordSide.h"
@@ -193,7 +194,7 @@ FMenyUtsnitt SRekordSide::GetView() const
 	{
 		// Foettene staar over navnet. Uten rekorder staar den valgte figuren der.
 		View.Shot = FVector(720.0, 0.6, 96.0);
-		if (Records.Figures.IsValidIndex(Choice.GetMarked())) { View.Figure = Records.Figures[Choice.GetMarked()].Figure; }
+		if (Records.Figures.IsValidIndex(Choice.GetMarked())) { View.Subject = MenyFigurer::All()[Records.Figures[Choice.GetMarked()].Figure].Id; }
 		return View;
 	}
 	// Fienden i Field Guide staar midt i rammen til venstre.

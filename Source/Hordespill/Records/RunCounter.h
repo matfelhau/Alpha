@@ -37,6 +37,8 @@ enum class ERunSum : uint8
 	Right,
 	Down,
 	Left,
+	/** Fiender som ble til blomster. */
+	Flowers,
 	Count
 };
 
@@ -59,6 +61,8 @@ enum class ERunPeak : uint8
 	LowestHealth,
 	/** Korteste runde som endte med at spilleren falt. Lavest er best. */
 	ShortestRun,
+	/** Ulike bosser slaatt. */
+	Bosses,
 	Count
 };
 

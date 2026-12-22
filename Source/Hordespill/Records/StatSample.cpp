@@ -107,6 +107,16 @@ FStatBook StatSample::Make()
 			Tally.Add(ERunSum::FiveStars, Stars == 5 ? 1.0 : 0.0);
 			Tally.Add(static_cast<ERunSum>(static_cast<int32>(ERunSum::PickedLeft) + Slot), 1.0);
 		}
+		// Ett kort per runde av de to som bare kommer en gang.
+		const FName Rare = bAurora && Minutes > 5.f ? CardList::GetKey(FCardId{ EHordeUpgrade::Count, EHordeElement::Sound, ECardType::SecondElement }) : Pick < 5 && Minutes > 7.f ? CardList::GetKey(FCardId{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::Fusion, EHordeFusion::WildGarden }) : FName();
+		if (!Rare.IsNone())
+		{
+			FRunCard& Card = Tally.Cards.FindOrAdd(Rare);
+			Card.Offered = Card.Picked = 1;
+			Card.BestStars = 5;
+		}
+		Tally.Add(ERunSum::Flowers, Pick < 5 ? FMath::RoundToInt32(Run.Kills * 0.3f) : 0);
+		Tally.Reach(ERunPeak::Bosses, Run.Fights.Num());
 		Tally.Reach(ERunPeak::Damage, Dealt);
 		Tally.Reach(ERunPeak::Distance, Way);
 		Tally.Reach(ERunPeak::MinuteKills, FMath::RoundToInt32(Run.Kills / FMath::Max(1.f, Minutes) * 1.8f));

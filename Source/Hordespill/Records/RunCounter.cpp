@@ -29,6 +29,7 @@ FName RunStats::GetKey(ERunSum Sum)
 	case ERunSum::Right: return TEXT("Right");
 	case ERunSum::Down: return TEXT("Down");
 	case ERunSum::Left: return TEXT("Left");
+	case ERunSum::Flowers: return TEXT("Flowers");
 	default: return NAME_None;
 	}
 }
@@ -50,6 +51,7 @@ FName RunStats::GetKey(ERunPeak Peak)
 	case ERunPeak::Cards: return TEXT("Cards");
 	case ERunPeak::LowestHealth: return TEXT("LowestHealth");
 	case ERunPeak::ShortestRun: return TEXT("ShortestRun");
+	case ERunPeak::Bosses: return TEXT("Bosses");
 	default: return NAME_None;
 	}
 }

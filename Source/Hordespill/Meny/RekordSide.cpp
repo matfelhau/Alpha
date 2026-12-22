@@ -189,7 +189,7 @@ void RekordSide::DrawFieldGuide(const FPen& Pen, const FRekordVisning& View, int
 	}
 
 	const bool bBoss = EnemyKinds::IsBoss(Enemy.Kind);
-	Put(Pen, bBoss ? GameText::Boss : GameText::Enemy, Body(16.5f, EWeight::Medium), Start, 188.f, EAlign::Left, Gold());
+	Put(Pen, bBoss ? GameText::BossLabel : GameText::Enemy, Body(16.5f, EWeight::Medium), Start, 188.f, EAlign::Left, Gold());
 	Put(Pen, Enemy.Name, Fit(Enemy.Name, 54.f, 620.f), Start - 2.f, 242.f, EAlign::Left, Cream());
 	Put(Pen, Enemy.Text, Body(18.f), Start, 305.f, EAlign::Left, Cream(0.85f));
 	DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Start + 7.f, 350.f), 7.f, Gold(Pen.Fade));

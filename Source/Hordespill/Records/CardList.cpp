@@ -14,8 +14,32 @@ const TArray<FCardId>& CardList::All()
 		{ EHordeUpgrade::Potency, EHordeElement::Fire },
 		{ EHordeUpgrade::Potency, EHordeElement::Sound },
 		{ EHordeUpgrade::Potency, EHordeElement::Bloom },
-		{ EHordeUpgrade::Mend } };
+		{ EHordeUpgrade::Potency, EHordeElement::Water },
+		{ EHordeUpgrade::Potency, EHordeElement::Time },
+		{ EHordeUpgrade::Potency, EHordeElement::Gravity },
+		{ EHordeUpgrade::Potency, EHordeElement::Magnetism },
+		{ EHordeUpgrade::Mend },
+		// De samme som UHordeUpgrades::GetSecondChoices.
+		{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::SecondElement },
+		{ EHordeUpgrade::Count, EHordeElement::Sound, ECardType::SecondElement },
+		{ EHordeUpgrade::Count, EHordeElement::Bloom, ECardType::SecondElement },
+		{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::Fusion, EHordeFusion::Daybreak },
+		{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::Fusion, EHordeFusion::WallOfSound },
+		{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::Fusion, EHordeFusion::WildGarden } };
 	return List;
+}
+
+FName CardList::GetKey(const FCardId& Id)
+{
+	if (Id.Type == ECardType::SecondElement) { return FName(*(TEXT("Element") + RecordRules::GetKey(Id.Element).ToString())); }
+	if (Id.Type == ECardType::Level) { return GetKey(Id.Card, Id.Element); }
+	switch (Id.Fusion)
+	{
+	case EHordeFusion::Daybreak: return TEXT("FusionDaybreak");
+	case EHordeFusion::WallOfSound: return TEXT("FusionWallOfSound");
+	case EHordeFusion::WildGarden: return TEXT("FusionWildGarden");
+	default: return NAME_None;
+	}
 }
 
 FName CardList::GetKey(EHordeUpgrade Card, EHordeElement Element)
