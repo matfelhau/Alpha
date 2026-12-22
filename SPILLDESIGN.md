@@ -39,6 +39,9 @@
 - Skjermen under runden viser rekken av drap uten pause, det spilleren plukker opp, et lite kart over horden, og korte setninger fra figuren. Etter pause og kortvalg telles det ned fra tre før runden går videre. Alle fem kan slås av
 - Valutaer: Starlight tjenes i runder. Moonglass er premium og veksles én til én til Starlight, bare den veien. Embers er til Talents og Shards til våpen
 - Shop i hovedmenyen. Moonglass vises, men kan ikke kjøpes ennå, og ingen betaling er koblet til. Priser og belønninger er forslag og står i Source/Hordespill/Shop/WalletSim.h
+- Milestones i hovedmenyen gir Starlight. Ett mål kan festes og vises som en quest til venstre under runden
+- Run Quests: tre små oppdrag på samme sted, nye i hver runde, som gir Starlight når de løses. Oppdragene, målene og beløpene er forslag og står i Source/Hordespill/Goals/
+- Secret Goals: skjulte mål med bare et hint, til spilleren har klart dem. Målene er forslag
 - Records i hovedmenyen: rekordene, en detaljert statistikk med nisjetall, og Field Guide over fiendene
 - Cards i hovedmenyen: alle kortene, med hvor mange ganger de er valgt og hva de gir. Kort som ikke er funnet, er skjult
 - Figurene har egne tall for liv, fart og krit. De vises på Stats-fanen og side om side på Compare.

@@ -45,6 +45,7 @@ FString HomeText::GetNews(FName Place, int32 Count)
 	if (Count <= 0) { return FString(); }
 	if (Place == News::Characters) { return Count == 1 ? FString(TEXT("New character")) : FString::Printf(TEXT("%d new characters"), Count); }
 	if (Place == News::Milestones) { return Count == 1 ? FString(TEXT("Reward ready")) : FString::Printf(TEXT("%d rewards ready"), Count); }
+	if (Place == News::Secrets) { return Count == 1 ? FString(TEXT("Secret found")) : FString::Printf(TEXT("%d secrets found"), Count); }
 	return TEXT("New");
 }
 

@@ -78,7 +78,10 @@ FGoalStatus GoalRules::GetStatus(const FGoal& Goal, const FGoalFacts& Facts, con
 {
 	FGoalStatus Status;
 	Status.Goal = &Goal;
-	Status.Value = GetValue(Goal, Facts);
+	const int32* Before = Book.Before.Find(FName(Goal.Id));
+	// Et oenske som ikke er tatt imot, har ikke begynt.
+	if (!Goal.IsWish()) { Status.Value = GetValue(Goal, Facts); }
+	else if (Before) { Status.Value = FMath::Max(0, GetValue(Goal, Facts) - *Before); }
 	Status.State = Book.Claimed.Contains(FName(Goal.Id)) ? EGoalState::Claimed : Status.Value >= Goal.Target ? EGoalState::Ready : EGoalState::Open;
 	Status.bPinned = Book.Pinned == FName(Goal.Id);
 	return Status;
@@ -89,6 +92,7 @@ TArray<FGoalStatus> GoalRules::GetMilestones(const FGoalFacts& Facts, const FGoa
 	TArray<FGoalStatus> Series;
 	for (const FGoal& Goal : GetGoals())
 	{
+		if (Goal.IsWish()) { continue; }
 		const FGoalStatus Status = GetStatus(Goal, Facts, Book);
 		if (Series.Num() == 0 || !Series.Last().Goal->IsSameSeries(Goal)) { Series.Add(Status); }
 		else if (Series.Last().State == EGoalState::Claimed) { Series.Last() = Status; }
@@ -101,11 +105,20 @@ TArray<FGoalStatus> GoalRules::GetMilestones(const FGoalFacts& Facts, const FGoa
 	return Sorted;
 }
 
+bool GoalRules::Accept(const FGoal& Goal, const FGoalFacts& Facts, FGoalBook& Book)
+{
+	const FName Id(Goal.Id);
+	if (!Goal.IsWish() || Goal.IsPerRun() || Book.Before.Contains(Id) || Book.Claimed.Contains(Id)) { return false; }
+	Book.Before.Add(Id, GetValue(Goal, Facts));
+	return true;
+}
+
 int32 GoalRules::Claim(FName Id, const FGoalFacts& Facts, FGoalBook& Book)
 {
 	const FGoal* Goal = Find(Id);
 	if (!Goal || GetStatus(*Goal, Facts, Book).State != EGoalState::Ready) { return 0; }
 	Book.Claimed.Add(Id);
+	Book.Before.Remove(Id);
 	if (Book.Pinned == Id) { Book.Pinned = FName(); }
 	return Goal->Starlight;
 }
@@ -131,8 +144,10 @@ void FGoalQuest::Start(const FGoalFacts& InFacts, const FGoalBook& Book)
 	Goal = GoalRules::Find(Book.Pinned);
 	if (!Goal) { return; }
 	if (GoalRules::GetStatus(*Goal, Facts, Book).State != EGoalState::Open) { Goal = nullptr; return; }
+	const int32* Started = Book.Before.Find(Book.Pinned);
+	Before = Started ? *Started : 0;
 	const FGoalRun Empty;
-	Value = GoalRules::GetValue(*Goal, Facts, &Empty);
+	Value = FMath::Max(0, GoalRules::GetValue(*Goal, Facts, &Empty) - Before);
 }
 
 bool FGoalQuest::Update(float DeltaSeconds, const FGoalRun& Run)
@@ -144,7 +159,7 @@ bool FGoalQuest::Update(float DeltaSeconds, const FGoalRun& Run)
 		if (DoneTime >= DoneSeconds) { Goal = nullptr; }
 		return false;
 	}
-	Value = GoalRules::GetValue(*Goal, Facts, &Run);
+	Value = FMath::Max(0, GoalRules::GetValue(*Goal, Facts, &Run) - Before);
 	bDone = Value >= Goal->Target;
 	return bDone;
 }

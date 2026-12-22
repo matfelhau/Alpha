@@ -56,3 +56,38 @@ FName GoalText::GetIcon(const FGoal& Goal)
 	default: return TEXT("Skull");
 	}
 }
+
+FString GoalText::GetName(const FRunQuest& Quest)
+{
+	const FString Number = RundeTekst::Grouped(Quest.Target);
+	switch (Quest.Measure)
+	{
+	case ERunQuest::Kills: return Quest.Kind == EHordeKind::Count ? FString::Printf(TEXT("Defeat %s enemies"), *Number) : FString::Printf(TEXT("Defeat %s %s"), *Number, *GetPlural(Quest.Kind));
+	case ERunQuest::Bosses: return TEXT("Beat a boss");
+	case ERunQuest::Level: return FString::Printf(TEXT("Reach level %s"), *Number);
+	case ERunQuest::Survive: return FString::Printf(TEXT("Survive %d minutes"), Quest.Target / 60);
+	case ERunQuest::Unhurt: return FString::Printf(TEXT("Take no damage for %s seconds"), *Number);
+	case ERunQuest::Rings: return TEXT("Break out of a ring");
+	}
+	return FString();
+}
+
+FString GoalText::GetCount(const FRunQuest& Quest, int32 Value)
+{
+	const int32 Shown = FMath::Clamp(Value, 0, Quest.Target);
+	if (Quest.Measure == ERunQuest::Survive) { return FString::Printf(TEXT("%s / %s"), *RundeTekst::Countdown(Shown), *RundeTekst::Countdown(Quest.Target)); }
+	return FString::Printf(TEXT("%s / %s"), *RundeTekst::Grouped(Shown), *RundeTekst::Grouped(Quest.Target));
+}
+
+FName GoalText::GetIcon(const FRunQuest& Quest)
+{
+	switch (Quest.Measure)
+	{
+	case ERunQuest::Kills: return TEXT("Skull");
+	case ERunQuest::Bosses: return TEXT("Bell");
+	case ERunQuest::Survive: return TEXT("Clock");
+	default: return TEXT("Star");
+	}
+}
+
+FString GoalText::GetSender(const FString& Name) { return FString::Printf(TEXT("For %s"), *Name); }

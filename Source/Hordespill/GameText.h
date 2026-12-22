@@ -439,7 +439,7 @@ namespace GameText
 	inline const TCHAR* const HudKills = TEXT("Kills");
 	inline const TCHAR* const HudStreak = TEXT("Streak and pickups");
 	inline const TCHAR* const HudHelpers = TEXT("Your team");
-	inline const TCHAR* const HudQuest = TEXT("Pinned goal");
+	inline const TCHAR* const HudQuest = TEXT("Quests");
 	inline const TCHAR* const HudSize = TEXT("Size");
 	inline const TCHAR* const HudOpacity = TEXT("Opacity");
 	inline const TCHAR* const HudReset = TEXT("Reset all");
