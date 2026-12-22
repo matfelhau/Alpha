@@ -47,7 +47,7 @@ function Meld([string]$tilstand, [string]$tekst) {
     Write-Host "Unreal (PC): $tilstand - $tekst"
     if ($IkkeMeld) { return }
     gh api "repos/$repo/statuses/$sha" -f "state=$tilstand" -f 'context=Unreal (PC)' -f "description=$tekst" --silent
-    if ($LASTEXITCODE -ne 0) { throw "Kunne ikke sette status på $sha. Er commiten pushet?" }
+    if ($LASTEXITCODE -ne 0) { throw "Kunne ikke sette status på $sha. Ved HTTP 403 mangler gh-nøkkelen skrivetilgang til «Commit statuses». Ellers: sjekk at commiten er pushet." }
 }
 
 Meld 'pending' 'Bygger og tester på PC-en'

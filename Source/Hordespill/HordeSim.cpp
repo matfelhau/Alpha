@@ -3,12 +3,14 @@
 namespace
 {
 	constexpr float SimMaxFrameTime = 0.1f;
-	constexpr float SimMaxSubStep = 1.f / 60.f;
+	// Horden er stilt inn for steg paa 1/300 s, bildefrekvensen spillet ble godkjent med. Lengre bilder deles opp.
+	constexpr float SimMaxSubStep = 1.f / 300.f;
 	constexpr float SimSteerRate = 8.f;
 	constexpr float SimPushDecay = 8.f;
 	constexpr float SimMaxPush = 1400.f;
 	constexpr float SimStunTime = 0.14f;
 	constexpr float SimFlashTime = 0.13f;
+	// Styrke og lengste steg per SimMaxSubStep. Kortere steg faar tilsvarende mindre.
 	constexpr float SimSeparationStrength = 0.3f;
 	constexpr float SimMaxSeparationStep = 14.f;
 	constexpr float SimTouchMargin = 10.f;
@@ -268,10 +270,30 @@ int32 FHordeSim::FindNearest(const FVector2f& From, float Range) const
 
 int32 FHordeSim::FindTouching(const FVector2f& PlayerPosition) const
 {
-	const int32 Index = FindNearest(PlayerPosition, Hordespill::PlayerRadius + MaxRadius + SimTouchMargin);
-	if (Index == INDEX_NONE) { return INDEX_NONE; }
-	const float Reach = Hordespill::PlayerRadius + Radii[Index] + SimTouchMargin;
-	return FVector2f::DistSquared(Positions[Index], PlayerPosition) <= Reach * Reach ? Index : INDEX_NONE;
+	if (AliveCount == 0) { return INDEX_NONE; }
+	EnsureGrid();
+	const float MaxReach = Hordespill::PlayerRadius + MaxRadius + SimTouchMargin;
+	const int32 MinX = CellCoord(PlayerPosition.X - MaxReach);
+	const int32 MaxX = CellCoord(PlayerPosition.X + MaxReach);
+	const int32 MaxY = CellCoord(PlayerPosition.Y + MaxReach);
+	int32 Best = INDEX_NONE;
+	float BestSquared = FMath::Square(MaxReach);
+	for (int32 Y = CellCoord(PlayerPosition.Y - MaxReach); Y <= MaxY; ++Y)
+	{
+		const int32 RowEnd = CellStart[Y * GridWidth + MaxX + 1];
+		for (int32 Place = CellStart[Y * GridWidth + MinX]; Place < RowEnd; ++Place)
+		{
+			// Hver fiende har sin egen rekkevidde, saa den naermeste er ikke alltid den som treffer.
+			const float Reach = Hordespill::PlayerRadius + CellRadii[Place] + SimTouchMargin;
+			const float Squared = FVector2f::DistSquared(CellPositions[Place], PlayerPosition);
+			if (Squared <= Reach * Reach && Squared <= BestSquared && IsAlive(CellItems[Place]))
+			{
+				Best = CellItems[Place];
+				BestSquared = Squared;
+			}
+		}
+	}
+	return Best;
 }
 
 FHordeSimHit FHordeSim::HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback)
@@ -400,6 +422,9 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 	const float Steer = FMath::Min(1.f, SimSteerRate * H);
 	const float Turn = FMath::Min(1.f, 10.f * H);
 	const float PushKeep = FMath::Exp(-SimPushDecay * H);
+	const float ReferenceSteps = H / SimMaxSubStep;
+	const float SeparationShare = 1.f - FMath::Pow(1.f - SimSeparationStrength, ReferenceSteps);
+	const float MaxSeparation = SimMaxSeparationStep * ReferenceSteps;
 
 	for (int32 Index = 0; Index < Positions.Num(); ++Index)
 	{
@@ -442,7 +467,7 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 				FVector2f Away;
 				const float Distance = SimSplitLength(Offset, FVector2f(0.f, 0.f), Away);
 				if (Distance <= 0.001f) { Away = SimAngleToVector(static_cast<float>(Index + Other) * 2.4f) * (Index < Other ? 1.f : -1.f); }
-				if (Distance < Contact) { Separation += Away * ((Contact - Distance) * SimSeparationStrength); }
+				if (Distance < Contact) { Separation += Away * ((Contact - Distance) * SeparationShare); }
 
 				const float Ahead = -(Away.X * Direction.X + Away.Y * Direction.Y);
 				if (Ahead > 0.5f)
@@ -454,7 +479,7 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 		}
 		FVector2f SeparationDirection;
 		const float SeparationLength = SimSplitLength(Separation, FVector2f(0.f, 0.f), SeparationDirection);
-		Separation = SeparationDirection * FMath::Min(SeparationLength, SimMaxSeparationStep);
+		Separation = SeparationDirection * FMath::Min(SeparationLength, MaxSeparation);
 
 		// I koe: brems og gli rundt den som staar foran. Uten dette presses horden sammen til en klump.
 		const float FullSpeed = Hordespill::EnemySpeed * State.SpeedScale * (bChase ? 1.f : 0.3f);

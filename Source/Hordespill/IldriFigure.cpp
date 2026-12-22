@@ -6,12 +6,15 @@
 #include "Engine/CollisionProfile.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "FigurRegler.h"
 #include "HordeRoster.h"
 #include "HordespillTypes.h"
 #include "IldriAnim.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
+#include "Misc/Parse.h"
 #include "ProceduralMeshComponent.h"
 #include "ReferenceSkeleton.h"
 
@@ -110,7 +113,7 @@ bool UIldriFigure::BuildModel(const FHordeCharacter& Character)
 	Anim->LowerArmBone = Character.LowerArm;
 	Anim->HandBone = Character.HandBone;
 	HandBone = Character.HandBone;
-	Anim->bRightHand = HandBone.ToString().Contains(TEXT("Right"));
+	Anim->bRightHand = FigurRegler::IsRightHand(HandBone);
 	if (Body->GetBoneIndex(HandBone) == INDEX_NONE) { UE_LOG(LogIldri, Warning, TEXT("Modellen har ikke benet '%s'"), *HandBone.ToString()); }
 	FlameLift = Character.FlameLift;
 	RunRate = Character.RunRate;
@@ -122,13 +125,13 @@ bool UIldriFigure::BuildModel(const FHordeCharacter& Character)
 	UE_LOG(LogIldri, Display, TEXT("Modell %s, hoeyde %.1f, skala %.3f"), *Character.Model, Height, Scale);
 
 	Paints.Add(UMaterialInstanceDynamic::Create(VertexMaterial, this));
-	bCanBlink = true;
+	TArray<bool> HasBlink;
 	for (int32 Slot = 0; Slot < Body->GetNumMaterials(); ++Slot)
 	{
 		UMaterialInstanceDynamic* Paint = Body->CreateDynamicMaterialInstance(Slot);
 		float Value = 0.f;
-		if (Paint && Paint->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Blink")), Value)) { Paints.Add(Paint); }
-		else { bCanBlink = false; }
+		HasBlink.Add(Paint && Paint->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Blink")), Value));
+		if (HasBlink.Last()) { Paints.Add(Paint); }
 	}
 	return true;
 }
@@ -365,6 +368,8 @@ void UIldriFigure::BuildSleeves()
 
 void UIldriFigure::AddWeapon(const FHordeWeapon& Choice)
 {
+	// -HordeUtenVaapen viser bare figuren.
+	if (FParse::Param(FCommandLine::Get(), TEXT("HordeUtenVaapen"))) { return; }
 	UStaticMesh* Mesh = LoadAsset<UStaticMesh>(Choice.Model);
 	const FName Bone = bMannequin ? FName(TEXT("hand_r")) : Choice.HandBone;
 	if (!Mesh || Body->GetBoneIndex(Bone) == INDEX_NONE) { return; }
@@ -379,9 +384,12 @@ void UIldriFigure::AddWeapon(const FHordeWeapon& Choice)
 	// Lengden gjelder i spillet, uansett hvor mye kroppen er skalert.
 	const double Scale = (Choice.Length > 0.f ? Choice.Length / Longest : 1.0) / Body->GetRelativeScale3D().X;
 	const FVector Grip = MeshBounds.Origin + Choice.Grip * MeshBounds.BoxExtent * 2.0;
+	// Haanden fortsetter i underarmens retning.
+	const FTransform HandPose = Body->GetSkeletalMeshAsset()->GetRefSkeleton().GetRefBonePose()[Body->GetBoneIndex(Bone)];
+	const FVector AlongHand = HandPose.GetRotation().UnrotateVector(HandPose.GetTranslation().GetSafeNormal());
 	Weapon->SetRelativeScale3D(FVector(Scale));
 	Weapon->SetRelativeRotation(Choice.Rotation);
-	Weapon->SetRelativeLocation(-Choice.Rotation.RotateVector(Grip * Scale));
+	Weapon->SetRelativeLocation(AlongHand * Choice.Palm - Choice.Rotation.RotateVector(Grip * Scale));
 	Weapon->RegisterComponent();
 }
 
