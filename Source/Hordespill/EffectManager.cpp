@@ -229,22 +229,23 @@ void AEffectManager::DrawWaves()
 {
 	using namespace EffectLook;
 	const FLinearColor PinkColor(Pink);
-	const FLinearColor LemonColor(Lemon);
+	// Tynn og lys, saa mange boelger paa en gang ikke dekker de rosa angrepene til Sound.
+	const FLinearColor RingColor = FMath::Lerp(FLinearColor(Lemon), FLinearColor(Hordespill::Cream), 0.5f);
 	for (const FWaveLook& Look : Waves)
 	{
 		const double Time = Look.Age / WaveTime;
 		const double Out = 1.0 - FMath::Square(1.0 - Time);
 		const double Radius = Look.Wave.GetRadius() * (0.15 + 0.85 * Out);
-		const double Thick = (14.0 + 26.0 * Look.Wave.Strength) * (1.0 - Time * Time);
+		const double Thick = (7.0 + 9.0 * Look.Wave.Strength) * (1.0 - Time * Time);
 		const double Length = UE_DOUBLE_TWO_PI * Radius / WaveParts * 1.5;
 		const FVector Center(Look.Wave.Position.X, Look.Wave.Position.Y, 40.0);
 		for (int32 Part = 0; Part < WaveParts; ++Part)
 		{
 			const double Angle = UE_DOUBLE_TWO_PI * Part / WaveParts;
 			const FQuat Turn(FVector::UpVector, Angle);
-			Push(Balls, Center + Around(Angle, Radius, 0.0), FVector(Thick, Length, Thick), Turn, PinkColor, 1.8f);
+			Push(Balls, Center + Around(Angle, Radius, 0.0), FVector(Thick, Length, Thick), Turn, RingColor, 1.8f);
 			// Taggete krone, saa den skiller seg fra den jevne lydringen.
-			if (Part % 3 == 0) { Push(Cones, Center + Around(Angle, Radius, Thick), FVector(Thick * 0.8, Thick * 0.8, Thick * 2.6), LeanOut(Angle, 0.5), LemonColor, 1.8f); }
+			if (Part % 4 == 0) { Push(Cones, Center + Around(Angle, Radius, Thick), FVector(Thick, Thick, Thick * 2.6), LeanOut(Angle, 0.5), PinkColor, 1.8f); }
 		}
 	}
 }

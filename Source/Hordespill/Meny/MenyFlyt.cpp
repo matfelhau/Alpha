@@ -61,12 +61,13 @@ void FMenyFlyt::Show(EMenyside NewSide)
 	Marked = 0;
 	Tab = EMenyfane::Overview;
 	Renew();
+	bShowingRun = false;
 }
 
 void FMenyFlyt::Enter(EMenyside NewSide)
 {
 	TArray<FSpor> Path = MoveTemp(Trail);
-	Path.Add({ Side, Tab, Marked, Number });
+	Path.Add({ Side, Tab, Marked, Number, bShowingRun });
 	Show(NewSide);
 	Trail = MoveTemp(Path);
 }
@@ -156,6 +157,7 @@ EMenyhandling FMenyFlyt::Back()
 		Tab = Step.Tab;
 		Marked = Step.Marked;
 		Number = Step.Number;
+		bShowingRun = Step.bShowingRun;
 		if (Side != EMenyside::Playing) { return EMenyhandling::None; }
 		// Kort som kom mens siden var oppe, vises naa.
 		if (NumCards > 0) { Show(EMenyside::Upgrade); }
@@ -209,4 +211,16 @@ void FMenyFlyt::EndUpgrade()
 {
 	NumCards = 0;
 	if (Side == EMenyside::Upgrade) { Show(EMenyside::Playing); }
+}
+
+bool FMenyFlyt::OpenChest()
+{
+	if (Side != EMenyside::Playing) { return false; }
+	Show(EMenyside::Chest);
+	return true;
+}
+
+void FMenyFlyt::CloseChest()
+{
+	if (Side == EMenyside::Chest) { Show(NumCards > 0 ? EMenyside::Upgrade : EMenyside::Playing); }
 }

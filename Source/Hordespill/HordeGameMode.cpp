@@ -1,10 +1,13 @@
 #include "HordeGameMode.h"
 
+#include "AbilityManager.h"
 #include "ArenaActor.h"
+#include "BossManager.h"
 #include "ChordManager.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Evner/GardenManager.h"
 #include "FireballManager.h"
 #include "GameText.h"
 #include "HordeHUD.h"
@@ -47,6 +50,8 @@ TArray<AActor*> AHordeGameMode::GetRunActors() const
 	Actors.Add(Fireballs.Get());
 	Actors.Add(Chords.Get());
 	Actors.Add(Slashes.Get());
+	Actors.Add(Abilities.Get());
+	Actors.Add(Garden.Get());
 	Actors.Add(Pickups.Get());
 	return Actors;
 }
@@ -62,6 +67,8 @@ void AHordeGameMode::StartPlay()
 	Fireballs = World->SpawnActor<AFireballManager>();
 	Chords = World->SpawnActor<AChordManager>();
 	Slashes = World->SpawnActor<ASlashManager>();
+	Abilities = World->SpawnActor<AAbilityManager>();
+	Garden = World->SpawnActor<AGardenManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
 	if (AMenyActor::IsWanted()) { Menu = World->SpawnActor<AMenyActor>(); }
@@ -124,7 +131,14 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 		Ildri->SetInvulnerable(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeGod")));
 	}
 	Beat.Advance(DeltaSeconds);
-	if (!bRunOver) { RunTime += DeltaSeconds; }
+	if (!bRunOver)
+	{
+		RunTime += DeltaSeconds;
+		FString Boss;
+		float Left = 0.f;
+		if (const ABossManager* Bosses = Horde->GetBosses()) { Bosses->GetBossBar(Boss, Left); }
+		RunLog.Update(RunTime, Horde->GetKillCount(), FVector2f(FVector2D(Ildri->GetActorLocation())), Boss);
+	}
 	MovementLogTime += DeltaSeconds;
 	if (bLogMovement && MovementLogTime >= 0.5f)
 	{
@@ -139,6 +153,7 @@ void AHordeGameMode::NotifyPlayerDied()
 {
 	if (bRunOver) { return; }
 	bRunOver = true;
+	RunLog.Finish(RunTime, Horde->GetKillCount());
 	Upgrades->NotifyPlayerDied();
 	UE_LOG(LogHordespill, Display, TEXT("RUNDE SLUTT tid=%.1f drept=%d levende=%d"), RunTime, Horde->GetKillCount(), Horde->GetAliveCount());
 	if (Menu) { Menu->NotifyPlayerDied(); }
@@ -166,12 +181,15 @@ void AHordeGameMode::RestartRun()
 {
 	RunTime = 0.f;
 	bRunOver = false;
+	RunLog.Reset();
 	// Foerst, saa figuren starter med vanlig liv.
 	Upgrades->ResetForRun();
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
 	Chords->ResetForRun();
 	Slashes->ResetForRun();
+	Abilities->ResetForRun();
+	Garden->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
 	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }

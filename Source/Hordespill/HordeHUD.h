@@ -55,7 +55,7 @@ private:
 	TSharedPtr<FRundeVisning> View;
 	TSharedPtr<SRundeHud> Meters;
 	/** Det andre filer har meldt inn, se Meny/RundeLag.h. */
-	FRundeLagListe Layers;
+	FRundeLagListe ExtraLayers;
 
 	float Unit = 1.f;
 	float ScreenW = 0.f;

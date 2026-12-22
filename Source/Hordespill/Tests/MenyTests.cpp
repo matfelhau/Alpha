@@ -20,7 +20,8 @@ bool FMenyInnTest::RunTest(const FString&)
 	TestTrue(TEXT("Starter paa tittelen"), Flow.GetSide() == EMenyside::Title);
 	TestTrue(TEXT("Tittelen starter ikke runden"), Flow.Confirm() == EMenyhandling::None);
 	TestTrue(TEXT("Hovedmeny"), Flow.GetSide() == EMenyside::Main);
-	TestTrue(TEXT("Play er markert"), Flow.Confirm() == EMenyhandling::EnterRun);
+	TestTrue(TEXT("Play er markert"), FMenyFlyt::GetChoices(EMenyside::Main)[Flow.GetMarked()] == EMenyvalg::Play);
+	TestTrue(TEXT("Runden starter"), Flow.StartRun() == EMenyhandling::EnterRun);
 	TestTrue(TEXT("Paa vei inn"), Flow.GetSide() == EMenyside::Entering);
 	TestTrue(TEXT("Esc avbryter ikke reisen"), Flow.Back() == EMenyhandling::None && Flow.GetSide() == EMenyside::Entering);
 	Flow.FinishEntering();
@@ -153,6 +154,34 @@ bool FMenyKortTest::RunTest(const FString&)
 	Flow.Choose(EMenyvalg::Restart);
 	Flow.Back();
 	TestTrue(TEXT("En ny runde har glemt kortene"), Flow.Back() == EMenyhandling::Resume && Flow.GetSide() == EMenyside::Playing);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyKisteTest, "Hordespill.Meny.Kiste", MenyTest::Flags)
+bool FMenyKisteTest::RunTest(const FString&)
+{
+	FMenyFlyt Flow;
+	TestFalse(TEXT("Ikke utenfor runden"), Flow.OpenChest());
+	Flow.Confirm();
+	Flow.StartRun();
+	Flow.FinishEntering();
+	TestTrue(TEXT("Aapnes i runden"), Flow.OpenChest());
+	TestTrue(TEXT("Runden staar stille"), Flow.IsHoldingRun() && !Flow.IsBeforeRun());
+	TestFalse(TEXT("Ikke to samtidig"), Flow.OpenChest());
+	Flow.CloseChest();
+	TestTrue(TEXT("Tilbake i runden"), Flow.GetSide() == EMenyside::Playing && !Flow.IsHoldingRun());
+
+	Flow.OpenChest();
+	Flow.OfferUpgrade(3);
+	TestTrue(TEXT("Kortene venter"), Flow.GetSide() == EMenyside::Chest);
+	Flow.CloseChest();
+	TestTrue(TEXT("Saa kommer de"), Flow.GetSide() == EMenyside::Upgrade && Flow.IsHoldingRun());
+	TestFalse(TEXT("Kisten venter paa kortene"), Flow.OpenChest());
+	Flow.EndUpgrade();
+	Flow.OpenChest();
+	Flow.PlayerDied();
+	Flow.CloseChest();
+	TestTrue(TEXT("Doeden vinner"), Flow.GetSide() == EMenyside::Result);
 	return true;
 }
 

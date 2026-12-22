@@ -322,6 +322,93 @@ bool FBossRingTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossLaneTest, "Hordespill.Boss.VarseletDekkerStormingen", BossTest::Flags)
+bool FBossLaneTest::RunTest(const FString& Parameters)
+{
+	using namespace BossTest;
+	/** Spilleren staar stille et sted i forhold til banen fra retningen laases. */
+	auto IsHit = [this](float Along, float Aside)
+	{
+		FArena Arena(EHordeKind::Bellwether, 0.f);
+		Arena.RunUntil(EBossMove::Aim, 1.f / 60.f, 15.f);
+		while (Arena.Boss.GetView().Move == EBossMove::Aim && !Arena.Boss.GetView().bLocked) { Arena.Step(1.f / 60.f); }
+		const FBossView Lane = Arena.Boss.GetView();
+		Arena.Player = Lane.LaneStart + Lane.LaneDirection * (Along < 0.f ? Lane.LaneLength - Along : Along) + FVector2f(-Lane.LaneDirection.Y, Lane.LaneDirection.X) * Aside;
+		Arena.PlayerVelocity = FVector2f(0.f, 0.f);
+		const int32 Before = Arena.TouchHits;
+		while (Arena.Boss.GetView().Move == EBossMove::Aim || Arena.Boss.GetView().Move == EBossMove::Charge) { Arena.Step(1.f / 60.f); }
+		return Arena.TouchHits > Before;
+	};
+	float Side = 0.f;
+	for (float Aside = 100.f; Aside < 400.f; Aside += 5.f) { if (IsHit(700.f, Aside)) { Side = Aside; } }
+	float End = 0.f;
+	// Negativt er forbi enden av banen.
+	for (float Past = 50.f; Past < 400.f; Past += 5.f) { if (IsHit(-Past, 0.f)) { End = Past; } }
+	AddInfo(FString::Printf(TEXT("BANE treffer %.0f cm til siden og %.0f cm forbi enden"), Side, End));
+	TestTrue(TEXT("Treffer midt i banen"), IsHit(700.f, 0.f));
+	TestTrue(TEXT("Strekene staar der treffet slutter"), Side <= BossTuning::LaneHalf && Side > BossTuning::LaneHalf - 35.f);
+	TestTrue(TEXT("Banen er lang nok"), End <= BossTuning::LaneBody && End > BossTuning::LaneBody - 50.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossTollAreaTest, "Hordespill.Boss.VarseletDekkerRingen", BossTest::Flags)
+bool FBossTollAreaTest::RunTest(const FString& Parameters)
+{
+	using namespace BossTest;
+	// Hele ringen rundt, inne i omraadet og rett utenfor. Aapningene i varselet skal vaere de samme som i ringen.
+	for (const float Distance : { 400.f, 800.f, FBossRing::MaxRadius - 60.f, FBossRing::MaxRadius + 60.f })
+	{
+		for (int32 Way = 0; Way < 24; ++Way)
+		{
+			FArena Arena(EHordeKind::Bellwether, 0.f);
+			while (Arena.Boss.GetView().Move != EBossMove::Toll && Arena.RunTime < 30.f)
+			{
+				Arena.Step(1.f / 60.f);
+				if (Arena.Boss.GetView().IsActive()) { Arena.Player = Arena.Boss.GetView().Position + FVector2f(300.f, 0.f); }
+			}
+			FBossRing Warned;
+			Warned.Center = Arena.Boss.GetView().Position;
+			Warned.GapAngle = Arena.Boss.GetView().Angle;
+			const float Angle = Warned.GapAngle + UE_TWO_PI * (static_cast<float>(Way) + 0.5f) / 24.f;
+			// Kanten av aapningen er ikke skarp for en som har bredde.
+			const float Off = FMath::Abs(FMath::Atan2(FMath::Sin(2.f * (Angle - Warned.GapAngle)), FMath::Cos(2.f * (Angle - Warned.GapAngle)))) * 0.5f;
+			if (FMath::Abs(Off - FBossRing::GapHalf) < 0.12f) { continue; }
+			Arena.Player = Warned.Center + Direction(Angle) * Distance;
+			for (int32 Frame = 0; Frame < 60 * 4 && (Arena.Boss.GetView().Move == EBossMove::Toll || Arena.Boss.GetRings().Num() > 0); ++Frame) { Arena.Step(1.f / 60.f); }
+			const bool bInside = Distance < FBossRing::MaxRadius && !Warned.IsGap(Angle);
+			TestEqual(FString::Printf(TEXT("%.0f cm, retning %d"), Distance, Way), Arena.RingHits > 0, bInside);
+		}
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossNoticeTest, "Hordespill.Boss.NavnetPaaAngrepetVisesKort", BossTest::Flags)
+bool FBossNoticeTest::RunTest(const FString& Parameters)
+{
+	using namespace BossTest;
+	for (const EHordeKind Kind : { EHordeKind::Bellwether, EHordeKind::MotherLantern })
+	{
+		FArena Arena(Kind, 0.f);
+		float Longest = 0.f;
+		float Now = 0.f;
+		int32 Names = 0;
+		for (int32 Frame = 0; Frame < 60 * 40; ++Frame)
+		{
+			Arena.Step(1.f / 60.f);
+			const bool bNow = Arena.Boss.GetView().GetAttackNotice() > 0.f;
+			if (bNow && Now <= 0.f) { ++Names; }
+			Now = bNow ? Now + 1.f / 60.f : 0.f;
+			Longest = FMath::Max(Longest, Now);
+		}
+		TestTrue(TEXT("Angrepene faar navn"), Names > 5);
+		TestTrue(TEXT("Aldri lenge"), Longest <= BossTuning::NoticeTime + 0.05f);
+		Arena.KillBoss();
+		Arena.Step(1.f / 60.f);
+		TestEqual(TEXT("Borte naar bossen er slaatt"), Arena.Boss.GetView().GetAttackNotice(), 0.f);
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossDodgeTest, "Hordespill.Boss.AltKanUnngaas", BossTest::Flags)
 bool FBossDodgeTest::RunTest(const FString& Parameters)
 {
@@ -376,6 +463,33 @@ bool FBossDodgeTest::RunTest(const FString& Parameters)
 			TestTrue(TEXT("Angriper jevnlig"), static_cast<float>(Attacks) > Seconds / 7.f);
 			TestTrue(TEXT("En enkel spiller gaar nesten alltid fri"), Hits * 12 <= Attacks);
 		}
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossLanternViewTest, "Hordespill.Boss.LanternHolderSegIBildet", BossTest::Flags)
+bool FBossLanternViewTest::RunTest(const FString& Parameters)
+{
+	using namespace BossTest;
+	// Kameraet er 2150 cm unna i 45 grader, og hun er rundt 500 cm hoey med svevet. Da synes toppen bare naar hun er mindre enn dette foran spilleren (+X).
+	constexpr float MostAhead = 220.f;
+	for (int32 Seed = 1; Seed <= 4; ++Seed)
+	{
+		FArena Arena(EHordeKind::MotherLantern, 0.f, Seed);
+		int32 Seen = 0;
+		int32 Total = 0;
+		for (int32 Index = 0; Index < 60 * 60; ++Index)
+		{
+			const float Time = static_cast<float>(Index) / 60.f;
+			Arena.PlayerVelocity = FVector2f(FMath::Cos(Time * 0.4f + Seed), FMath::Sin(Time * 0.4f + Seed)) * 150.f;
+			Arena.Step(1.f / 60.f);
+			const int32 Boss = Arena.FindBoss();
+			if (Time < 8.f || Boss == INDEX_NONE) { continue; }
+			const FVector2f Off = Arena.Sim.GetPosition(Boss) - Arena.Player;
+			++Total;
+			Seen += Off.X < MostAhead && Off.X > -650.f && FMath::Abs(Off.Y) < 720.f ? 1 : 0;
+		}
+		TestTrue(FString::Printf(TEXT("Hele henne synes det meste av tiden (%d av %d)"), Seen, Total), Total > 0 && Seen > Total * 3 / 5);
 	}
 	return true;
 }
@@ -516,6 +630,39 @@ bool FBossScheduleTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Stille igjen"), RunTo(177.f), 0);
 	RunTo(181.f);
 	TestEqual(TEXT("Samme foerste boss"), Arena.Sim.GetState(Arena.FindBoss()).MaxHealth, FirstHealth);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossUnevenTest, "Hordespill.Boss.KommerEnGangVedUjevnBildefrekvens", BossTest::Flags)
+bool FBossUnevenTest::RunTest(const FString& Parameters)
+{
+	using namespace BossTest;
+	const float Rates[] = { 1.f / 240.f, 1.f / 20.f, 1.f / 60.f, 1.f / 10.f, 1.f / 144.f };
+	for (int32 Seed = 0; Seed < 3; ++Seed)
+	{
+		FArena Arena(EHordeKind::Bellwether, 180.f);
+		Arena.Player = FVector2f(2900.f, 2900.f);
+		int32 Arrivals = 0;
+		int32 Before = 0;
+		float ArrivedAt = 0.f;
+		bool bPaused = false;
+		for (int32 Frame = 0; Arena.RunTime < 200.f; ++Frame)
+		{
+			// Pause midt i varselet: klokka staar, saa ingenting skal komme.
+			if (!bPaused && Arena.RunTime > 179.f)
+			{
+				bPaused = true;
+				for (int32 Still = 0; Still < 600; ++Still) { Arena.Step(0.f); }
+				TestEqual(TEXT("Ingen boss under pausen"), Arena.CountBosses(), 0);
+			}
+			Arena.Step(Rates[(Frame + Seed) % UE_ARRAY_COUNT(Rates)]);
+			const int32 Now = Arena.CountBosses();
+			if (Now > Before) { ++Arrivals; ArrivedAt = Arena.RunTime; }
+			Before = Now;
+		}
+		TestEqual(TEXT("Bossen kommer en gang"), Arrivals, 1);
+		TestEqual(TEXT("Til rett tid"), ArrivedAt, 180.f, 0.3f);
+	}
 	return true;
 }
 

@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 
 /** Skjermene fra spillet aapnes til runden er i gang, og veien tilbake. Nye sider, valg og faner meldes inn i MenyMelding.h, ikke her. */
-enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result, Upgrade, Settings, Updates };
+enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result, Upgrade, Settings, Updates, Chest };
 
 enum class EMenyvalg : uint8 { Play, Characters, Settings, Updates, Quit, Resume, Restart, MainMenu };
 
@@ -34,7 +34,7 @@ public:
 	bool IsHoldingRun() const
 	{
 		const EMenyside Root = GetRoot();
-		return Root == EMenyside::Paused || Root == EMenyside::Upgrade || (Root == EMenyside::Playing && GetDepth() > 0);
+		return Root == EMenyside::Paused || Root == EMenyside::Upgrade || Root == EMenyside::Chest || (Root == EMenyside::Playing && GetDepth() > 0);
 	}
 	/** Characters er oppe, eller en side som er aapnet derfra. Da vises figuren som er bladd fram. */
 	bool IsBrowsing() const { return Side == EMenyside::Characters || Trail.ContainsByPredicate([](const FSpor& Step) { return Step.Side == EMenyside::Characters; }); }
@@ -68,6 +68,10 @@ public:
 	void MoveTab(int32 Step);
 	void ShowTab(EMenyfane NewTab);
 
+	/** Resultatet har to sider: tallene, og historien om runden. Tallene vises foerst. */
+	bool IsShowingRun() const { return bShowingRun; }
+	void ShowRun(bool bShow) { bShowingRun = bShow && Side == EMenyside::Result; }
+
 	/** Kamerareisen inn i runden er ferdig. */
 	void FinishEntering();
 	void PlayerDied();
@@ -77,6 +81,10 @@ public:
 	/** Alle valgene er tatt. */
 	void EndUpgrade();
 
+	/** En kiste er aapnet. false hvis en annen skjerm er oppe. Kort som kommer mens den vises, venter til den er lukket. */
+	bool OpenChest();
+	void CloseChest();
+
 private:
 	/** En skjerm man kommer tilbake til, slik den ble forlatt. */
 	struct FSpor
@@ -85,6 +93,7 @@ private:
 		EMenyfane Tab;
 		int32 Marked;
 		int32 Number;
+		bool bShowingRun;
 	};
 
 	/** Bytter skjerm og glemmer veien tilbake. */
@@ -102,4 +111,5 @@ private:
 	int32 NumCards = 0;
 	int32 Number = 1;
 	int32 LastNumber = 1;
+	bool bShowingRun = false;
 };
