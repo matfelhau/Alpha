@@ -131,4 +131,19 @@ bool FCooldownTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAbilityDamageSourceTest, "Hordespill.Evner.SkadenTellesPaaRiktigEvne", AbilityTest::Flags)
+bool FAbilityDamageSourceTest::RunTest(const FString& Parameters)
+{
+	const FVector2f Spot(200.f, 0.f);
+	FHordeSim Horde(1);
+	Horde.AddEnemy(Spot);
+	Horde.HitTrail(Spot, Spot, 75.f, 4.f, 0.5f, EHordeEffect::None);
+	Horde.HitTrail(Spot, Spot, 75.f, 4.f, 0.5f, EHordeEffect::None);
+	Horde.HitBurst(Spot, 100.f, 6.f, 0.f, 0.f, EHordeEffect::None);
+	TestEqual(TEXT("Sporet skader en gang per intervall"), static_cast<float>(Horde.GetDamageDone(EHordeDamage::Trail)), 4.f);
+	TestEqual(TEXT("Pulsen for seg"), static_cast<float>(Horde.GetDamageDone(EHordeDamage::Burst)), 6.f);
+	TestEqual(TEXT("Ingenting paa grunnangrepet"), static_cast<float>(Horde.GetDamageDone(EHordeDamage::Basic)), 0.f);
+	return true;
+}
+
 #endif

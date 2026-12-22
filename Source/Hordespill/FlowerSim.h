@@ -21,6 +21,8 @@ public:
 	static constexpr int32 MaxStanding = 200;
 	static constexpr float GrowTime = 0.35f;
 	static constexpr float WiltTime = 0.4f;
+	/** Minste avstand i cm. Doer mange paa samme sted, brer blomstene seg utover i stedet for aa dekke hverandre. */
+	static constexpr float Spacing = 50.f;
 	/** Plass til de som visner mens nye kommer. Er det fullt, forsvinner den eldste med en gang. */
 	static constexpr int32 MaxFlowers = MaxStanding + 100;
 
@@ -35,6 +37,8 @@ public:
 	static float GetSize(const FFlower& Flower);
 
 private:
+	bool IsFree(const FVector2f& Position) const;
+
 	TArray<FFlower> Flowers;
 	int32 Standing = 0;
 	int32 Planted = 0;

@@ -1,0 +1,23 @@
+[
+	{
+		"version": "v2",
+		"date": "2026-12-22",
+		"title": "Menus and characters",
+		"changes": [
+			"Title screen, main menu, pause and results",
+			"Characters page with Overview, Weapon, Talents and Awakening",
+			"Weapons are passive and no longer shown on characters"
+		]
+	},
+	{
+		"version": "v1",
+		"date": "2026-12-22",
+		"title": "First playable",
+		"changes": [
+			"Fight endless hordes with Aurora's fireballs",
+			"Collect EXP and level up",
+			"Open meadow in daylight",
+			"All text in English"
+		]
+	}
+]

@@ -2,10 +2,20 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "Engine/StaticMesh.h"
 #include "HordespillTypes.h"
+#include "Materials/MaterialInterface.h"
 
 namespace EffectLook
 {
+	/** Samme rosa og gult som lydringene til Lyric. */
+	const FColor Pink(0xFF, 0x2E, 0x9A);
+	const FColor Lemon(0xFF, 0xE8, 0x3C);
+	/** Lyst og gult, saa det skiller seg fra gresset. Knoppene i korall og krem er det som synes best. */
+	const FColor Leaf(0xA8, 0xE0, 0x3C);
+	const FColor LeafLight(0xE2, 0xF5, 0x7A);
+	const FColor Coral(0xFF, 0x6F, 0x7D);
+
 	constexpr int32 MaxWaves = 16;
 	constexpr int32 WaveParts = 36;
 	constexpr float WaveTime = 0.38f;
@@ -15,22 +25,61 @@ namespace EffectLook
 	constexpr int32 ManyEnemies = 500;
 	constexpr int32 MaxBalls = 9000;
 	constexpr int32 MaxCones = 8000;
+
+	/** Hvor hoeyt kroppen er mot en vanlig fiende med samme radius, saa flammene sitter paa ryggen. Lampwisp svever. */
+	constexpr double BodyHeight[EnemyKinds::Num] = { 1.0, 0.95, 0.85, 0.75, 1.55, 1.0, 1.0 };
+	/** Delene slutter aa vokse her. Paa stoerre fiender blir det flere av dem i stedet. */
+	constexpr double MaxPartSize = 1.5;
+
+	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
+
+	FVector Around(double Angle, double Radius, double Z) { return FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, Z); }
+	/** Kjeglen peker oppover, og toppen heller Lean radianer bort fra midten i retningen Angle. */
+	FQuat LeanOut(double Angle, double Lean) { return FQuat(FVector(-FMath::Sin(Angle), FMath::Cos(Angle), 0.0), Lean); }
 }
 
 AEffectManager::AEffectManager()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Rot"));
-	BallMesh = FInstancePool::Make(*this, TEXT("EffektKuler"));
-	ConeMesh = FInstancePool::Make(*this, TEXT("EffektKjegler"));
+	BallMesh = MakeMesh(TEXT("EffektKuler"));
+	ConeMesh = MakeMesh(TEXT("EffektKjegler"));
+}
+
+UInstancedStaticMeshComponent* AEffectManager::MakeMesh(const TCHAR* Name)
+{
+	UInstancedStaticMeshComponent* Mesh = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
+	Mesh->SetupAttachment(RootComponent);
+	Mesh->SetMobility(EComponentMobility::Movable);
+	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->SetGenerateOverlapEvents(false);
+	Mesh->SetCanEverAffectNavigation(false);
+	Mesh->SetCastShadow(false);
+	Mesh->bDisableCollision = true;
+	Mesh->bReceivesDecals = false;
+	Mesh->bAffectDistanceFieldLighting = false;
+	Mesh->bAffectDynamicIndirectLighting = false;
+	Mesh->bVisibleInRayTracing = false;
+	return Mesh;
 }
 
 void AEffectManager::BeginPlay()
 {
 	Super::BeginPlay();
-	Balls.SetUp(BallMesh, TEXT("/Engine/BasicShapes/Sphere.Sphere"), EffectLook::MaxBalls);
-	Cones.SetUp(ConeMesh, TEXT("/Engine/BasicShapes/Cone.Cone"), EffectLook::MaxCones);
+	SetUp(Balls, BallMesh, TEXT("/Engine/BasicShapes/Sphere.Sphere"), EffectLook::MaxBalls);
+	SetUp(Cones, ConeMesh, TEXT("/Engine/BasicShapes/Cone.Cone"), EffectLook::MaxCones);
 	Waves.Reserve(EffectLook::MaxWaves);
+}
+
+void AEffectManager::SetUp(FPool& Pool, UInstancedStaticMeshComponent* Mesh, const TCHAR* MeshPath, int32 Count)
+{
+	if (UStaticMesh* Shape = LoadObject<UStaticMesh>(nullptr, MeshPath)) { Mesh->SetStaticMesh(Shape); }
+	if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Hordespill::ToonInstancedMaterialPath)) { Mesh->SetMaterial(0, Material); }
+	Pool.Mesh = Mesh;
+	Pool.Transforms.Init(EffectLook::Hidden, Count);
+	Pool.Data.Init(0.f, Count * Hordespill::ToonCustomDataFloats);
+	Mesh->SetNumCustomDataFloats(Hordespill::ToonCustomDataFloats);
+	Mesh->AddInstances(Pool.Transforms, false, false, false);
 }
 
 void AEffectManager::ResetForRun()
@@ -48,17 +97,17 @@ void AEffectManager::AddWave(const FHordeWave& Wave)
 
 void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde)
 {
-	if (!Balls.IsSetUp()) { return; }
+	if (!Balls.Mesh) { return; }
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
 	Flowers.Step(DeltaSeconds);
 
-	Balls.Begin();
-	Cones.Begin();
+	Balls.Used = 0;
+	Cones.Used = 0;
 	DrawWaves();
 	DrawFlowers();
 	DrawEnemies(Horde);
-	Balls.Flush();
-	Cones.Flush();
+	Flush(Balls);
+	Flush(Cones);
 
 	// Eldes etter tegningen, saa en ny boelge vises fra starten.
 	for (int32 Index = Waves.Num() - 1; Index >= 0; --Index)
@@ -74,14 +123,15 @@ FLinearColor AEffectManager::TintBody(const FLinearColor& Base, bool bBurning, i
 	OutGlow = 0.f;
 	if (bRooted)
 	{
-		Color = FMath::Lerp(Color, FLinearColor(ElementLook::Leaf), 0.6f);
-		OutGlow = 0.15f;
+		// Lys og gulhvit, for groent forsvinner mot gresset.
+		Color = FMath::Lerp(Color, FMath::Lerp(FLinearColor(EffectLook::LeafLight), FLinearColor(Hordespill::Cream), 0.5f), 0.7f);
+		OutGlow = 0.3f;
 	}
 	if (Charges > 0)
 	{
 		const float Loaded = static_cast<float>(Charges) / ElementEffects::MaxCharges;
-		Color = FMath::Lerp(Color, FLinearColor(ElementLook::Pink), 0.15f + 0.65f * Loaded);
-		OutGlow = FMath::Max(OutGlow, 0.8f * Loaded);
+		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Pink), 0.45f + 0.45f * Loaded);
+		OutGlow = FMath::Max(OutGlow, 0.25f + 0.75f * Loaded);
 	}
 	if (bBurning)
 	{
@@ -94,7 +144,6 @@ FLinearColor AEffectManager::TintBody(const FLinearColor& Base, bool bBurning, i
 void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 {
 	using namespace EffectLook;
-	using namespace ElementLook;
 	const FLinearColor FlameOuter = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
 	const FLinearColor FlameInner(Hordespill::Yellow);
 	const FLinearColor LeafColor(Leaf);
@@ -118,43 +167,59 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 		const FVector Ground(Flat.X, Flat.Y, 0.0);
 		const double Size = Horde.GetRadius(Index) / Hordespill::EnemyRadius;
 		const double Phase = State.Variation * UE_DOUBLE_TWO_PI;
+		const double PartSize = FMath::Min(Size, MaxPartSize);
+		const double Height = Size * BodyHeight[static_cast<int32>(State.Kind)];
+		// 1 for alle paa vanlig stoerrelse.
+		const int32 More = Size > MaxPartSize ? FMath::Min(3, FMath::CeilToInt32(Size / MaxPartSize)) : 1;
 
 		if (On.Burn > 0.f)
 		{
 			// Flammene krymper den siste biten, saa man ser at det snart er over.
-			const double Strength = Size * (0.45 + 0.55 * FMath::Min(1.f, On.Burn / 0.8f)) * (Flames == 1 ? 1.35 : 1.0);
-			for (int32 Flame = 0; Flame < Flames; ++Flame)
+			const double Strength = PartSize * (0.45 + 0.55 * FMath::Min(1.f, On.Burn / 0.8f)) * (Flames == 1 ? 1.35 : 1.0);
+			const int32 AllFlames = More > 1 ? 3 * More : Flames;
+			for (int32 Flame = 0; Flame < AllFlames; ++Flame)
 			{
-				const double Angle = Phase + UE_DOUBLE_TWO_PI * Flame / 3.0;
+				const double Angle = Phase + UE_DOUBLE_TWO_PI * Flame / (3.0 * More);
 				const double Flicker = 1.0 + 0.28 * FMath::Sin(Clock * (17.0 + 3.0 * Flame) + Phase * 5.0 + Flame * 2.1);
-				const double Tall = (Flame == 0 ? 66.0 : 48.0) * Strength * Flicker;
-				const FVector Foot = Ground + Around(Angle, Flames == 1 ? 0.0 : 20.0 * Size, 52.0 * Size);
+				const double Tall = (Flame % 3 == 0 ? 66.0 : 48.0) * Strength * Flicker;
+				const FVector Foot = Ground + Around(Angle, AllFlames == 1 ? 0.0 : 22.0 * Size, 60.0 * Height);
 				const FQuat Lean = LeanOut(Clock * 3.0 + Phase + Flame, 0.16);
-				Cones.Push(Foot + FVector(0.0, 0.0, Tall * 0.5), FVector(34.0 * Strength, 34.0 * Strength, Tall), Lean, FlameOuter, 1.4f);
-				// Den gule kjernen er bredere nede og lavere, saa den synes foran den oransje.
-				if (!bMany) { Balls.Push(Foot + FVector(-13.0, 0.0, Tall * 0.16), FVector(21.0, 21.0, 30.0) * Strength, Lean, FlameInner, 2.0f); }
+				Push(Cones, Foot + FVector(0.0, 0.0, Tall * 0.5), FVector(34.0 * Strength, 34.0 * Strength, Tall), Lean, FlameOuter, 1.4f);
+				// Gul kjerne med samme form, foran den oransje sett fra kameraet.
+				if (!bMany) { Push(Cones, Foot + FVector(-9.0 * Strength, 0.0, Tall * 0.3), FVector(20.0 * Strength, 20.0 * Strength, Tall * 0.55), Lean, FlameInner, 2.0f); }
 			}
 		}
 		if (On.Charges > 0)
 		{
-			// En kule per ladning i ring over hodet, saa man kan telle dem.
+			// En kule per ladning, tett over hodet saa de ikke ser ut til aa hoere til naboen.
 			for (int32 Charge = 0; Charge < On.Charges; ++Charge)
 			{
 				const double Angle = Clock * 4.0 + UE_DOUBLE_TWO_PI * Charge / (ElementEffects::MaxCharges - 1);
 				const double Beat = 1.0 + 0.2 * FMath::Sin(Clock * 14.0 + Charge);
-				Balls.Push(Ground + Around(Angle, 34.0 * Size, 112.0 * Size), FVector(19.0 * Size * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
+				Push(Balls, Ground + Around(Angle, 21.0 * PartSize, 88.0 * Height), FVector(25.0 * PartSize * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
 			}
 		}
 		if (On.Root > 0.f)
 		{
 			// Skyter opp av bakken og griper innover. Synker igjen rett foer den slipper.
 			const double Up = FMath::Min(1.0, On.RootAge / 0.12) * FMath::Min(1.0, On.Root / 0.2);
-			for (int32 Vine = 0; Vine < Vines; ++Vine)
+			// Et skraatt baand av ranker rundt kroppen, saa det leses som at den er bundet.
+			const int32 Knots = bMany && More == 1 ? 0 : 9 * More;
+			for (int32 Knot = 0; Knot < Knots; ++Knot)
 			{
-				const double Angle = Phase + UE_DOUBLE_TWO_PI * Vine / Vines;
-				const double Tall = (Vine % 2 == 0 ? 74.0 : 56.0) * Size * Up;
-				Cones.Push(Ground + Around(Angle, 46.0 * Size, Tall * 0.45), FVector(20.0 * Size, 20.0 * Size, Tall), LeanOut(Angle, -0.38), Vine % 2 == 0 ? LeafColor : LeafLightColor, 0.8f);
-				Balls.Push(Ground + Around(Angle, 30.0 * Size, Tall * 0.92), FVector(20.0 * Size * Up), FQuat::Identity, Vine % 2 == 0 ? BudColor : CreamColor, 0.9f);
+				const double Angle = Phase + UE_DOUBLE_TWO_PI * Knot / Knots;
+				const FVector Place = Around(Angle, 45.0 * Size, (34.0 + 13.0 * FMath::Sin(Angle * 2.0 + Phase)) * Size);
+				Push(Balls, Ground + Place, FVector(13.0, 36.0, 13.0) * PartSize * Up, FQuat(FVector::UpVector, Angle), Knot % 3 == 0 ? BudColor : LeafColor, 0.8f);
+			}
+			const int32 AllVines = More > 1 ? 6 * More : Vines;
+			// Rotfestet rett utenfor kroppen, ogsaa naar de er tynnere enn den.
+			const double VineLean = 24.0 * PartSize;
+			for (int32 Vine = 0; Vine < AllVines; ++Vine)
+			{
+				const double Angle = Phase + UE_DOUBLE_TWO_PI * Vine / AllVines;
+				const double Tall = (Vine % 2 == 0 ? 74.0 : 56.0) * (More > 1 ? 0.5 * (Size + PartSize) : Size) * Up;
+				Push(Cones, Ground + Around(Angle, 54.0 * Size, Tall * 0.42), FVector(24.0 * PartSize, 24.0 * PartSize, Tall), LeanOut(Angle, -0.55), Vine % 2 == 0 ? LeafColor : LeafLightColor, 0.8f);
+				Push(Balls, Ground + Around(Angle, 54.0 * Size - VineLean, Tall * 0.92), FVector(20.0 * PartSize * Up), FQuat::Identity, Vine % 2 == 0 ? BudColor : CreamColor, 0.9f);
 			}
 		}
 	}
@@ -163,7 +228,6 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 void AEffectManager::DrawWaves()
 {
 	using namespace EffectLook;
-	using namespace ElementLook;
 	const FLinearColor PinkColor(Pink);
 	const FLinearColor LemonColor(Lemon);
 	for (const FWaveLook& Look : Waves)
@@ -178,9 +242,9 @@ void AEffectManager::DrawWaves()
 		{
 			const double Angle = UE_DOUBLE_TWO_PI * Part / WaveParts;
 			const FQuat Turn(FVector::UpVector, Angle);
-			Balls.Push(Center + Around(Angle, Radius, 0.0), FVector(Thick, Length, Thick), Turn, PinkColor, 1.8f);
+			Push(Balls, Center + Around(Angle, Radius, 0.0), FVector(Thick, Length, Thick), Turn, PinkColor, 1.8f);
 			// Taggete krone, saa den skiller seg fra den jevne lydringen.
-			if (Part % 3 == 0) { Cones.Push(Center + Around(Angle, Radius, Thick), FVector(Thick * 0.8, Thick * 0.8, Thick * 2.6), LeanOut(Angle, 0.5), LemonColor, 1.8f); }
+			if (Part % 3 == 0) { Push(Cones, Center + Around(Angle, Radius, Thick), FVector(Thick * 0.8, Thick * 0.8, Thick * 2.6), LeanOut(Angle, 0.5), LemonColor, 1.8f); }
 		}
 	}
 }
@@ -188,25 +252,51 @@ void AEffectManager::DrawWaves()
 void AEffectManager::DrawFlowers()
 {
 	using namespace EffectLook;
-	using namespace ElementLook;
 	const FLinearColor LeafColor(Leaf);
 	const FLinearColor Center(Hordespill::Yellow);
 	for (const FFlower& Flower : Flowers.GetFlowers())
 	{
-		const double Size = FFlowerSim::GetSize(Flower) * (1.1 + 0.35 * Flower.Variation);
+		const double Size = FFlowerSim::GetSize(Flower) * (0.8 + 0.25 * Flower.Variation);
 		if (Size <= 0.01) { continue; }
 		const FLinearColor Petal = Flower.Variation < 0.5f ? FLinearColor(Coral) : FLinearColor(Hordespill::Cream);
 		const double Turn = Flower.Variation * UE_DOUBLE_TWO_PI + 0.12 * FMath::Sin(Clock * 1.6 + Flower.Variation * 9.0);
 		const FVector Ground(Flower.Position.X, Flower.Position.Y, 0.0);
 		const FVector Head = Ground + FVector(0.0, 0.0, 30.0 * Size);
-		Cones.Push(Ground + FVector(0.0, 0.0, 15.0 * Size), FVector(11.0, 11.0, 32.0) * Size, FQuat::Identity, LeafColor, 0.1f);
+		Push(Cones, Ground + FVector(0.0, 0.0, 15.0 * Size), FVector(11.0, 11.0, 32.0) * Size, FQuat::Identity, LeafColor, 0.1f);
 		for (int32 Index = 0; Index < Petals; ++Index)
 		{
 			const double Angle = Turn + UE_DOUBLE_TWO_PI * Index / Petals;
 			// Kronbladene er lange utover, flate, og loeftet litt i tuppen.
 			const FQuat Rotation = FQuat(FVector::UpVector, Angle) * FQuat(FVector::RightVector, -0.3);
-			Balls.Push(Head + Around(Angle, 17.0 * Size, 3.0 * Size), FVector(30.0, 20.0, 7.0) * Size, Rotation, Petal, 0.6f);
+			Push(Balls, Head + Around(Angle, 17.0 * Size, 3.0 * Size), FVector(30.0, 20.0, 7.0) * Size, Rotation, Petal, 0.6f);
 		}
-		Balls.Push(Head + FVector(0.0, 0.0, 5.0 * Size), FVector(15.0, 15.0, 10.0) * Size, FQuat::Identity, Center, 0.8f);
+		Push(Balls, Head + FVector(0.0, 0.0, 5.0 * Size), FVector(15.0, 15.0, 10.0) * Size, FQuat::Identity, Center, 0.8f);
+	}
+}
+
+void AEffectManager::Push(FPool& Pool, const FVector& Location, const FVector& Diameter, const FQuat& Rotation, const FLinearColor& Color, float Glow)
+{
+	if (Pool.Used >= Pool.Transforms.Num()) { return; }
+	// Grunnformene er 100 cm.
+	Pool.Transforms[Pool.Used] = FTransform(Rotation, Location, Diameter / 100.0);
+	float* Values = &Pool.Data[Pool.Used * Hordespill::ToonCustomDataFloats];
+	Values[0] = Color.R;
+	Values[1] = Color.G;
+	Values[2] = Color.B;
+	Values[3] = 0.f;
+	Values[4] = Glow;
+	++Pool.Used;
+}
+
+void AEffectManager::Flush(FPool& Pool)
+{
+	for (int32 Index = Pool.Used; Index < Pool.LastUsed; ++Index) { Pool.Transforms[Index] = EffectLook::Hidden; }
+	const int32 Changed = FMath::Max(Pool.Used, Pool.LastUsed);
+	Pool.LastUsed = Pool.Used;
+	if (Changed == 0) { return; }
+	Pool.Mesh->BatchUpdateInstancesTransforms(0, TArrayView<const FTransform>(Pool.Transforms.GetData(), Changed), false, false, true);
+	if (Pool.Used > 0)
+	{
+		Pool.Mesh->SetCustomData(0, Pool.Used - 1, TConstArrayView<float>(Pool.Data.GetData(), Pool.Used * Hordespill::ToonCustomDataFloats), false);
 	}
 }

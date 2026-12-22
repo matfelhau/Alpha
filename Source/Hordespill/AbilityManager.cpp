@@ -2,11 +2,15 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "HordeGameMode.h"
+#include "HordeHUD.h"
 #include "HordeManager.h"
 #include "HordeRoster.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Meny/RundeVisning.h"
+#include "Upgrades/UpgradeSim.h"
 
 namespace AbilityLook
 {
@@ -103,30 +107,33 @@ void AAbilityManager::Tick(float DeltaSeconds)
 	if (!bSlotsReady) { SetUpSlots(); }
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
 
+	const FUpgradeFactors& Factors = GameMode->GetFactors();
+	TrailScale = Factors.Area;
 	const bool bFighting = Ildri->IsAlive() && !GameMode->IsRunOver();
 	if (!bFighting) { Trail.End(); }
 	Trail.Step(DeltaSeconds, FVector2f(FVector2D(Ildri->GetActorLocation())), [&](const FVector2f& Start, const FVector2f& End)
 	{
 		if (!bFighting) { return; }
 		const FTrailSettings& Settings = Trail.GetSettings();
-		Horde->HitTrail(Start, End, Settings.Radius, Settings.Damage, Settings.Interval, TrailEffect);
+		Horde->HitTrail(Start, End, Settings.Radius * Factors.Area, Settings.Damage * Factors.Damage, Settings.Interval, TrailEffect);
 	});
 
 	for (int32 Index = 0; Index < NumSlots; ++Index)
 	{
 		FSlot& Slot = Slots[Index];
 		if (!Slot.IsUsed()) { continue; }
-		const bool bWasReady = Slot.Cooldown.IsReady();
-		if (bFighting) { Slot.Cooldown.Step(DeltaSeconds); }
-		Slot.ReadyAge = !bWasReady && Slot.Cooldown.IsReady() ? 0.f : Slot.ReadyAge + DeltaSeconds;
+		// Tempo gjoer ventetiden kortere.
+		if (bFighting) { Slot.Cooldown.Step(DeltaSeconds * Factors.AttackSpeed); }
 		// Automatiske kjoeringer bruker alt saa snart det er klart.
 		if (bFighting && (Pressed[Index] > 0.f || Ildri->IsAutopilot()) && Slot.Cooldown.TryUse())
 		{
 			Pressed[Index] = 0.f;
-			Use(Slot.Ability, *Ildri, *Horde);
+			Use(Slot.Ability, *Ildri, *Horde, Factors);
 		}
 		Pressed[Index] = FMath::Max(0.f, Pressed[Index] - DeltaSeconds);
 	}
+
+	ShowSlots(Factors.AttackSpeed);
 
 	Balls.Begin();
 	Cones.Begin();
@@ -141,7 +148,7 @@ void AAbilityManager::Tick(float DeltaSeconds)
 	}
 }
 
-void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde)
+void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors)
 {
 	const FVector2f Position(FVector2D(Ildri.GetActorLocation()));
 	const EHordeEffect Effect = EffectFor(Ildri.GetElement());
@@ -152,11 +159,27 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 	}
 	else if (Ability == AbilityLook::BurstName)
 	{
-		const int32 Hits = Horde.HitBurst(Position, Burst.Radius, Burst.Damage, Burst.Bonus, Burst.Knockback, Effect);
+		const int32 Hits = Horde.HitBurst(Position, Burst.Radius * Factors.Area, Burst.Damage * Factors.Damage, Burst.Bonus * Factors.Damage, Burst.Knockback, Effect);
 		if (Bursts.Num() >= AbilityLook::MaxBursts) { Bursts.RemoveAt(0, EAllowShrinking::No); }
-		Bursts.Add({ Position, Effect, 0.f });
+		Bursts.Add({ Position, Effect, Burst.Radius * Factors.Area, 0.f });
 		Ildri.AddCameraKick(Hits > 0 ? 0.45f : 0.2f);
 	}
+}
+
+void AAbilityManager::ShowSlots(float Speed) const
+{
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	AHordeHUD* Hud = Player ? Player->GetHUD<AHordeHUD>() : nullptr;
+	if (!Hud) { return; }
+	static const TCHAR* const Keys[NumSlots] = { TEXT("Q"), TEXT("E") };
+	const float Pace = FMath::Max(0.01f, Speed);
+	TArray<FRundeEvne> Shown;
+	for (int32 Index = 0; Index < NumSlots; ++Index)
+	{
+		const FSlot& Slot = Slots[Index];
+		if (Slot.IsUsed()) { Shown.Add({ Slot.Ability, Keys[Index], Slot.Cooldown.Length / Pace, Slot.Cooldown.Left / Pace }); }
+	}
+	Hud->SetAbilities(Shown);
 }
 
 void AAbilityManager::PushGrowth(const FVector& Ground, double Tall, double Seed, EHordeEffect Effect)
@@ -204,13 +227,13 @@ void AAbilityManager::DrawTrail()
 		const FVector Ground(Point.Position.X, Point.Position.Y, 0.0);
 		// Fast tilfeldig tall per sted, saa ingenting hopper naar de eldste punktene fjernes.
 		const double Seed = FMath::Frac(Point.Position.X * 0.0137f + Point.Position.Y * 0.0213f) * UE_DOUBLE_TWO_PI;
-		const double Width = Settings.Radius * 2.0 * (0.55 + 0.45 * Strength);
+		const double Width = Settings.Radius * TrailScale * 2.0 * (0.55 + 0.45 * Strength);
 		// Flat glo paa bakken viser hvor bredt sporet er.
 		Balls.Push(Ground + FVector(0.0, 0.0, 1.0), FVector(Width, Width, 7.0 * Strength), FQuat::Identity, FMath::Lerp(Outer, Inner, 0.25f), 0.5f);
 		for (int32 Part = 0; Part < 3; ++Part)
 		{
 			const double Angle = Seed + UE_DOUBLE_TWO_PI * Part / 3.0;
-			PushGrowth(Ground + Around(Angle, Settings.Radius * 0.55, 0.0), (52.0 + 14.0 * FMath::Sin(Seed * 3.0 + Part)) * Strength, Seed + Part * 2.1, TrailEffect);
+			PushGrowth(Ground + Around(Angle, Settings.Radius * TrailScale * 0.55, 0.0), (52.0 + 14.0 * FMath::Sin(Seed * 3.0 + Part)) * Strength, Seed + Part * 2.1, TrailEffect);
 		}
 	}
 }
@@ -225,7 +248,7 @@ void AAbilityManager::DrawBursts()
 		AbilityLook::GetColors(Look.Effect, Outer, Inner);
 		const double Time = Look.Age / AbilityLook::BurstTime;
 		const double Out = 1.0 - FMath::Cube(1.0 - Time);
-		const double Radius = Burst.Radius * (0.1 + 0.9 * Out);
+		const double Radius = Look.Radius * (0.1 + 0.9 * Out);
 		const double Fade = 1.0 - Time * Time;
 		const double Length = UE_DOUBLE_TWO_PI * Radius / AbilityLook::BurstParts * 1.5;
 		const FVector Center(Look.Center.X, Look.Center.Y, 0.0);

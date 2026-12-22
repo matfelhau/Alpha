@@ -46,7 +46,19 @@ void FPickupSim::Drop(EPickupType Type, const FVector2f& Position, int32 Value)
 	Item.Velocity = FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Speed;
 }
 
-void FPickupSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool bCollect, TArray<FPickup>& Collected)
+void FPickupSim::DropSplit(EPickupType Type, const FVector2f& Position, int32 Value, float Spread)
+{
+	const int32 Pieces = FMath::Min(Value, MaxSplit);
+	for (int32 Index = 0; Index < Pieces; ++Index)
+	{
+		// En alene ligger midt paa, flere ligger i ring.
+		const float Angle = UE_TWO_PI * static_cast<float>(Index) / static_cast<float>(Pieces);
+		const FVector2f Offset = FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * (Pieces > 1 ? Spread : 0.f);
+		Drop(Type, Position + Offset, Value / Pieces + (Index < Value % Pieces ? 1 : 0));
+	}
+}
+
+void FPickupSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool bCollect, TArray<FPickup>& Collected, float AttractFactor)
 {
 	using namespace PickupSimPriv;
 	constexpr float Limit = Hordespill::ArenaHalfSize - 30.f;
@@ -68,7 +80,7 @@ void FPickupSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool 
 		const float DistanceSquared = ToPlayer.SizeSquared();
 		if (Item.PullTime < 0.f)
 		{
-			if (DistanceSquared > FMath::Square(Rules.AttractRadius)) { continue; }
+			if (DistanceSquared > FMath::Square(Rules.AttractRadius * AttractFactor)) { continue; }
 			Item.PullTime = 0.f;
 		}
 		Item.PullTime += DeltaSeconds;

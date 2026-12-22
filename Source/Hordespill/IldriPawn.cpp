@@ -116,7 +116,13 @@ void AIldriPawn::BeginPlay()
 
 float AIldriPawn::GetMaxHealth() const
 {
-	return Hordespill::PlayerMaxHealth;
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	return Hordespill::PlayerMaxHealth * (GameMode ? GameMode->GetFactors().MaxHealth : 1.f);
+}
+
+void AIldriPawn::Heal(float Amount)
+{
+	if (IsAlive() && Amount > 0.f) { Health = FMath::Min(GetMaxHealth(), Health + Amount); }
 }
 
 void AIldriPawn::ShowSelected()
@@ -391,7 +397,9 @@ void AIldriPawn::TickMovement(float DeltaSeconds)
 	if (IsAlive()) { Input = bAutopilot ? AutopilotInput(DeltaSeconds) : ReadMoveInput(); }
 
 	const FVector OldVelocity = MoveVelocity;
-	MoveVelocity = FMath::VInterpConstantTo(OldVelocity, Input * Hordespill::PlayerSpeed, DeltaSeconds, Hordespill::PlayerSpeed / IldriPawnPriv::AccelerationTime);
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const float Speed = Hordespill::PlayerSpeed * (GameMode ? GameMode->GetFactors().MoveSpeed : 1.f);
+	MoveVelocity = FMath::VInterpConstantTo(OldVelocity, Input * Speed, DeltaSeconds, Speed / IldriPawnPriv::AccelerationTime);
 
 	FVector Location = GetActorLocation() + (OldVelocity + MoveVelocity) * (0.5 * DeltaSeconds);
 	const double Limit = Hordespill::ArenaHalfSize - Hordespill::PlayerRadius;
@@ -433,6 +441,7 @@ void AIldriPawn::TickFigure(float DeltaSeconds)
 		State.TimeSinceDeath = TimeSinceDeath;
 		FlameLit = FMath::FInterpConstantTo(FlameLit, bFlameWanted ? 1.f : 0.f, DeltaSeconds, 1.6f);
 		State.FlameLit = FlameLit;
+		State.bLively = bLively;
 		State.bAlive = IsAlive();
 		Figure->UpdateFigure(State, DeltaSeconds);
 		return;

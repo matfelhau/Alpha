@@ -84,10 +84,15 @@ void APickupManager::Drop(EPickupType Type, const FVector& Location, int32 Value
 	Sim.Drop(Type, FVector2f(FVector2D(Location)), Value);
 }
 
+void APickupManager::DropSplit(EPickupType Type, const FVector& Location, int32 Value, float Spread)
+{
+	Sim.DropSplit(Type, FVector2f(FVector2D(Location)), Value, Spread);
+}
+
 void APickupManager::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	if (!Ildri) { return; }
 	if (!bLinked)
@@ -104,21 +109,23 @@ void APickupManager::Tick(float DeltaSeconds)
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
 	LevelUpAge += DeltaSeconds;
 	Collected.Reset();
-	Sim.Step(DeltaSeconds, FVector2f(FVector2D(Ildri->GetActorLocation())), Ildri->IsAlive() && !GameMode->IsRunOver(), Collected);
+	Sim.Step(DeltaSeconds, FVector2f(FVector2D(Ildri->GetActorLocation())), Ildri->IsAlive() && !GameMode->IsRunOver(), Collected, GameMode->GetFactors().PickupRadius);
 	int32 Exp = 0;
 	for (const FPickup& Item : Collected)
 	{
 		if (Item.Type == EPickupType::Exp) { Exp += Item.Value; }
 	}
-	if (Exp > 0 && Progress.Add(Exp) > 0)
+	const int32 Levels = Exp > 0 ? Progress.Add(Exp) : 0;
+	if (Levels > 0)
 	{
-		// Her kommer valget mellom tre oppgraderinger senere. Naa bare en tydelig markering.
 		LevelUpAge = 0.f;
 		Ildri->AddCameraKick(0.35f);
 		UE_LOG(LogTemp, Display, TEXT("NIVAA %d"), Progress.GetLevel());
 	}
 	Draw();
 	DrawLevelUp();
+	// Til slutt, for kortene stopper runden.
+	if (Levels > 0) { GameMode->NotifyLevelsGained(Levels); }
 }
 
 void APickupManager::Draw()

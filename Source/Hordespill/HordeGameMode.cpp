@@ -14,6 +14,7 @@
 #include "LandskapActor.h"
 #include "Meny/MenyActor.h"
 #include "PickupManager.h"
+#include "Upgrades/HordeUpgrades.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
@@ -39,9 +40,21 @@ AHordeGameMode::AHordeGameMode()
 	HUDClass = AHordeHUD::StaticClass();
 }
 
+TArray<AActor*> AHordeGameMode::GetRunActors() const
+{
+	TArray<AActor*> Actors;
+	Actors.Add(Horde.Get());
+	Actors.Add(Fireballs.Get());
+	Actors.Add(Chords.Get());
+	Actors.Add(Abilities.Get());
+	Actors.Add(Pickups.Get());
+	return Actors;
+}
+
 void AHordeGameMode::StartPlay()
 {
 	UWorld* World = GetWorld();
+	Upgrades = NewObject<UHordeUpgrades>(this);
 	// Landskapet trenger skogpakken. -HordeArena viser den gamle arenaen.
 	if (ALandskapActor::IsAvailable() && !FParse::Param(FCommandLine::Get(), TEXT("HordeArena"))) { Arena = World->SpawnActor<ALandskapActor>(); }
 	else { Arena = World->SpawnActor<AArenaActor>(); }
@@ -52,6 +65,8 @@ void AHordeGameMode::StartPlay()
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
 	if (AMenyActor::IsWanted()) { Menu = World->SpawnActor<AMenyActor>(); }
+	Upgrades->SetMenu(Menu);
+	Upgrades->ResetForRun();
 
 	// -HordeBench=100,500,1000 maaler bildetid med fast bestand og avslutter.
 	// -HordeShots=3,10,30 tar skjermbilder etter saa mange sekunder. -HordeQuit avslutter etterpaa.
@@ -124,8 +139,21 @@ void AHordeGameMode::NotifyPlayerDied()
 {
 	if (bRunOver) { return; }
 	bRunOver = true;
+	Upgrades->NotifyPlayerDied();
 	UE_LOG(LogHordespill, Display, TEXT("RUNDE SLUTT tid=%.1f drept=%d levende=%d"), RunTime, Horde->GetKillCount(), Horde->GetAliveCount());
 	if (Menu) { Menu->NotifyPlayerDied(); }
+}
+
+const FUpgradeFactors& AHordeGameMode::GetFactors() const
+{
+	static const FUpgradeFactors None;
+	return Upgrades ? Upgrades->GetFactors() : None;
+}
+
+void AHordeGameMode::NotifyLevelsGained(int32 Levels)
+{
+	// Ytelsestesten skal maale det samme hver gang.
+	if (BenchCounts.Num() == 0 && !bRunOver) { Upgrades->AddLevels(Levels); }
 }
 
 void AHordeGameMode::OpenPauseMenu()
@@ -138,6 +166,8 @@ void AHordeGameMode::RestartRun()
 {
 	RunTime = 0.f;
 	bRunOver = false;
+	// Foerst, saa figuren starter med vanlig liv.
+	Upgrades->ResetForRun();
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
 	Chords->ResetForRun();

@@ -1,10 +1,11 @@
 #include "ChordSim.h"
 
-void FChordSim::Play(const FVector2f& Center, int64 Beat, float Age)
+void FChordSim::Play(const FVector2f& Center, int64 Beat, float Age, float Area)
 {
 	FChordRing& Ring = Rings.AddDefaulted_GetRef();
 	Ring.Center = Center;
 	Ring.Beat = Beat;
+	Ring.Area = Area;
 	Ring.Age = FMath::Max(0.f, Age);
 	Ring.Struck.Init(false, FHordeSim::MaxSlots);
 }

@@ -8,6 +8,7 @@
 #include "AbilityManager.generated.h"
 
 class AHordeManager;
+struct FUpgradeFactors;
 class AIldriPawn;
 class UInstancedStaticMeshComponent;
 
@@ -28,8 +29,6 @@ public:
 		/** Tom naar figuren ikke har noe her ennaa. */
 		FName Ability;
 		FAbilityCooldown Cooldown;
-		/** Sekunder siden den ble klar, til et lite blink i HUD-en. */
-		float ReadyAge = 1000.f;
 		bool IsUsed() const { return !Ability.IsNone(); }
 	};
 
@@ -50,11 +49,14 @@ private:
 	{
 		FVector2f Center = FVector2f(0.f, 0.f);
 		EHordeEffect Effect = EHordeEffect::None;
+		float Radius = 0.f;
 		float Age = 0.f;
 	};
 
 	void SetUpSlots();
-	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde);
+	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
+	/** Rutene for Q og E under spillet. Tom naar figuren ikke har noen. */
+	void ShowSlots(float Speed) const;
 	void DrawTrail();
 	void DrawBursts();
 	/** Det som staar opp av bakken i sporet og pulsen: flammer, lydstolper eller spirer. */
@@ -70,6 +72,8 @@ private:
 	FBurstSettings Burst;
 	TArray<FBurstLook> Bursts;
 	EHordeEffect TrailEffect = EHordeEffect::None;
+	/** Reach gjoer sporet bredere. */
+	float TrailScale = 1.f;
 	float Clock = 0.f;
 	/** Hvor lenge et trykk rett foer evnen er klar, fortsatt gjelder. */
 	float Pressed[NumSlots] = {};
