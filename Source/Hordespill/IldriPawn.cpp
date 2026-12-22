@@ -23,6 +23,7 @@
 #include "InputModifiers.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Meny/MenyActor.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -111,6 +112,11 @@ void AIldriPawn::BeginPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("HordeVinkel="), NearPitch);
 	FParse::Value(FCommandLine::Get(), TEXT("HordeRundt="), NearYaw);
 	ResetForRun();
+	if (UHordeSelection* Selection = UHordeSelection::Get(this))
+	{
+		Selection->OnSelectionChanged.AddWeakLambda(this, [this](const FHordeCharacter&) { ShowChoice(); });
+		Selection->OnElementChanged.AddWeakLambda(this, [this](FName, EHordeElement) { ShowChoice(); });
+	}
 }
 
 float AIldriPawn::GetMaxHealth() const
@@ -151,6 +157,18 @@ void AIldriPawn::ShowSelected()
 	Figure->DestroyComponent();
 	Figure = nullptr;
 	BuildFigure();
+}
+
+void AIldriPawn::ShowChoice()
+{
+	// En runde som er i gang, beholder figuren og elementet til neste start.
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const AMenyActor* Menu = GameMode ? GameMode->GetMenu() : nullptr;
+	if (GameMode && (!Menu || !Menu->IsBeforeRun())) { return; }
+	ShowSelected();
+	if (Figure) { Figure->SnapFigure(); }
+	TickFigure(0.f);
+	TickPaint();
 }
 
 void AIldriPawn::ResetForRun()
