@@ -162,12 +162,13 @@ namespace
 		const FLinearColor Tint = MenyFigurer::GetTint(Result.Element);
 		if (Result.Powerups.Num() > 0)
 		{
-			Header(GameText::Powerups, Left, 640.f);
+			// Sju powerups er flest, og de skal ha luft til skaden ved siden av.
+			Header(GameText::Powerups, Left, 588.f);
 			for (int32 Index = 0; Index < Result.Powerups.Num(); ++Index)
 			{
 				const FRundePowerup& Powerup = Result.Powerups[Index];
-				const float At = Left + 40.f + 93.3f * Index;
-				DrawUpgrade(Out, Layer + 2, Geometry, FVector2f(At, Top + 88.f), 40.f, Powerup.Icon, (Powerup.bElement ? Tint : Gold()).CopyWithNewOpacity(Fade));
+				const float At = Left + 36.f + 86.f * Index;
+				DrawUpgrade(Out, Layer + 2, Geometry, FVector2f(At, Top + 88.f), 36.f, Powerup.Icon, (Powerup.bElement ? Tint : Gold()).CopyWithNewOpacity(Fade));
 				Put(Pen, Powerup.Name, Body(13.5f), At, Top + 150.f, EAlign::Center, Cream());
 				Put(Pen, FString::FromInt(Powerup.Level), Body(19.5f, EWeight::SemiBold), At, Top + 180.f, EAlign::Center, Gold());
 			}
@@ -183,7 +184,8 @@ namespace
 				const FRundeAndel& Share = Result.Damage[Index];
 				const float Y = Top + 56.f + 47.f * Index;
 				Put(Pen, Share.Name, Body(15.f), At, Y, EAlign::Left, Cream());
-				Put(Pen, GameText::Percent(Share.Percent), Body(15.f, EWeight::SemiBold), At + Width, Y, EAlign::Right, Cream());
+				Put(Pen, RundeTekst::Grouped(FMath::RoundToInt32(Share.Amount)), Body(15.f, EWeight::SemiBold), At + Width - 68.f, Y, EAlign::Right, Cream());
+				Put(Pen, GameText::Percent(Share.Percent), Body(15.f), At + Width, Y, EAlign::Right, Cream(0.78f));
 				DrawBox(Out, Layer + 2, Geometry, FVector2f(At, Y + 18.f), FVector2f(Width, 4.f), Gold(0.16f * Fade));
 				DrawBox(Out, Layer + 3, Geometry, FVector2f(At, Y + 18.f), FVector2f(Width * Share.Percent / 100.f, 4.f), Tint.CopyWithNewOpacity(Fade));
 			}

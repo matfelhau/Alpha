@@ -8,6 +8,7 @@
 #include "MenyActor.generated.h"
 
 class AHordeGameMode;
+class FNavigationConfig;
 class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
@@ -159,11 +160,10 @@ private:
 	void TickPodium(float DeltaSeconds);
 	void BuildPodium(const FString& WeaponModel);
 	void ClearPodium();
-	/** Figuren paa forsiden, eller INDEX_NONE naar den valgte skal staa der. Blir med de foerste rutene inn i runden. */
+	/** Figuren paa forsiden, eller INDEX_NONE naar den valgte skal staa der. Byttet mellom tittelen og hovedmenyen skjer mens skjermen er svart. */
 	int32 GetCoverNow() const;
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
-	bool HasChosenFigure() const;
 	/** Lar henne falle, og bytter saa til figuren i stort format bak et oeyeblikk med svart. */
 	void TickResult();
 	void OpenSettings();
@@ -174,6 +174,8 @@ private:
 	UPROPERTY() TObjectPtr<UIldriFigure> Preview;
 
 	TSharedPtr<SMenyRot> Widget;
+	/** Slik Unreal hadde det, settes tilbake naar menyen er borte. */
+	TSharedPtr<FNavigationConfig> OldNavigation;
 	FMenyFlyt Flow;
 	EMenyside LastSide = EMenyside::Title;
 	bool bReady = false;
@@ -184,6 +186,8 @@ private:
 	/** Teller ned mens skjermen gaar til svart og tilbake. Byttet skjer midtveis. */
 	float CurtainTime = 0.f;
 	bool bLeavePending = false;
+	/** Paa vei mellom tittelen og hovedmenyen, der figuren byttes. */
+	bool bCoverSwap = false;
 	bool bResultReady = false;
 	/** Figuren staar paa den tomme enga bak resultatet, og kameraet er vaart. */
 	bool bResultStaged = false;

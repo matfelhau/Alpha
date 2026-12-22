@@ -40,7 +40,7 @@ TArray<FRundeAndel> RundeResultat::GetShares(const TArray<TPair<FString, double>
 	Parts.StableSort([](const FPart& A, const FPart& B) { return A.Exact > B.Exact; });
 	for (const FPart& Part : Parts)
 	{
-		if (Part.Percent > 0) { Shares.Add({ Part.Name, Part.Percent }); }
+		if (Part.Percent > 0) { Shares.Add({ Part.Name, Part.Percent, Part.Exact * Sum / 100.0 }); }
 	}
 	return Shares;
 }

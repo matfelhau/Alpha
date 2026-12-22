@@ -152,8 +152,7 @@ void AHordeManager::SetUpKind(EHordeKind Kind)
 		Part.ChargeGlow = 2.5f;
 		Part.bFlash = true;
 		Part.Mesh->SetStaticMesh(Model);
-		// Hvit lar teksturen vaere som den er.
-		SetUpPart(Part, NumSlots, FLinearColor::White, FLinearColor::White);
+		SetUpPart(Part, NumSlots, MonsterLook::GetModel(Kind).Tint, MonsterLook::GetModel(Kind).Tint);
 		return;
 	}
 
@@ -267,6 +266,20 @@ void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damag
 		OnHit(Hit);
 	}, Source);
 	HandleDeaths();
+}
+
+int32 AHordeManager::HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect)
+{
+	const int32 Hits = Sim.HitTrail(Start, End, Radius, Damage, Interval, PickEffect(Effect));
+	HandleDeaths();
+	return Hits;
+}
+
+int32 AHordeManager::HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect)
+{
+	const int32 Hits = Sim.HitBurst(Center, Radius, Damage, Bonus, Knockback, PickEffect(Effect));
+	HandleDeaths();
+	return Hits;
 }
 
 void AHordeManager::HandleDeaths()
@@ -502,7 +515,7 @@ void AHordeManager::SetTint(EHordeKind Kind, int32 Slot, const FHordeEffects& On
 
 	FKindDraw& Look = Kinds[static_cast<int32>(Kind)];
 	const int32 Local = Slot - Look.FirstSlot;
-	FLinearColor Base = FLinearColor::White;
+	FLinearColor Base = MonsterLook::GetModel(Kind).Tint;
 	if (!Look.bModel)
 	{
 		int32 NumParts = 0;

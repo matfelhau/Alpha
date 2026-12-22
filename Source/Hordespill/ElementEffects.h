@@ -46,6 +46,8 @@ struct FHordeEffects
 	/** Hvor lenge den har vaert holdt fast denne gangen. */
 	float RootAge = 0.f;
 	float RootGuard = 0.f;
+	/** Til sporet kan skade igjen. Litt under null er resten som trekkes fra neste gang, saa takten holder ved alle bildefrekvenser. */
+	float TrailGuard = 0.f;
 	int32 Charges = 0;
 };
 
