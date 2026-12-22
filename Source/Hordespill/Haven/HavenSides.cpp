@@ -6,7 +6,6 @@
 #include "../Meny/Figursider/SideTegning.h"
 #include "../Meny/RundeVisning.h"
 #include "HavenHub.h"
-#include "HavenTalk.h"
 #include "HavenText.h"
 
 using namespace MenyStil;
@@ -103,87 +102,6 @@ bool FHavenBuild::Key(ESidetast Pressed)
 	const int32 Num = HavenRules::GetChoices().Num();
 	const int32 Before = Marked;
 	do { if (!MoveMark(Pressed, Num, Marked)) { return false; } } while (IsBuilt(Marked) && Marked != Before);
-	return true;
-}
-
-// --- Talk ---
-
-namespace HavenTalkPriv
-{
-	constexpr float Left = 940.f;
-	constexpr float Width = 880.f;
-	constexpr float NameY = 572.f;
-	constexpr float BoxTop = 612.f;
-	constexpr float BoxHeight = 158.f;
-	const FVector2f Reply(Width, 76.f);
-	FVector2f GetReply(int32 Index) { return FVector2f(Left, 794.f + 90.f * Index); }
-}
-
-FHavenTalkside::FHavenTalkside(const FSidefigur& InFigure, const FHavenTalk* InTalk, const FString& InDoing, TFunction<void(int32)> InReply, TFunction<void()> InDone)
-	: Figure(InFigure), Talk(InTalk), Doing(InDoing), OnReply(MoveTemp(InReply)), OnDone(MoveTemp(InDone))
-{
-}
-
-void FHavenTalkside::DrawBehind(const FPen& Pen) const
-{
-	DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(0.f, Pen.H * 0.45f), FVector2f(Pen.W, Pen.H * 0.55f), Ink(0.f), Ink(0.96f * Pen.Fade), false);
-	DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Pen.W * 0.45f, 0.f), FVector2f(Pen.W * 0.55f, Pen.H), Ink(0.f), Ink(0.5f * Pen.Fade), true);
-}
-
-void FHavenTalkside::Draw(const FPen& Pen) const
-{
-	using namespace HavenTalkPriv;
-	const FLinearColor Tint = GetTint(Figure);
-	Put(Pen, Figure.GetShortName(), Heading(40.f, 20), Left + 4.f, NameY, EAlign::Left, Tint);
-	DrawPanel(Pen, FVector2f(Left, BoxTop), FVector2f(Width, BoxHeight), 0.f, Tint);
-	const FString Line = !Talk ? Doing : IsAsking() ? FString(Talk->Line) : FString(Talk->Answers[Chosen]);
-	PutLines(Above(Pen, 3), Line, Body(25.f), Left + 38.f, BoxTop + 52.f, Width - 76.f, 44.f, EAlign::Left, Cream());
-	if (IsAsking())
-	{
-		for (int32 Index = 0; Index < 2; ++Index)
-		{
-			const bool bMarked = Index == Marked;
-			const FVector2f Corner = GetReply(Index);
-			if (bMarked) { DrawButton(Pen, Talk->Replies[Index], Corner, Reply, 24.f, true); continue; }
-			DrawPanel(Pen, Corner, Reply, IsHovered(0, Index) ? 0.4f : 0.f, Gold());
-			Put(Above(Pen, 3), Talk->Replies[Index], Heading(24.f, 60), Corner.X + Reply.X * 0.5f, Corner.Y + Reply.Y * 0.5f, EAlign::Center, Cream(0.9f));
-		}
-		DrawKeys(Pen, { HavenText::KeysMove, HavenText::Choose, HavenText::KeyEnter, HavenText::Reply, HavenText::KeyEscape, HavenText::Back });
-		return;
-	}
-	if (!Talk) { Put(Pen, HavenText::NothingNew, Body(18.f), Left + 4.f, GetReply(0).Y + 24.f, EAlign::Left, Cream(0.75f)); }
-	DrawButton(Pen, HavenText::Continue, GetReply(1), Reply, 24.f, true);
-	DrawKeys(Pen, { HavenText::KeyEnter, HavenText::Continue, HavenText::KeyEscape, HavenText::Back });
-}
-
-TArray<FSidefelt> FHavenTalkside::GetFields() const
-{
-	using namespace HavenTalkPriv;
-	if (!IsAsking()) { return { { GetReply(1), Reply, 1, 0 } }; }
-	return { { GetReply(0), Reply, 0, 0 }, { GetReply(1), Reply, 0, 1 } };
-}
-
-void FHavenTalkside::Press(const FSidefelt& Field)
-{
-	if (Field.Action == 0) { Marked = Field.Index; }
-	Key(ESidetast::Confirm);
-}
-
-bool FHavenTalkside::Key(ESidetast Pressed)
-{
-	if (Pressed == ESidetast::Up || Pressed == ESidetast::Down)
-	{
-		Marked = 1 - Marked;
-		return true;
-	}
-	if (Pressed != ESidetast::Confirm) { return false; }
-	if (!IsAsking())
-	{
-		if (OnDone) { OnDone(); }
-		return true;
-	}
-	Chosen = Marked;
-	if (OnReply) { OnReply(Chosen); }
 	return true;
 }
 

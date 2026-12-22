@@ -282,21 +282,6 @@ bool FHavenPagesTest::RunTest(const FString&)
 	Build.Key(ESidetast::Confirm);
 	TestTrue(TEXT("Bygget"), bDone);
 
-	int32 Reply = INDEX_NONE;
-	int32 Replies = 0;
-	bool bClosed = false;
-	const FHavenTalk* Hello = HavenTalk::GetNew(TEXT("juniper"), FHavenFacts(), FHavenBook());
-	FHavenTalkside Talk(FSidefigur(), Hello, FString(), [&](int32 Choice) { Reply = Choice; ++Replies; }, [&] { bClosed = true; });
-	Talk.Key(ESidetast::Down);
-	Talk.Key(ESidetast::Confirm);
-	TestTrue(TEXT("Svaret er mitt"), Reply == 1 && Talk.GetChosen() == 1 && !bClosed);
-	Talk.Key(ESidetast::Confirm);
-	TestTrue(TEXT("Bare ett svar, og saa videre"), Replies == 1 && bClosed);
-	bClosed = false;
-	FHavenTalkside Quiet(FSidefigur(), nullptr, TEXT("Tuning. Again."), nullptr, [&] { bClosed = true; });
-	Quiet.Key(ESidetast::Confirm);
-	TestTrue(TEXT("Uten noe nytt kan man bare gaa"), bClosed && Quiet.GetFields().Num() == 1);
-
 	FHavenStageside Empty({}, 0);
 	Empty.Key(ESidetast::Right);
 	TestTrue(TEXT("Tom scene"), Empty.GetPerformer().IsNone());

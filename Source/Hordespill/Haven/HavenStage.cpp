@@ -4,6 +4,7 @@
 #include "../Meny/MenyActor.h"
 #include "../Meny/MenyFigurer.h"
 #include "../Meny/MenyMelding.h"
+#include "../Meny/Samtale.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
@@ -86,8 +87,8 @@ void UHavenStage::ReadCast(const AMenyActor& Menu)
 	}
 	// Paa scenen staar hun alene.
 	if (Page == HavenPages::Stage) { return; }
-	const bool bTalking = Page == HavenPages::Talk;
-	const FName Talking = bTalking ? HavenPages::GetSubject() : FName();
+	const bool bTalking = Page == Samtale::Page;
+	const FName Talking = bTalking ? Samtale::GetSpeaker() : FName();
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
 	int32 Spot = 0;
 	for (const FHavenVisitor& Each : HavenLife::GetHome(Facts, Keeper->GetBook()))

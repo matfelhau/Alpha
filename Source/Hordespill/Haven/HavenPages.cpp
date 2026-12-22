@@ -10,7 +10,7 @@
 #include "../Meny/MenyActor.h"
 #include "../Meny/MenyFigurer.h"
 #include "../Meny/MenyMelding.h"
-#include "../Meny/MenyStil.h"
+#include "../Meny/Samtale.h"
 #include "../Shop/HordeProgress.h"
 #include "HavenHub.h"
 #include "HavenKeeper.h"
@@ -25,33 +25,12 @@ namespace
 {
 	using FOwner = TWeakObjectPtr<AMenyActor>;
 
-	/** Det spilleren trykket paa sist, saa siden som aapnes vet hvem og hva den gjelder. */
-	FName Subject;
+	/** Stedet spilleren trykket paa sist, saa valget starter der. */
 	EHavenPlace Wanted = EHavenPlace::Workshop;
 	/** Siden som styrer hvem som staar paa scenen. Svak, for widgeten eier den. */
 	TWeakPtr<FHavenStageside> OpenStage;
 
 	TSharedRef<SWidget> Show(const TSharedRef<FFigurside>& Page) { return SNew(SFigurside, Page); }
-
-	/** Tom for en figur som ikke finnes. */
-	FSidefigur ReadFigure(AMenyActor& Menu, FName Id)
-	{
-		FSidefigur Out;
-		const TArray<FMenyFigur>& Figures = MenyFigurer::All();
-		const int32 Index = Figures.IndexOfByPredicate([Id](const FMenyFigur& Each) { return Each.Id == Id; });
-		if (Index == INDEX_NONE) { return Out; }
-		Out.Id = Id;
-		Out.Name = Figures[Index].Name;
-		Out.bOwned = Figures[Index].bPlayable;
-		Out.Tint = MenyStil::Gold();
-		if (!Figures[Index].bUndecided)
-		{
-			const EHordeElement Element = MenyFigurer::GetElement(UHordeSelection::Get(&Menu), Index);
-			Out.Element = MenyFigurer::GetElementName(Element);
-			Out.Tint = MenyFigurer::GetTint(Element);
-		}
-		return Out;
-	}
 
 	TArray<FHavenNote> ReadNotes(const AMenyActor& Menu, const FHavenFacts& Facts)
 	{
@@ -86,6 +65,37 @@ namespace
 		}
 	}
 
+	/** Gaar bort til en som er hjemme. Har hun ikke noe nytt, sier hun hva hun gjoer. */
+	void OpenTalk(const FOwner& Owner, FName Figure)
+	{
+		const UHavenKeeper* Keeper = UHavenKeeper::Get(Owner.Get());
+		if (!Keeper) { return; }
+		const FHavenFacts Facts = Keeper->GetFacts();
+		FReplikk Line;
+		Line.Figure = Samtale::ReadFigure(*Owner, Figure);
+		const FHavenTalk* Talk = HavenTalk::GetNew(Figure, Facts, Keeper->GetBook());
+		if (Talk)
+		{
+			Line.Text = Talk->Line;
+			for (const TCHAR* Reply : Talk->Replies) { Line.Replies.Add(Reply); }
+			for (const TCHAR* Answer : Talk->Answers) { Line.Answers.Add(Answer); }
+		}
+		else
+		{
+			for (const FHavenVisitor& Each : HavenLife::GetHome(Facts, Keeper->GetBook())) { if (Each.Figure == Figure) { Line.Text = Each.Doing; } }
+			Line.Note = HavenText::NothingNew;
+		}
+		Samtale::FAnswers Answers;
+		Answers.bHaven = true;
+		// Samtalene i tabellen lever hele tiden.
+		Answers.OnReply = [Owner, Talk](int32, int32 Choice)
+		{
+			UHavenKeeper* Listener = UHavenKeeper::Get(Owner.Get());
+			if (Listener && Talk) { Listener->Reply(*Talk, Choice); }
+		};
+		Samtale::Open(*Owner, { Line }, Answers);
+	}
+
 	TSharedRef<SWidget> BuildHub(AMenyActor& Menu)
 	{
 		FHavenHub::FView View;
@@ -95,15 +105,11 @@ namespace
 			View.Runs = Facts.Runs;
 			View.Book = Keeper->GetBook();
 			View.Rewards = CountRewards(Menu, Facts);
-			for (const FHavenVisitor& Each : HavenLife::GetHome(Facts, View.Book)) { View.Home.Add({ ReadFigure(Menu, Each.Figure), Each.Doing, HavenTalk::GetNew(Each.Figure, Facts, View.Book) != nullptr }); }
+			for (const FHavenVisitor& Each : HavenLife::GetHome(Facts, View.Book)) { View.Home.Add({ Samtale::ReadFigure(Menu, Each.Figure), Each.Doing, HavenTalk::GetNew(Each.Figure, Facts, View.Book) != nullptr }); }
 		}
 		const FOwner Owner(&Menu);
 		return Show(MakeShared<FHavenHub>(View, [Owner](EHavenPlace Place) { OpenPlace(Owner, Place); },
-			[Owner](FName Figure)
-			{
-				Subject = Figure;
-				if (Owner.IsValid()) { Owner->OpenPage(HavenPages::Talk); }
-			}));
+			[Owner](FName Figure) { OpenTalk(Owner, Figure); }));
 	}
 
 	TSharedRef<SWidget> BuildChoice(AMenyActor& Menu)
@@ -115,25 +121,6 @@ namespace
 			{
 				UHavenKeeper* Builder = UHavenKeeper::Get(Owner.Get());
 				return Builder && Builder->Build(Place);
-			},
-			[Owner] { Close(Owner); }));
-	}
-
-	TSharedRef<SWidget> BuildTalk(AMenyActor& Menu)
-	{
-		const FOwner Owner(&Menu);
-		const FHavenTalk* Talk = nullptr;
-		FString Doing;
-		if (const UHavenKeeper* Keeper = UHavenKeeper::Get(&Menu))
-		{
-			const FHavenFacts Facts = Keeper->GetFacts();
-			Talk = HavenTalk::GetNew(Subject, Facts, Keeper->GetBook());
-			for (const FHavenVisitor& Each : HavenLife::GetHome(Facts, Keeper->GetBook())) { if (Each.Figure == Subject) { Doing = Each.Doing; } }
-		}
-		return Show(MakeShared<FHavenTalkside>(ReadFigure(Menu, Subject), Talk, Doing,
-			[Owner, Talk](int32 Choice)
-			{
-				if (UHavenKeeper* Listener = UHavenKeeper::Get(Owner.Get())) { Listener->Reply(*Talk, Choice); }
 			},
 			[Owner] { Close(Owner); }));
 	}
@@ -177,7 +164,7 @@ namespace
 				{
 					const FName Wish(Note.Status.Goal->Id);
 					const bool bThanks = HavenTalk::All().ContainsByPredicate([Wish](const FHavenTalk& Talk) { return Talk.Moment == EHavenMoment::Wish && Wish == FName(Talk.Goal); });
-					Notes.Add({ Note, ReadFigure(*Owner, Note.GetFigure()), bThanks });
+					Notes.Add({ Note, Samtale::ReadFigure(*Owner, Note.GetFigure()), bThanks });
 				}
 				return Notes;
 			},
@@ -199,7 +186,7 @@ namespace
 		if (const UHavenKeeper* Keeper = UHavenKeeper::Get(&Menu))
 		{
 			const FHavenFacts Facts = Keeper->GetFacts();
-			for (const FName& Figure : Facts.Figures) { Readers.Add({ ReadFigure(Menu, Figure), Facts.RunsWith.FindRef(Figure) }); }
+			for (const FName& Figure : Facts.Figures) { Readers.Add({ Samtale::ReadFigure(Menu, Figure), Facts.RunsWith.FindRef(Figure) }); }
 		}
 		return Show(MakeShared<FHavenLibrary>(Readers));
 	}
@@ -208,7 +195,7 @@ namespace
 	{
 		TArray<FSidefigur> Figures;
 		const UHavenKeeper* Keeper = UHavenKeeper::Get(&Menu);
-		if (Keeper) { for (const FName& Figure : Keeper->GetFacts().Figures) { Figures.Add(ReadFigure(Menu, Figure)); } }
+		if (Keeper) { for (const FName& Figure : Keeper->GetFacts().Figures) { Figures.Add(Samtale::ReadFigure(Menu, Figure)); } }
 		// Lyric har scenen til spilleren velger noen andre.
 		const int32 Lyric = Figures.IndexOfByPredicate([](const FSidefigur& Each) { return Each.Id == FName(TEXT("lyric")); });
 		const TSharedRef<FHavenStageside> Page = MakeShared<FHavenStageside>(Figures, FMath::Max(0, Lyric));
@@ -222,15 +209,6 @@ namespace
 		FMenyUtsnitt View;
 		View.Shot = FVector(1100.0, 0.0, 92.0);
 		View.bEmpty = true;
-		return View;
-	}
-
-	/** Tett paa den som snakker, til venstre for teksten. */
-	FMenyUtsnitt ViewTalk(AMenyActor&)
-	{
-		FMenyUtsnitt View;
-		View.Shot = FVector(400.0, -0.45, 118.0);
-		View.Subject = Subject;
 		return View;
 	}
 
@@ -263,9 +241,9 @@ namespace
 	}
 
 	/** Bildet av en side, aapnet fra hovedmenyen. */
-	FMenyBilde Photo(const TCHAR* Name, FName Page, float Wait, TFunction<void(AMenyActor&)> Prepare = nullptr)
+	FMenyBilde Photo(const TCHAR* Name, FName Page, float Wait, TFunction<void(AMenyActor&)> Prepare = nullptr, TFunction<void(AMenyActor&)> After = nullptr)
 	{
-		return FMenyBilde{ .Id = Name, .Wait = Wait, .Before = [Page, Prepare](AMenyActor& Menu)
+		return FMenyBilde{ .Id = Name, .Wait = Wait, .Before = [Page, Prepare, After](AMenyActor& Menu)
 			{
 				if (Menu.GetFlow().GetSide() != EMenyside::Main)
 				{
@@ -275,6 +253,7 @@ namespace
 				if (Prepare) { Prepare(Menu); }
 				Menu.OpenPage(HavenPages::Hub);
 				if (Page != HavenPages::Hub) { Menu.OpenPage(Page); }
+				if (After) { After(Menu); }
 				return true;
 			} };
 	}
@@ -287,15 +266,13 @@ namespace
 
 bool HavenPages::IsHaven(FName Page)
 {
-	for (const FName& Each : { Hub, Build, Talk, Trophies, Board, Library, Stage }) { if (Page == Each) { return true; } }
+	if (Page == Samtale::Page) { return Samtale::IsInHaven(); }
+	for (const FName& Each : { Hub, Build, Trophies, Board, Library, Stage }) { if (Page == Each) { return true; } }
 	return false;
 }
 
-FName HavenPages::GetSubject() { return Subject; }
-
 static const TMeldt<FMenySide> MeldtHub(FMenySide{ .Id = HavenPages::Hub, .Title = HavenText::Haven, .In = { EMenyside::Main }, .Order = 21, .Build = &BuildHub, .Note = &GetNote, .View = &ViewHome });
 static const TMeldt<FMenySide> MeldtBuild(FMenySide{ .Id = HavenPages::Build, .Title = HavenText::Build, .Build = &BuildChoice, .View = &ViewHome });
-static const TMeldt<FMenySide> MeldtTalk(FMenySide{ .Id = HavenPages::Talk, .Title = HavenText::Haven, .Build = &BuildTalk, .View = &ViewTalk });
 static const TMeldt<FMenySide> MeldtTrophies(FMenySide{ .Id = HavenPages::Trophies, .Title = HavenText::GetName(EHavenPlace::Trophies), .Build = &BuildTrophies, .View = &ViewHome });
 static const TMeldt<FMenySide> MeldtBoard(FMenySide{ .Id = HavenPages::Board, .Title = HavenText::GetName(EHavenPlace::Board), .Build = &BuildBoard, .View = &ViewHome });
 static const TMeldt<FMenySide> MeldtLibrary(FMenySide{ .Id = HavenPages::Library, .Title = HavenText::GetName(EHavenPlace::Library), .Build = &BuildLibrary, .View = &ViewHome });
@@ -303,7 +280,7 @@ static const TMeldt<FMenySide> MeldtStage(FMenySide{ .Id = HavenPages::Stage, .T
 
 // Forsiden tas bilde av uten dette, for den staar i hovedmenyen.
 static const TMeldt<FMenyBilde> PhotoBuild(Photo(TEXT("40_haven_build"), HavenPages::Build, 2.f));
-static const TMeldt<FMenyBilde> PhotoTalk(Photo(TEXT("41_haven_talk"), HavenPages::Talk, 4.f, [](AMenyActor&) { Subject = TEXT("juniper"); }));
+static const TMeldt<FMenyBilde> PhotoTalk(Photo(TEXT("41_haven_talk"), HavenPages::Hub, 4.f, nullptr, [](AMenyActor& Menu) { OpenTalk(FOwner(&Menu), TEXT("juniper")); }));
 static const TMeldt<FMenyBilde> PhotoTrophies(Photo(TEXT("42_haven_trophies"), HavenPages::Trophies, 2.f));
 static const TMeldt<FMenyBilde> PhotoBoard(Photo(TEXT("43_haven_board"), HavenPages::Board, 2.f, &AcceptWishes));
 static const TMeldt<FMenyBilde> PhotoLibrary(Photo(TEXT("44_haven_library"), HavenPages::Library, 2.f));

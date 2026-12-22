@@ -20,7 +20,6 @@ namespace HavenText
 	inline const TCHAR* const Build = TEXT("Build");
 	inline const TCHAR* const Built = TEXT("Built");
 	inline const TCHAR* const NothingNew = TEXT("She has told you everything for now. Come back after your next run.");
-	inline const TCHAR* const Continue = TEXT("Continue");
 	inline const TCHAR* const NotMet = TEXT("Not met yet");
 	inline const TCHAR* const NotBeaten = TEXT("Not beaten yet");
 	inline const TCHAR* const Unknown = TEXT("???");
@@ -42,7 +41,6 @@ namespace HavenText
 	inline const TCHAR* const KeyEscape = TEXT("Esc");
 	inline const TCHAR* const Choose = TEXT("Choose");
 	inline const TCHAR* const Open = TEXT("Open");
-	inline const TCHAR* const Reply = TEXT("Reply");
 	inline const TCHAR* const Character = TEXT("Character");
 	inline const TCHAR* const Back = TEXT("Back");
 

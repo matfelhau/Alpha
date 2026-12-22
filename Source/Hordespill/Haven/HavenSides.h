@@ -4,7 +4,6 @@
 #include "HavenBoard.h"
 #include "HavenSim.h"
 
-struct FHavenTalk;
 struct FSlateBrush;
 class FHistorieside;
 
@@ -30,33 +29,6 @@ private:
 	TFunction<bool(EHavenPlace)> OnBuild;
 	TFunction<void()> OnDone;
 	int32 Marked = 0;
-};
-
-/** Talk: hun staar til venstre, og spilleren velger svaret. */
-class HORDESPILL_API FHavenTalkside : public FFigurside
-{
-public:
-	/** InTalk er null naar hun ikke har noe nytt. Samtalene i tabellen lever hele tiden. */
-	FHavenTalkside(const FSidefigur& InFigure, const FHavenTalk* InTalk, const FString& InDoing, TFunction<void(int32)> InReply, TFunction<void()> InDone);
-
-	virtual void DrawBehind(const RundeTegning::FPen& Pen) const override;
-	virtual void Draw(const RundeTegning::FPen& Pen) const override;
-	virtual TArray<FSidefelt> GetFields() const override;
-	virtual void Press(const FSidefelt& Field) override;
-	virtual bool Key(ESidetast Pressed) override;
-	/** Svaret spilleren har gitt, eller INDEX_NONE. */
-	int32 GetChosen() const { return Chosen; }
-
-private:
-	bool IsAsking() const { return Talk && Chosen == INDEX_NONE; }
-
-	FSidefigur Figure;
-	const FHavenTalk* Talk = nullptr;
-	FString Doing;
-	TFunction<void(int32)> OnReply;
-	TFunction<void()> OnDone;
-	int32 Marked = 0;
-	int32 Chosen = INDEX_NONE;
 };
 
 struct FHavenTrophy
