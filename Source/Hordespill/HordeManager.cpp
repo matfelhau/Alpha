@@ -14,6 +14,8 @@
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Materials/MaterialInterface.h"
+#include "Meny/InnstillingLagring.h"
+#include "Meny/RundeTreff.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
@@ -224,6 +226,7 @@ void AHordeManager::SetUpPool(FPool& Pool, UInstancedStaticMeshComponent* Mesh, 
 
 void AHordeManager::ResetForRun()
 {
+	Numbers.Reset();
 	Sim.Reset(++RunSeed);
 	Brain.Reset();
 	Patterns.Reset(RunSeed);
@@ -330,6 +333,17 @@ void AHordeManager::HandleDeaths()
 	Sim.ClearDeaths();
 }
 
+bool AHordeManager::IsSurrounding(const FVector& Place) const
+{
+	const FVector2f Middle{ FVector2D(Place) };
+	TArray<FVector2f> Offsets;
+	for (int32 Index = 0; Index < Sim.Num(); ++Index)
+	{
+		if (Sim.IsAlive(Index)) { Offsets.Add(Sim.GetPosition(Index) - Middle); }
+	}
+	return FRundeTreffLogg::IsSurrounded(Offsets);
+}
+
 int32 AHordeManager::GetAliveCount() const { return Sim.GetAliveCount(); }
 int32 AHordeManager::GetKillCount() const { return Sim.GetKillCount(); }
 
@@ -401,12 +415,12 @@ void AHordeManager::Tick(float DeltaSeconds)
 	if (bChase)
 	{
 		const int32 Toucher = Sim.FindTouching(PlayerPosition);
-		if (Toucher != INDEX_NONE) { Ildri->TakeHit(Sim.GetTouchDamage(Toucher), HordeTo3D(Sim.GetPosition(Toucher), 0.f)); }
+		if (Toucher != INDEX_NONE) { Ildri->TakeHit(Sim.GetTouchDamage(Toucher), HordeTo3D(Sim.GetPosition(Toucher), 0.f), Sim.GetState(Toucher).Kind); }
 	}
 	// Kula flyr videre naar hun ikke kunne ta skade. Lange hakk gaar i sakte film, som resten av horden.
 	Shots.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), PlayerPosition, bChase, [Ildri](const FEnemyShot& Shot)
 	{
-		return Ildri->TakeHit(Shot.Damage, HordeTo3D(Shot.Position - Shot.Velocity * 0.1f, 0.f));
+		return Ildri->TakeHit(Shot.Damage, HordeTo3D(Shot.Position - Shot.Velocity * 0.1f, 0.f), Shot.Kind, true);
 	});
 	DrawClock = FMath::Fmod(DrawClock + DeltaSeconds, 60.f);
 	Draw();
@@ -418,6 +432,13 @@ void AHordeManager::Tick(float DeltaSeconds)
 	}
 	Sim.ClearWaves();
 	Sim.ClearEchoes();
+
+	const UInnstillingLagring* Settings = UInnstillingLagring::Get();
+	const EMenyskadetall Wanted = Settings ? Settings->GetDamageNumbers() : EMenyskadetall::All;
+	Numbers.Step(DeltaSeconds);
+	Numbers.Add(Sim.GetMarks(), Wanted);
+	Sim.ClearMarks();
+	Sim.SetMarking(Wanted != EMenyskadetall::Off);
 	if (Bosses) { Bosses->Update(DeltaSeconds, Sim); }
 	// Sist, for kisten kan stoppe runden.
 	if (Chests && GameMode) { Chests->Update(DeltaSeconds, PlayerPosition, bChase && FixedPopulation < 0, *GameMode); }

@@ -178,8 +178,11 @@ const github = {
   issue: (n) => api(`${R}/issues/${n}`),
   close: (n) => api('-X', 'PATCH', `${R}/issues/${n}`, '-f', 'state=closed', '-f', 'state_reason=completed'),
   label: (n, name) => api(`${R}/issues/${n}/labels`, '-f', `labels[]=${name}`),
-  merge: (n, sha) => execFileSync('gh', ['pr', 'merge', String(n), '-R', process.env.GITHUB_REPOSITORY, '--squash', '--delete-branch', '--match-head-commit', sha], { stdio: 'inherit' }),
+  merge: (n, sha) => execFileSync('gh', mergeArgs(n, sha, process.env.GITHUB_REPOSITORY), { stdio: 'inherit' }),
 };
+
+// Grenen slettes aldri: GitHub lukker PR-er som bygger på den, og eieren kan ha pushet nytt arbeid etter mergen.
+export const mergeArgs = (n, sha, repo) => ['pr', 'merge', String(n), '-R', repo, '--squash', '--match-head-commit', sha];
 
 // Går gjennom alle åpne PR-er. Returnerer false hvis noe feilet.
 export function run(gh, log = console.log) {
