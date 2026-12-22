@@ -19,7 +19,7 @@ TConstArrayView<FFigurHistorie> FigurHistorie::All()
 			TEXT("People think Last Harvest is a weapon. She insists it is a garden tool. She has only ever used it on weeds, she says. Some weeds are just taller."),
 			TEXT("Wherever she has fought, the meadow is thicker the next spring. She has started leaving a bench in each of them. There is always room for two.") } },
 		{ TEXT("tamsin"), TEXT("Stand back. Or do not. Your choice."), TEXT("Bonfires, spicy food, racing"), TEXT("Waiting her turn"), {
-			TEXT("Tamsin was the fastest runner in a village that no longer has a name. She remembers it anyway, and says it out loud before every fight."),
+			TEXT("Ronja was the fastest runner in a village that no longer has a name. She remembers it anyway, and says it out loud before every fight."),
 			TEXT("When the horde burned the village down, she walked back through the ashes barefoot. One ember was still warm. She has been carrying it ever since."),
 			TEXT("She learned to kick because her hands were full. There were children to carry, and a door that would not open. It opened."),
 			TEXT("People ask when she will stop running. When everyone is behind me, she says, and nothing is. She slows down only when you walk beside her.") } },
@@ -34,7 +34,7 @@ TConstArrayView<FFigurHistorie> FigurHistorie::All()
 			TEXT("The horde does not frighten her. It is loud, and loud things are easy to find. What she minds is the mud on the hem of her dress."),
 			TEXT("She writes a letter every winter and lets the river take it. This year she wrote your name on the front.") } },
 		{ TEXT("sable"), TEXT("You are late. So am I."), TEXT("Night trains, dark tea, card games"), TEXT("Mirrors, small talk"), {
-			TEXT("Sable owes the night five seconds. She borrowed them once to pull a stranger out of the road, and she has been paying them back ever since."),
+			TEXT("Mia owes the night five seconds. She borrowed them once to pull a stranger out of the road, and she has been paying them back ever since."),
 			TEXT("She counts under her breath when she fights. Nobody has asked what happens when she reaches five. Everyone has seen it."),
 			TEXT("Her watch stopped years ago, and she still wears it. It is right twice a day, she says, which is more than most people."),
 			TEXT("She always leaves before you wake. This morning there were two cups on the table, and hers was still warm.") } },
