@@ -8,6 +8,7 @@
 
 class AHordeGameMode;
 class AMenyActor;
+class FRundeLogg;
 enum class EHordeElement : uint8;
 struct FMenyKort;
 struct FHordeWeaponStats;
@@ -46,6 +47,8 @@ public:
 	static FMenyKort MakeElementCard(EHordeElement Element);
 	static FMenyKort MakeCard(EHordeUpgrade Card, EHordeElement Element, int32 Level, int32 Gain = 1);
 	static FMenyKort MakeFusionCard(const FFusionRecipe& InRecipe);
+	/** Kortet paa tidslinja i resultatet, med samme tegn og stjerner som spilleren saa. Alle kort gaar gjennom her, en gang hver. */
+	static void LogPick(FRundeLogg& Log, const FMenyKort& Card);
 	/** Fusion-en spilleren har tatt i denne runden, eller null. */
 	const FFusionRecipe* GetFusion() const { return Sim.IsFused() ? Recipe : nullptr; }
 
