@@ -176,6 +176,9 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 		Moment.Health = Ildri->GetHealth();
 		Moment.MaxHealth = Ildri->GetMaxHealth();
 		Moment.bBoss = !Boss.IsEmpty();
+		Moment.BiggestHit = Horde->GetBiggestHit();
+		// Rekken nullstilles foerst etter det foerste bildet i en ny runde.
+		if (const URundeLagSystem* Lag = RunTime > 0.5f ? URundeLagSystem::Get(this) : nullptr) { Moment.BestStreak = Lag->GetBestStreak(); }
 		Counter.Update(Moment);
 	}
 	MovementLogTime += DeltaSeconds;
@@ -262,7 +265,7 @@ void AHordeGameMode::RewardRun()
 	for (const FRundeBosskamp& Boss : RunLog.GetBosses())
 	{
 		const EHordeKind Kind = Boss.Name == GameText::Bellwether ? EHordeKind::Bellwether : Boss.Name == GameText::MotherLantern ? EHordeKind::MotherLantern : EHordeKind::Count;
-		Run.Fights.Add({ Kind, Boss.To - Boss.From, Boss.bDefeated });
+		Run.Fights.Add({ Kind, Boss.To - Boss.From, Boss.bDefeated, Boss.To });
 	}
 	TMap<FName, int32> Levels;
 	for (int32 Index = 0; Upgrades && Index < static_cast<int32>(EHordeUpgrade::Count); ++Index)

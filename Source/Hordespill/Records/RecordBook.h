@@ -38,6 +38,8 @@ struct FBossFight
 	EHordeKind Kind = EHordeKind::Count;
 	float Seconds = 0.f;
 	bool bDefeated = false;
+	/** Sekunder ut i runden da kampen var over. */
+	float At = 0.f;
 };
 
 /** Det rekordene trenger aa vite om en runde som er over. */

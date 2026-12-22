@@ -25,6 +25,19 @@ namespace
 	}
 }
 
+int32 FPastRun::GetLevel(FName Card) const
+{
+	const FPastCard* Found = Cards.FindByPredicate([Card](const FPastCard& Entry) { return Entry.Key == Card; });
+	return Found ? Found->Level : 0;
+}
+
+FVector2f FPastRun::GetPlace(float Time) const
+{
+	const float At = FMath::Clamp(Time / PathStep, 0.f, Path.Num() - 1.f);
+	const int32 From = FMath::Min(FMath::FloorToInt32(At), Path.Num() - 2);
+	return FMath::Lerp(Path[From], Path[From + 1], At - From);
+}
+
 bool FStatBook::Add(const FRunRecord& Run, const FDateTime& Now)
 {
 	if (!RecordRules::Counts(Run)) { return false; }
@@ -79,8 +92,18 @@ bool FStatBook::Add(const FRunRecord& Run, const FDateTime& Now)
 	if (Run.bDied) { Entry.EndedBy = RecordRules::GetKey(Tally.LastHit); }
 	for (const FBossFight& Fight : Run.Fights)
 	{
-		if (Fight.bDefeated && !RecordRules::GetKey(Fight.Kind).IsNone()) { Entry.Bosses.Add(RecordRules::GetKey(Fight.Kind)); }
+		if (!Fight.bDefeated || RecordRules::GetKey(Fight.Kind).IsNone()) { continue; }
+		Entry.Bosses.Add(RecordRules::GetKey(Fight.Kind));
+		Entry.BossTimes.Add(Fight.At);
 	}
+
+	Entry.BiggestHit = { Tally.BiggestHit.Value, Tally.BiggestHit.Time };
+	Entry.Streak = { Tally.Streak.Value, Tally.Streak.Time };
+	Entry.Closest = { Tally.Closest.Value, Tally.Closest.Time };
+	Entry.PathStep = Tally.Path.Step;
+	Entry.Path = Tally.Path.Points;
+	Entry.PathKills = Tally.Path.Kills;
+	Entry.ChestTimes = Tally.Chests;
 
 	for (const TPair<FName, FRunCard>& Seen : Tally.Cards)
 	{
@@ -191,5 +214,21 @@ void FStatBook::Limit()
 		Hold(Run.Distance);
 		Hold(Run.Hits);
 		for (FPastCard& Card : Run.Cards) { Hold(Card.Level); }
+		for (FPastMark* Mark : { &Run.BiggestHit, &Run.Streak, &Run.Closest })
+		{
+			Hold(Mark->Value);
+			Hold(Mark->Time);
+		}
+		Hold(Run.PathStep);
+		for (int32& Count : Run.PathKills) { Hold(Count); }
+		for (float& Time : Run.BossTimes) { Hold(Time); }
+		for (float& Time : Run.ChestTimes) { Hold(Time); }
+		bool bWhole = Run.PathKills.Num() == Run.Path.Num() && Run.Path.Num() <= FRunPath::MaxPoints;
+		for (const FVector2f& Place : Run.Path) { bWhole &= !Place.ContainsNaN(); }
+		if (!bWhole)
+		{
+			Run.Path.Reset();
+			Run.PathKills.Reset();
+		}
 	}
 }

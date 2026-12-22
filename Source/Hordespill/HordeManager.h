@@ -48,6 +48,7 @@ public:
 	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Burst);
 	/** Skaden i denne runden, fordelt paa hva som gjorde den. Se FHordeSim::GetDamageDone. */
 	double GetDamageDone(EHordeDamage Source) const { return Sim.GetDamageDone(Source); }
+	float GetBiggestHit() const { return Sim.GetBiggestHit(); }
 	int32 GetAliveCount() const;
 	/** Gaar gjennom hele horden, saa bare en gang i blant. */
 	bool IsSurrounding(const FVector& Place) const;

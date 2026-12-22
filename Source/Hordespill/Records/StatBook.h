@@ -62,6 +62,17 @@ struct FPastCard
 	UPROPERTY() int32 Level = 0;
 };
 
+/** Et oeyeblikk i en av de siste rundene. 0 = har ikke skjedd, eller runden er fra foer dette ble talt. */
+USTRUCT()
+struct FPastMark
+{
+	GENERATED_BODY()
+
+	UPROPERTY() double Value = 0.0;
+	/** Sekunder ut i runden. */
+	UPROPERTY() float Time = 0.f;
+};
+
 /** En av de siste rundene. */
 USTRUCT()
 struct FPastRun
@@ -85,6 +96,22 @@ struct FPastRun
 	UPROPERTY() FName EndedBy;
 	UPROPERTY() TArray<FName> Bosses;
 	UPROPERTY() TArray<FPastCard> Cards;
+	UPROPERTY() FPastMark BiggestHit;
+	UPROPERTY() FPastMark Streak;
+	UPROPERTY() FPastMark Closest;
+	/** Veien, med PathStep sekunder mellom punktene, i cm. Tom for runder fra foer dette ble talt. */
+	UPROPERTY() float PathStep = 0.f;
+	UPROPERTY() TArray<FVector2f> Path;
+	/** Drapene fram til hvert punkt. */
+	UPROPERTY() TArray<int32> PathKills;
+	/** Tidspunktene bossene falt, og kistene ble aapnet. */
+	UPROPERTY() TArray<float> BossTimes;
+	UPROPERTY() TArray<float> ChestTimes;
+
+	int32 GetLevel(FName Card) const;
+	bool HasPath() const { return PathStep > 0.f && Path.Num() > 1 && PathKills.Num() == Path.Num(); }
+	/** Plassen paa veien ved et tidspunkt. Bare naar HasPath. */
+	FVector2f GetPlace(float Time) const;
 };
 
 namespace StatRules

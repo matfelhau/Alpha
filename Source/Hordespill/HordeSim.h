@@ -214,6 +214,8 @@ public:
 	int32 GetKillCount() const { return KillCount; }
 	/** Livet fiendene har mistet til dette i runden. */
 	double GetDamageDone(EHordeDamage Source) const { return DamageDone[static_cast<int32>(Source)]; }
+	/** Det meste en enkelt fiende har mistet i ett slag fra spilleren eller hjelperne i runden. */
+	float GetBiggestHit() const { return BiggestHit; }
 
 	// Indekser 0..Num()-1. Kan inneholde nylig drepte fram til neste Step, sjekk IsAlive.
 	int32 Num() const { return Positions.Num(); }
@@ -307,6 +309,7 @@ private:
 	int32 AliveCount = 0;
 	int32 KillCount = 0;
 	double DamageDone[static_cast<int32>(EHordeDamage::Count)] = {};
+	float BiggestHit = 0.f;
 	/** Hvor langt spawnkurven er lest, og hvor mange som skal inn naa. Negativ etter en gruppe, saa den vanlige stroemmen venter til kurven er innhentet. */
 	int32 SpawnCurveRead = 0;
 	float SpawnDue = 0.f;
