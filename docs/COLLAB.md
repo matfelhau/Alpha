@@ -71,6 +71,8 @@ Bare det som er bestemt i SPILLDESIGN.md, eller som Mathias har sagt ja til, bli
 
 `hold`, `blocked`, røde sjekker, konflikter og `Codex review: request changes` på siste commit stopper merging. Kode som lagrer data, skal ha `SaveGame` eller `Lagring` i filnavnet, så regelen kjenner den igjen.
 
+Grenen slettes ikke automatisk etter merge, for GitHub lukker PR-er som bygger på den. Eieren rydder den når ingen åpne PR-er bruker den og alt arbeidet er merget. Bygger PR-en din på en gren som er merget, fletter du inn `main` og setter `main` som base.
+
 ## 6. Uenighet
 
 1. Diskuter i PR-en. Si hva som er galt, og hva du foreslår i stedet.

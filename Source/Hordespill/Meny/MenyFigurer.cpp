@@ -24,8 +24,8 @@ namespace
 		static const TArray<FFigureText> Texts = {
 			{ TEXT("aurora"), TEXT("Three elements, one will."), {
 				{ TEXT("RadiantArc"), TEXT("Radiant Arc"), TEXT("Sweeps an arc of her element through nearby enemies. Every third sweep is wider and stronger."), true },
-				{ TEXT("FireTrail"), TEXT("{Element} Trail"), TEXT("Leaves a trail of her element behind her."), false },
-				{ TEXT("Explosion"), TEXT("{Element} Burst"), TEXT("Her element bursts out in every direction."), false } } },
+				{ TEXT("Trail"), TEXT("{Element} Trail"), TEXT("Leaves a trail of her element behind her."), true },
+				{ TEXT("Burst"), TEXT("{Element} Burst"), TEXT("Her element bursts out in every direction. Hits harder on enemies it already marks."), true } } },
 			{ TEXT("lyric"), TEXT("Play on the beat."), {
 				{ TEXT("PowerChord"), TEXT("Power Chord"), TEXT("A ring of sound bursts from her on every beat."), true },
 				{ TEXT("Drop"), TEXT("Drop"), TEXT("Hit the beat to build a chain. Every hit makes her rings stronger."), false },

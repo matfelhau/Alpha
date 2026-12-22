@@ -11,7 +11,7 @@ namespace ChestRules
 	inline constexpr float Three = 0.25f;
 	inline constexpr float Five = 0.05f;
 	/** Avstanden fra midten av spilleren til midten av kisten. */
-	inline constexpr float OpenDistance = 150.f;
+	inline constexpr float OpenDistance = 240.f;
 	/** Kisten faller ned foerst, og kan ikke aapnes foer den har landet. */
 	inline constexpr float LandTime = 0.8f;
 	inline constexpr float EdgeMargin = 220.f;
