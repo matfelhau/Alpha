@@ -9,8 +9,8 @@ struct FTrailPoint;
 /** Formene i Trail og Burst for Fire, Sound og Bloom. Bare utseende: hvor de treffer, og hvor hardt, staar i AbilitySim.h og FHordeSim. */
 namespace EffektForm
 {
-	/** Saa mange rader trenger det stoerste av dem. */
-	inline constexpr int32 TrailRows = 7000;
+	/** Plass til det stoerste av dem. I sporet kan to ligge samtidig. */
+	inline constexpr int32 TrailRows = 9000;
 	inline constexpr int32 BurstRows = 5000;
 	/** Skaden er gjort i det Burst starter. Formen staar litt lenger enn den gamle ringen, saa man rekker aa se den. */
 	inline constexpr float BurstTime = 0.6f;

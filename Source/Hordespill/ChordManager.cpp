@@ -19,8 +19,8 @@ namespace ChordLook
 	const FColor Pink(0xFF, 0x2E, 0x9A);
 	const FColor Lemon(0xFF, 0xE8, 0x3C);
 
-	/** De vanlige, ekkoene i Wall of Sound, og alle fra Encore eller en hjelper samtidig. */
-	constexpr int32 MaxRings = 21;
+	/** De vanlige, ekkoene i Wall of Sound, dobbel ring, og Encore to ganger paa rad. */
+	constexpr int32 MaxRings = 30;
 	constexpr int32 Segments = 72;
 	/** Per segment: en flat bit av ringen og en stav. */
 	constexpr int32 PartsPerSegment = 2;
@@ -85,6 +85,7 @@ void AChordManager::PressDrop()
 		if (AIldriPawn* Ildri = GameMode->GetIldri()) { Ildri->AddCameraKick(ChordLook::DropKick); }
 		break;
 	case EDropPress::Miss: MissFlash = 1.f; break;
+	case EDropPress::Forgiven: MissFlash = 0.5f; break;
 	case EDropPress::Again: break;
 	}
 }
@@ -125,6 +126,7 @@ void AChordManager::Tick(float DeltaSeconds)
 		{
 			bHit = true;
 			bKilled |= Hit.bKilled;
+			if (Ring.Stop > 0.f && !Hit.bKilled) { Horde->GetSim().Stop(Hit.Index, Ring.Stop); }
 		}, Ring.Source);
 	};
 	Sim.Step(DeltaSeconds, Strike);
@@ -141,8 +143,9 @@ void AChordManager::Tick(float DeltaSeconds)
 		Rhythm.Advance(Beat, Factors.AttackSpeed, [&](int32 BeatsBack, float Age)
 		{
 			const FWeaponAttack Attack = GameMode->GetUpgrades()->GetWeapon().NextAttack(Drop.IsFull());
-			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area * Attack.Area * Drop.GetArea(), Drop.GetDamage());
+			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area * Attack.Area * Drop.GetArea(), Drop.GetDamage(), Drop.GetStop());
 			Sim.PlayEchoes(Attack.Echoes, FusionRules::EchoDelay, FusionRules::EchoDamage);
+			Sim.PlayDouble(Age);
 			Ildri->NotifyCast(FVector::ZeroVector);
 		});
 	}

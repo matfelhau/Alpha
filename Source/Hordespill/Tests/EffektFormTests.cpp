@@ -132,8 +132,9 @@ bool FSporNummerTest::RunTest(const FString&)
 	const int32 Count = Trail.GetPoints().Num();
 	for (int32 Frame = 0; Frame < 150; ++Frame) { Trail.Step(1.f / 60.f, FVector2f(1200.f, 0.f), [](const FVector2f&, const FVector2f&) {}); }
 	TestTrue(TEXT("Noen har brent ut"), Trail.GetPoints().Num() < Count && Trail.GetPoints().Num() > 1);
-	const FTrailPoint After = Trail.GetPoints()[Trail.GetPoints().Num() - 2];
-	TestTrue(TEXT("Samme punkt, samme nummer"), Before.Position == After.Position && Before.Number == After.Number);
+	int32 Found = 0;
+	for (const FTrailPoint& Point : Trail.GetPoints()) { Found += Point.Number == Before.Number && Point.Position == Before.Position ? 1 : 0; }
+	TestEqual(TEXT("Samme punkt, samme nummer"), Found, 1);
 	return true;
 }
 
