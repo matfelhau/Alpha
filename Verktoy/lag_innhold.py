@@ -324,21 +324,30 @@ struct FStoy
 		return lerp(lerp(Tilfeldig(I), Tilfeldig(I + float2(1, 0)), F.x), lerp(Tilfeldig(I + float2(0, 1)), Tilfeldig(I + 1.0), F.x), F.y);
 	}
 	float Lag(float2 P) { return Myk(P) * 0.55 + Myk(P * 2.1 + 17.0) * 0.3 + Myk(P * 4.3 + 41.0) * 0.15; }
+	// Avstand fra midten av stien, ujevn så kanten blir hakkete. Kanten går ved 158.
+	// Må være lik i Landskap::PathDistance i LandskapActor.cpp, så gresset stopper der jorda begynner.
+	float StiMidt(float2 P) { return 700.0 * sin(P.x / 1300.0) + 220.0 * sin(P.x / 470.0 + 1.0); }
+	float StiAvstand(float2 P) { return abs(P.y - StiMidt(P)) + (Lag(P / 380.0 + 3.0) - 0.5) * 110.0 + (Lag(P / 90.0 + 11.0) - 0.5) * 44.0; }
 };
 FStoy S;
 """
 
 # Bakkens farge ut fra plass i verden. Gresset bruker samme kode, så det vokser ut av bakken uten skille.
-# Stien må være lik Landskap::Path i LandskapActor.cpp.
 BAKKE_KODE = STOY_KODE + r"""
 float2 XY = P.xy;
 float Stor = S.Lag(XY / 1100.0);
 float Liten = S.Lag(XY / 210.0 + 7.0);
 float3 Gress = lerp(Dyp.rgb, Mellom.rgb, smoothstep(0.30, 0.55, Stor * 0.7 + Liten * 0.3));
 Gress = lerp(Gress, Lys.rgb, smoothstep(0.48, 0.72, Stor * 0.6 + Liten * 0.4));
-float Midt = 700.0 * sin(XY.x / 1300.0) + 220.0 * sin(XY.x / 470.0 + 1.0);
-float Sti = 1.0 - smoothstep(100.0, 215.0, abs(XY.y - Midt) + (Liten - 0.5) * 170.0);
-float3 Jordfarge = Jord.rgb * lerp(0.82, 1.12, S.Lag(XY / 60.0));
+float Avstand = S.StiAvstand(XY);
+float Sti = 1.0 - smoothstep(154.0, 162.0, Avstand);
+// Rolige, malte flater i to toner, og litt lysere midt på der det gås mest.
+float Flate = S.Lag(XY / float2(330.0, 240.0) + 19.0);
+float3 Jordfarge = Jord.rgb * (1.0 + 0.07 * smoothstep(0.53, 0.57, Flate) - 0.08 * smoothstep(0.45, 0.41, Flate) + 0.05 * smoothstep(110.0, 60.0, Avstand));
+Jordfarge *= lerp(0.96, 1.04, S.Lag(XY / 14.0));
+// Sola står på +Y, så gresset på den siden kaster en smal, ujevn skygge ned på stien.
+float Skygge = smoothstep(0.0, 60.0, XY.y - S.StiMidt(XY)) * smoothstep(0.32, 0.62, S.Lag(XY / 170.0 + 29.0));
+Jordfarge *= lerp(float3(1.0, 1.0, 1.0), float3(0.70, 0.66, 0.74), smoothstep(152.0 - 40.0 * Skygge, 157.0 - 40.0 * Skygge, Avstand) * saturate(0.35 + Skygge));
 float3 Ut = lerp(Gress, Jordfarge, Sti * StiStyrke);
 // Skyskygger som driver over sletta
 float Sky = S.Lag(XY / 2600.0 + Tid * float2(0.035, 0.02));
@@ -381,8 +390,8 @@ def lag_bakke():
     # Ujevn kant, så rutene ikke synes.
     ild = brann(mat, plass, """
 float Ujevn = smoothstep(0.25, 0.75, S.Lag(P.xy / 65.0));
-// Stien brenner ikke. Samme midtlinje som i BAKKE_KODE.
-float Gress = smoothstep(130.0, 230.0, abs(P.y - 700.0 * sin(P.x / 1300.0) - 220.0 * sin(P.x / 470.0 + 1.0)));
+// Stien brenner ikke.
+float Gress = smoothstep(154.0, 162.0, S.StiAvstand(P.xy));
 return Gress * float2(smoothstep(0.15, 0.75, B.r + (Ujevn - 0.5) * 0.5 * saturate(B.r * 6.0)), saturate((B.g - 0.3) / 0.7) * smoothstep(0.35, 0.9, Ujevn));
 """, "Brent bakke")
     # Svidd kant, og ujevn jord med kull og lys aske inni, så store felt ikke blir flate.

@@ -31,6 +31,37 @@ namespace LandskapPriv
 		return FVector2f(FMath::Max(FMath::Abs(X) - Edge, 0.f), FMath::Max(FMath::Abs(Y) - Edge, 0.f)).Size();
 	}
 
+	/** Stien gaar midt her. */
+	float PathCenter(float X) { return 700.f * FMath::Sin(X / 1300.f) + 220.f * FMath::Sin(X / 470.f + 1.f); }
+
+	// Samme stoey som FStoy i Verktoy/lag_innhold.py, med heltall, saa gresset og bakken er enige om kanten.
+	float NoiseCorner(int32 X, int32 Y)
+	{
+		uint32 N = (static_cast<uint32>(X + 100000) * 73856093u) ^ (static_cast<uint32>(Y + 100000) * 19349663u);
+		N = (N ^ 61u) ^ (N >> 16);
+		N *= 9u;
+		N ^= N >> 4;
+		N *= 0x27d4eb2du;
+		N ^= N >> 15;
+		return static_cast<float>(N & 0xFFFFFFu) / 16777215.f;
+	}
+
+	float SoftNoise(float X, float Y)
+	{
+		const int32 Column = FMath::FloorToInt32(X);
+		const int32 Row = FMath::FloorToInt32(Y);
+		float Along = X - Column;
+		float Across = Y - Row;
+		Along = Along * Along * (3.f - 2.f * Along);
+		Across = Across * Across * (3.f - 2.f * Across);
+		return FMath::Lerp(FMath::Lerp(NoiseCorner(Column, Row), NoiseCorner(Column + 1, Row), Along), FMath::Lerp(NoiseCorner(Column, Row + 1), NoiseCorner(Column + 1, Row + 1), Along), Across);
+	}
+
+	float LayeredNoise(float X, float Y)
+	{
+		return SoftNoise(X, Y) * 0.55f + SoftNoise(X * 2.1f + 17.f, Y * 2.1f + 17.f) * 0.3f + SoftNoise(X * 4.3f + 41.f, Y * 4.3f + 41.f) * 0.15f;
+	}
+
 	FTransform Place(FRandomStream& Random, float X, float Y, float Scale, float Sink = 0.f)
 	{
 		return FTransform(FRotator(0.f, Random.FRandRange(0.f, 360.f), 0.f), FVector(X, Y, Landskap::Height(X, Y) - Sink), FVector(Scale));
@@ -48,10 +79,42 @@ float Landskap::Height(float X, float Y)
 	return Rise * Hills * Low;
 }
 
+float Landskap::PathDistance(float X, float Y)
+{
+	using namespace LandskapPriv;
+	return FMath::Abs(Y - PathCenter(X)) + (LayeredNoise(X / 380.f + 3.f, Y / 380.f + 3.f) - 0.5f) * 110.f + (LayeredNoise(X / 90.f + 11.f, Y / 90.f + 11.f) - 0.5f) * 44.f;
+}
+
 float Landskap::Path(float X, float Y)
 {
-	const float Center = 700.f * FMath::Sin(X / 1300.f) + 220.f * FMath::Sin(X / 470.f + 1.f);
-	return 1.f - FMath::SmoothStep(110.f, 260.f, FMath::Abs(Y - Center));
+	return 1.f - FMath::SmoothStep(148.f, 168.f, PathDistance(X, Y));
+}
+
+TArray<Landskap::FPathStone> Landskap::GetPathStones()
+{
+	using namespace LandskapPriv;
+	TArray<FPathStone> Stones;
+	FRandomStream Random(17);
+	for (float Along = -Edge; Along < Edge; Along += Random.FRandRange(150.f, 420.f))
+	{
+		const float Side = Random.FRand() < 0.5f ? -1.f : 1.f;
+		const FVector2f Large(Along, PathCenter(Along) + Side * Random.FRandRange(235.f, 330.f));
+		// Kameraet i menyen staar paa -X og ser paa origo.
+		const bool bInView = Large.X > -1100.f && Large.X < 500.f && FMath::Abs(Large.Y) < 420.f;
+		if (!bInView && Path(Large.X, Large.Y) <= 0.f)
+		{
+			Stones.Add({ Large, Random.RandRange(0, 2), Random.FRandRange(0.35f, 0.7f), false });
+			// En liten ved foten av den store.
+			Stones.Add({ Large + FVector2f(Random.FRandRange(-70.f, 70.f), Random.FRandRange(40.f, 75.f)), Random.RandRange(0, 2), Random.FRandRange(0.15f, 0.25f), false });
+		}
+		const FVector2f Cluster(Along + Random.FRandRange(-60.f, 60.f), PathCenter(Along) + Random.FRandRange(-110.f, 110.f));
+		for (int32 Count = Random.RandRange(0, 7); Count > 0; --Count)
+		{
+			const FVector2f Small = Cluster + FVector2f(Random.FRandRange(-60.f, 60.f), Random.FRandRange(-45.f, 45.f));
+			if (Path(Small.X, Small.Y) >= 1.f) { Stones.Add({ Small, Random.RandRange(0, 2), Random.FRandRange(0.05f, 0.12f), true }); }
+		}
+	}
+	return Stones;
 }
 
 bool ALandskapActor::IsAvailable()
@@ -125,6 +188,7 @@ void ALandskapActor::BeginPlay()
 	BuildGround();
 	BuildGrass();
 	BuildFlowers();
+	BuildPathStones();
 	BuildEdge();
 	BuildForest();
 	MarkToonActors();
@@ -330,6 +394,23 @@ void ALandskapActor::BuildFlowers()
 		Flower.Step.Init(0, Transforms.Num());
 		Flower.Now = Transforms;
 		Flower.Full = MoveTemp(Transforms);
+	}
+}
+
+void ALandskapActor::BuildPathStones()
+{
+	constexpr int32 Kinds = 3;
+	TArray<FTransform> Transforms[2 * Kinds];
+	FRandomStream Random(18);
+	for (const Landskap::FPathStone& Stone : Landskap::GetPathStones())
+	{
+		Transforms[Stone.Kind + (Stone.bPebble ? Kinds : 0)].Add(LandskapPriv::Place(Random, Stone.Place.X, Stone.Place.Y, Stone.Scale, 4.f * Stone.Scale));
+	}
+	for (int32 Index = 0; Index < 2 * Kinds; ++Index)
+	{
+		if (Transforms[Index].Num() == 0) { continue; }
+		// Skyggen av de smaa synes ikke, saa de lages uten.
+		AddModel(*FString::Printf(TEXT("Stones/SM_Stone_%d"), Index % Kinds + 1), Index < Kinds, 8000.f)->AddInstances(Transforms[Index], false, true, false);
 	}
 }
 

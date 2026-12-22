@@ -68,4 +68,53 @@ bool FLandskapPathTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLandskapPathEdgeTest, "Hordespill.Landskap.StienHarTydeligKant", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FLandskapPathEdgeTest::RunTest(const FString&)
+{
+	constexpr float Step = 5.f;
+	float Narrowest = 10000.f;
+	float Widest = 0.f;
+	float Blurred = 0.f;
+	int32 Rows = 0;
+	for (float X = -Hordespill::ArenaHalfSize; X <= Hordespill::ArenaHalfSize; X += 40.f)
+	{
+		float Width = 0.f;
+		for (float Y = -Hordespill::ArenaHalfSize; Y <= Hordespill::ArenaHalfSize; Y += Step)
+		{
+			const float Value = Landskap::Path(X, Y);
+			Width += Value >= 0.5f ? Step : 0.f;
+			Blurred += Value > 0.f && Value < 1.f ? Step : 0.f;
+		}
+		Narrowest = FMath::Min(Narrowest, Width);
+		Widest = FMath::Max(Widest, Width);
+		++Rows;
+	}
+	TestTrue(FString::Printf(TEXT("aldri borte, smalest %.0f cm"), Narrowest), Narrowest > 150.f);
+	TestTrue(FString::Printf(TEXT("ujevn, men ikke bred, %.0f cm"), Widest), Widest > Narrowest + 40.f && Widest < 560.f);
+	TestTrue(FString::Printf(TEXT("kantene er skarpe, uklart i %.0f cm"), Blurred / Rows), Blurred / Rows < 80.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLandskapStonesTest, "Hordespill.Landskap.SteineneLiggerVedStien", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FLandskapStonesTest::RunTest(const FString&)
+{
+	const TArray<Landskap::FPathStone> Stones = Landskap::GetPathStones();
+	int32 Pebbles = 0;
+	for (const Landskap::FPathStone& Stone : Stones)
+	{
+		TestTrue(TEXT("kjent modell"), Stone.Kind >= 0 && Stone.Kind < 3 && Stone.Scale > 0.f);
+		if (Stone.bPebble)
+		{
+			++Pebbles;
+			TestTrue(TEXT("smaasteinene ligger paa stien"), Landskap::Path(Stone.Place.X, Stone.Place.Y) >= 1.f && Stone.Scale < 0.15f);
+			continue;
+		}
+		TestTrue(TEXT("ikke foran figuren i menyen"), !(Stone.Place.X > -1000.f && Stone.Place.X < 400.f && FMath::Abs(Stone.Place.Y) < 300.f));
+	}
+	TestTrue(FString::Printf(TEXT("passe mange, %d og %d"), Stones.Num(), Pebbles), Pebbles > 10 && Stones.Num() - Pebbles > 10 && Stones.Num() < 200);
+	const TArray<Landskap::FPathStone> Again = Landskap::GetPathStones();
+	TestTrue(TEXT("de samme hver gang"), Again.Num() == Stones.Num() && Again.Last().Place == Stones.Last().Place);
+	return true;
+}
+
 #endif

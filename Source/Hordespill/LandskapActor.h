@@ -19,8 +19,23 @@ namespace Landskap
 {
 	/** 0 inne paa slagfeltet, stiger til aaser utenfor. */
 	HORDESPILL_API float Height(float X, float Y);
-	/** 0 = gress, 1 = midt paa stien. Samme formel som i Verktoy/lag_innhold.py (BAKKE_KODE). */
+	/** Avstand fra midten av stien, med en ujevn kant ved 158. Samme formel som StiAvstand i Verktoy/lag_innhold.py. */
+	HORDESPILL_API float PathDistance(float X, float Y);
+	/** 0 = gress, 1 = paa stien. */
 	HORDESPILL_API float Path(float X, float Y);
+
+	/** En stein ved stien. Bare til aa se paa, alle gaar rett gjennom. */
+	struct FPathStone
+	{
+		FVector2f Place = FVector2f(0.f, 0.f);
+		/** 0 til 2, slik modellene er nummerert. */
+		int32 Kind = 0;
+		float Scale = 1.f;
+		/** Smaa steiner ligger paa selve stien. De store staar i gresset ved siden av. */
+		bool bPebble = false;
+	};
+	/** De samme hver gang, og aldri foran figuren i menyen. */
+	HORDESPILL_API TArray<FPathStone> GetPathStones();
 }
 
 /** Lysning i skogen: gress i vinden, traer, steiner, sol og himmel. Trenger skogpakken fra StyleHex, som ligger utenfor git. */
@@ -49,6 +64,7 @@ private:
 	void BuildGround();
 	void BuildGrass();
 	void BuildFlowers();
+	void BuildPathStones();
 	void BuildEdge();
 	void BuildForest();
 	/** Blomstene av ett slag, saa de kan krympe og vokse fram igjen. */
