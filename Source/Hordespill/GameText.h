@@ -339,6 +339,9 @@ namespace GameText
 		inline const TCHAR* const SavedTo = TEXT("Saved in Documents, in Run Cards.");
 		inline const TCHAR* const ShareFolder = TEXT("Run Cards");
 		inline const TCHAR* const ShareFailed = TEXT("Could not make the image. Try again.");
+		inline const TCHAR* const QuickSettings = TEXT("Quick settings");
+		inline const TCHAR* const Sound = TEXT("Sound");
+		inline const TCHAR* const KeyInto = TEXT("D");
 		inline const TCHAR* const End = TEXT("End the run");
 		inline const TCHAR* const EndAsk = TEXT("End the run?");
 		inline const TCHAR* const EndKeep = TEXT("You keep everything you earned");
