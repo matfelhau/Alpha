@@ -4,6 +4,7 @@
 #include "BeatClock.h"
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
+#include "Math/RandomStream.h"
 #include "Records/RunCounter.h"
 #include "Upgrades/UpgradeSim.h"
 #include "HordeGameMode.generated.h"
@@ -51,6 +52,8 @@ public:
 	UHordeUpgrades* GetUpgrades() const { return Upgrades; }
 	/** Det spillerens oppgraderinger gir. Fart, liv, plukking og alle angrep leser herfra. */
 	const FUpgradeFactors& GetFactors() const;
+	/** Kalles en gang naar et angrep slaar. Svaret er faktoren paa skaden, og over 1 naar det er kritisk. */
+	float RollCrit();
 	/** Spilleren gikk opp saa mange nivaaer, og faar like mange valg. */
 	void NotifyLevelsGained(int32 Levels);
 	/** Takten i spillet, felles for angrep og musikk. */
@@ -111,6 +114,7 @@ private:
 	float BenchTime = 0.f;
 	TArray<float> BenchFrames;
 
+	FRandomStream CritRandom;
 	TArray<float> ShotTimes;
 	float ShotClock = 0.f;
 	bool bQuitAfterShots = false;

@@ -15,7 +15,7 @@
 
 using namespace MenyStil;
 
-TArray<FRundeByggrad> RundeBygg::GetRows(const FUpgradeFactors& Factors, TFunctionRef<int32(EHordeUpgrade)> GetTaken, EHordeElement Element)
+TArray<FRundeByggrad> RundeBygg::GetRows(const FUpgradeFactors& Factors, TFunctionRef<int32(EHordeUpgrade)> GetTaken, EHordeElement Element, const FHordeCharacterStats& Character)
 {
 	TArray<FRundeByggrad> Rows;
 	auto Add = [&](EHordeUpgrade Card, const TCHAR* Icon, const TCHAR* Name, float Factor) -> FRundeByggrad&
@@ -53,8 +53,8 @@ TArray<FRundeByggrad> RundeBygg::GetRows(const FUpgradeFactors& Factors, TFuncti
 	case EHordeElement::Magnetism: Measure(Potency, MagnetRules::ScrapDamage, 0, TEXT("")); break;
 	default: Measure(Potency, ElementEffects::BurnPerSecond, 1, GameText::UnitPerSecond); break;
 	}
-	Measure(Add(EHordeUpgrade::Swift, TEXT("Swift"), GameText::MoveSpeed, Factors.MoveSpeed), Hordespill::PlayerSpeed / 100.f, 1, GameText::UnitSpeed);
-	Measure(Add(EHordeUpgrade::Vitality, TEXT("Vitality"), GameText::Health, Factors.MaxHealth), Hordespill::PlayerMaxHealth, 0, TEXT(""));
+	Measure(Add(EHordeUpgrade::Swift, TEXT("Swift"), GameText::MoveSpeed, Factors.MoveSpeed / FMath::Max(Character.MoveSpeed, 0.01f)), Hordespill::PlayerSpeed / 100.f * Character.MoveSpeed, 1, GameText::UnitSpeed);
+	Measure(Add(EHordeUpgrade::Vitality, TEXT("Vitality"), GameText::Health, Factors.MaxHealth / FMath::Max(Character.Health, 0.01f)), Hordespill::PlayerMaxHealth * Character.Health, 0, TEXT(""));
 	Measure(Add(EHordeUpgrade::Magnet, TEXT("Magnet"), GameText::PickupRange, Factors.PickupRadius), FPickupRules().AttractRadius / 100.f, 1, GameText::UnitMeters);
 	Rows.StableSort([](const FRundeByggrad& A, const FRundeByggrad& B) { return A.IsChanged() && !B.IsChanged(); });
 	return Rows;

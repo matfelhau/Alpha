@@ -23,6 +23,7 @@
 #include "Records/RecordBook.h"
 #include "Shop/HordeProgress.h"
 #include "SlashManager.h"
+#include "Stats/CharacterStats.h"
 #include "Upgrades/HordeUpgrades.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -167,6 +168,11 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 	if (ShotTimes.Num() > 0) { TickScreenshots(); }
 }
 
+float AHordeGameMode::RollCrit()
+{
+	return CharacterStats::RollCrit(CritRandom, GetFactors());
+}
+
 void AHordeGameMode::NotifyPlayerDied()
 {
 	if (bRunOver) { return; }
@@ -297,6 +303,7 @@ void AHordeGameMode::PreparePlayer()
 	const TConstArrayView<EHordeUpgrade> Boons = Progress ? TConstArrayView<EHordeUpgrade>(Progress->BeginRun()) : TConstArrayView<EHordeUpgrade>();
 	// Foerst, saa figuren starter med riktig liv.
 	Upgrades->ResetForRun(Boons);
+	CritRandom.Initialize(FMath::Rand());
 	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
 	UE_LOG(LogHordespill, Display, TEXT("KLAR boons=%d liv=%.0f"), Boons.Num(), GetIldri() ? GetIldri()->GetHealth() : 0.f);
 }

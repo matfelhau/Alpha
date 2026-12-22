@@ -8,6 +8,7 @@
 #include "../Meny/MenyActor.h"
 #include "../Meny/MenyFigurer.h"
 #include "../Records/CardList.h"
+#include "../Stats/CharacterStats.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -59,7 +60,8 @@ void UHordeUpgrades::UpdateFactors()
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	if (!Selection) { return; }
 	// Vaapenet kan bare byttes mellom rundene, saa det holder aa lese det her.
-	Factors = WithWeapon(Factors, Selection->GetWeaponStats(Selection->GetSelected().Id));
+	const FHordeCharacter& Character = Selection->GetSelected();
+	Factors = CharacterStats::WithCharacter(WithWeapon(Factors, Selection->GetWeaponStats(Character.Id)), Character.Stats);
 }
 
 FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWeaponStats& Stats)

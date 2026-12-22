@@ -97,6 +97,13 @@ namespace GameText
 	inline const TCHAR* const KillsAfter = TEXT("kills");
 	inline const TCHAR* const MoveSpeed = TEXT("Move speed");
 	inline const TCHAR* const Health = TEXT("Health");
+	inline const TCHAR* const CritChance = TEXT("Crit chance");
+	inline const TCHAR* const CritDamage = TEXT("Crit damage");
+	inline const TCHAR* const Stats = TEXT("Stats");
+	inline const TCHAR* const Compare = TEXT("Compare");
+	inline const TCHAR* const KeyCompare = TEXT("C");
+	/** Under tallene i gull. */
+	inline FString StatFrom(const FString& Source) { return TEXT("From ") + Source; }
 	inline const TCHAR* const PickupRange = TEXT("Pickup range");
 	inline const TCHAR* const UnitSeconds = TEXT(" s");
 	inline const TCHAR* const UnitPerSecond = TEXT(" / s");
