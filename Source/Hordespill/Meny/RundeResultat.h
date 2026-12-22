@@ -31,6 +31,8 @@ struct FRundeResultat
 	TArray<FRundePowerup> Powerups;
 	TArray<FRundeAndel> Damage;
 	FRundeDoed Death;
+	/** Spilleren avsluttet runden selv. Da er Death tom. */
+	bool bEndedEarly = false;
 	TArray<FRundeByggrad> Build;
 	/** Som Ember Storm, etter kortene. */
 	FString BuildName;

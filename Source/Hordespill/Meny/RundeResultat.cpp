@@ -107,11 +107,12 @@ FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
 {
 	FRundeResultat Result;
 	Result.Time = GameMode.GetRunTime();
+	Result.bEndedEarly = GameMode.HasEndedEarly();
 	if (const URundeLagSystem* Lag = URundeLagSystem::Get(&GameMode)) { Result.BestStreak = Lag->GetBestStreak(); }
 	if (const AIldriPawn* Player = GameMode.GetIldri()) 
 	{
 		Result.Element = Player->GetElement();
-		Result.Death = Player->GetHits().GetDeath();
+		if (!Result.bEndedEarly) { Result.Death = Player->GetHits().GetDeath(); }
 	}
 	if (const APickupManager* Pickups = GameMode.GetPickups()) { Result.Level = Pickups->GetProgress().GetLevel(); }
 	Result.Powerups = GetPowerups(GameMode.GetUpgrades(), Result.Element);

@@ -219,6 +219,21 @@ void AHordeGameMode::NotifyPlayerDied()
 	if (Menu) { Menu->NotifyPlayerDied(); }
 }
 
+void AHordeGameMode::EndRunEarly()
+{
+	if (bRunOver || !Menu || !Horde) { return; }
+	RunLog.Finish(RunTime, Horde->GetKillCount());
+	// Foer runden er over, saa den ikke foeres som et tap.
+	RewardRun();
+	bEndedEarly = true;
+	bRunOver = true;
+	Upgrades->NotifyPlayerDied();
+	UE_LOG(LogHordespill, Display, TEXT("RUNDE AVSLUTTET tid=%.1f drept=%d"), RunTime, Horde->GetKillCount());
+	Menu->NotifyPlayerDied();
+}
+
+int32 AHordeGameMode::GetReward() const { return bPractice ? 0 : FWallet::GetReward(RunTime); }
+
 const FUpgradeFactors& AHordeGameMode::GetFactors() const
 {
 	static const FUpgradeFactors None;
@@ -318,6 +333,7 @@ void AHordeGameMode::RestartRun()
 	bPractice = bTraining;
 	RunTime = 0.f;
 	bRunOver = false;
+	bEndedEarly = false;
 	bRewarded = false;
 	RunLog.Reset();
 	Counter.Reset();

@@ -329,6 +329,12 @@ namespace GameText
 		/** «7:00 for A». */
 		inline FString Needed(const FString& Value, const TCHAR* Letter) { return FString::Printf(TEXT("%s for %s"), *Value, Letter); }
 
+		inline const TCHAR* const End = TEXT("End the run");
+		inline const TCHAR* const EndAsk = TEXT("End the run?");
+		inline const TCHAR* const EndKeep = TEXT("You keep everything you earned");
+		inline const TCHAR* const KeepPlaying = TEXT("Keep playing");
+		inline const TCHAR* const HoldToEnd = TEXT("Hold to end");
+
 		inline const TCHAR* const FreshStart = TEXT("Fresh Start");
 		inline const TCHAR* const FreshStartText = TEXT("Too few cards to have a style.");
 		/** Foerste ord i navnet paa builden, i rekkefoelgen til EHordeElement. */

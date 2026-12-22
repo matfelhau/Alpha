@@ -87,6 +87,12 @@ public:
 	void OpenPauseMenu();
 	/** Kalles av AIldriPawn naar livet naar 0. */
 	void NotifyPlayerDied();
+	/** Spilleren avslutter runden selv fra pausen. Alt som er tjent, beholdes, og resultatet vises som ellers. */
+	void EndRunEarly();
+	/** Runden ble avsluttet av spilleren, saa ingenting drepte figuren. */
+	bool HasEndedEarly() const { return bEndedEarly; }
+	/** Starlight runden gir hvis den slutter naa. */
+	int32 GetReward() const;
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
 	void RestartRun();
 	/** Gir figuren boons, vaapen og fullt liv. Kalles ogsaa naar runden startes fra menyen, for de kan vaere kjoept eller byttet der. */
@@ -135,6 +141,7 @@ private:
 	FRundeLogg RunLog;
 	FRunCounter Counter;
 	bool bRunOver = false;
+	bool bEndedEarly = false;
 	bool bRewarded = false;
 	/** Runden som er i gang, er oevelse, og gir verken Starlight eller rekorder. */
 	bool bPractice = false;

@@ -1,4 +1,7 @@
 #include "../GameText.h"
+#include "../Meny/HoldSim.h"
+#include "../Meny/MenyFlyt.h"
+#include "../Meny/MenyMelding.h"
 #include "../Meny/RundeDetaljer.h"
 #include "../Meny/RundeHistorie.h"
 #include "../Records/CardList.h"
@@ -176,6 +179,35 @@ bool FRunLastTest::RunTest(const FString&)
 	Run.Seconds = 1.f;
 	Progress->EndRun(Run);
 	TestEqual(TEXT("Et feiltrykk teller ikke"), Progress->GetLastRun(), static_cast<int32>(INDEX_NONE));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRunEndTest, "Hordespill.Runde.AvsluttSelv", DetailTest::Flags)
+bool FRunEndTest::RunTest(const FString&)
+{
+	FHoldSim Hold;
+	TestFalse(TEXT("Skjer ikke av seg selv"), Hold.Tick(10.f));
+	Hold.Press();
+	TestFalse(TEXT("Et kort trykk er ikke nok"), Hold.Tick(FHoldSim::Seconds * 0.6f));
+	Hold.Release();
+	Hold.Tick(FHoldSim::Seconds);
+	TestEqual(TEXT("og den renner tom"), Hold.GetShare(), 0.f);
+	Hold.Press();
+	int32 Times = 0;
+	for (int32 Step = 0; Step < 100; ++Step) { Times += Hold.Tick(0.05f) ? 1 : 0; }
+	TestEqual(TEXT("Skjer en gang"), Times, 1);
+
+	const TOptional<EMenyside> Page = MenyMelding::GetSide(TEXT("end-run"));
+	if (!TestTrue(TEXT("Siden er meldt inn"), Page.IsSet())) { return false; }
+	FMenyFlyt Flow;
+	Flow.Confirm();
+	Flow.StartRun();
+	Flow.FinishEntering();
+	Flow.Back();
+	Flow.Open(TEXT("end-run"));
+	TestTrue(TEXT("Aapnes fra pausen, og runden staar"), Flow.GetSide() == Page.GetValue() && Flow.IsHoldingRun());
+	Flow.PlayerDied();
+	TestTrue(TEXT("Rett til resultatet"), Flow.GetSide() == EMenyside::Result && Flow.GetDepth() == 0);
 	return true;
 }
 
