@@ -96,7 +96,7 @@ void FForside::Draw(const RundeTegning::FPen& Pen) const
 		DrawPicture(Lower, *Portrait, Place, FVector2f(620.f, 760.f), FVector2f(0.5f, 0.4f), 1.f, Arrival);
 		DrawFrame(Above(Pen, 6), Place, FVector2f(620.f, 760.f), 4.f, Ink(Arrival));
 	}
-	else { DrawElementSign(Lower, Figure.Element, FVector2f(960.f + 240.f * Away, 470.f), 250.f, Figure.Tint, true); }
+	else if (!Figure.Element.IsEmpty()) { DrawElementSign(Lower, Figure.Element, FVector2f(960.f + 240.f * Away, 470.f), 250.f, Figure.Tint, true); }
 
 	const FPen Up = Above(Pen, 12);
 	// Bredere enn siden, saa det ogsaa rekker over i brede vinduer.
