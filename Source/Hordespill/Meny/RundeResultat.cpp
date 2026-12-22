@@ -90,6 +90,9 @@ FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
 	}
 	if (const APickupManager* Pickups = GameMode.GetPickups()) { Result.Level = Pickups->GetProgress().GetLevel(); }
 	Result.Powerups = GetPowerups(GameMode.GetUpgrades(), Result.Element);
+	const UHordeUpgrades* Upgrades = GameMode.GetUpgrades();
+	Result.Build = RundeBygg::GetRows(GameMode.GetFactors(), [Upgrades](EHordeUpgrade Card) { return Upgrades ? Upgrades->GetTaken(Card) : 0; }, Result.Element);
+	Result.Log = GameMode.GetRunLog();
 	const AHordeManager* Horde = GameMode.GetHorde();
 	if (!Horde) { return Result; }
 	Result.Kills = Horde->GetKillCount();

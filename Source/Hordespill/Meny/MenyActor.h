@@ -13,6 +13,7 @@ class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
 class UStaticMeshComponent;
+struct FMenyUtsnitt;
 struct FRundeResultat;
 
 /** Et kort i oppgraderingsvalget. All tekst paa engelsk. */
@@ -65,9 +66,12 @@ public:
 	bool IsSelected(int32 Index) const;
 	/** Resultatet er lest, og skjermen kan vises. */
 	bool IsResultReady() const { return bResultReady; }
+	/** Leses ogsaa naar runden pauses. */
 	const FRundeResultat& GetResult() const { return *Result; }
 	/** Et eksempel paa de siste treffene. Bare til bilder. */
 	void ShowExampleDeath();
+	/** Et eksempel i stedet for den ekte runden. Bare til bilder. */
+	void SetExampleResult();
 
 	// Fra tastatur, mus og kontroller.
 	void Move(int32 Step);
@@ -75,10 +79,17 @@ public:
 	void Confirm();
 	void Choose(EMenyvalg Choice);
 	void Back();
+	/** Aapner en side som er meldt inn i MenyMelding.h, fra en meny eller midt i runden. Runden staar til man gaar tilbake. */
+	void OpenPage(FName Id);
+	/** Rett inn i runden fra hovedmenyen eller en side derfra. */
+	void StartRun();
+	/** Bygger siden, tillegget eller fanen som er meldt inn, paa nytt. Trengs bare naar delene i den er byttet ut. */
+	void RebuildPage() { Flow.Renew(); }
 	void ShowFigure(int32 Index);
 	void SelectShownFigure();
 	void MoveTab(int32 Step) { Flow.MoveTab(Step); }
 	void ShowTab(EMenyfane Tab) { Flow.ShowTab(Tab); }
+	void ShowRun(bool bShow) { Flow.ShowRun(bShow); }
 	const FMenyInnstillinger& GetSettings() const { return Settings; }
 	/** Skjerm og grafikk som er endret, men ikke tatt i bruk. */
 	bool HasPendingVideo() const { return !Settings.HasSameVideo(InUse); }
@@ -106,6 +117,15 @@ public:
 	 */
 	void SetOffer(const TArray<FMenyKort>& Cards);
 	const TArray<FMenyKort>& GetOffer() const { return Offer; }
+	/** Viser det en kiste ga, og stopper runden til spilleren gaar videre. Powerupene skal alt vaere delt ut. */
+	void ShowChest(const TArray<FMenyKort>& Cards, const FString& Boss);
+	/** Fra venstre, med det beste i midten. */
+	const TArray<FMenyKort>& GetChest() const { return Chest; }
+	const FString& GetChestBoss() const { return ChestBoss; }
+	/** Oeker for hver kiste. */
+	int32 GetChestNumber() const { return ChestNumber; }
+	/** Foerste trykk viser alt med en gang, det neste lukker. */
+	void SkipOrCloseChest();
 	/** Oeker hver gang tilbudet er nytt. */
 	int32 GetOfferNumber() const { return OfferNumber; }
 	/** Kortet med denne plassen i tilbudet er valgt. */
@@ -124,6 +144,10 @@ private:
 	/** Viser eller skjuler horden, og stopper den mens menyen er oppe. */
 	void SetRunActive(bool bActive);
 	void ApplyInput();
+	/** Hvor kameraet skal staa paa skjermen som vises. */
+	FVector GetWantedShot();
+	/** Utsnittet siden som vises, har bedt om. */
+	bool ReadView(FMenyUtsnitt& Out);
 	void TickCamera(float DeltaSeconds);
 	/** Vaapenet alene paa Weapon, og ellers figurer som ikke kan spilles ennaa. */
 	void TickPodium(float DeltaSeconds);
@@ -147,6 +171,7 @@ private:
 	TSharedPtr<FNavigationConfig> OldNavigation;
 	FMenyFlyt Flow;
 	EMenyside LastSide = EMenyside::Title;
+	int32 LastDepth = 0;
 	bool bReady = false;
 	bool bPointerLoaded = false;
 	float SideTime = 0.f;
@@ -174,6 +199,9 @@ private:
 	bool bUnsaved = false;
 	TArray<FMenyKort> Offer;
 	int32 OfferNumber = 0;
+	TArray<FMenyKort> Chest;
+	FString ChestBoss;
+	int32 ChestNumber = 0;
 	int32 PodiumFigure = INDEX_NONE;
 	/** None naar det er figuren som staar der. */
 	FName PodiumWeapon;

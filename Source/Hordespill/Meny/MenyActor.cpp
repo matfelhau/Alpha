@@ -8,9 +8,10 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "../ChestSim.h"
 #include "../FireballManager.h"
+#include "../GameText.h"
 #include "../HordeGameMode.h"
-#include "../HordeHUD.h"
 #include "../HordeManager.h"
 #include "../HordeRoster.h"
 #include "../IldriFigure.h"
@@ -24,6 +25,7 @@
 #include "InnstillingLagring.h"
 #include "Framework/Application/SlateApplication.h"
 #include "MenyFigurer.h"
+#include "MenyMelding.h"
 #include "MenyNavigasjon.h"
 #include "MenyPeker.h"
 #include "Misc/App.h"
@@ -66,7 +68,7 @@ namespace MenyActorPriv
 
 	struct FPhoto
 	{
-		const TCHAR* Name;
+		FString Name;
 		float Wait;
 		/** false = ikke klar, proev igjen neste rute. */
 		TFunction<bool(AMenyActor&)> Before;
@@ -88,15 +90,50 @@ namespace MenyActorPriv
 		return false;
 	}
 
-	void SetExampleAbilities(const AMenyActor& Menu, const TArray<FRundeEvne>& Abilities)
+	/** Ett steg om gangen tilbake til hovedmenyen. true naar den er oppe. */
+	bool GoToMain(AMenyActor& Menu)
 	{
-		const APlayerController* Player = Menu.GetWorld()->GetFirstPlayerController();
-		if (AHordeHUD* Hud = Player ? Player->GetHUD<AHordeHUD>() : nullptr) { Hud->SetAbilities(Abilities); }
+		if (Menu.GetFlow().GetSide() == EMenyside::Main) { return true; }
+		if (Menu.GetFlow().GetDepth() > 0) { Menu.Back(); }
+		return false;
 	}
 
-	const TArray<FPhoto>& GetPhotos()
+	/** Bildene til det som er meldt inn i MenyMelding.h. */
+	void AddRegistered(TArray<FPhoto>& Photos)
 	{
-		static const TArray<FPhoto> Photos = {
+		for (const FMenySide& Page : TMeldt<FMenySide>::All())
+		{
+			if (!Page.In.Contains(EMenyside::Main)) { continue; }
+			Photos.Add(FPhoto{ TEXT("20_") + Page.Id.ToString(), 2.f, [Id = Page.Id](AMenyActor& Menu)
+				{
+					if (!GoToMain(Menu)) { return false; }
+					Menu.OpenPage(Id);
+					return Menu.GetFlow().GetSide() != EMenyside::Main;
+				} });
+		}
+		for (const FMenyFane& Tab : TMeldt<FMenyFane>::All())
+		{
+			if (Tab.Id.IsNone()) { continue; }
+			Photos.Add(FPhoto{ TEXT("21_tab_") + Tab.Id.ToString(), 2.f, [Id = Tab.Id](AMenyActor& Menu)
+				{
+					if (!GoToMain(Menu)) { return false; }
+					Menu.Choose(EMenyvalg::Characters);
+					const TOptional<EMenyfane> Wanted = MenyMelding::GetTab(Id);
+					if (Wanted.IsSet()) { Menu.ShowTab(Wanted.GetValue()); }
+					return true;
+				} });
+		}
+		for (const FMenyBilde& Extra : TMeldt<FMenyBilde>::All())
+		{
+			if (!Extra.Before) { continue; }
+			const int32 After = Photos.IndexOfByPredicate([&Extra](const FPhoto& Photo) { return Photo.Name == Extra.After; });
+			Photos.Insert(FPhoto{ Extra.Id.ToString(), Extra.Wait, Extra.Before }, After == INDEX_NONE ? Photos.Num() : After + 1);
+		}
+	}
+
+	TArray<FPhoto> MakePhotos()
+	{
+		TArray<FPhoto> Photos = {
 			// Shaderne maa bli ferdige foer det foerste bildet.
 			{ TEXT("01_title"), 25.f, [](AMenyActor&) { return true; } },
 			{ TEXT("02_main"), 3.f, [](AMenyActor& Menu) { Menu.Confirm(); return true; } },
@@ -104,7 +141,12 @@ namespace MenyActorPriv
 			{ TEXT("03_characters_1"), 2.2f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Characters); return true; } },
 			{ TEXT("04_characters_2"), 2.2f, [](AMenyActor& Menu) { Menu.ShowFigure(1); return true; } },
 			{ TEXT("05_characters_3"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
-			{ TEXT("05_tab_weapon"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); Menu.ShowTab(EMenyfane::Weapon); return true; } },
+			{ TEXT("05_characters_4"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(3); return true; } },
+			{ TEXT("05_characters_5"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(4); return true; } },
+			{ TEXT("05_characters_6"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(5); return true; } },
+			{ TEXT("05_characters_7"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(6); return true; } },
+			{ TEXT("05_tab_weapon_0"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowTab(EMenyfane::Weapon); return true; } },
+			{ TEXT("05_tab_weapon"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); return true; } },
 			{ TEXT("05_tab_weapon_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
 			{ TEXT("05_element_before"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowTab(EMenyfane::Overview); return true; } },
 			// Uten ventetid: samme bilde som byttet skjer i.
@@ -121,15 +163,14 @@ namespace MenyActorPriv
 			// Hovedmenyen skal vise den som er valgt, ikke startfiguren.
 			{ TEXT("05_main_lyric"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); Menu.SelectShownFigure(); Menu.Back(); return true; } },
 			{ TEXT("05_main_juniper"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); Menu.SelectShownFigure(); return true; } },
-			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.SelectShownFigure(); Menu.Choose(EMenyvalg::Play); return true; } },
+			{ TEXT("05_main_clementine"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(6); Menu.SelectShownFigure(); return true; } },
+			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.SelectShownFigure(); Menu.StartRun(); return true; } },
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
 			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 0, false); } },
 			{ TEXT("08_upgrade_later"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 9, true); } },
 			{ TEXT("08_run_later"), 1.f, [](AMenyActor& Menu)
 				{
 					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
-					// Ingen figur har evner med egen tast ennaa, saa bildet viser et eksempel.
-					SetExampleAbilities(Menu, TArray<FRundeEvne>{ FRundeEvne{ TEXT("Trail"), TEXT("Q"), 8.f, 0.f }, FRundeEvne{ TEXT("Burst"), TEXT("E"), 9.f, 3.6f } });
 					return true;
 				}, true },
 			// Rett etter et treff, med lite liv.
@@ -141,10 +182,19 @@ namespace MenyActorPriv
 					if (Player && !Player->IsAlive()) { return true; }
 					return Player && Player->TakeHit(FMath::Max(1.f, Player->GetHealth() - 0.18f * Player->GetMaxHealth()), Player->GetActorLocation() + FVector(-80.0, 100.0, 0.0), EHordeKind::Gloamling);
 				}, true },
-			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu)
+			// Mens det beste kortet er paa vei, og naar alle er framme.
+			{ TEXT("08_chest_opening"), 1.6f, [](AMenyActor& Menu)
 				{
 					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
-					SetExampleAbilities(Menu, TArray<FRundeEvne>());
+					const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
+					if (GameMode && GameMode->GetUpgrades()) { Menu.ShowChest(GameMode->GetUpgrades()->GrantRandom(5), GameText::Bellwether); }
+					return true;
+				} },
+			{ TEXT("08_chest"), 2.f, [](AMenyActor&) { return true; } },
+			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu)
+				{
+					if (Menu.GetFlow().GetSide() == EMenyside::Chest) { Menu.Confirm(); return false; }
+					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
 					Menu.Back();
 					return true;
 				} },
@@ -160,10 +210,19 @@ namespace MenyActorPriv
 					return Player && !Player->IsAlive();
 				} },
 			{ TEXT("09_result_hits"), 1.f, [](AMenyActor& Menu) { Menu.ShowExampleDeath(); return true; } },
+			{ TEXT("09_result_run"), 1.f, [](AMenyActor& Menu) { Menu.ShowRun(true); return true; } },
+			{ TEXT("09_result_run_long"), 1.f, [](AMenyActor& Menu) { Menu.SetExampleResult(); return true; } },
 			{ TEXT("10_back_in_main"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::MainMenu); return true; } },
 			{ TEXT("11_settings"), 2.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Settings); return Menu.GetFlow().GetSide() == EMenyside::Settings; } },
 			{ TEXT("12_updates"), 2.f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Updates); return true; } },
 		};
+		AddRegistered(Photos);
+		return Photos;
+	}
+
+	const TArray<FPhoto>& GetPhotos()
+	{
+		static const TArray<FPhoto> Photos = MakePhotos();
 		return Photos;
 	}
 }
@@ -265,7 +324,7 @@ bool AMenyActor::IsSelected(int32 Index) const
 bool AMenyActor::IsLocked() const
 {
 	return CurtainTime > 0.f || (Flow.GetSide() == EMenyside::Result && !bResultReady)
-		|| (Flow.GetSide() == EMenyside::Upgrade && SideTime < MenyActorPriv::CardLock);
+		|| ((Flow.GetSide() == EMenyside::Upgrade || Flow.GetSide() == EMenyside::Chest) && SideTime < MenyActorPriv::CardLock);
 }
 
 void AMenyActor::Move(int32 Step)
@@ -289,6 +348,7 @@ void AMenyActor::Confirm()
 		return;
 	}
 	if (Flow.GetSide() == EMenyside::Upgrade) { PickCard(Flow.GetMarked()); return; }
+	if (Flow.GetSide() == EMenyside::Chest) { SkipOrCloseChest(); return; }
 	if (Flow.GetSide() == EMenyside::Settings) { ApplyVideo(); return; }
 	Handle(Flow.Confirm());
 	SyncSide();
@@ -304,7 +364,22 @@ void AMenyActor::Choose(EMenyvalg Choice)
 void AMenyActor::Back()
 {
 	if (IsLocked()) { return; }
+	if (Flow.GetSide() == EMenyside::Chest) { SkipOrCloseChest(); return; }
 	Handle(Flow.Back());
+	SyncSide();
+}
+
+void AMenyActor::OpenPage(FName Id)
+{
+	if (IsLocked()) { return; }
+	Handle(Flow.Open(Id));
+	SyncSide();
+}
+
+void AMenyActor::StartRun()
+{
+	if (IsLocked()) { return; }
+	Handle(Flow.StartRun());
 	SyncSide();
 }
 
@@ -459,6 +534,28 @@ void AMenyActor::SetOffer(const TArray<FMenyKort>& Cards)
 	if (Flow.GetSide() == EMenyside::Playing || Flow.GetSide() == EMenyside::Upgrade) { UGameplayStatics::SetGamePaused(this, Flow.IsHoldingRun()); }
 }
 
+void AMenyActor::ShowChest(const TArray<FMenyKort>& Cards, const FString& Boss)
+{
+	if (Cards.Num() == 0 || !Flow.OpenChest()) { return; }
+	TArray<int32> Stars;
+	for (const FMenyKort& Card : Cards) { Stars.Add(Card.Stars); }
+	Chest.Reset();
+	for (const int32 Index : FChestSim::Arrange(Stars)) { Chest.Add(Cards[Index]); }
+	ChestBoss = Boss;
+	++ChestNumber;
+	SyncSide();
+	UGameplayStatics::SetGamePaused(this, true);
+}
+
+void AMenyActor::SkipOrCloseChest()
+{
+	const float Ready = FChestSim::GetShowTime(Chest.Num());
+	if (SideTime < Ready) { SideTime = Ready; return; }
+	Flow.CloseChest();
+	SyncSide();
+	UGameplayStatics::SetGamePaused(this, Flow.IsHoldingRun());
+}
+
 void AMenyActor::PickCard(int32 Index)
 {
 	if (IsLocked() || Flow.GetSide() != EMenyside::Upgrade || !Offer.IsValidIndex(Index)) { return; }
@@ -473,13 +570,18 @@ void AMenyActor::SyncSide()
 {
 	// Med en gang, saa ingen skjerm rekker aa se tiden fra den forrige.
 	if (Flow.GetSide() == LastSide) { return; }
+	const bool bReturned = Flow.GetDepth() < LastDepth;
+	LastDepth = Flow.GetDepth();
 	if (LastSide == EMenyside::Settings) { CloseSettings(); }
 	bCoverSwap = (LastSide == EMenyside::Title && Flow.GetSide() == EMenyside::Main) || (LastSide == EMenyside::Main && Flow.GetSide() == EMenyside::Title);
 	LastSide = Flow.GetSide();
 	if (LastSide == EMenyside::Settings) { OpenSettings(); }
 	SideTime = 0.f;
-	bResultReady = false;
-	if (LastSide == EMenyside::Characters) { ShownFigure = MenyFigurer::GetSelected(this); }
+	// Resultatet er fortsatt klart naar man har vaert inne paa en side derfra.
+	bResultReady = bResultReady && Flow.GetRoot() == EMenyside::Result;
+	if (LastSide == EMenyside::Characters && !bReturned) { ShownFigure = MenyFigurer::GetSelected(this); }
+	const AHordeGameMode* GameMode = GetGameMode();
+	if (LastSide == EMenyside::Paused && GameMode) { *Result = RundeResultat::Read(*GameMode); }
 	ApplyInput();
 	UE_LOG(LogMeny, Display, TEXT("MENY side=%d"), static_cast<int32>(LastSide));
 }
@@ -601,7 +703,7 @@ void AMenyActor::Tick(float DeltaSeconds)
 			UGameplayStatics::SetGamePaused(this, false);
 			GameMode->RestartRun();
 			SetRunActive(false);
-			Shot = MenyActorPriv::GetShot(Flow.GetSide());
+			Shot = GetWantedShot();
 			Player->SetViewTarget(this);
 		}
 	}
@@ -665,10 +767,54 @@ void AMenyActor::ShowExampleDeath()
 	}
 }
 
+bool AMenyActor::ReadView(FMenyUtsnitt& Out)
+{
+	const FMenySide* Page = bResultStaged ? nullptr : MenyMelding::FindSide(Flow.GetSide());
+	if (!Page || !Page->View) { return false; }
+	Out = Page->View(*this);
+	return true;
+}
+
+FVector AMenyActor::GetWantedShot()
+{
+	if (bResultStaged) { return MenyActorPriv::GetShot(EMenyside::Result); }
+	FMenyUtsnitt View;
+	return ReadView(View) ? View.Shot : MenyActorPriv::GetShot(Flow.GetSide());
+}
+
+void AMenyActor::SetExampleResult()
+{
+	constexpr float Length = 692.f;
+	const FName Icons[] = { TEXT("Power"), TEXT("Tempo"), TEXT("Potency"), TEXT("Reach"), TEXT("Swift"), TEXT("Vitality"), TEXT("Magnet") };
+	FRundeLogg& Log = Result->Log;
+	Log = FRundeLogg();
+	Log.Finish(587.f, 0);
+	Log.Reset();
+	float Kills = 0.f;
+	int32 Picks = 0;
+	for (float Time = 1.f; Time <= Length; Time += 1.f)
+	{
+		const bool bBoss = FMath::IsWithin(Time, 480.f, 521.f);
+		Kills += (bBoss ? 4.f : 1.f + Time / 70.f);
+		Log.Update(Time, FMath::FloorToInt32(Kills), FVector2f(Time * 590.f, 0.f), bBoss ? FString(GameText::Bellwether) : FString());
+		if (Picks < 20 && Time >= 14.f + 1.55f * Picks * (20.f + 0.2f * Picks))
+		{
+			const FName Icon = Icons[(Picks * 3) % UE_ARRAY_COUNT(Icons)];
+			Log.AddPick(Icon, Picks % 7 == 6 ? 5 : 3, Icon == TEXT("Potency"));
+			++Picks;
+		}
+	}
+	for (int32 Hit = 0; Hit < 7; ++Hit) { Log.AddHit(); }
+	Result->Time = Length;
+	Result->Kills = FMath::FloorToInt32(Kills);
+	Result->Level = Picks + 1;
+	Log.Finish(Length, Result->Kills);
+}
+
 void AMenyActor::TickCamera(float DeltaSeconds)
 {
 	if (!bResultStaged && (!IsBeforeRun() || bLeavePending || Flow.GetSide() == EMenyside::Entering)) { return; }
-	Shot = FMath::Lerp(Shot, MenyActorPriv::GetShot(bResultStaged ? EMenyside::Result : Flow.GetSide()), static_cast<double>(1.f - FMath::Exp(-3.2f * DeltaSeconds)));
+	Shot = FMath::Lerp(Shot, GetWantedShot(), static_cast<double>(1.f - FMath::Exp(-3.2f * DeltaSeconds)));
 	// Svak drift, saa bildet lever ogsaa naar ingenting skjer.
 	const double Sway = FMath::Sin(Clock * 0.35f) * 7.0;
 	const double Lift = FMath::Sin(Clock * 0.27f + 1.f) * 3.5;
@@ -738,9 +884,12 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	// Uten en modell aa vise blir figuren staaende.
 	const FName WeaponId = Weapon.Model.IsEmpty() ? FName() : Weapon.Id;
 	const int32 Cover = GetCoverNow();
-	const int32 Wanted = bResultStaged ? MenyFigurer::GetSelected(this) : Cover != INDEX_NONE ? Cover : ShownFigure;
-	const bool bCharacters = Flow.GetSide() == EMenyside::Characters;
-	const bool bShowOther = bResultStaged || (Cover != INDEX_NONE && !IsSelected(Cover)) || (bCharacters && Figures.IsValidIndex(Wanted) && (!WeaponId.IsNone() || !IsSelected(Wanted)));
+	FMenyUtsnitt View;
+	// En side som styrer utsnittet, faar figuren paa podiet, for spilleren kan ikke dreies herfra.
+	const bool bViewed = IsBeforeRun() && !bLeavePending && ReadView(View);
+	const int32 Wanted = bResultStaged || (bViewed && !Flow.IsBrowsing()) ? MenyFigurer::GetSelected(this) : Cover != INDEX_NONE ? Cover : ShownFigure;
+	const bool bCharacters = Flow.IsBrowsing();
+	const bool bShowOther = bResultStaged || bViewed || (Cover != INDEX_NONE && !IsSelected(Cover)) || (bCharacters && Figures.IsValidIndex(Wanted) && (!WeaponId.IsNone() || !IsSelected(Wanted)));
 	// Spilleren er alltid den valgte figuren. Alle andre maa settes fram her.
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
@@ -763,7 +912,7 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	if (Preview)
 	{
 		FIldriFigureState State;
-		State.FacingYaw = 180.f; // mot kameraet
+		State.FacingYaw = 180.f + View.Yaw; // mot kameraet
 		State.FlameLit = 0.f;
 		State.bLively = true;
 		Preview->UpdateFigure(State, DeltaSeconds);
@@ -810,7 +959,7 @@ void AMenyActor::TickPhotos(float DeltaSeconds)
 	if (!bPhotoTaken && PhotoTime >= Photo.Wait)
 	{
 		bPhotoTaken = true;
-		const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / FString::Printf(TEXT("Skjermbilder/meny_%s.png"), Photo.Name));
+		const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / FString::Printf(TEXT("Skjermbilder/meny_%s.png"), *Photo.Name));
 		FScreenshotRequest::RequestScreenshot(File, true, false);
 		UE_LOG(LogMeny, Display, TEXT("MENYBILDE %s"), *File);
 	}

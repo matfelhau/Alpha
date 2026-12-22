@@ -34,16 +34,19 @@ namespace BossLook
 
 	/** Varslene. Moerk kant under lys farge, saa de synes paa lyst gress. */
 	const FColor Danger(0xFF, 0x5A, 0x1E);
+	const FColor Warning(0xFF, 0xD0, 0x6A);
 	const FColor Under(0x2A, 0x10, 0x26);
 
 	constexpr int32 MaxBalls = 140;
 	constexpr int32 MaxCones = 70;
 	constexpr int32 MaxCylinders = 40;
-	constexpr int32 MaxMarks = 1400;
+	constexpr int32 MaxMarks = 2000;
 	constexpr int32 MaxOrbs = 80;
+	/** Stolpene langs varslene rager over hodene paa flokken. */
+	constexpr double StakeHeight = 190.0;
 	constexpr int32 RingParts = 96;
 	constexpr float FallDuration = 1.2f;
-	constexpr float HoverLift = 110.f;
+	constexpr float HoverLift = 80.f;
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 
 	FVector Around(double Angle, double Radius, double Z) { return FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, Z); }
@@ -176,6 +179,29 @@ bool ABossManager::GetBossBar(FString& OutName, float& OutFraction) const
 	OutName = Shown.Kind == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern;
 	OutFraction = Shown.Health;
 	return true;
+}
+
+TConstArrayView<float> ABossManager::GetPhaseMarks()
+{
+	static constexpr float Marks[] = { BossTuning::AngryHealth };
+	return MakeArrayView(Marks, UE_ARRAY_COUNT(Marks));
+}
+
+float ABossManager::GetAttackNotice(FString& OutName, FName& OutIcon, FVector& OutPlace) const
+{
+	const float Strength = bAlive ? Shown.GetAttackNotice() : 0.f;
+	if (Strength <= 0.f) { return 0.f; }
+	switch (Shown.Move)
+	{
+	case EBossMove::Aim: OutName = GameText::HornCharge; OutIcon = TEXT("Charge"); break;
+	case EBossMove::Toll: OutName = GameText::BellToll; OutIcon = TEXT("Bell"); break;
+	case EBossMove::Fan: OutName = GameText::LanternRings; OutIcon = TEXT("Rings"); break;
+	case EBossMove::Spiral: OutName = GameText::LanternSpiral; OutIcon = TEXT("Spiral"); break;
+	default: OutName = GameText::BroodCall; OutIcon = TEXT("Moth"); break;
+	}
+	// Kameraet ser mot +X, saa +Y er hoeyre paa skjermen.
+	OutPlace = BossLook::Ground(Shown.Position, 60.0) + FVector(0.0, EnemyKinds::Get(Shown.Kind).Radius + 130.0, 0.0);
+	return Strength;
 }
 
 float ABossManager::GetAnnouncement(FString& OutText) const
@@ -432,7 +458,20 @@ void ABossManager::DrawModel(int32 Which)
 	// Modellen vender mot +X med foettene i origo, i full stoerrelse. Hvit er dens egne farger.
 	float Glow = 0.f;
 	const FLinearColor Tint = AEffectManager::TintBody(FLinearColor::White, Pose.bBurning, Pose.Charges, Pose.bRooted, Glow);
-	Push(Models[Which], Pose.Base, Pose.Stretch * 100.0, Pose.Turn * BossLook::Nod(Which == 0 ? 0.12 * Pose.Head : 0.0), Tint, Pose.Flash, Glow);
+	// Bjella og de andre lysende delene blir sterkere mens bossen sikter, saa angrepet varsles paa selve figuren ogsaa.
+	Glow = FMath::Max(Glow, FMath::Clamp((Pose.Light - 1.f) * 0.2f, 0.f, 0.6f));
+	if (Which == 0)
+	{
+		Push(Models[Which], Pose.Base, Pose.Stretch * 100.0, Pose.Turn * BossLook::Nod(0.12 * Pose.Head), Tint, Pose.Flash, Glow);
+		return;
+	}
+	// Mother Lantern er nesten flat. Hun holder vingene mot kameraet, som ser mot +X, og dreier bare litt mot spilleren, saa hun aldri ses fra kanten.
+	const double Heading = BossLook::Yaw(Shown.Facing);
+	const double Turned = UE_DOUBLE_PI - 0.8 * FMath::Sin(Heading);
+	const FQuat Turn = FQuat(FVector::UpVector, Turned) * FQuat(FVector::UpVector, -Heading) * Pose.Turn * BossLook::Nod(-0.3);
+	// Vingeslagene: spennet blir smalere naar vingene er oppe.
+	const FVector Flap(1.0, FMath::Cos(FMath::Clamp(static_cast<double>(Pose.Wings) * 1.2, -1.0, 1.0)), 1.0);
+	Push(Models[Which], Pose.Base, Pose.Stretch * Flap * 100.0, Turn, Tint, Pose.Flash, Glow);
 }
 
 void ABossManager::DrawBellwether()
@@ -650,22 +689,26 @@ void ABossManager::DrawLane()
 	const FQuat Turn(FVector::UpVector, Yaw(Shown.LaneDirection));
 	const FVector Start = Ground(Shown.LaneStart, 0.0);
 	// Den stopper med midten i enden, saa kroppen naar litt lenger.
-	const double Reach = Shown.LaneLength + 190.0;
+	const double Reach = Shown.LaneLength + BossTuning::LaneBody;
 	const double Passed = Shown.Move == EBossMove::Charge ? FVector::DotProduct(Ground(Shown.Position, 0.0) - Start, Along) : 0.0;
-	const FLinearColor Color(bGo ? Hordespill::Yellow : Danger);
+	// Ikke hvitt: det blandes med maskene paa Skitterne.
+	const FLinearColor Color(bGo ? Danger : Warning);
 	const FLinearColor Dark(Under);
 	const float Glow = bGo ? 2.f : 1.2f;
 	const double Wide = bGo ? 26.0 : 16.0;
-	constexpr double HalfLane = 200.0;
+	constexpr double HalfLane = BossTuning::LaneHalf;
 
+	int32 Dash = 0;
 	for (double Far = 60.0; Far < Reach * Filled; Far += 90.0)
 	{
+		const bool bStake = Dash++ % 3 == 0;
 		if (Far < Passed) { continue; }
 		for (const double Side : { -1.0, 1.0 })
 		{
 			const FVector Place = Start + Along * Far + Aside * (HalfLane * Side);
 			Push(Marks, Place + FVector(0.0, 0.0, 22.0), FVector(92.0, Wide + 18.0, 20.0), Turn, Dark, 0.f, 0.f);
 			Push(Marks, Place + FVector(0.0, 0.0, 34.0), FVector(92.0, Wide, 16.0), Turn, Color, 0.f, Glow);
+			if (bStake) { DrawStake(Place, Color, Glow); }
 		}
 	}
 	// Vinkler som loeper i retningen den kommer.
@@ -681,6 +724,11 @@ void ABossManager::DrawLane()
 			Push(Marks, Place + FVector(0.0, 0.0, 30.0), FVector(130.0, 22.0, 14.0), Slant, Color, 0.f, Glow);
 		}
 	}
+}
+
+void ABossManager::DrawStake(const FVector& Place, const FLinearColor& Color, float Glow)
+{
+	Push(Marks, Place + FVector(0.0, 0.0, BossLook::StakeHeight * 0.5), FVector(16.0, 16.0, BossLook::StakeHeight), FQuat::Identity, Color, 0.f, Glow);
 }
 
 void ABossManager::DrawArc(const FBossRing& Ring, float Radius, float Width, float Tall, const FColor& Color, float Glow, int32 Skip)
@@ -741,8 +789,19 @@ void ABossManager::DrawRings()
 			{
 				const float Radius = 320.f + 290.f * static_cast<float>(Arc) + 145.f * static_cast<float>(Which);
 				if (Shown.GetProgress() * 1.6f < static_cast<float>(Arc) * 0.3f) { continue; }
-				DrawArc(Ring, Radius, 12.f, 10.f, Which == 0 ? Danger : Violet, 0.9f, 2);
-				if (Which == 0) { Posts(Ring, Radius, 44.0); }
+				DrawArc(Ring, Radius, 12.f, 10.f, Which == 0 ? Warning : Violet, 0.9f, 1);
+				if (Which == 0) { Posts(Ring, Radius, 60.0); }
+			}
+			// Ytterkanten staar fra foerste stund, saa hele omraadet er synlig.
+			if (Which == 0)
+			{
+				DrawArc(Ring, FBossRing::MaxRadius, 26.f, 20.f, Warning, 1.6f, 1);
+				Posts(Ring, FBossRing::MaxRadius, StakeHeight + 40.0);
+				for (int32 Index = 0; Index < RingParts; Index += 4)
+				{
+					const float Angle = Ring.GapAngle + UE_TWO_PI * (static_cast<float>(Index) + 0.5f) / static_cast<float>(RingParts);
+					if (!Ring.IsGap(Angle)) { DrawStake(Ground(Ring.Center, 0.0) + Around(Angle, FBossRing::MaxRadius, 0.0), FLinearColor(Warning), 1.6f); }
+				}
 			}
 		}
 	}

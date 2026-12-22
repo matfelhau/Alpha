@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
+#include "Meny/RundeLag.h"
 #include "HordeHUD.generated.h"
 
 class AHordeGameMode;
@@ -53,6 +54,8 @@ private:
 
 	TSharedPtr<FRundeVisning> View;
 	TSharedPtr<SRundeHud> Meters;
+	/** Det andre filer har meldt inn, se Meny/RundeLag.h. */
+	FRundeLagListe ExtraLayers;
 
 	float Unit = 1.f;
 	float ScreenW = 0.f;

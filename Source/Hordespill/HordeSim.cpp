@@ -103,6 +103,8 @@ void FHordeSim::Reset(int32 Seed)
 
 // --- Bestand ---
 
+bool FHordeSim::HasRunRoom() const { return AliveCount < SimMaxRunAlive; }
+
 bool FHordeSim::AddEnemy(const FVector2f& Position, EHordeKind Kind)
 {
 	const FHordeKindStats& Stats = EnemyKinds::Get(Kind);
@@ -550,6 +552,53 @@ void FHordeSim::HitInCircle(const FVector2f& Center, float Radius, float Damage,
 	});
 }
 
+bool FHordeSim::HasEffect(int32 Index, EHordeEffect Effect) const
+{
+	const FHordeEffects& On = Effects[Index];
+	switch (Effect)
+	{
+	case EHordeEffect::None: break;
+	case EHordeEffect::Burning: return On.Burn > 0.f;
+	case EHordeEffect::Resonance: return On.Charges > 0;
+	case EHordeEffect::Rooted: return On.Root > 0.f;
+	}
+	return false;
+}
+
+int32 FHordeSim::HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect)
+{
+	int32 Hits = 0;
+	const FVector2f Along = End - Start;
+	const float LengthSquared = Along.SizeSquared();
+	const FVector2f Middle = Start + Along * 0.5f;
+	ForEachInCircle(Middle, Radius + FMath::Sqrt(LengthSquared) * 0.5f, [&](int32 Index)
+	{
+		float& Guard = Effects[Index].TrailGuard;
+		if (Guard > 0.f) { return; }
+		const FVector2f Offset = Positions[Index] - Start;
+		const float Time = LengthSquared > UE_SMALL_NUMBER ? FMath::Clamp((Offset.X * Along.X + Offset.Y * Along.Y) / LengthSquared, 0.f, 1.f) : 0.f;
+		const float Reach = Radius + Radii[Index];
+		if (FVector2f::DistSquared(Positions[Index], Start + Along * Time) > Reach * Reach) { return; }
+		Guard += Interval;
+		++Hits;
+		Hurt(Index, FVector2f(0.f, 0.f), Damage, 0.f, Effect, EHordeDamage::Trail);
+	});
+	return Hits;
+}
+
+int32 FHordeSim::HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect)
+{
+	int32 Hits = 0;
+	ForEachInCircle(Center, Radius, [&](int32 Index)
+	{
+		FVector2f Direction;
+		SimSplitLength(Positions[Index] - Center, States[Index].Facing * -1.f, Direction);
+		++Hits;
+		Hurt(Index, Direction, Damage + (HasEffect(Index, Effect) ? Bonus : 0.f), Knockback, Effect, EHordeDamage::Burst);
+	});
+	return Hits;
+}
+
 int32 FHordeSim::Trample(const FVector2f& Center, float Radius, float Damage, float Knockback, int32 IgnoreSlot)
 {
 	const int32 Before = KillCount;
@@ -608,11 +657,16 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	const float PushLength = SimSplitLength(Push, FVector2f(0.f, 0.f), ClampedDirection);
 	Push = ClampedDirection * FMath::Min(PushLength, SimMaxPush);
 
-	LoseHealth(State, Damage * State.HurtScale, Source);
-	AddMark(Index, Damage * State.HurtScale, Source, false);
+	const bool bBasic = Source == EHordeDamage::Basic;
+	const float FirstHit = bBasic && !State.bHitBefore ? HitBonus.FirstHit : 1.f;
+	State.bHitBefore |= bBasic;
+	const float Dealt = Damage * State.HurtScale * FirstHit;
+	LoseHealth(State, Dealt, Source);
+	AddMark(Index, Dealt, Source, false);
+	if (bBasic && State.Health > 0.f && State.Health < State.MaxHealth * HitBonus.ExecuteBelow && !EnemyKinds::IsBoss(State.Kind)) { LoseHealth(State, State.Health, Source); }
 	State.Flash = 1.f;
-	// Store fiender stopper ikke opp for hvert treff.
-	if (!EnemyKinds::IsLarge(State.Kind)) { State.Stun = SimStunTime; }
+	// Uten dytt heller ingen stans: sporet skal ikke bremse. Store fiender stopper ikke opp for hvert treff.
+	if (Knockback > 0.f && !EnemyKinds::IsLarge(State.Kind)) { State.Stun = SimStunTime; }
 	if (State.Health > 0.f) { return false; }
 
 	// Drept foer full ladning: svakere boelge, saa et sterkere vaapen aldri fjerner den. Bare fra lydtreff, saa boelger ikke starter nye.
@@ -733,6 +787,8 @@ void FHordeSim::Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool b
 	const float Frame = FMath::Min(DeltaSeconds, SimMaxFrameTime);
 	const int32 Steps = FMath::Max(1, FMath::CeilToInt(Frame / SimMaxSubStep - 0.01f));
 	const float H = Frame / static_cast<float>(Steps);
+	// En gang per bilde, som treffene fra sporet. Bare en vakt som loep ut akkurat naa, har en rest. Den som ikke er brukt, staar paa null.
+	for (FHordeEffects& On : Effects) { On.TrailGuard = On.TrailGuard > 0.f ? On.TrailGuard - Frame : 0.f; }
 	for (int32 Index = 0; Index < Steps; ++Index) { SubStep(H, PlayerPosition, bChase); }
 
 	for (int32 Index = Dying.Num() - 1; Index >= 0; --Index)

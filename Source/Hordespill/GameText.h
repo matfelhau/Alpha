@@ -15,12 +15,20 @@ namespace GameText
 	inline const TCHAR* const Level = TEXT("Level");
 	inline const TCHAR* const Time = TEXT("Time");
 	inline FString LevelNumber(int32 Number) { return FString::Printf(TEXT("Level %d"), Number); }
+	/** Kjeden til Drop. */
+	inline FString Chain(int32 Number) { return FString::Printf(TEXT("x%d"), Number); }
 	inline FString LevelUp(int32 Number) { return FString::Printf(TEXT("Level %d!"), Number); }
 	inline FString Fps(int32 Number) { return FString::Printf(TEXT("%d FPS"), Number); }
 
 	// Bossene
 	inline const TCHAR* const Bellwether = TEXT("The Bellwether");
 	inline const TCHAR* const MotherLantern = TEXT("Mother Lantern");
+	inline const TCHAR* const HornCharge = TEXT("Horn Charge");
+	inline const TCHAR* const BellToll = TEXT("Bell Toll");
+	inline const TCHAR* const LanternRings = TEXT("Lantern Rings");
+	inline const TCHAR* const LanternSpiral = TEXT("Lantern Spiral");
+	inline const TCHAR* const BroodCall = TEXT("Brood Call");
+	inline FString BossPhase(int32 Phase, int32 Phases) { return FString::Printf(TEXT("Phase %d of %d"), Phase, Phases); }
 	inline FString BossArrives(const FString& Name) { return FString::Printf(TEXT("%s approaches"), *Name); }
 
 	/** «The Bellwether in 1:18» under tiden. */
@@ -68,6 +76,30 @@ namespace GameText
 	inline const TCHAR* const Rooted = TEXT("Rooted");
 	inline FString Percent(int32 Number) { return FString::Printf(TEXT("%d%%"), Number); }
 	inline FString Times(const FString& Name, int32 Count) { return FString::Printf(TEXT("%s \u00D7%d"), *Name, Count); }
+
+	// Your build og Your run
+	inline const TCHAR* const YourBuild = TEXT("Your build");
+	inline const TCHAR* const DamageThisRun = TEXT("Damage this run");
+	inline const TCHAR* const PerSecond = TEXT("per second");
+	/** «1,284 kills». */
+	inline const TCHAR* const KillsAfter = TEXT("kills");
+	inline const TCHAR* const MoveSpeed = TEXT("Move speed");
+	inline const TCHAR* const Health = TEXT("Health");
+	inline const TCHAR* const PickupRange = TEXT("Pickup range");
+	inline const TCHAR* const UnitSeconds = TEXT(" s");
+	inline const TCHAR* const UnitPerSecond = TEXT(" / s");
+	inline const TCHAR* const UnitSpeed = TEXT(" m/s");
+	inline const TCHAR* const UnitMeters = TEXT(" m");
+	inline const TCHAR* const Summary = TEXT("Summary");
+	inline const TCHAR* const YourRun = TEXT("Your run");
+	inline const TCHAR* const KillsPerMinute = TEXT("Kills per minute");
+	inline const TCHAR* const PowerupsPicked = TEXT("Powerups you picked");
+	inline const TCHAR* const HitsTaken = TEXT("Hits taken");
+	inline const TCHAR* const Distance = TEXT("Distance");
+	/** Under navnet paa en boss som ikke ble slaatt. */
+	inline const TCHAR* const StillStanding = TEXT("Not defeated");
+	inline FString DefeatedIn(const FString& Length) { return FString::Printf(TEXT("Defeated in %s"), *Length); }
+	inline FString ThanLastRun(const FString& Length, bool bLonger) { return FString::Printf(TEXT("%s %s than your last run"), *Length, bLonger ? TEXT("longer") : TEXT("shorter")); }
 
 	// Hint i starten
 	inline const TCHAR* const MoveHint = TEXT("WASD or arrow keys to move   \u2022   Attacks fire on their own");
@@ -118,6 +150,14 @@ namespace GameText
 	inline const TCHAR* const PassiveEffect = TEXT("Passive effect");
 	/** 1.2 blir +20%. */
 	inline FString Bonus(float Factor) { return FString::Printf(TEXT("%+d%%"), FMath::RoundToInt32((Factor - 1.f) * 100.f)); }
+	// Vaapeneffektene. Se Weapons/WeaponSim.h.
+	inline const TCHAR* const WeaponWideFourth = TEXT("Every fourth basic attack hits twice as wide.");
+	inline const TCHAR* const WeaponFullCircleFifth = TEXT("Every fifth basic attack hits all the way around you.");
+	inline FString WeaponSweepHeal(int32 Enemies) { return FString::Printf(TEXT("Heal a little when one sweep defeats %d or more enemies."), Enemies); }
+	inline const TCHAR* const WeaponFirstHit = TEXT("Your first hit on each enemy deals double damage.");
+	inline FString WeaponWave(const FString& Character) { return FString::Printf(TEXT("With %s: every third sweep sends a wave of the chosen element through the horde."), *Character); }
+	inline FString WeaponExecute(int32 Percent) { return FString::Printf(TEXT("Basic attacks instantly defeat enemies below %d%% health, except bosses."), Percent); }
+	inline const TCHAR* const WeaponPush = TEXT("Your sound rings push enemies far back.");
 	inline const TCHAR* const NoWeapon = TEXT("No weapon yet");
 	inline const TCHAR* const TalentsSoon = TEXT("Upgrading talents is coming soon.");
 	inline const TCHAR* const Upgrade = TEXT("Upgrade");
@@ -131,6 +171,8 @@ namespace GameText
 	inline const TCHAR* const KeysOption = TEXT("Q / E");
 	inline const TCHAR* const HintChange = TEXT("Change");
 	inline const TCHAR* const Undecided = TEXT("Element and abilities are still in the works.");
+	inline const TCHAR* const Preview = TEXT("Playable preview");
+	inline const TCHAR* const BorrowedAttack = TEXT("Borrows Fireball from Aurora for now.");
 	inline const TCHAR* const InDevelopment = TEXT("In development");
 	// Innstillingene
 	inline const TCHAR* const Audio = TEXT("Audio");
@@ -162,6 +204,10 @@ namespace GameText
 	inline const TCHAR* const LevelUpTitle = TEXT("Level Up");
 	inline const TCHAR* const ChooseUpgrade = TEXT("Choose an upgrade");
 	inline const TCHAR* const KeysCards = TEXT("1 / 2 / 3");
+	// Kisten fra en boss
+	inline const TCHAR* const BossChest = TEXT("Boss Chest");
+	inline FString BossDefeated(const FString& Name) { return FString::Printf(TEXT("%s Defeated"), *Name); }
+	inline const TCHAR* const Continue = TEXT("Continue");
 	inline const TCHAR* const NewUpgrade = TEXT("New");
 
 	// Powerup-kortene. Percent er det ett nivaa gir.
@@ -176,7 +222,7 @@ namespace GameText
 	inline const TCHAR* const Magnet = TEXT("Magnet");
 	inline FString MagnetText(int32 Percent) { return FString::Printf(TEXT("You pull in EXP from %d%% farther away."), Percent); }
 	inline const TCHAR* const Vitality = TEXT("Vitality");
-	inline FString VitalityText(int32 Percent) { return FString::Printf(TEXT("Gain %d%% max health and heal the same amount."), Percent); }
+	inline FString VitalityText(int32 Percent) { return FString::Printf(TEXT("Gain %d%% max health and heal as much."), Percent); }
 	inline const TCHAR* const PotencyFire = TEXT("Kindling");
 	inline FString PotencyFireText(int32 Percent) { return FString::Printf(TEXT("Burning deals %d%% more damage."), Percent); }
 	inline const TCHAR* const PotencySound = TEXT("Overdrive");
