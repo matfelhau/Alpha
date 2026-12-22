@@ -138,7 +138,7 @@ bool FRunDetailTest::RunTest(const FString&)
 	FDetaljvalg Choice;
 	Choice.MoveTab(-1);
 	TestTrue(TEXT("Stopper foerst"), Choice.Tab == EDetaljfane::Rank);
-	for (int32 Step = 0; Step < 6; ++Step) { Choice.MoveTab(1); }
+	for (int32 Step = 0; Step < static_cast<int32>(EDetaljfane::Count); ++Step) { Choice.MoveTab(1); }
 	TestTrue(TEXT("og sist"), Choice.Tab == EDetaljfane::Path);
 	return true;
 }

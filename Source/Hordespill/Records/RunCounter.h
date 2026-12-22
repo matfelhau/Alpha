@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "../Fiender/EnemyKinds.h"
+#include "TeamShare.h"
 
 /** Det som legges sammen gjennom alle rundene. Nye tall: legg til her og i RunStats::GetKey. */
 enum class ERunSum : uint8
@@ -140,6 +141,10 @@ struct FRunTally
 	FRunPath Path;
 	/** Tidspunktene kistene ble aapnet. */
 	TArray<float> Chests;
+	/** Skaden hvert kort sto for, se FCardWorth. */
+	TMap<FName, double> CardDamage;
+	/** Spilleren foerst, og saa hjelperne. */
+	TArray<FRunMate> Team;
 
 	double Get(ERunSum Sum) const { return Sums[static_cast<int32>(Sum)]; }
 	double Get(ERunPeak Peak) const { return Peaks[static_cast<int32>(Peak)]; }
@@ -180,6 +185,9 @@ public:
 	void AddPick(FName Key, int32 Slot, int32 Stars, double Seconds);
 	void AddGranted(FName Key, int32 Stars);
 	void AddChest() { Tally.Chests.Add(Last.Time); }
+	/** Liv spilleren fikk av en paa laget. 0 er spilleren selv, og 1 og 2 er hjelperne. */
+	void AddHealing(int32 Mate, float Amount) { Healed[FMath::Clamp(Mate, 0, 2)] += FMath::Max(0.f, Amount); }
+	double GetHealing(int32 Mate) const { return Healed[FMath::Clamp(Mate, 0, 2)]; }
 
 	/** Tallene til naa. Levels er nivaaet paa hvert kort. */
 	FRunTally Finish(const TMap<FName, int32>& Levels, bool bDied) const;
@@ -198,6 +206,7 @@ private:
 	/** Drap ved hvert hele sekund, saa det beste minuttet kan finnes. */
 	TArray<int32> KillsAt;
 	double DamageAt = 0.0;
+	double Healed[3] = {};
 	/** Kortene som er vist i valget som er aapent. */
 	TArray<FName> Open;
 };

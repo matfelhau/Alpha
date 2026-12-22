@@ -6,6 +6,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
 #include "Math/RandomStream.h"
+#include "Records/CardWorth.h"
 #include "Records/RunCounter.h"
 #include "Upgrades/UpgradeSim.h"
 #include "HordeGameMode.generated.h"
@@ -111,6 +112,10 @@ private:
 	void RewardRun();
 	/** Skaden spilleren har gjort i runden. Det horden faar av bossen, er ikke med. */
 	double GetPlayerDamage() const;
+	/** Skaden hvert kort har staatt for, foelges mens den gjoeres. */
+	void CountCards();
+	/** Hva spilleren og hjelperne bidro med. */
+	void CountTeam(struct FRunRecord& Run) const;
 	/** Skaden etter angrep og element. */
 	void CountDamage(struct FRunRecord& Run) const;
 	void TickBenchmark(float DeltaSeconds);
@@ -140,6 +145,7 @@ private:
 	float RunTime = 0.f;
 	FRundeLogg RunLog;
 	FRunCounter Counter;
+	FCardWorth CardWorth;
 	bool bRunOver = false;
 	bool bEndedEarly = false;
 	bool bRewarded = false;

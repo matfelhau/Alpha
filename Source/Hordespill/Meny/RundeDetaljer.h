@@ -1,13 +1,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "../HordeRoster.h"
 #include "../Records/RunRank.h"
 #include "../Records/StatBook.h"
 
 namespace RundeTegning { struct FPen; }
 
 /** Fanene paa Run Details, fra venstre. */
-enum class EDetaljfane : uint8 { Rank, Highlights, Compare, Path, Count };
+enum class EDetaljfane : uint8 { Rank, Highlights, Card, Team, Compare, Path, Count };
 
 /** Fanen og runden det sammenlignes med. Ren logikk, saa den kan testes. */
 struct FDetaljvalg
@@ -40,6 +41,34 @@ struct FDetaljpunkt
 	bool bDanger = false;
 };
 
+/** Kortet som sto for mest av skaden. */
+struct FDetaljkort
+{
+	bool bFound = false;
+	FName Icon;
+	FString Name;
+	/** Det kortet ga paa nivaaet det endte paa. */
+	FString Text;
+	int32 Level = 0;
+	int32 MaxLevel = 0;
+	int32 Stars = 0;
+	int32 Percent = 0;
+	int32 Before = 0;
+	/** Satt paa kort som har fargen til et element. */
+	TOptional<EHordeElement> Element;
+};
+
+/** En av de tre paa laget. */
+struct FDetaljmakker
+{
+	FName Id;
+	FString Name;
+	EHordeElement Element = EHordeElement::Fire;
+	/** Det hun bidro med, det viktigste foerst. */
+	TArray<FString> Lines;
+	bool bCrown = false;
+};
+
 /** Alt Run Details viser om en av rundene i FStatBook::Past. Leses en gang, naar siden aapnes. */
 struct HORDESPILL_API FRundeDetaljer
 {
@@ -52,6 +81,9 @@ struct HORDESPILL_API FRundeDetaljer
 	/** Figuren og dagen. */
 	FString Who;
 	TArray<FDetaljpunkt> Highlights;
+	FDetaljkort Card;
+	/** Slik de staar fra venstre, med spilleren i midten. Tom naar ingen hjalp til. */
+	TArray<FDetaljmakker> Team;
 	/** Tomme naar det ikke finnes noen annen runde. */
 	TArray<FDetaljrad> Best;
 	TArray<FDetaljrad> Previous;
@@ -85,5 +117,10 @@ namespace RundeDetaljer
 	inline constexpr float BadgeX = 1300.f;
 
 	void Draw(const RundeTegning::FPen& Pen, const FRundeDetaljer& View, const FDetaljvalg& Choice);
+	/** De to fanene i RundeDetaljerLag.cpp. */
+	void DrawCard(const RundeTegning::FPen& Pen, const FDetaljkort& Card);
+	void DrawTeam(const RundeTegning::FPen& Pen, const TArray<FDetaljmakker>& Team);
+	FDetaljkort ReadCard(const FPastRun& Run);
+	TArray<FDetaljmakker> ReadTeam(const FPastRun& Run);
 	void DrawBadge(const RundeTegning::FPen& Pen, const FRundeDetaljer& View);
 }

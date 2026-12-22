@@ -9,6 +9,7 @@
 #include "RundeTegning.h"
 #include "SDelekort.h"
 #include "SMenyTegning.h"
+#include "SRundeShow.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
@@ -60,14 +61,14 @@ namespace
 		virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override
 		{
 			const FKey Key = Event.GetKey();
-			if (Index == INDEX_NONE || (Key != EKeys::F && Key != EKeys::Gamepad_FaceButton_Top)) { return FReply::Unhandled(); }
+			if (Index == INDEX_NONE || SRundeShow::IsCovering() || (Key != EKeys::F && Key != EKeys::Gamepad_FaceButton_Top)) { return FReply::Unhandled(); }
 			if (!Event.IsRepeat()) { Open(); }
 			return FReply::Handled();
 		}
 
 	private:
 		/** Side to har grafene over hele bredden. */
-		bool IsShown() const { return Owner.IsValid() && !Owner->GetFlow().IsShowingRun(); }
+		bool IsShown() const { return Owner.IsValid() && !Owner->GetFlow().IsShowingRun() && !SRundeShow::IsCovering(); }
 		void Open() { if (Owner.IsValid()) { SRundeDetaljer::Open(*Owner, Index); } }
 
 		TWeakObjectPtr<AMenyActor> Owner;
@@ -95,7 +96,7 @@ void SRundeDetaljer::Construct(const FArguments& Args, AMenyActor* InOwner)
 	if (const UHordeProgress* Progress = UHordeProgress::Get(InOwner)) { View = FRundeDetaljer::Read(Progress->GetStats(), Index, FDateTime::Now()); }
 
 	const TSharedRef<SHorizontalBox> Tabs = SNew(SHorizontalBox);
-	const TPair<const TCHAR*, EDetaljfane> Names[] = { { GameText::Run::Rank, EDetaljfane::Rank }, { GameText::Run::Highlights, EDetaljfane::Highlights }, { GameText::Run::Compare, EDetaljfane::Compare }, { GameText::Run::YourPath, EDetaljfane::Path } };
+	const TPair<const TCHAR*, EDetaljfane> Names[] = { { GameText::Run::Rank, EDetaljfane::Rank }, { GameText::Run::Highlights, EDetaljfane::Highlights }, { GameText::Run::BestCard, EDetaljfane::Card }, { GameText::Run::Team, EDetaljfane::Team }, { GameText::Run::Compare, EDetaljfane::Compare }, { GameText::Run::YourPath, EDetaljfane::Path } };
 	for (const TPair<const TCHAR*, EDetaljfane>& Name : Names)
 	{
 		Tabs->AddSlot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f)
@@ -202,6 +203,8 @@ namespace
 	}
 	const TMeldt<FMenyBilde> Photo1(MakePhoto(TEXT("23_details_rank"), TEXT(""), EDetaljfane::Rank));
 	const TMeldt<FMenyBilde> Photo2(MakePhoto(TEXT("23_details_highlights"), TEXT("23_details_rank"), EDetaljfane::Highlights));
-	const TMeldt<FMenyBilde> Photo3(MakePhoto(TEXT("23_details_compare"), TEXT("23_details_highlights"), EDetaljfane::Compare));
+	const TMeldt<FMenyBilde> PhotoCard(MakePhoto(TEXT("23_details_card"), TEXT("23_details_highlights"), EDetaljfane::Card));
+	const TMeldt<FMenyBilde> PhotoTeam(MakePhoto(TEXT("23_details_team"), TEXT("23_details_card"), EDetaljfane::Team));
+	const TMeldt<FMenyBilde> Photo3(MakePhoto(TEXT("23_details_compare"), TEXT("23_details_team"), EDetaljfane::Compare));
 	const TMeldt<FMenyBilde> Photo4(MakePhoto(TEXT("23_details_path"), TEXT("23_details_compare"), EDetaljfane::Path));
 }

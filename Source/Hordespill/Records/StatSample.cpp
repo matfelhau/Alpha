@@ -1,6 +1,7 @@
 #include "StatSample.h"
 
 #include "CardList.h"
+#include "CardWorth.h"
 #include "Math/RandomStream.h"
 #include "RecordBook.h"
 
@@ -120,6 +121,18 @@ FStatBook StatSample::Make()
 			Tally.Add(ERunSum::FiveStars, Stars == 5 ? 1.0 : 0.0);
 			Tally.Add(static_cast<ERunSum>(static_cast<int32>(ERunSum::PickedLeft) + Slot), 1.0);
 		}
+		// Kortene var paa det nivaaet bare i den siste delen av runden.
+		for (const TPair<EHordeUpgrade, int32>& Entry : Levels) { Tally.CardDamage.Add(CardList::GetKey(Entry.Key, Run.Element), 0.7 * Dealt * FCardWorth::GetPart(Entry.Key, Entry.Value) * (Entry.Key == EHordeUpgrade::Potency ? 0.2 : 1.0)); }
+		const double Shares[] = { 0.58, 0.31, 0.11 };
+		for (int32 Mate = 0; Mate < 3; ++Mate)
+		{
+			const FSampleFigure& Member = Figures[(static_cast<int32>(&Figure - Figures) + Mate) % 3];
+			FRunMate& Helper = Tally.Team.AddDefaulted_GetRef();
+			Helper.Character = Member.Id;
+			Helper.Element = RecordRules::GetKey(Mate == 0 ? Run.Element : Member.Element);
+			Helper.Damage = Dealt * Shares[Mate];
+		}
+		TeamShare::GiveFlowers(Tally.Team, FMath::RoundToInt32(Run.Kills * 0.3f), false);
 		// Ett kort per runde av de to som bare kommer en gang.
 		const FName Rare = bAurora && Minutes > 5.f ? CardList::GetKey(FCardId{ EHordeUpgrade::Count, EHordeElement::Sound, ECardType::SecondElement }) : Pick < 5 && Minutes > 7.f ? CardList::GetKey(FCardId{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::Fusion, EHordeFusion::WildGarden }) : FName();
 		if (!Rare.IsNone())

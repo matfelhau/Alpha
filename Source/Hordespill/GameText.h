@@ -343,6 +343,23 @@ namespace GameText
 		inline const TCHAR* const KeepPlaying = TEXT("Keep playing");
 		inline const TCHAR* const HoldToEnd = TEXT("Hold to end");
 
+		inline const TCHAR* const NewBestTime = TEXT("New best time");
+		inline FString OnOldRecord(const FString& More) { return FString::Printf(TEXT("+%s on your old record"), *More); }
+		inline const TCHAR* const SkipHint = TEXT("Press any key to skip");
+		inline FString Earned(const FString& Count) { return TEXT("+") + Count; }
+		inline const TCHAR* const BestCard = TEXT("Best Card");
+		inline const TCHAR* const CardOfTheRun = TEXT("Card of the run");
+		inline const TCHAR* const CameFromHere = TEXT("of your damage came from here");
+		inline const TCHAR* const NoBestCard = TEXT("No card added damage in this run.");
+		inline const TCHAR* const FirstTimeBest = TEXT("Best card for the first time");
+		inline FString BestBefore(int32 Times) { return Times == 1 ? FString(TEXT("Best card once before")) : FString::Printf(TEXT("Best card %d times before"), Times); }
+		inline FString CardLevel(int32 Number) { return FString::Printf(TEXT("Level %d"), Number); }
+		inline const TCHAR* const Team = TEXT("Team");
+		inline const TCHAR* const NoTeam = TEXT("No helpers joined this run.");
+		inline FString OfAllDamage(int32 Percent) { return FString::Printf(TEXT("%d%% of all damage"), Percent); }
+		inline FString HealthBack(const FString& Amount) { return Amount + TEXT(" health restored"); }
+		inline FString IntoFlowers(const FString& Count) { return Count + TEXT(" turned into flowers"); }
+
 		inline const TCHAR* const FreshStart = TEXT("Fresh Start");
 		inline const TCHAR* const FreshStartText = TEXT("Too few cards to have a style.");
 		/** Foerste ord i navnet paa builden, i rekkefoelgen til EHordeElement. */

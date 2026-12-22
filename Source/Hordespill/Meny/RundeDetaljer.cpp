@@ -249,6 +249,8 @@ FRundeDetaljer FRundeDetaljer::Read(const FStatBook& Book, int32 Index, const FD
 	View.Text = RunRank::GetText(View.Run);
 	const FString Played = Rekordtekst::GetCharacter(View.Run.Character);
 	const FString Day = RundeHistorie::GetDay(View.Run.When, Now);
+	View.Card = RundeDetaljer::ReadCard(View.Run);
+	View.Team = RundeDetaljer::ReadTeam(View.Run);
 	View.Who = Played.IsEmpty() ? Day : FString::Printf(TEXT("%s   \u2022   %s"), *Played, *Day);
 
 	const FPastRun& Mine = View.Run;
@@ -307,7 +309,7 @@ TArray<FVector2f> FRundeKart::GetDots(const TArray<FVector2f>& Path, float Gap) 
 void RundeDetaljer::Draw(const FPen& Pen, const FRundeDetaljer& View, const FDetaljvalg& Choice)
 {
 	constexpr float Solid = 1080.f;
-	if (Choice.Tab == EDetaljfane::Path) { DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Pen.W, Pen.H), Ink(0.93f * Pen.Fade)); }
+	if (Choice.Tab == EDetaljfane::Path || Choice.Tab == EDetaljfane::Team) { DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Pen.W, Pen.H), Ink(0.93f * Pen.Fade)); }
 	else
 	{
 		DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Solid, Pen.H), Ink(0.88f * Pen.Fade));
@@ -327,6 +329,8 @@ void RundeDetaljer::Draw(const FPen& Pen, const FRundeDetaljer& View, const FDet
 	switch (Choice.Tab)
 	{
 	case EDetaljfane::Highlights: DrawHighlights(Pen, View); break;
+	case EDetaljfane::Card: DrawCard(Pen, View.Card); break;
+	case EDetaljfane::Team: DrawTeam(Pen, View.Team); break;
 	case EDetaljfane::Compare: DrawCompare(Pen, View, Choice.bPrevious); break;
 	case EDetaljfane::Path: DrawPath(Pen, View); break;
 	default: DrawRank(Pen, View); break;

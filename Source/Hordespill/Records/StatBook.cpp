@@ -124,6 +124,24 @@ bool FStatBook::Add(const FRunRecord& Run, const FDateTime& Now)
 		Kept.Key = Seen.Key;
 		Kept.Level = Seen.Value.Level;
 	}
+	Entry.Team = Tally.Team;
+	double Most = 0.0;
+	for (const TPair<FName, double>& Seen : Tally.CardDamage)
+	{
+		if (Seen.Key.IsNone() || Seen.Value <= Most) { continue; }
+		Most = Seen.Value;
+		Entry.BestCard.Key = Seen.Key;
+	}
+	Entry.BestCard.Percent = Entry.Damage > 0.0 ? FMath::Clamp(FMath::RoundToInt32(100.0 * Most / Entry.Damage), 0, 100) : 0;
+	if (Entry.BestCard.Percent > 0)
+	{
+		FCardRecord& Card = Cards.FindOrAdd(Entry.BestCard.Key);
+		const FRunCard* Seen = Tally.Cards.Find(Entry.BestCard.Key);
+		Entry.BestCard.Stars = Seen ? Seen->BestStars : 0;
+		Entry.BestCard.Before = Card.Best;
+		Plus(Card.Best, 1);
+	}
+	else { Entry.BestCard = FPastBest(); }
 	if (Past.Num() > StatRules::MaxRuns) { Past.RemoveAt(0, Past.Num() - StatRules::MaxRuns); }
 
 	if (First.GetTicks() == 0) { First = Now; }
@@ -185,7 +203,7 @@ void FStatBook::Limit()
 	for (TPair<FName, FCardRecord>& Entry : Cards)
 	{
 		FCardRecord& Card = Entry.Value;
-		for (int32* Number : { &Card.Offered, &Card.Picked, &Card.Granted, &Card.BestStars, &Card.BestLevel, &Card.Runs }) { Hold(*Number); }
+		for (int32* Number : { &Card.Offered, &Card.Picked, &Card.Granted, &Card.BestStars, &Card.BestLevel, &Card.Runs, &Card.Best }) { Hold(*Number); }
 		Card.BestStars = FMath::Min(Card.BestStars, 5);
 		Hold(Card.LongestRun);
 		Hold(Card.Found);
@@ -220,6 +238,18 @@ void FStatBook::Limit()
 			Hold(Mark->Time);
 		}
 		Hold(Run.PathStep);
+		Hold(Run.BestCard.Percent);
+		Run.BestCard.Percent = FMath::Min(Run.BestCard.Percent, 100);
+		Hold(Run.BestCard.Stars);
+		Run.BestCard.Stars = FMath::Min(Run.BestCard.Stars, 5);
+		Hold(Run.BestCard.Before);
+		if (Run.Team.Num() > 3) { Run.Team.SetNum(3); }
+		for (FRunMate& Mate : Run.Team)
+		{
+			Hold(Mate.Damage);
+			Hold(Mate.Healed);
+			Hold(Mate.Flowers);
+		}
 		for (int32& Count : Run.PathKills) { Hold(Count); }
 		for (float& Time : Run.BossTimes) { Hold(Time); }
 		for (float& Time : Run.ChestTimes) { Hold(Time); }

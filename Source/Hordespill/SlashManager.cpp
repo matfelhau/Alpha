@@ -217,7 +217,9 @@ void ASlashManager::Tick(float DeltaSeconds)
 			NextWave = (NextWave + 1) % MaxWaves;
 		}
 		bWaveNext = false;
+		const float Before = Ildri->GetHealth();
 		Ildri->Heal(Ildri->GetMaxHealth() * GameMode->GetUpgrades()->GetWeapon().GetSweepHeal(Kills));
+		GameMode->GetCounter().AddHealing(0, Ildri->GetHealth() - Before);
 		if (bHit) { Ildri->AddCameraKick((Kills > 0 ? SlashLook::KillKick : SlashLook::HitKick) + (Sim.IsHeavy() || Crit > 1.f ? SlashLook::HeavyKick : 0.f)); }
 	}
 	Draw(Ildri);
