@@ -12,6 +12,7 @@
 #include "../HordeManager.h"
 #include "../HordeRoster.h"
 #include "../IldriPawn.h"
+#include "../LandskapActor.h"
 #include "../PickupManager.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
@@ -354,6 +355,12 @@ void AMenyActor::Tick(float DeltaSeconds)
 	// Spilleren tar over kameraet naar hun blir satt inn, og det kan skje etter at menyen er klar.
 	if (IsBeforeRun() && !bLeavePending && Flow.GetSide() != EMenyside::Entering && Player->GetViewTarget() != this) { Player->SetViewTarget(this); }
 
+	if (ALandskapActor* Landscape = Cast<ALandskapActor>(GameMode->GetArena()))
+	{
+		// Glir tilbake mens kameraet reiser inn, saa runden ser ut akkurat som uten menyer.
+		const float Entering = Flow.GetSide() == EMenyside::Entering ? SideTime / MenyActorPriv::EnterSeconds : 0.f;
+		Landscape->SetMenuSky(IsBeforeRun() && !bLeavePending ? 1.f - Entering : 0.f);
+	}
 	TickCamera(Delta);
 	TickPodium(Delta);
 	if (IsPhotographing()) { TickPhotos(Delta); }

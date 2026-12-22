@@ -25,6 +25,7 @@ public:
 
 	/** Kan vaere null de foerste rutene. */
 	AIldriPawn* GetIldri() const;
+	AActor* GetArena() const { return Arena; }
 	AHordeManager* GetHorde() const { return Horde; }
 	AFireballManager* GetFireballs() const { return Fireballs; }
 	APickupManager* GetPickups() const { return Pickups; }

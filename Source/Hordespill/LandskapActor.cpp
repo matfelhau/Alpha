@@ -23,6 +23,7 @@ namespace LandskapPriv
 	const TCHAR* const GroundMaterial = TEXT("/Game/Materialer/M_Bakke.M_Bakke");
 	const TCHAR* const GrassMaterial = TEXT("/Game/Materialer/M_Gress.M_Gress");
 	constexpr float Edge = Hordespill::ArenaHalfSize;
+	constexpr float AmbientStrength = 2.4f;
 
 	/** Avstand utenfor slagfeltet, 0 inne. */
 	float Outside(float X, float Y)
@@ -77,28 +78,21 @@ ALandskapActor::ALandskapActor()
 	Sun->SetDynamicShadowCascades(3);
 	Sun->bAtmosphereSunLight = true;
 
-	USkyAtmosphereComponent* Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Himmel"));
+	Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Himmel"));
 	Sky->SetupAttachment(Root);
-	// Eksponeringen staar fast, saa himmelen maa loeftes for seg selv for aa bli dagslys bak menyene.
-	constexpr float SkyLift = 4.f;
-	Sky->SkyLuminanceFactor = FLinearColor(SkyLift, SkyLift, SkyLift);
 
-	USkyLightComponent* Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Himmellys"));
+	Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Himmellys"));
 	Ambient->SetupAttachment(Root);
 	Ambient->SetMobility(EComponentMobility::Movable);
 	Ambient->bRealTimeCapture = true;
-	// Loeftet deles bort igjen her og i taaken, saa lyset paa bakken er som foer.
-	Ambient->Intensity = 2.4f / SkyLift;
+	Ambient->Intensity = LandskapPriv::AmbientStrength;
 
-	UExponentialHeightFogComponent* Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Taake"));
+	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Taake"));
 	Fog->SetupAttachment(Root);
 	Fog->FogDensity = 0.03f;
 	Fog->FogHeightFalloff = 0.05f;
 	Fog->StartDistance = 3200.f;
 	Fog->FogMaxOpacity = 0.85f;
-	// Taaken ligger foran skogen, ikke foran himmelen.
-	Fog->FogCutoffDistance = 100000.f;
-	Fog->SkyAtmosphereAmbientContributionColorScale = FLinearColor(1.f / SkyLift, 1.f / SkyLift, 1.f / SkyLift);
 
 	Ground = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Bakke"));
 	Ground->SetupAttachment(Root);
@@ -134,6 +128,20 @@ void ALandskapActor::BeginPlay()
 	BuildEdge();
 	BuildForest();
 	MarkToonActors();
+}
+
+void ALandskapActor::SetMenuSky(float Amount)
+{
+	Amount = FMath::Clamp(Amount, 0.f, 1.f);
+	if (Amount == MenuSky) { return; }
+	MenuSky = Amount;
+	// Eksponeringen staar fast, saa himmelen loeftes for seg selv. Loeftet deles bort igjen i himmellyset og taaken, saa bakken er som foer.
+	const float Lift = FMath::Lerp(1.f, 4.f, Amount);
+	Sky->SetSkyLuminanceFactor(FLinearColor(Lift, Lift, Lift));
+	Ambient->SetIntensity(LandskapPriv::AmbientStrength / Lift);
+	Fog->SetSkyAtmosphereAmbientContributionColorScale(FLinearColor(1.f / Lift, 1.f / Lift, 1.f / Lift));
+	// Taaken ligger foran skogen, ikke foran himmelen. 0 = ingen grense, som i runden.
+	Fog->SetFogCutoffDistance(Amount > 0.f ? 100000.f : 0.f);
 }
 
 void ALandskapActor::Tick(float DeltaSeconds)
