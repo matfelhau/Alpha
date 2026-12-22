@@ -67,6 +67,18 @@ void GoalDrawing::DrawBadge(const FPen& Pen, FName Icon, const FVector2f& Center
 	DrawSign(Pen, Icon, Center, Radius * 0.38f, Line, FMath::Max(1.8f, Radius * 0.05f));
 }
 
+void GoalDrawing::DrawPanel(const FPen& Pen, const FVector2f& Size, float Glow)
+{
+	DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f::ZeroVector, Size, Ink(0.86f * Pen.Fade));
+	DrawGradient(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Size.X, Size.Y * 0.6f), Gold((0.08f + 0.2f * Glow) * Pen.Fade), Gold(0.f), false);
+	const FLinearColor Line = Gold((0.4f + 0.6f * Glow) * Pen.Fade);
+	const float Thick = 1.5f + Glow;
+	DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Size.X, Thick), Line);
+	DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(0.f, Size.Y - Thick), FVector2f(Size.X, Thick), Line);
+	DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Thick, Size.Y), Line);
+	DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Size.X - Thick, 0.f), FVector2f(Thick, Size.Y), Line);
+}
+
 void GoalDrawing::DrawProgress(const FPen& Pen, const FVector2f& Offset, const FVector2f& Size, float Progress, const FLinearColor& Tint)
 {
 	const FLinearColor Frame = Tint.CopyWithNewOpacity(0.4f * Tint.A * Pen.Fade);

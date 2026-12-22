@@ -37,7 +37,7 @@ int32 SNextGoals::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 	if (Rows.Num() == 0) { return Layer; }
 	const float Fade = Style.GetColorAndOpacityTint().A;
 	const float Height = FirstRow + RowStep * Rows.Num() + 12.f;
-	DrawCard(Out, Layer, Geometry, FVector2f(Width, Height), 0.f, Fade, false);
+	GoalDrawing::DrawPanel(FPen{ Out, Layer, Geometry, Width, Height, Fade }, FVector2f(Width, Height), 0.f);
 	const FPen Pen{ Out, Layer + 3, Geometry, Width, Height, Fade };
 	Put(Pen, GoalText::AlmostThere, Heading(28.f, 20), 40.f, 60.f, EAlign::Left, Gold());
 	for (int32 Index = 0; Index < Rows.Num(); ++Index)

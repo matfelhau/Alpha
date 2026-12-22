@@ -40,7 +40,7 @@ namespace GoalSidePriv
 		const bool bClaimed = Row.State == EGoalState::Claimed;
 		const float Strong = bClaimed ? 0.5f : 1.f;
 		constexpr float Middle = RowHeight * 0.5f;
-		DrawCard(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Width, RowHeight), bReady ? 0.75f : bMarked ? 0.35f : 0.f, Pen.Fade * (bClaimed ? 0.7f : 1.f), false);
+		GoalDrawing::DrawPanel(FPen{ Pen.Out, Pen.Layer, Pen.Geometry, Pen.W, Pen.H, Pen.Fade * (bClaimed ? 0.7f : 1.f) }, FVector2f(Width, RowHeight), bReady ? 0.75f : bMarked ? 0.35f : 0.f);
 		const FPen Over{ Pen.Out, Pen.Layer + 3, Pen.Geometry, Pen.W, Pen.H, Pen.Fade };
 		if (bMarked) { DrawDiamond(Over.Out, Over.Layer, Over.Geometry, FVector2f(0.f, Middle), 9.f, Gold(Over.Fade)); }
 		GoalDrawing::DrawBadge(Over, bClaimed ? FName(TEXT("Check")) : GoalText::GetIcon(*Row.Goal), FVector2f(82.f, Middle), 48.f, Gold(Strong), bReady);

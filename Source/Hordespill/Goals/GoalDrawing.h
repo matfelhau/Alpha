@@ -12,6 +12,8 @@ namespace GoalDrawing
 	void DrawSign(const RundeTegning::FPen& Pen, FName Icon, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness);
 	/** Tegnet i en ruter. Et ferdig maal er fylt med gull. */
 	void DrawBadge(const RundeTegning::FPen& Pen, FName Icon, const FVector2f& Center, float Radius, const FLinearColor& Tint, bool bFilled);
+	/** Moerk bunn med gyllen ramme. Glow 0..1 er hvor markert den er. Bruker tre lag. */
+	void DrawPanel(const RundeTegning::FPen& Pen, const FVector2f& Size, float Glow);
 	/** Progress er 0..1. */
 	void DrawProgress(const RundeTegning::FPen& Pen, const FVector2f& Offset, const FVector2f& Size, float Progress, const FLinearColor& Tint);
 	/** Skriften, gjort mindre hvis linja er bredere enn Width. */
