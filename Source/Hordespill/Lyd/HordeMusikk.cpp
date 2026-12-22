@@ -134,6 +134,7 @@ void UHordeMusikk::Change(EMusikk Wanted)
 	Track = Wanted;
 	USoundBase* Song = Songs[static_cast<int32>(Wanted)];
 	if (!Song) { return; }
+	UE_LOG(LogMusikk, Verbose, TEXT("MUSIKK %s fra %.1f"), FMusikkRegler::GetName(Wanted), Place);
 	Player = UGameplayStatics::CreateSound2D(this, Song, 1.f, 1.f, 0.f, nullptr, false, false);
 	if (!Player) { return; }
 	// Skal aldri vike for lydene i en stor horde.
@@ -141,5 +142,4 @@ void UHordeMusikk::Change(EMusikk Wanted)
 	Player->Priority = 100.f;
 	Player->FadeIn(bSame ? MusikkRules::SameSongFade : 0.02f, Volume, static_cast<float>(Place));
 	Started = FPlatformTime::Seconds() - Place;
-	UE_LOG(LogMusikk, Verbose, TEXT("MUSIKK %s fra %.1f"), FMusikkRegler::GetName(Wanted), Place);
 }
