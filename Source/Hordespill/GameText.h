@@ -329,6 +329,14 @@ namespace GameText
 		/** «7:00 for A». */
 		inline FString Needed(const FString& Value, const TCHAR* Letter) { return FString::Printf(TEXT("%s for %s"), *Value, Letter); }
 
+		inline const TCHAR* const Share = TEXT("Share");
+		inline const TCHAR* const KeyShare = TEXT("C");
+		inline const TCHAR* const CopyImage = TEXT("Copy image");
+		inline const TCHAR* const SaveImage = TEXT("Save image");
+		inline const TCHAR* const Copied = TEXT("Copied. Paste it anywhere.");
+		inline const TCHAR* const SavedTo = TEXT("Saved in Documents, in Run Cards.");
+		inline const TCHAR* const ShareFolder = TEXT("Run Cards");
+		inline const TCHAR* const ShareFailed = TEXT("Could not make the image. Try again.");
 		inline const TCHAR* const End = TEXT("End the run");
 		inline const TCHAR* const EndAsk = TEXT("End the run?");
 		inline const TCHAR* const EndKeep = TEXT("You keep everything you earned");

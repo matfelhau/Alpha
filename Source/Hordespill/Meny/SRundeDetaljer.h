@@ -24,7 +24,10 @@ public:
 	void ShowTab(EDetaljfane Tab) { Choice.Tab = Tab; }
 
 private:
+	void Share();
+
 	TWeakObjectPtr<AMenyActor> Owner;
+	int32 Index = INDEX_NONE;
 	FRundeDetaljer View;
 	FDetaljvalg Choice;
 };

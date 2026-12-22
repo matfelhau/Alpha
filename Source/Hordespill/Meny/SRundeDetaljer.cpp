@@ -7,6 +7,7 @@
 #include "MenyDeler.h"
 #include "MenyMelding.h"
 #include "RundeTegning.h"
+#include "SDelekort.h"
 #include "SMenyTegning.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -90,7 +91,8 @@ void SRundeDetaljer::Construct(const FArguments& Args, AMenyActor* InOwner)
 {
 	Owner = InOwner;
 	ShownDetails = SharedThis(this);
-	if (const UHordeProgress* Progress = UHordeProgress::Get(InOwner)) { View = FRundeDetaljer::Read(Progress->GetStats(), WantedRun, FDateTime::Now()); }
+	Index = WantedRun;
+	if (const UHordeProgress* Progress = UHordeProgress::Get(InOwner)) { View = FRundeDetaljer::Read(Progress->GetStats(), Index, FDateTime::Now()); }
 
 	const TSharedRef<SHorizontalBox> Tabs = SNew(SHorizontalBox);
 	const TPair<const TCHAR*, EDetaljfane> Names[] = { { GameText::Run::Rank, EDetaljfane::Rank }, { GameText::Run::Highlights, EDetaljfane::Highlights }, { GameText::Run::Compare, EDetaljfane::Compare }, { GameText::Run::YourPath, EDetaljfane::Path } };
@@ -122,9 +124,15 @@ void SRundeDetaljer::Construct(const FArguments& Args, AMenyActor* InOwner)
 				SNew(SBox).Visibility_Lambda([this] { return Choice.Tab == EDetaljfane::Compare && View.Best.Num() > 0 ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				[ MenyDeler::Clickable(MenyDeler::Hint(GameText::KeysUpDown, GameText::Run::HintSwitch), [this] { Choice.bPrevious = !Choice.bPrevious; }) ]
 			]
+			+ SHorizontalBox::Slot().AutoWidth() [ MenyDeler::Clickable(MenyDeler::Hint(GameText::Run::KeyShare, GameText::Run::Share), [this] { Share(); }) ]
 			+ SHorizontalBox::Slot().AutoWidth() [ MenyDeler::Clickable(MenyDeler::Hint(GameText::KeyEscape, GameText::Back), [this] { if (Owner.IsValid()) { Owner->Back(); } }) ]
 		]
 	];
+}
+
+void SRundeDetaljer::Share()
+{
+	if (Owner.IsValid() && View.bFound) { SDelekort::Open(*Owner, Index); }
 }
 
 FReply SRundeDetaljer::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
@@ -135,6 +143,11 @@ FReply SRundeDetaljer::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Eve
 		for (const FKey& Each : Keys) { if (Key == Each) { return true; } }
 		return false;
 	};
+	if (IsAny({ EKeys::C, EKeys::Gamepad_FaceButton_Left }))
+	{
+		if (!Event.IsRepeat()) { Share(); }
+		return FReply::Handled();
+	}
 	const bool bBefore = IsAny({ EKeys::Q, EKeys::A, EKeys::Left, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left });
 	const bool bAfter = IsAny({ EKeys::E, EKeys::D, EKeys::Right, EKeys::Gamepad_RightShoulder, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_LeftStick_Right });
 	const bool bSwitch = IsAny({ EKeys::W, EKeys::S, EKeys::Up, EKeys::Down, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_LeftStick_Up, EKeys::Gamepad_LeftStick_Down });

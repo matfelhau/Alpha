@@ -1,4 +1,5 @@
 #include "../GameText.h"
+#include "../Meny/BildeUtklipp.h"
 #include "../Meny/HoldSim.h"
 #include "../Meny/MenyFlyt.h"
 #include "../Meny/MenyMelding.h"
@@ -208,6 +209,18 @@ bool FRunEndTest::RunTest(const FString&)
 	TestTrue(TEXT("Aapnes fra pausen, og runden staar"), Flow.GetSide() == Page.GetValue() && Flow.IsHoldingRun());
 	Flow.PlayerDied();
 	TestTrue(TEXT("Rett til resultatet"), Flow.GetSide() == EMenyside::Result && Flow.GetDepth() == 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRunShareTest, "Hordespill.Runde.DeleBilde", DetailTest::Flags)
+bool FRunShareTest::RunTest(const FString&)
+{
+	FDelebilde Whole{ 4, 3, {} };
+	for (uint8 Index = 0; Index < 12; ++Index) { Whole.Pixels.Add(FColor(Index, 0, 0, 0)); }
+	const FDelebilde Part = Whole.Crop(FIntRect(1, 1, 3, 9));
+	TestTrue(TEXT("Klippes ut, og kuttes ved kanten"), Part.IsValid() && Part.Width == 2 && Part.Height == 2);
+	TestTrue(TEXT("De riktige pikslene, uten gjennomsiktighet"), Part.Pixels[0] == FColor(5, 0, 0, 255) && Part.Pixels[3] == FColor(10, 0, 0, 255));
+	TestFalse(TEXT("Helt utenfor"), Whole.Crop(FIntRect(10, 10, 20, 20)).IsValid());
 	return true;
 }
 
