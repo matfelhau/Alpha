@@ -1,14 +1,16 @@
-#include "SRundeLag.h"
+#include "LagTegning.h"
 
 #include "../../GameText.h"
 #include "../MenyFigurer.h"
 #include "../MenyStil.h"
+#include "../RundeLag.h"
 #include "../RundeTegning.h"
 #include "../RundeVisning.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/RenderingCommon.h"
 #include "Rendering/SlateRenderer.h"
+#include "RundeLagSystem.h"
 
 namespace RundeLagPriv
 {
@@ -43,9 +45,13 @@ namespace RundeLagPriv
 		}
 	};
 
-	void DrawStreak(const FPen& Page, const FRundeLagVisning& View, float Top)
+	/** Uten kart rykker resten opp. Plassen til rekken staar fast, saa listen ikke hopper. */
+	float GetTop(const FRundeLagVisning& View) { return View.bMap ? MapTop + 2.f * MapRadius + 24.f : MapTop; }
+
+	void DrawStreak(const FPen& Page, const FRundeLagVisning& View)
 	{
 		if (View.StreakShown <= 0.f) { return; }
+		const float Top = GetTop(View);
 		FPen Pen = Page;
 		Pen.Fade *= View.StreakShown;
 		const float Right = Pen.W - Margin;
@@ -58,8 +64,9 @@ namespace RundeLagPriv
 		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Right - Width, Top + 112.f), FVector2f(Width * View.StreakLeft, 6.f), MenyFigurer::GetTint(View.Element).CopyWithNewOpacity(Pen.Fade));
 	}
 
-	void DrawRows(const FPen& Page, const FRundeLagVisning& View, float Top)
+	void DrawRows(const FPen& Page, const FRundeLagVisning& View)
 	{
+		const float Top = GetTop(View) + StreakHeight;
 		constexpr float Width = 330.f;
 		constexpr float Height = 50.f;
 		for (int32 Index = 0; Index < View.Rows.Num(); ++Index)
@@ -90,6 +97,7 @@ namespace RundeLagPriv
 
 	void DrawMap(const FPen& Pen, const FRundeLagVisning& View)
 	{
+		if (!View.bMap) { return; }
 		const FVector2f Center(Pen.W - Margin - MapRadius, MapTop + MapRadius);
 		DrawDiamond(Pen.Out, Pen.Layer, Pen.Geometry, Center, MapRadius, FLinearColor(FColor(0x1E, 0x36, 0x30)).CopyWithNewOpacity(0.86f * Pen.Fade));
 
@@ -163,47 +171,47 @@ namespace RundeLagPriv
 
 	void DrawCountdown(const FPen& Pen, const FRundeLagVisning& View)
 	{
+		if (View.Countdown == 0) { return; }
 		constexpr float Radius = 150.f;
 		const FVector2f Center(Pen.W * 0.5f, Pen.H * 0.5f);
-		DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Pen.W, Pen.H), Ink(0.28f));
+		DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Pen.W, Pen.H), Ink(0.28f * Pen.Fade));
 		// Gjennomsiktig, saa fiendene rundt henne synes.
-		DrawDiamond(Pen.Out, Pen.Layer + 1, Pen.Geometry, Center, Radius, Ink(0.62f));
-		DrawDiamondLine(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, Radius, Gold(0.25f), 2.f);
+		DrawDiamond(Pen.Out, Pen.Layer + 1, Pen.Geometry, Center, Radius, Ink(0.62f * Pen.Fade));
+		DrawDiamondLine(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, Radius, Gold(0.25f * Pen.Fade), 2.f);
 		const TArray<FVector2f> Border = RundeForm::GetBorder(Center, Radius, View.CountdownLeft);
-		if (Border.Num() > 1) { Stroke(Pen, Border, Gold(), 5.f); }
+		if (Border.Num() > 1) { Stroke(Pen, Border, Gold(Pen.Fade), 5.f); }
 		Put(Pen, FString::FromInt(View.Countdown), Heading(120.f, 0), Center.X, Center.Y, EAlign::Center, Cream());
 		Put(Pen, GameText::GetReady, Heading(26.f, 30), Center.X, Center.Y + Radius + 40.f, EAlign::Center, Cream());
 	}
-}
 
-void SRundeLag::Construct(const FArguments& Args, const TSharedRef<const FRundeLagVisning>& InView)
-{
-	View = InView;
-	SetVisibility(EVisibility::HitTestInvisible);
-}
+	/** En del av laget. Alle deler de samme tallene. */
+	class FDel : public IRundeLag
+	{
+	public:
+		using FDraw = void (*)(const FPen&, const FRundeLagVisning&);
+		explicit FDel(FDraw InPaint) : Paint(InPaint) {}
+		virtual void Read(const FRundeLagKilde& Source) override
+		{
+			if (const URundeLagSystem* System = URundeLagSystem::Get(&Source.GameMode)) { Shown = System->GetView(); }
+		}
+		virtual void Draw(const FPen& Pen, const FRundeVisning& View) const override
+		{
+			if (Shown) { Paint(Pen, *Shown); }
+		}
 
-int32 SRundeLag::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Culling, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const
-{
-	using namespace RundeLagPriv;
-	const FVector2f Size = Geometry.GetLocalSize();
-	if (!View || Size.X < 1.f || Size.Y < 1.f || (View->Shown <= 0.f && View->Countdown == 0)) { return Layer; }
-	// Samme skala som SRundeHud.
-	const float Scale = FMath::Clamp(FMath::Min(Size.X / 1920.f, Size.Y / 1080.f), 0.3f, 4.f);
-	const FGeometry Page = Geometry.MakeChild(Size / Scale, FSlateLayoutTransform(Scale));
-	const FPen Pen{ Out, Layer, Page, Size.X / Scale, Size.Y / Scale, View->Shown };
-	if (View->Shown > 0.f)
+	private:
+		FDraw Paint;
+		TSharedPtr<const FRundeLagVisning> Shown;
+	};
+
+	FRundeLag Make(const TCHAR* Id, int32 Order, FDel::FDraw Paint)
 	{
-		// Uten kart rykker resten opp. Plassen til rekken staar fast, saa listen ikke hopper.
-		const float Top = View->bMap ? MapTop + 2.f * MapRadius + 24.f : MapTop;
-		if (View->bMap) { DrawMap(Pen, *View); }
-		DrawStreak(Pen, *View, Top);
-		DrawRows(Pen, *View, Top + StreakHeight);
-		DrawLine(Pen, *View);
+		return FRundeLag{ .Id = Id, .Order = Order, .Make = [Paint]() -> TSharedRef<IRundeLag> { return MakeShared<FDel>(Paint); } };
 	}
-	if (View->Countdown > 0)
-	{
-		const FPen Above{ Out, Layer + 10, Page, Pen.W, Pen.H, 1.f };
-		DrawCountdown(Above, *View);
-	}
-	return Layer + 16;
+
+	const TMeldt<FRundeLag> MapPart(Make(TEXT("minimap"), 110, &DrawMap));
+	const TMeldt<FRundeLag> StreakPart(Make(TEXT("kill-streak"), 120, &DrawStreak));
+	const TMeldt<FRundeLag> RowsPart(Make(TEXT("pickup-feed"), 130, &DrawRows));
+	const TMeldt<FRundeLag> LinePart(Make(TEXT("callouts"), 140, &DrawLine));
+	const TMeldt<FRundeLag> CountdownPart(Make(TEXT("countdown"), 900, &DrawCountdown));
 }
