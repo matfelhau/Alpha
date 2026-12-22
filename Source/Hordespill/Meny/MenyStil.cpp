@@ -316,6 +316,20 @@ void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeo
 		Arc(P(-0.4f, 0.f), 0.7f, 0.f, 1.f);
 		Arc(P(0.4f, 0.f), 0.7f, 0.f, 1.f);
 	}
+	else if (Icon == TEXT("CritChance"))
+	{
+		// Sikte.
+		Arc(P(0.f, 0.f), 0.7f, 0.f, 1.f);
+		for (const P& Side : { P(0.f, -1.f), P(1.f, 0.f), P(0.f, 1.f), P(-1.f, 0.f) }) { Stroke({ Side * 0.35f, Side * 1.1f }); }
+	}
+	else if (Icon == TEXT("CritDamage"))
+	{
+		// Pil ut av et brudd.
+		Stroke({ P(-0.9f, 0.9f), P(0.85f, -0.85f) });
+		Stroke({ P(0.15f, -0.9f), P(0.9f, -0.9f), P(0.9f, -0.15f) });
+		Stroke({ P(-0.9f, -0.5f), P(-0.3f, -0.5f) });
+		Stroke({ P(0.3f, 0.6f), P(0.9f, 0.6f) });
+	}
 	else if (Icon == TEXT("Potency"))
 	{
 		// Draape med et pluss i.

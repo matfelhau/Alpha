@@ -58,8 +58,8 @@ private:
 	};
 
 	void SetUpSlots();
-	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
-	void UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source);
+	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, float Crit = 1.f);
+	void UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, float Crit = 1.f);
 	/** false naar det ikke er noe aa bruke den paa, saa ventetiden ikke kastes bort. */
 	bool CanUse(FName Ability, bool bAuto) const;
 	/** Rutene for Q og E under spillet. Tom naar figuren ikke har noen. */

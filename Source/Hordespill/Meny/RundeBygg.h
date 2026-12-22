@@ -29,7 +29,7 @@ struct FRundeByggrad
 namespace RundeBygg
 {
 	/** Det som er endret, staar foerst. */
-	HORDESPILL_API TArray<FRundeByggrad> GetRows(const FUpgradeFactors& Factors, TFunctionRef<int32(EHordeUpgrade)> GetTaken, EHordeElement Element);
+	HORDESPILL_API TArray<FRundeByggrad> GetRows(const FUpgradeFactors& Factors, TFunctionRef<int32(EHordeUpgrade)> GetTaken, EHordeElement Element, const FHordeCharacterStats& Character = FHordeCharacterStats());
 	/** Skade per sekund, med en desimal under 10. */
 	HORDESPILL_API FString PerSecond(double Damage, float Seconds);
 	/** Panelet til hoeyre i pausen. */

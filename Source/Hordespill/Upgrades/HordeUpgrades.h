@@ -29,7 +29,7 @@ public:
 	/** Valgene som venter, forsvinner. Resultatet skal vises i stedet. */
 	void NotifyPlayerDied() { Sim.DropChoices(); }
 
-	/** Kortene og vaapenet samlet. */
+	/** Kortene, vaapenet og figuren samlet. */
 	const FUpgradeFactors& GetFactors() const { return Factors; }
 	/** Den passive effekten til vaapenet. Grunnangrepene teller her. */
 	FWeaponSim& GetWeapon() { return Weapon; }

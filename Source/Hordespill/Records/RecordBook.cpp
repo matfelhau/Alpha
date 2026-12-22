@@ -58,6 +58,7 @@ FName RecordRules::GetKey(EHordeElement Element)
 	case EHordeElement::Time: return TEXT("Time");
 	case EHordeElement::Gravity: return TEXT("Gravity");
 	case EHordeElement::Magnetism: return TEXT("Magnetism");
+	case EHordeElement::Ink: return TEXT("Ink");
 	default: return NAME_None;
 	}
 }

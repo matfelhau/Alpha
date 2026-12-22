@@ -30,7 +30,7 @@ struct FChordRing
 	int64 Beat = 0;
 	/** Faktor paa stoerrelsen, satt da ringen ble slaatt. */
 	float Area = 1.f;
-	/** Faktor paa skaden, fra kjeden til Drop. */
+	/** Faktor paa skaden, fra kjeden til Drop og fra kritiske slag. */
 	float Power = 1.f;
 	/** Burst for Encore, og hjelperens egen naar Lyric er med i laget. */
 	EHordeDamage Source = EHordeDamage::Basic;

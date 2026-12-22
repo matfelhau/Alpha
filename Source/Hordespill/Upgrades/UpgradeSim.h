@@ -45,6 +45,9 @@ struct FUpgradeFactors
 	float PickupRadius = 1.f;
 	float MaxHealth = 1.f;
 	float EffectStrength = 1.f;
+	/** Kommer fra figuren. 0 = aldri kritisk. */
+	float CritChance = 0.f;
+	float CritDamage = 1.5f;
 };
 
 /** Alle tallene for kortene. Oekningen legges til for hvert nivaa: tre Power gir 1 + 3 * 0,2. */
