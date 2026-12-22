@@ -179,6 +179,7 @@ namespace MenyActorPriv
 			{ TEXT("05_main_juniper"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); Menu.SelectShownFigure(); return true; } },
 			{ TEXT("05_main_clementine"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(6); Menu.SelectShownFigure(); return true; } },
 			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.SelectShownFigure(); Menu.StartRun(); return true; } },
+			{ TEXT("06_survive"), 1.55f, [](AMenyActor& Menu) { return true; } },
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
 			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 0, false); } },
 			// Midt i at kortet med 5 stjerner er snudd, og naar alle ligger der.
