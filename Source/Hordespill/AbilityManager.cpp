@@ -4,6 +4,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Evner/GardenManager.h"
+#include "Evner/TeamSim.h"
 #include "GameFramework/PlayerController.h"
 #include "GameText.h"
 #include "HordeGameMode.h"
@@ -208,15 +209,32 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 	}
 	else if (Ability == AbilityLook::BurstName)
 	{
-		const int32 Hits = Horde.HitBurst(Position, Burst.Radius * Factors.Area, Burst.Damage * Factors.Damage, Burst.Bonus * Factors.Damage, Burst.Knockback, Effect);
-		if (Bursts.Num() >= AbilityLook::MaxBursts) { Bursts.RemoveAt(0, EAllowShrinking::No); }
-		Bursts.Add({ Position, Effect, Burst.Radius * Factors.Area, 0.f });
-		Ildri.AddCameraKick(Hits > 0 ? 0.45f : 0.2f);
+		UseBurst(Position, Effect, Ildri, Horde, Factors, EHordeDamage::Burst);
 	}
 	else if (Ability == AbilityLook::DropName) { GameMode->GetChords()->PressDrop(); }
 	else if (Ability == AbilityLook::EncoreName) { GameMode->GetChords()->PlayEncore(); }
 	else if (Ability == AbilityLook::OvergrowthName) { GameMode->GetGarden()->Overgrow(Position); }
 	else if (Ability == AbilityLook::HarvestName) { GameMode->GetGarden()->Harvest(Position); }
+}
+
+void AAbilityManager::UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source)
+{
+	const int32 Hits = Horde.HitBurst(Position, Burst.Radius * Factors.Area, Burst.Damage * Factors.Damage, Burst.Bonus * Factors.Damage, Burst.Knockback, Effect, Source);
+	if (Bursts.Num() >= AbilityLook::MaxBursts) { Bursts.RemoveAt(0, EAllowShrinking::No); }
+	Bursts.Add({ Position, Effect, Burst.Radius * Factors.Area, 0.f });
+	Ildri.AddCameraKick(Hits > 0 ? 0.45f : 0.2f);
+}
+
+void AAbilityManager::UseAssist(FName Ability, const FVector2f& Position, EHordeElement Element, EHordeDamage Source)
+{
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
+	AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
+	if (!Ildri || !Horde) { return; }
+	const FUpgradeFactors& Factors = GameMode->GetFactors();
+	if (Ability == AbilityLook::BurstName) { UseBurst(Position, EffectFor(Element), *Ildri, *Horde, Factors, Source); }
+	else if (Ability == AbilityLook::EncoreName) { GameMode->GetChords()->PlayAssist(Position, TeamRules::HelperRings, Factors.Area, Source); }
+	else if (Ability == AbilityLook::OvergrowthName) { GameMode->GetGarden()->Overgrow(Position, Source); }
 }
 
 void AAbilityManager::ShowSlots(float Speed) const
