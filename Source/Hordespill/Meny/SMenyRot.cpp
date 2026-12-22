@@ -1,9 +1,9 @@
 #include "SMenyRot.h"
 
+#include "AwakeningSide.h"
 #include "../ChestSim.h"
 #include "../GameText.h"
 #include "InputCoreTypes.h"
-#include "AwakeningSide.h"
 #include "MenyActor.h"
 #include "MenyDeler.h"
 #include "MenyFigurer.h"
