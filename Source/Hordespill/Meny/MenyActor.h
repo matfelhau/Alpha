@@ -144,6 +144,7 @@ private:
 	FMenyFlyt Flow;
 	EMenyside LastSide = EMenyside::Title;
 	bool bReady = false;
+	bool bPointerLoaded = false;
 	float SideTime = 0.f;
 	float OpenTime = 0.f;
 	float Clock = 0.f;
