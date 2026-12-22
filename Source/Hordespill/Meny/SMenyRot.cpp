@@ -728,9 +728,10 @@ TSharedRef<SWidget> SMenyRot::BuildTabs()
 	for (const EMenyfane Tab : FMenyFlyt::GetTabs())
 	{
 		auto IsShown = [this, Tab] { return Owner.IsValid() && Owner->GetFlow().GetTab() == Tab; };
-		Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f) [ BuildTabLabel(GetTabName(Tab), IsShown, [Tab](AMenyActor& Menu) { Menu.ShowTab(Tab); }) ];
+		Row->AddSlot().AutoWidth().Padding(0.f, 0.f, 20.f, 0.f) [ BuildTabLabel(GetTabName(Tab), IsShown, [Tab](AMenyActor& Menu) { Menu.ShowTab(Tab); }) ];
 	}
-	return Row;
+	// Alle fanene skal faa plass til hoeyre for figuren, ogsaa naar flere er meldt inn.
+	return SNew(SBox).MaxDesiredWidth(620.f) [ SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly).HAlign(HAlign_Left) [ Row ] ];
 }
 
 TSharedRef<SWidget> SMenyRot::BuildTab(int32 Index, EMenyfane Tab)
