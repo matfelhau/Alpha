@@ -582,7 +582,7 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	if (Flow.GetSide() == EMenyside::Characters && Flow.GetTab() == EMenyfane::Weapon) { Weapon = MenyFigurer::GetEquipped(UHordeSelection::Get(this), ShownFigure); }
 	// Uten en modell aa vise blir figuren staaende.
 	const FName WeaponId = Weapon.Model.IsEmpty() ? FName() : Weapon.Id;
-	const bool bShowOther = Flow.GetSide() == EMenyside::Characters && Figures.IsValidIndex(ShownFigure) && (!WeaponId.IsNone() || !Figures[ShownFigure].bPlayable);
+	const bool bShowOther = Flow.GetSide() == EMenyside::Characters && Figures.IsValidIndex(ShownFigure) && (!WeaponId.IsNone() || !IsSelected(ShownFigure));
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
 		Pawn->SetActorHiddenInGame(bShowOther);
