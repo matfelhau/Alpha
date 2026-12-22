@@ -788,7 +788,10 @@ TSharedRef<SWidget> SMenyRot::BuildWeapons(int32 Index)
 			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 8.f, 0.f, 0.f) [ Facts ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 18.f, 0.f, 6.f)
 			[
-				Text(GameText::PassiveEffect, Heading(22.f, 30), Gold())
+				SNew(SBox).Visibility(Weapon.Passive.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible)
+				[
+					Text(GameText::PassiveEffect, Heading(22.f, 30), Gold())
+				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 0.f, 0.f, Weapon.Passive.IsEmpty() ? 0.f : 16.f)
 			[
