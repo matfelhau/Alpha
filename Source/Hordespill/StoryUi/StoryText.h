@@ -21,6 +21,14 @@ namespace StoryText
 	inline const TCHAR* const Continue = TEXT("Continue");
 	inline const TCHAR* const Home = TEXT("Home");
 
+	/** Kartet. Et kapittel som ikke finnes ennaa, sier ingenting om handlingen. */
+	inline const TCHAR* const NotKnown = TEXT("???");
+	inline const TCHAR* const ComesLater = TEXT("Coming soon");
+	inline const TCHAR* const ChapterCleared = TEXT("Chapter complete");
+	inline const TCHAR* const OpenChapter = TEXT("Open chapter");
+	inline FString FinishChapter(int32 Number) { return FString::Printf(TEXT("Finish Chapter %d first"), Number); }
+	inline FString NextRound(const FString& Name) { return TEXT("Next: ") + Name; }
+
 	/** 14:26 */
 	inline FString Clock(float Seconds)
 	{
