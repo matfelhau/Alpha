@@ -43,7 +43,9 @@ namespace StoryText
 	inline FString NextReward(int32 Seconds) { return TEXT("Next reward \u00b7 ") + Clock(static_cast<float>(Seconds)); }
 	inline FString Starlight(int32 Count) { return FString::FormatAsNumber(Count) + TEXT(" Starlight"); }
 	inline FString NewMode(const FString& Name) { return TEXT("New mode: ") + Name; }
-	inline FString Under(int32 Minutes) { return FString::Printf(TEXT("Under %d minutes"), Minutes); }
+	/** Den tredje stjernen. */
+	inline FString Under(float Seconds) { return FMath::Fmod(Seconds, 60.f) == 0.f ? FString::Printf(TEXT("Under %d minutes"), FMath::RoundToInt32(Seconds / 60.f)) : TEXT("Under ") + Clock(Seconds); }
+	inline FString Defeat(int32 Count) { return FString::Printf(TEXT("%d enemies defeated"), Count); }
 	inline FString DoneOf(int32 Done, int32 Total) { return FString::Printf(TEXT("%d of %d"), Done, Total); }
 	inline FString Left(float Seconds) { return Clock(FMath::CeilToFloat(Seconds)) + TEXT(" left"); }
 	inline const TCHAR* const Cleared = TEXT("Cleared");

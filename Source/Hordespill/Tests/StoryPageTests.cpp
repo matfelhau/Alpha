@@ -1,6 +1,7 @@
 #include "../Goals/GoalSim.h"
+#include "../Story/StoryBook.h"
+#include "../Story/StorySim.h"
 #include "../StoryUi/StoryDrawing.h"
-#include "../StoryUi/StorySample.h"
 #include "../StoryUi/StoryText.h"
 #include "Misc/AutomationTest.h"
 
@@ -11,18 +12,27 @@ namespace StoryPageTest { constexpr EAutomationTestFlags Flags = EAutomationTest
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryPageChapterTest, "Hordespill.Storysider.Kapitlet", StoryPageTest::Flags)
 bool FStoryPageChapterTest::RunTest(const FString&)
 {
-	FStoryChapterView View = StorySample::GetChapter();
+	FStoryBook Book;
+	FStoryChapterView View = FStoryChapterView::Make(Book, 0);
+	const FStoryChapter& Data = *StoryData::FindChapter(0);
+	if (!TestTrue(TEXT("Alle rundene er med"), View.Rounds.Num() == Data.Runs.Num() && View.Rounds.Num() == 4)) { return false; }
+	TestTrue(TEXT("Bare den foerste er aapen"), View.Number == 1 && View.Rounds[0].bOpen && !View.Rounds[1].bOpen && View.GetNext() == 0);
+	TestEqual(TEXT("En laast runde kan ikke velges"), View.Move(0, 1), 0);
+	TestFalse(TEXT("Den tredje stjernen har en tekst"), View.Rounds[0].ThirdStar.IsEmpty());
+
+	Book.Finish(0, 0, StoryStars::All, 240.f);
+	Book.Finish(0, 1, StoryStars::Cleared, 280.f);
+	View = FStoryChapterView::Make(Book, 0);
 	TestEqual(TEXT("Den foerste som ikke er klart, staar markert"), View.GetNext(), 2);
 	TestTrue(TEXT("To av fire er klart"), View.CountCleared() == 2 && View.GetProgress() == 0.5f && !View.IsComplete());
-	TestEqual(TEXT("Opp gaar til forrige"), View.Move(2, -1), 1);
-	TestEqual(TEXT("En laast runde kan ikke velges"), View.Move(2, 1), 2);
-	TestEqual(TEXT("Oeverst blir den staaende"), View.Move(0, -1), 0);
+	TestTrue(TEXT("Stjernene foelger med"), View.Rounds[0].Stars == StoryStars::All && View.Rounds[1].Stars == StoryStars::Cleared);
+	TestTrue(TEXT("Opp og ned"), View.Move(2, -1) == 1 && View.Move(1, 1) == 2 && View.Move(2, 1) == 2 && View.Move(0, -1) == 0);
 
-	View.Rounds[3].bOpen = true;
-	TestEqual(TEXT("Aapen kan den velges"), View.Move(2, 1), 3);
-	for (FStoryRoundView& Round : View.Rounds) { Round.Stars |= static_cast<uint8>(EStoryStar::Cleared); }
-	TestTrue(TEXT("Alt klart"), View.IsComplete() && View.GetProgress() == 1.f);
-	TestEqual(TEXT("Da begynner man oeverst"), View.GetNext(), 0);
+	Book.Finish(0, 2, StoryStars::Cleared, 200.f);
+	Book.Finish(0, 3, StoryStars::Cleared, 200.f);
+	View = FStoryChapterView::Make(Book, 0);
+	TestTrue(TEXT("Alt klart, og da begynner man oeverst"), View.IsComplete() && View.GetProgress() == 1.f && View.GetNext() == 0);
+	TestEqual(TEXT("Et kapittel som ikke finnes, er tomt"), FStoryChapterView::Make(Book, 99).Rounds.Num(), 0);
 
 	const FStoryChapterView Empty;
 	TestTrue(TEXT("Uten runder er ingenting klart"), !Empty.IsComplete() && Empty.GetProgress() == 0.f && Empty.GetNext() == 0 && Empty.Move(0, 1) == 0);
@@ -55,6 +65,34 @@ bool FStoryPageEndlessTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryPageGoalTest, "Hordespill.Storysider.MaaletIRunden", StoryPageTest::Flags)
+bool FStoryPageGoalTest::RunTest(const FString&)
+{
+	for (int32 Index = 0; Index < StoryData::FindChapter(0)->Runs.Num(); ++Index)
+	{
+		const FStoryRun& Run = *StoryData::FindRun(0, Index);
+		FStorySim Sim;
+		Sim.Start(0, Index, Run);
+		const FRunGoalView View = FRunGoalView::Make(Sim);
+		TestTrue(TEXT("Navnet og maalet"), View.Name == FString(Run.Name) && View.Goal == FString(Run.Goal));
+		TestEqual(TEXT("Ruter bare for det som ligger ute i enga"), View.Total, Run.Places.Num());
+		TestTrue(TEXT("Frist bare naar runden har en"), (View.Left >= 0.f) == (Run.Seconds > 0.f));
+	}
+	TestTrue(TEXT("Uten runde vises ingenting"), FRunGoalView::Make(FStorySim()).Name.IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryPageDoneTest, "Hordespill.Storysider.Resultatet", StoryPageTest::Flags)
+bool FStoryPageDoneTest::RunTest(const FString&)
+{
+	const FStoryDoneView Round = FStoryDoneView::Make(0, 1, StoryStars::Cleared | StoryStars::NoFall, false, 60);
+	TestTrue(TEXT("En vanlig runde viser navnet, stjernene og Starlight"), Round.Title == FString(StoryData::FindRun(0, 1)->Name) && Round.Stars == 3 && Round.Starlight == 60);
+	TestTrue(TEXT("Figuren kommer ikke foer kapitlet er ferdig"), Round.RewardId.IsNone());
+	const FStoryDoneView Last = FStoryDoneView::Make(0, 3, StoryStars::All, true, 360);
+	TestTrue(TEXT("Den siste gir slutten og figuren"), Last.Title == FString(StoryData::FindChapter(0)->Ending) && Last.RewardId == FName(StoryData::FindChapter(0)->Figure));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryPageMouseTest, "Hordespill.Storysider.Musa", StoryPageTest::Flags)
 bool FStoryPageMouseTest::RunTest(const FString&)
 {
@@ -75,6 +113,7 @@ bool FStoryPageTextTest::RunTest(const FString&)
 {
 	TestTrue(TEXT("Klokken"), StoryText::Clock(866.4f) == FString(TEXT("14:26")) && StoryText::Clock(-3.f) == FString(TEXT("0:00")));
 	TestTrue(TEXT("Siste sekund vises helt ut"), StoryText::Left(0.2f) == FString(TEXT("0:01 left")));
+	TestTrue(TEXT("Hele minutter skrives som ord"), StoryText::Under(240.f) == FString(TEXT("Under 4 minutes")) && StoryText::Under(210.f) == FString(TEXT("Under 3:30")));
 	TestTrue(TEXT("Kapitlet med bokstaver"), StoryText::ChapterInWords(1) == FString(TEXT("Chapter One")) && StoryText::ChapterInWords(9) == FString(TEXT("Chapter 9")));
 	return true;
 }

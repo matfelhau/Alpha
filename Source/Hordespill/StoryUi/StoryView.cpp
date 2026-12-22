@@ -1,6 +1,42 @@
 #include "StoryView.h"
 
 #include "../Goals/GoalSim.h"
+#include "../Story/StoryBook.h"
+#include "../Story/StorySim.h"
+#include "StoryText.h"
+
+namespace StoryViewPriv
+{
+	FName GetIcon(EStoryGoal Kind)
+	{
+		switch (Kind)
+		{
+		case EStoryGoal::Survive: return TEXT("Clock");
+		case EStoryGoal::Reach: return TEXT("Flag");
+		case EStoryGoal::Cut: return TEXT("Thread");
+		default: return TEXT("Bell");
+		}
+	}
+
+	FString GetThirdStar(const FStoryRun& Run) { return Run.Star == EStoryStar::Kills ? StoryText::Defeat(Run.StarKills) : StoryText::Under(Run.StarSeconds); }
+}
+
+FStoryChapterView FStoryChapterView::Make(const FStoryBook& Book, int32 Chapter)
+{
+	FStoryChapterView View;
+	const FStoryChapter* Data = StoryData::FindChapter(Chapter);
+	if (!Data) { return View; }
+	View.Number = Chapter + 1;
+	View.Title = Data->Name;
+	for (const TCHAR* Line : Data->About) { if (*Line) { View.About.Add(Line); } }
+	for (int32 Index = 0; Index < Data->Runs.Num(); ++Index)
+	{
+		const FStoryRun& Run = Data->Runs[Index];
+		View.Rounds.Add({ Run.Name, Run.Goal, StoryViewPriv::GetIcon(Run.Kind), Book.GetStars(Chapter, Index), StoryViewPriv::GetThirdStar(Run), Book.IsOpen(Chapter, Index), Run.Minutes });
+	}
+	if (*Data->Figure) { View.RewardId = Data->Figure; }
+	return View;
+}
 
 int32 FStoryChapterView::CountCleared() const
 {
@@ -48,4 +84,38 @@ float FEndlessView::GetFill() const
 		Before = Marks[Index].Seconds;
 	}
 	return Marks.Num() > 0 ? 1.f : 0.f;
+}
+
+FStoryDoneView FStoryDoneView::Make(int32 Chapter, int32 Run, int32 RunStars, bool bChapterDone, int32 Earned)
+{
+	FStoryDoneView View;
+	const FStoryChapter* Data = StoryData::FindChapter(Chapter);
+	const FStoryRun* Round = StoryData::FindRun(Chapter, Run);
+	if (!Data || !Round) { return View; }
+	View.Number = Chapter + 1;
+	View.Label = bChapterDone ? StoryText::ChapterDone(View.Number) : StoryText::ChapterTitle(View.Number, Data->Name);
+	View.Title = bChapterDone ? Data->Ending : Round->Name;
+	View.Stars = RunStars;
+	View.ThirdStar = StoryViewPriv::GetThirdStar(*Round);
+	View.Starlight = Earned;
+	if (bChapterDone && *Data->Figure) { View.RewardId = Data->Figure; }
+	return View;
+}
+
+FRunGoalView FRunGoalView::Make(const FStorySim& Sim)
+{
+	FRunGoalView View;
+	const FStoryRun* Run = Sim.GetRun();
+	if (!Run) { return View; }
+	View.Name = Run->Name;
+	View.Goal = Run->Goal;
+	// Klokken sier det samme som antall minutter, og det finnes bare en boss.
+	if (Run->Kind == EStoryGoal::Reach || Run->Kind == EStoryGoal::Cut)
+	{
+		View.Done = Sim.GetDone();
+		View.Total = Sim.GetNeeded();
+	}
+	float Seconds = 0.f;
+	if (!Sim.IsCleared() && Sim.GetTimeLeft(Seconds)) { View.Left = Seconds; }
+	return View;
 }

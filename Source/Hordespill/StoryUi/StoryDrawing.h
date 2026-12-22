@@ -45,7 +45,7 @@ namespace StoryDrawing
 	void DrawTitle(const RundeTegning::FPen& Pen, const FStoryChapterView& View, const FSlateBrush* Picture, float Time);
 
 	/** Marked er 0 for Continue og 1 for Home. */
-	void DrawDone(const RundeTegning::FPen& Pen, const FChapterDoneView& View, int32 Marked, const FSlateBrush* Picture, const FSlateBrush* Portrait, const FSlateBrush& Starlight, float Time);
+	void DrawDone(const RundeTegning::FPen& Pen, const FStoryDoneView& View, int32 Marked, const FSlateBrush* Picture, const FSlateBrush* Portrait, const FSlateBrush& Starlight, float Time);
 	/** 0, 1 eller INDEX_NONE. */
 	int32 FindDone(const FVector2f& Place);
 

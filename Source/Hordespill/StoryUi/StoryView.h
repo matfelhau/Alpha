@@ -1,14 +1,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "../Story/StoryData.h"
 
-struct FGoalBook;
 struct FGoalFacts;
+struct FStoryBook;
+struct FStoryRun;
+class FStorySim;
 
 /** Det sidene for Story og Endless viser. Fylles i StorySource, og tegnes i StoryDrawing. */
-
-/** Stjernene for en runde i historien, som bit. */
-enum class EStoryStar : uint8 { Cleared = 1, NoFall = 2, Fast = 4 };
 
 struct FStoryRoundView
 {
@@ -17,13 +17,14 @@ struct FStoryRoundView
 	FString Goal;
 	/** Tegnet fra GoalDrawing::DrawSign. */
 	FName Icon;
-	/** EStoryStar satt sammen. */
-	uint8 Stars = 0;
+	/** Se StoryStars. */
+	int32 Stars = 0;
+	/** Det den tredje stjernen krever. */
+	FString ThirdStar;
 	bool bOpen = false;
 	int32 Minutes = 0;
 
-	bool Has(EStoryStar Star) const { return (Stars & static_cast<uint8>(Star)) != 0; }
-	bool IsCleared() const { return Has(EStoryStar::Cleared); }
+	bool IsCleared() const { return (Stars & StoryStars::Cleared) != 0; }
 };
 
 struct FStoryChapterView
@@ -39,6 +40,8 @@ struct FStoryChapterView
 	FString RewardElement;
 	FLinearColor RewardTint = FLinearColor::White;
 
+	/** Uten navnet, elementet og fargen til figuren. De kommer fra figurlisten. */
+	static FStoryChapterView Make(const FStoryBook& Book, int32 Chapter);
 	int32 CountCleared() const;
 	float GetProgress() const { return Rounds.Num() > 0 ? static_cast<float>(CountCleared()) / Rounds.Num() : 0.f; }
 	bool IsComplete() const { return Rounds.Num() > 0 && CountCleared() == Rounds.Num(); }
@@ -73,15 +76,16 @@ struct FEndlessView
 	static bool IsOpen(bool bFirstChapterDone, int32 Runs) { return bFirstChapterDone || Runs > 0; }
 };
 
-/** Resultatet naar kapitlet er ferdig. */
-struct FChapterDoneView
+/** Resultatet av en runde i historien som er klart. Figuren og det som aapnes, vises bare naar kapitlet ble ferdig. */
+struct FStoryDoneView
 {
 	int32 Number = 1;
-	/** Overskriften, delt i linjer. */
-	TArray<FString> Lines;
-	uint8 Stars = 0;
-	/** Grensen for tidsstjernen. */
-	int32 FastMinutes = 0;
+	/** Linjen over: kapitlet, eller runden. */
+	FString Label;
+	FString Title;
+	/** Stjernene fra denne runden, se StoryStars. */
+	int32 Stars = 0;
+	FString ThirdStar;
 	int32 Starlight = 0;
 	/** Navnet paa det som aapnes, f.eks. Endless. Tomt naar ingenting gjoer det. */
 	FString Unlocked;
@@ -90,6 +94,9 @@ struct FChapterDoneView
 	FLinearColor RewardTint = FLinearColor::White;
 	/** Spilleren hadde henne fra foer. */
 	bool bAlreadyOwned = false;
+
+	/** Starlight for runden og kapitlet til sammen. Uten figuren. */
+	static FStoryDoneView Make(int32 Chapter, int32 Run, int32 RunStars, bool bChapterDone, int32 Earned);
 };
 
 /** Maalet mens runden er i gang. */
@@ -102,4 +109,7 @@ struct FRunGoalView
 	int32 Total = 0;
 	/** Sekunder igjen, eller negativ naar maalet ikke har noen frist. */
 	float Left = -1.f;
+
+	/** Simuleringen maa ha en runde. */
+	static FRunGoalView Make(const FStorySim& Sim);
 };

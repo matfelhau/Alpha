@@ -80,11 +80,26 @@ namespace StoryDrawingPriv
 		Put(Over, Round.Name, GoalDrawing::Fit(Round.Name, Heading(32.f, 10), 600.f), 146.f, 40.f, EAlign::Left, bMarked ? Gold() : Cream(Strong));
 		Put(Over, Round.Goal, GoalDrawing::Fit(Round.Goal, Body(19.5f), 600.f), 147.f, 84.f, EAlign::Left, Cream(0.85f * Strong));
 		if (!Round.bOpen) { return; }
-		const EStoryStar Stars[] = { EStoryStar::Cleared, EStoryStar::NoFall, EStoryStar::Fast };
 		for (int32 Index = 0; Index < 3; ++Index)
 		{
-			DrawStar(Over.Out, Over.Layer, Over.Geometry, FVector2f(787.f + 62.f * Index, Middle), 20.f, Round.Has(Stars[Index]) ? Gold(Over.Fade) : Cream(0.22f * Over.Fade));
+			DrawStar(Over.Out, Over.Layer, Over.Geometry, FVector2f(787.f + 62.f * Index, Middle), 20.f, (Round.Stars & (1 << Index)) != 0 ? Gold(Over.Fade) : Cream(0.22f * Over.Fade));
 		}
+	}
+
+	float GetWidth(const FString& Line, const FSlateFontInfo& Font)
+	{
+		float Tall = 0.f;
+		return Measure(Line, Font, Tall);
+	}
+
+	/** En eller to linjer. Den andre faar resten. */
+	TArray<FString> SplitTitle(const FString& Title, const FSlateFontInfo& Font, float Wide)
+	{
+		if (GetWidth(Title, Font) <= Wide) { return { Title }; }
+		int32 Cut = INDEX_NONE;
+		for (int32 Index = 0; Index < Title.Len(); ++Index) { if (Title[Index] == TEXT(' ') && GetWidth(Title.Left(Index), Font) <= Wide) { Cut = Index; } }
+		if (Cut == INDEX_NONE) { return { Title }; }
+		return { Title.Left(Cut), Title.Mid(Cut + 1) };
 	}
 
 	/** Portrettet er kvadratisk, saa det vises i en ramme. Uten bilde staar bare navnet der. */
@@ -165,7 +180,11 @@ void StoryDrawing::DrawChapter(const FPen& Pen, const FStoryChapterView& View, i
 		const FStoryRoundView& Round = View.Rounds[Marked];
 		const float Top = GetStartTop(View.Rounds.Num());
 		DrawButton(Over, Round.IsCleared() ? StoryText::PlayAgain : StoryText::Start, FVector2f(Edge, Top), FVector2f(StartWidth, ButtonHeight), true);
-		if (Round.Minutes > 0) { Put(Over, StoryText::About(Round.Minutes), Body(22.f), Edge + StartWidth + 42.f, Top + ButtonHeight * 0.5f, EAlign::Left, Cream(0.9f)); }
+		const float Beside = Edge + StartWidth + 42.f;
+		if (Round.Minutes > 0) { Put(Over, StoryText::About(Round.Minutes), Body(22.f), Beside, Top + 28.f, EAlign::Left, Cream(0.9f)); }
+		// Det den siste stjernen krever staar bare her.
+		DrawStar(Over.Out, Over.Layer, Over.Geometry, FVector2f(Beside + 11.f, Top + 66.f), 11.f, Gold(Over.Fade));
+		Put(Over, Round.ThirdStar, Body(20.f, EWeight::Medium), Beside + 34.f, Top + 66.f, EAlign::Left, Gold());
 	}
 	if (!View.RewardId.IsNone() && !View.IsComplete())
 	{
@@ -253,7 +272,7 @@ void StoryDrawing::DrawTitle(const FPen& Pen, const FStoryChapterView& View, con
 	}
 }
 
-void StoryDrawing::DrawDone(const FPen& Pen, const FChapterDoneView& View, int32 Marked, const FSlateBrush* Picture, const FSlateBrush* Portrait, const FSlateBrush& Starlight, float Time)
+void StoryDrawing::DrawDone(const FPen& Pen, const FStoryDoneView& View, int32 Marked, const FSlateBrush* Picture, const FSlateBrush* Portrait, const FSlateBrush& Starlight, float Time)
 {
 	DrawBackdrop(Pen, Picture);
 	DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f::ZeroVector, FVector2f(Pen.W, Pen.H), Ink(0.45f * Pen.Fade));
@@ -261,10 +280,11 @@ void StoryDrawing::DrawDone(const FPen& Pen, const FChapterDoneView& View, int32
 	Shade(Above(Pen, 2), 420.f, 0.f, 730.f, Pen.H, 0.94f, 0.f, true);
 	Shade(Above(Pen, 2), 0.f, Pen.H - 420.f, Pen.W, 420.f, 0.f, 0.95f, false);
 	const FPen Over = Above(Pen, 3);
-	Put(Over, StoryText::ChapterDone(View.Number), Body(32.f, EWeight::Medium), Edge + 5.f, 150.f, EAlign::Left, Gold());
-	for (int32 Index = 0; Index < View.Lines.Num(); ++Index) { Put(Over, View.Lines[Index], GoalDrawing::Fit(View.Lines[Index], Heading(80.f, 10), 900.f), Edge, 252.f + 128.f * Index, EAlign::Left, Cream()); }
+	Put(Over, View.Label, Body(32.f, EWeight::Medium), Edge + 5.f, 150.f, EAlign::Left, Gold());
+	const TArray<FString> Lines = SplitTitle(View.Title, Heading(80.f, 10), 860.f);
+	for (int32 Index = 0; Index < Lines.Num(); ++Index) { Put(Over, Lines[Index], GoalDrawing::Fit(Lines[Index], Heading(80.f, 10), 900.f), Edge, (Lines.Num() > 1 ? 252.f : 316.f) + 118.f * Index, EAlign::Left, Cream()); }
 
-	const FString Reasons[] = { StoryText::Cleared, StoryText::NoOneFell, StoryText::Under(View.FastMinutes) };
+	const FString Reasons[] = { StoryText::Cleared, StoryText::NoOneFell, View.ThirdStar };
 	for (int32 Index = 0; Index < 3; ++Index)
 	{
 		// Stjernene tennes en etter en.
