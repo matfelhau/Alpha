@@ -31,6 +31,7 @@ private:
 	FSimpleDelegate OnMark;
 	FSimpleDelegate OnPress;
 	bool bDown = false;
+	int32 Stars = 0;
 	/** 0..1, glir mot 1 naar kortet er markert. */
 	float Glow = 0.f;
 };

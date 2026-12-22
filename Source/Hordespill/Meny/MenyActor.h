@@ -19,9 +19,13 @@ struct FMenyKort
 	FName Icon;
 	FString Name;
 	FString Text;
-	/** Nivaaet spilleren har fra foer (0 = nytt), og det hoeyeste. Kortet viser nivaaet det gir, altsaa Level + 1. */
+	/** Nivaaet spilleren har fra foer (0 = nytt), og det hoeyeste. */
 	int32 Level = 0;
 	int32 MaxLevel = 0;
+	/** Nivaaer kortet gir. Kortet viser Level + Gain. */
+	int32 Gain = 1;
+	/** 3 til 5 gir stjerner og kant i fargen til sjeldenheten. 0 = ingen. */
+	int32 Stars = 0;
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnMenyKortValgt, int32);

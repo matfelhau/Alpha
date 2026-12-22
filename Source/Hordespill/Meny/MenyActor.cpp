@@ -61,15 +61,16 @@ namespace MenyActorPriv
 		TFunction<bool(AMenyActor&)> Before;
 	};
 
-	/** Ekte kort fra logikken, etter at spilleren har tatt Taken av dem. */
-	bool OfferCards(AMenyActor& Menu, int32 Taken)
+	/** Ekte kort fra logikken, etter at spilleren har faatt minst Taken nivaaer. bFive venter til et kort har 5 stjerner. */
+	bool OfferCards(AMenyActor& Menu, int32 Taken, bool bFive)
 	{
 		const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
 		UHordeUpgrades* Upgrades = GameMode ? GameMode->GetUpgrades() : nullptr;
 		if (!Upgrades) { return true; }
 		const bool bShown = Menu.GetFlow().GetSide() == EMenyside::Upgrade;
 		if (!bShown) { Upgrades->AddLevels(1); }
-		if (Upgrades->GetTotalTaken() >= Taken) { return Menu.GetFlow().GetSide() == EMenyside::Upgrade; }
+		const bool bHasFive = Menu.GetOffer().ContainsByPredicate([](const FMenyKort& Card) { return Card.Stars == 5; });
+		if (Upgrades->GetTotalTaken() >= Taken && (bHasFive || !bFive)) { return Menu.GetFlow().GetSide() == EMenyside::Upgrade; }
 		if (bShown) { Menu.PickCard(0); }
 		return false;
 	}
@@ -95,8 +96,8 @@ namespace MenyActorPriv
 			{ TEXT("05_tab_awakening"), 1.5f, [](AMenyActor& Menu) { Menu.ShowTab(EMenyfane::Awakening); return true; } },
 			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Play); return true; } },
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
-			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 0); } },
-			{ TEXT("08_upgrade_later"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 9); } },
+			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 0, false); } },
+			{ TEXT("08_upgrade_later"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 5, true); } },
 			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu)
 				{
 					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
@@ -105,7 +106,9 @@ namespace MenyActorPriv
 				} },
 			{ TEXT("09_result"), 4.f, [](AMenyActor& Menu)
 				{
-					if (Menu.IsPaused()) { Menu.Back(); }
+					// Venter det kort, gaar Esc bare fram og tilbake mellom dem og pausen.
+					if (Menu.IsPaused()) { Menu.SetOffer({}); }
+					if (Menu.GetFlow().GetSide() == EMenyside::Paused) { Menu.Back(); }
 					const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
 					AIldriPawn* Player = GameMode ? GameMode->GetIldri() : nullptr;
 					if (Player) { Player->TakeHit(100000.f, Player->GetActorLocation() + FVector(100.0, 0.0, 0.0)); }

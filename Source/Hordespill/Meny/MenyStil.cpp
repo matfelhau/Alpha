@@ -121,6 +121,29 @@ void MenyStil::DrawElement(FSlateWindowElementList& Out, int32 Layer, const FGeo
 	Lines(Out, Layer + 1, Geometry, Points, Tint, Thick);
 }
 
+FLinearColor MenyStil::Rarity(int32 Stars, float Alpha)
+{
+	if (Stars == 3) { return FLinearColor(FColor(0x7C, 0xC4, 0xFF)).CopyWithNewOpacity(Alpha); }
+	if (Stars == 4) { return FLinearColor(FColor(0xB4, 0x8C, 0xFF)).CopyWithNewOpacity(Alpha); }
+	return Gold(Alpha);
+}
+
+void MenyStil::DrawStar(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Tint)
+{
+	// Streker utenfra og inn fyller hele stjernen.
+	constexpr float Thickness = 2.f;
+	for (float Size = Radius; Size > 0.5f; Size -= Thickness)
+	{
+		TArray<FVector2f> Points;
+		for (int32 Corner = 0; Corner <= 10; ++Corner)
+		{
+			const float Angle = UE_PI * Corner / 5.f;
+			Points.Add(Center + FVector2f(FMath::Sin(Angle), -FMath::Cos(Angle)) * (Corner % 2 == 0 ? Size : Size * 0.45f));
+		}
+		Lines(Out, Layer, Geometry, Points, Tint, Thickness);
+	}
+}
+
 void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, FName Icon, const FLinearColor& Tint)
 {
 	DrawDiamond(Out, Layer, Geometry, Center, Radius, Ink(0.75f * Tint.A));
