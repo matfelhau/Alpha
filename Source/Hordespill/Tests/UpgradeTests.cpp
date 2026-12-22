@@ -1,7 +1,9 @@
 #include "../ChordSim.h"
 #include "../HordeRoster.h"
+#include "../HordespillTypes.h"
 #include "../Meny/MenyActor.h"
 #include "../PickupSim.h"
+#include "../SlashSim.h"
 #include "../Upgrades/HordeUpgrades.h"
 #include "Misc/AutomationTest.h"
 

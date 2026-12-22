@@ -458,6 +458,7 @@ void AIldriPawn::TickFigure(float DeltaSeconds)
 		State.TimeSinceDeath = TimeSinceDeath;
 		FlameLit = FMath::FInterpConstantTo(FlameLit, bFlameWanted ? 1.f : 0.f, DeltaSeconds, 1.6f);
 		State.FlameLit = FlameLit;
+		State.bLively = bLively;
 		State.bAlive = IsAlive();
 		Figure->UpdateFigure(State, DeltaSeconds);
 		return;

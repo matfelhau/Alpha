@@ -81,8 +81,9 @@ namespace MenyActorPriv
 			// Shaderne maa bli ferdige foer det foerste bildet.
 			{ TEXT("01_title"), 25.f, [](AMenyActor&) { return true; } },
 			{ TEXT("02_main"), 3.f, [](AMenyActor& Menu) { Menu.Confirm(); return true; } },
-			{ TEXT("03_characters_1"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Characters); return true; } },
-			{ TEXT("04_characters_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); return true; } },
+			// Midt i den foerste bevegelsen.
+			{ TEXT("03_characters_1"), 2.2f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Characters); return true; } },
+			{ TEXT("04_characters_2"), 2.2f, [](AMenyActor& Menu) { Menu.ShowFigure(1); return true; } },
 			{ TEXT("05_characters_3"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
 			{ TEXT("05_tab_weapon"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); Menu.ShowTab(EMenyfane::Weapon); return true; } },
 			{ TEXT("05_tab_weapon_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
@@ -585,6 +586,7 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
 		Pawn->SetActorHiddenInGame(bShowOther);
+		Pawn->SetLively(Flow.GetSide() == EMenyside::Characters && !bShowOther);
 		Pawn->SetFlameWanted(Flow.GetSide() == EMenyside::Entering || !Flow.IsBeforeRun());
 	}
 	if (!bShowOther)
@@ -604,6 +606,7 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 		FIldriFigureState State;
 		State.FacingYaw = 180.f; // mot kameraet
 		State.FlameLit = 0.f;
+		State.bLively = true;
 		Preview->UpdateFigure(State, DeltaSeconds);
 		return;
 	}

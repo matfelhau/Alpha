@@ -1,5 +1,17 @@
 [
 	{
+		"version": "v5",
+		"date": "2026-12-22",
+		"title": "Three fighters",
+		"changes": [
+			"Lyric Valentine is playable: Power Chord sends out rings of sound on every beat",
+			"Juniper Vale is playable: Reap sweeps leaves and petals across the field",
+			"Choose one of three powerups at every new level",
+			"Powerup Stars: cards with 4 or 5 stars give two or three levels at once",
+			"Livelier idle animations for all three characters"
+		]
+	},
+	{
 		"version": "v4",
 		"date": "2026-12-22",
 		"title": "Radiant Arc",

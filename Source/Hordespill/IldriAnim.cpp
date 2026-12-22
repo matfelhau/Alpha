@@ -18,7 +18,10 @@ namespace
 		{
 			FAnimInstanceProxy::PreUpdate(Instance, DeltaSeconds);
 			const UIldriAnim* Anim = CastChecked<UIldriAnim>(Instance);
-			Idle = Anim->Idle;
+			Idle = Anim->Standing ? Anim->Standing : Anim->Idle;
+			Leaving = Anim->Leaving;
+			LeavingTime = Anim->LeavingTime;
+			LeavingWeight = Anim->LeavingWeight;
 			Run = Anim->Run;
 			Fall = Anim->Fall;
 			ThrowOld = Anim->CastOld;
@@ -58,7 +61,18 @@ namespace
 			{
 				FPoseContext Standing(this);
 				FPoseContext Running(this);
-				Sample(Idle, IdleTime, true, Standing);
+				if (Leaving && LeavingWeight > 0.f)
+				{
+					FPoseContext New(this);
+					FPoseContext Old(this);
+					Sample(Idle, IdleTime, true, New);
+					Sample(Leaving, LeavingTime, true, Old);
+					const FAnimationPoseData NewData(New);
+					const FAnimationPoseData OldData(Old);
+					FAnimationPoseData StandingOut(Standing);
+					FAnimationRuntime::BlendTwoPosesTogether(NewData, OldData, 1.f - LeavingWeight, StandingOut);
+				}
+				else { Sample(Idle, IdleTime, true, Standing); }
 				Sample(Run, RunTime, true, Running);
 				const FAnimationPoseData StandingData(Standing);
 				const FAnimationPoseData RunningData(Running);
@@ -174,6 +188,9 @@ namespace
 		}
 
 		const UAnimSequence* Idle = nullptr;
+		const UAnimSequence* Leaving = nullptr;
+		double LeavingTime = 0.0;
+		float LeavingWeight = 0.f;
 		const UAnimSequence* Run = nullptr;
 		const UAnimSequence* Fall = nullptr;
 		const UAnimSequence* ThrowOld = nullptr;
