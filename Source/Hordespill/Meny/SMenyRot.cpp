@@ -371,7 +371,7 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBox).WidthOverride(480.f).HeightOverride(72.f)
+				SNew(SBox).WidthOverride(440.f).HeightOverride(72.f)
 				[
 					SNew(SMenyKnapp)
 					.Text(T(Figure.Name))
