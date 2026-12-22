@@ -104,6 +104,8 @@ TEGN = {
     "Mend": lambda: (unary_union([box(-.34, -1, .34, 1), box(-1, -.34, 1, .34)]), TOM, HOEYRE),
     "Potency": lambda: (FLAMME, sti("M0,.02 L.42,.5 H.17 V.86 H-.17 V.5 H-.42Z"), HOEYRE),
     "Fusion": fusion,
+    "CritChance": lambda: (unary_union([sirkel(0, 0, .9).difference(sirkel(0, 0, .62)), sirkel(0, 0, .2), *[roter(box(-.13, -1.24, .13, -.44), 90 * n) for n in range(4)]]), TOM, HOEYRE),
+    "CritDamage": lambda: (Polygon([(r * math.sin(math.pi * n / 8), -r * math.cos(math.pi * n / 8)) for n in range(16) for r in ((1.24, .8)[n % 2],)]), sti("M0,-.58 L.44,-.06 H.18 V.5 H-.18 V-.06 H-.44Z"), HOEYRE),
     "Fire": lambda: (FLAMME, sti("M.04,.1 C.12,.34 .36,.44 .36,.68 C.36,.88 .2,.98 0,.98 C-.2,.98 -.36,.88 -.36,.68 C-.36,.44 -.04,.36 .04,.1Z"), HOEYRE),
     "Sound": lambda: (unary_union([box((n - 2) * .46 - .11, .035 - h, (n - 2) * .46 + .11, h - .035).buffer(.035) for n, h in enumerate((.34, .72, 1.08, .6, .3))]), TOM, HOEYRE),
     "Bloom": bloom,
@@ -168,7 +170,7 @@ def main():
     (mappe / "Source/Hordespill/Meny/TegnData.inl").write_text("\n".join(ut), encoding="utf-8", newline="\n")
     if len(sys.argv) > 1:
         # Til aa se over: alle tegnene i to stoerrelser.
-        linjer = ['<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" style="background:#15172B">']
+        linjer = ['<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="780" style="background:#15172B">']
         for plass, farge, tre in svg:
             for stor, x, y in ((66, 100 + 200 * (plass % 8), 110 + 260 * (plass // 8)), (13, 100 + 200 * (plass % 8), 225 + 260 * (plass // 8))):
                 linjer.append(f'<path fill="{farge}" stroke="{farge}" stroke-width=".6" d="M{" L".join(f"{x + stor * px:.2f},{y + stor * py:.2f}" for px, py in tre)}Z"/>')

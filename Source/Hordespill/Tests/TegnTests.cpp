@@ -46,7 +46,7 @@ namespace TegnTest
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTegnFormTest, "Hordespill.Tegn.Formene", TegnTest::Flags)
 bool FTegnFormTest::RunTest(const FString&)
 {
-	for (const TCHAR* Name : { TEXT("Power"), TEXT("Tempo"), TEXT("Swift"), TEXT("Magnet"), TEXT("Vitality"), TEXT("Mend"), TEXT("Potency"), TEXT("Fusion"),
+	for (const TCHAR* Name : { TEXT("Power"), TEXT("Tempo"), TEXT("Swift"), TEXT("Magnet"), TEXT("Vitality"), TEXT("Mend"), TEXT("Potency"), TEXT("Fusion"), TEXT("CritChance"), TEXT("CritDamage"),
 		TEXT("Fire"), TEXT("Sound"), TEXT("Bloom"), TEXT("Water"), TEXT("Time"), TEXT("Gravity"), TEXT("Magnetism"), TEXT("Ink") })
 	{
 		const Tegn::FSign* Sign = Tegn::Find(Name);
