@@ -416,6 +416,8 @@ const FSlateBrush* SideBilder::FindPortrait(FName Figure, bool bLarge)
 	return Large ? Large : FindPicture(FString(TEXT("Figur/")) + Figure.ToString());
 }
 
+const FSlateBrush* SideBilder::FindChest() { return FindPicture(TEXT("Kiste/Kiste")); }
+const FSlateBrush* SideBilder::FindChestGems(int32 Stars) { return FindPicture(FString::Printf(TEXT("Kiste/Steiner_%d"), FMath::Clamp(Stars, 3, 5))); }
 const FSlateBrush* SideBilder::FindCutout(FName Figure) { return FindPicture(FString(TEXT("Forside/")) + Figure.ToString()); }
 const FSlateBrush* SideBilder::FindPlay(FName Ability, const FString& Element) { return FindPicture(FString::Printf(TEXT("Spillestil/%s_%s"), *Ability.ToString(), *Element)); }
 const FSlateBrush* SideBilder::FindWeapon(FName Weapon) { return FindPicture(FString(TEXT("Vaapen/")) + Weapon.ToString()); }
