@@ -830,7 +830,7 @@ TSharedRef<SWidget> SMenyRot::BuildElements(int32 Index)
 					]
 					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 2.f, 0.f, 0.f)
 					[
-						Text(Name, Body(NameSize, bCurrent ? EWeight::SemiBold : EWeight::Regular), bCurrent ? Gold() : Cream(0.7f))
+						Text(Name, Body(NameSize, bCurrent && Cell >= 100.f ? EWeight::SemiBold : EWeight::Regular), bCurrent ? Gold() : Cream(0.7f))
 					]
 				],
 				[Index, Element](AMenyActor& Menu) { MenyFigurer::SetElement(UHordeSelection::Get(&Menu), Index, Element); })
