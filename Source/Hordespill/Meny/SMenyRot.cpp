@@ -3,6 +3,7 @@
 #include "AwakeningSide.h"
 #include "../ChestSim.h"
 #include "../GameText.h"
+#include "../Home/MainPlaces.h"
 #include "Figursider/FigurListe.h"
 #include "Framework/Application/SlateApplication.h"
 #include "InnstillingLagring.h"
@@ -48,6 +49,23 @@ namespace
 	}
 
 	/** Et felt paa Characters som tegnes av FigurListe. */
+	/** Moerkt bak teksten til venstre og langs bunnen. Engen til hoeyre er like lys som den er. */
+	TSharedRef<SWidget> SideVeil()
+	{
+		return SNew(SMenyTegning).Draw([](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+		{
+			const FVector2f Size = Geometry.GetLocalSize();
+			// Plass fra venstre og styrke der.
+			constexpr float Stops[][2] = { { 0.f, 0.84f }, { 0.22f, 0.66f }, { 0.41f, 0.28f }, { 0.55f, 0.f } };
+			for (int32 Stop = 1; Stop < UE_ARRAY_COUNT(Stops); ++Stop)
+			{
+				const float From = Stops[Stop - 1][0] * Size.X;
+				DrawGradient(Out, Layer, Geometry, FVector2f(From, 0.f), FVector2f(Stops[Stop][0] * Size.X - From, Size.Y), Ink(Stops[Stop - 1][1] * Fade), Ink(Stops[Stop][1] * Fade), true);
+			}
+			DrawGradient(Out, Layer + 1, Geometry, FVector2f(0.f, Size.Y * 0.8f), FVector2f(Size.X, Size.Y * 0.2f), Ink(0.f), Ink(0.52f * Fade), false);
+		});
+	}
+
 	TSharedRef<SWidget> Drawn(const FVector2D& Size, TFunction<void(const RundeTegning::FPen&)> Draw)
 	{
 		return SNew(SMenyTegning).Size(Size).Draw([Draw = MoveTemp(Draw)](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade) { Draw(MakePen(Out, Layer, Geometry, Fade)); });
@@ -458,6 +476,16 @@ FReply SMenyRot::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 	}
 	if (Key == EKeys::Up || Key == EKeys::W || Key == EKeys::Gamepad_DPad_Up || Key == EKeys::Gamepad_LeftStick_Up) { Owner->Move(-1); return FReply::Handled(); }
 	if (Key == EKeys::Down || Key == EKeys::S || Key == EKeys::Gamepad_DPad_Down || Key == EKeys::Gamepad_LeftStick_Down) { Owner->Move(1); return FReply::Handled(); }
+	if (GetSide() == EMenyside::Main)
+	{
+		const bool bLeft = Key == EKeys::A || Key == EKeys::Left || Key == EKeys::Gamepad_DPad_Left || Key == EKeys::Gamepad_LeftStick_Left;
+		const bool bRight = Key == EKeys::D || Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right || Key == EKeys::Gamepad_LeftStick_Right;
+		if (bLeft || bRight)
+		{
+			Owner->Mark(MainPlaces::GetBeside(Owner->GetFlow().GetMarked(), FMenyFlyt::GetChoices(EMenyside::Main).Num(), bRight ? 1 : -1));
+			return FReply::Handled();
+		}
+	}
 	if (Event.IsRepeat()) { return FReply::Handled(); }
 	if (Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom) { Owner->Confirm(); return FReply::Handled(); }
 	if (Key == EKeys::Escape || Key == EKeys::BackSpace || Key == EKeys::Gamepad_FaceButton_Right) { Owner->Back(); return FReply::Handled(); }
@@ -590,7 +618,12 @@ TSharedRef<SWidget> SMenyRot::BuildList(EMenyside Side, float Width)
 TSharedRef<SWidget> SMenyRot::BuildChoice(EMenyside Side, int32 Index, float Width)
 {
 	const EMenyvalg Choice = FMenyFlyt::GetChoices(Side)[Index];
+	const bool bMain = Side == EMenyside::Main;
+	const bool bLead = bMain && Index == 0;
 	const TSharedRef<SMenyKnapp> Button = SNew(SMenyKnapp)
+		.Large(bMain)
+		.Lead(bLead)
+		.Size(bMain ? MainPlaces::GetRow(Index, FMenyFlyt::GetChoices(Side).Num()).Text : 26.f)
 		.Text(T(GetLabel(Choice, Side)))
 		.Note_Lambda([this, Choice]
 		{
@@ -612,51 +645,61 @@ TSharedRef<SWidget> SMenyRot::BuildChoice(EMenyside Side, int32 Index, float Wid
 			{
 				const FString News = Owner.IsValid() ? Line(*Owner) : FString();
 				const FVector2f Size = Geometry.GetLocalSize();
-				if (!News.IsEmpty()) { Draw(RundeTegning::FPen{ Out, Layer + 3, Geometry, Size.X, Size.Y, Fade }, FVector2f(Label.GetTextEnd() + 24.f, Size.Y * 0.5f), News); }
+				if (News.IsEmpty()) { return; }
+				// Faar ikke teksten plass i kolonnen, staar prikken alene.
+				const float X = Label.GetTextEnd() + 24.f;
+				float Tall = 0.f;
+				const bool bFits = X + 28.f + RundeTegning::Measure(News, Body(16.5f, EWeight::Medium), Tall) + 12.f < Label.GetNoteStart(Size.X);
+				Draw(RundeTegning::FPen{ Out, Layer + 3, Geometry, Size.X, Size.Y, Fade }, FVector2f(X, Size.Y * 0.5f), bFits ? News : FString());
 			})
 		];
 	}
-	return SNew(SBox).WidthOverride(Width).HeightOverride(MenyMelding::GetRowHeight(FMenyFlyt::GetChoices(Side).Num())) [ Whole ];
+	const int32 Count = FMenyFlyt::GetChoices(Side).Num();
+	return SNew(SBox).WidthOverride(Width).HeightOverride(bMain ? MainPlaces::GetRow(Index, Count).Size.Y : MenyMelding::GetRowHeight(Count)) [ Whole ];
 }
 
 TSharedRef<SWidget> SMenyRot::BuildTitle()
 {
-	const TSharedRef<STextBlock> Prompt = Text(GameText::PressAnyKey, Body(20.f, EWeight::Medium, 320), Cream());
+	const TSharedRef<STextBlock> Prompt = Text(GameText::PressAnyKey, Body(24.f, EWeight::Medium, 200), Gold());
 	Prompt->SetRenderOpacity(1.f);
 	Prompt->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([this]
 	{
 		const float Time = Owner.IsValid() ? Owner->GetSideTime() : 0.f;
-		return FSlateColor(Cream(0.78f + 0.22f * FMath::Cos(Time * 2.6f)));
+		return FSlateColor(Gold(0.78f + 0.22f * FMath::Cos(Time * 2.6f)));
 	}));
+	const TSharedRef<SVerticalBox> Title = SNew(SVerticalBox);
+	for (const FString& Line : MainPlaces::SplitTitle(GameText::GameTitle))
+	{
+		// Linjene staar tettere enn skriften ellers gjoer.
+		Title->AddSlot().AutoHeight() [ SNew(SBox).HeightOverride(178.f).VAlign(VAlign_Center) [ Text(Line, Heading(132.f, 60), Cream()) ] ];
+	}
+	Title->AddSlot().AutoHeight().Padding(6.f, 44.f, 0.f, 0.f) [ Rule(670.f, false) ];
+	Title->AddSlot().AutoHeight().Padding(6.f, 36.f, 0.f, 0.f) [ Prompt ];
 	return SNew(SOverlay)
-		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.85f, 0.f, 0.7f) ]
-		// Tittelen staar over hodet hennes og tasten under foettene, saa ingenting dekker figuren.
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 84.f, 0.f, 0.f)
-		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::GameTitle, Heading(92.f, 160), Cream()) ]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 14.f, 0.f, 0.f) [ Rule(760.f, true) ]
-		]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 56.f) [ Prompt ]
+		+ SOverlay::Slot() [ SideVeil() ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(126.f, 60.f, 0.f, 0.f) [ Title ]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 60.f, 48.f) [ BuildVersionNumber() ];
 }
 
 TSharedRef<SWidget> SMenyRot::BuildMain()
 {
-	return SNew(SOverlay)
-		+ SOverlay::Slot() [ Veil(0.86f, 0.f, 0.35f, 0.f) ]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(130.f, 0.f, 0.f, 40.f)
-		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::GameTitle, Heading(54.f, 120), Cream()) ]
-			+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 14.f, 0.f, 44.f) [ Rule(560.f, false) ]
-			+ SVerticalBox::Slot().AutoHeight().Padding(-12.f, 0.f, 0.f, 0.f) [ BuildList(EMenyside::Main, 520.f) ]
-		]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(130.f, 0.f, 0.f, 48.f)
-		[
-			BuildHints(true)
-		]
+	const TSharedRef<SOverlay> Page = SNew(SOverlay)
+		+ SOverlay::Slot() [ SideVeil() ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(130.f, 84.f, 0.f, 0.f) [ SNew(SBox).HeightOverride(110.f).VAlign(VAlign_Center) [ Text(GameText::GameTitle, Heading(73.f, 60), Cream()) ] ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(132.f, 222.f, 0.f, 0.f) [ Rule(730.f, false) ]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 60.f, 48.f) [ BuildVersionNumber() ];
+	const int32 Count = FMenyFlyt::GetChoices(EMenyside::Main).Num();
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const MainPlaces::FRow Row = MainPlaces::GetRow(Index, Count);
+		Page->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(Row.Place.X, Row.Place.Y, 0.f, 0.f)
+		[ BuildChoice(EMenyside::Main, Index, Row.Size.X) ];
+	}
+	const TSharedRef<SHorizontalBox> Keys = SNew(SHorizontalBox);
+	if (MainPlaces::HasColumns(Count)) { Keys->AddSlot().AutoWidth() [ Hint(GameText::KeysTabs, GameText::HintColumn) ]; }
+	Keys->AddSlot().AutoWidth() [ BuildHints(true) ];
+	Page->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(130.f, 0.f, 0.f, 48.f) [ Keys ];
+	return Page;
 }
 
 TSharedRef<SWidget> SMenyRot::BuildCharacters()

@@ -1,9 +1,16 @@
 #include "SMenyKnapp.h"
 
+#include "../Home/MainPlaces.h"
 #include "MenyStil.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
+
+namespace
+{
+	/** Luften til hoeyre for den lille teksten. */
+	constexpr float NoteRoom = 24.f;
+}
 
 void SMenyKnapp::Construct(const FArguments& Args)
 {
@@ -12,6 +19,8 @@ void SMenyKnapp::Construct(const FArguments& Args)
 	OnMark = Args._OnMark;
 	OnPress = Args._OnPress;
 	bCentered = Args._Centered;
+	bLead = Args._Lead;
+	if (Args._Large) { Inset = MainPlaces::TextAt; }
 	SetCanTick(true);
 
 	const TSharedRef<STextBlock> Label = SNew(STextBlock)
@@ -19,6 +28,20 @@ void SMenyKnapp::Construct(const FArguments& Args)
 		.Font(MenyStil::Scaled(bCentered ? MenyStil::Body(Args._Size, MenyStil::EWeight::SemiBold, 80) : MenyStil::Heading(Args._Size, 30)))
 		.ColorAndOpacity(this, &SMenyKnapp::GetTextColor);
 	Name = Label;
+	const float NoteSize = bLead ? 20.f : 14.f;
+	const TSharedRef<STextBlock> Note = SNew(STextBlock)
+		.Text(Args._Note)
+		.Font(MenyStil::Scaled(MenyStil::Body(NoteSize, MenyStil::EWeight::Medium, 40)))
+		.ColorAndOpacity(MenyStil::Cream(bLead ? 0.95f : Args._Large ? 0.8f : 0.6f));
+	Side = Note;
+	if (Args._Large)
+	{
+		for (const TSharedRef<STextBlock>& Block : { Label, Note })
+		{
+			Block->SetShadowOffset(FVector2D(0.0, 2.0));
+			Block->SetShadowColorAndOpacity(MenyStil::Ink(0.6f));
+		}
+	}
 	if (bCentered)
 	{
 		ChildSlot.HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(28.f, 0.f) [ Label ];
@@ -27,26 +50,30 @@ void SMenyKnapp::Construct(const FArguments& Args)
 	ChildSlot.VAlign(VAlign_Center)
 	[
 		SNew(SBox)
-		.Padding_Lambda([this] { return FMargin(46.f + 10.f * Glow, 0.f, 24.f, 0.f); })
+		.Padding_Lambda([this] { return FMargin(Inset + 10.f * Glow, 0.f, NoteRoom, 0.f); })
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center) [ Label ]
 			+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right).VAlign(VAlign_Center)
-			[
-				SNew(STextBlock).Text(Args._Note).Font(MenyStil::Scaled(MenyStil::Body(14.f, MenyStil::EWeight::Medium, 40))).ColorAndOpacity(MenyStil::Cream(0.6f))
-			]
+			[ Note ]
 		]
 	];
 }
 
 float SMenyKnapp::GetTextEnd() const
 {
-	return 46.f + 10.f * Glow + (Name ? static_cast<float>(Name->GetDesiredSize().X) : 0.f);
+	return Inset + 10.f * Glow + (Name ? static_cast<float>(Name->GetDesiredSize().X) : 0.f);
+}
+
+float SMenyKnapp::GetNoteStart(float Width) const
+{
+	return Width - NoteRoom - (Side ? static_cast<float>(Side->GetDesiredSize().X) : 0.f);
 }
 
 FSlateColor SMenyKnapp::GetTextColor() const
 {
 	if (!Usable.Get()) { return MenyStil::Cream(bCentered ? 0.75f : 0.38f); }
+	if (bLead) { return MenyStil::Gold(); }
 	return bCentered ? MenyStil::Ink() : FMath::Lerp(MenyStil::Cream(0.88f), MenyStil::Gold(), Glow);
 }
 
@@ -77,15 +104,18 @@ int32 SMenyKnapp::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 	}
 	else
 	{
-		if (Glow > 0.01f)
+		// Det viktigste valget lyser svakt ogsaa naar et annet er markert.
+		const float Shine = bLead ? 0.4f + 0.6f * Glow : Glow;
+		const float Scale = bLead ? 1.6f : 1.f;
+		if (Shine > 0.01f)
 		{
-			const float Reach = Size.X * (0.7f + 0.3f * Glow);
-			DrawGradient(Out, Layer, Geometry, FVector2f(18.f, 0.f), FVector2f(Reach - 18.f, Size.Y), Gold(0.30f * Glow * Fade), Gold(0.f), true);
-			DrawGradient(Out, Layer, Geometry, FVector2f(18.f, 0.f), FVector2f(Reach - 18.f, 1.5f), Gold(0.9f * Glow * Fade), Gold(0.f), true);
-			DrawGradient(Out, Layer, Geometry, FVector2f(18.f, Size.Y - 1.5f), FVector2f(Reach - 18.f, 1.5f), Gold(0.9f * Glow * Fade), Gold(0.f), true);
-			DrawDiamond(Out, Layer + 1, Geometry, FVector2f(18.f, Size.Y * 0.5f), 7.f * Glow, Gold(Fade));
+			const float Reach = Size.X * (0.7f + 0.3f * Shine);
+			DrawGradient(Out, Layer, Geometry, FVector2f(18.f, 0.f), FVector2f(Reach - 18.f, Size.Y), Gold((bLead ? 0.42f : 0.30f) * Shine * Fade), Gold(0.f), true);
+			DrawGradient(Out, Layer, Geometry, FVector2f(18.f, 0.f), FVector2f(Reach - 18.f, 1.5f), Gold(0.9f * Shine * Fade), Gold(0.f), true);
+			DrawGradient(Out, Layer, Geometry, FVector2f(18.f, Size.Y - 1.5f), FVector2f(Reach - 18.f, 1.5f), Gold(0.9f * Shine * Fade), Gold(0.f), true);
+			DrawDiamond(Out, Layer + 1, Geometry, FVector2f(18.f, Size.Y * 0.5f), 7.f * Scale * Glow, Gold(Fade));
 		}
-		DrawDiamondLine(Out, Layer + 1, Geometry, FVector2f(18.f, Size.Y * 0.5f), 7.f + 6.f * Glow, Gold((Usable.Get() ? 0.55f : 0.2f) * Fade), 1.2f);
+		DrawDiamondLine(Out, Layer + 1, Geometry, FVector2f(18.f, Size.Y * 0.5f), (7.f + 6.f * Glow) * Scale, Gold((Usable.Get() ? 0.55f : 0.2f) * Fade), 1.2f);
 	}
 	return SCompoundWidget::OnPaint(Args, Geometry, Culling, Out, Layer + 2, Style, bParentEnabled);
 }

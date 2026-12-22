@@ -13,6 +13,7 @@
 #include "../GameText.h"
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
+#include "../Home/MainPlaces.h"
 #include "../HordeRoster.h"
 #include "../IldriFigure.h"
 #include "../IldriPawn.h"
@@ -50,7 +51,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogMeny, Log, All);
 
 namespace MenyActorPriv
 {
-	constexpr float Fov = 40.f;
+	constexpr float Fov = MainPlaces::Fov;
 	static_assert(FMenyInnstillinger::NumParts == URundeLagLagring::Num, "Radene i Settings og ERundedel maa ha det samme");
 	/** Doeden skal synes foer resultatet kommer. */
 	constexpr float FallSeconds = 1.1f;
@@ -66,7 +67,9 @@ namespace MenyActorPriv
 	{
 		switch (Side)
 		{
-		case EMenyside::Title: return FVector(980.0, 0.0, 142.0);
+		// Stor til hoeyre, med plass til tittelen og valgene.
+		case EMenyside::Title:
+		case EMenyside::Main: return MainPlaces::Shot;
 		case EMenyside::Characters: return FVector(840.0, 0.03, 112.0); // midt mellom listen og fanene
 		// Figuren i hele hoeyden til hoeyre, med plass til tallene.
 		case EMenyside::Result: return FVector(610.0, 0.62, 106.0);

@@ -100,7 +100,19 @@ namespace ValutaMelding
 {
 	static TSharedRef<SWidget> BuildMain(AMenyActor& Menu)
 	{
-		return SNew(SOverlay) + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 100.f, 130.f, 0.f) [ ValutaDeler::Balance(Menu, false) ];
+		return SNew(SOverlay) + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 24.f, 0.f, 0.f)
+		[
+			SNew(SOverlay)
+			// Moerk stripe ut til kanten, saa tallene kan leses mot himmelen og traerne.
+			+ SOverlay::Slot().VAlign(VAlign_Top)
+			[
+				SNew(SMenyTegning).Size(FVector2D(520.0, 64.0)).Draw([](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+				{
+					MenyStil::DrawGradient(Out, Layer, Geometry, FVector2f::ZeroVector, Geometry.GetLocalSize(), MenyStil::Ink(0.f), MenyStil::Ink(0.7f * Fade), true);
+				})
+			]
+			+ SOverlay::Slot().HAlign(HAlign_Right).Padding(0.f, 10.f, 60.f, 0.f) [ ValutaDeler::Balance(Menu, false) ]
+		];
 	}
 
 	/** Starlight fra runden, til hoeyre for valgene. Over dem staar powerupene og skaden. */
