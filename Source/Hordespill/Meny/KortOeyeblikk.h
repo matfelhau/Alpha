@@ -11,10 +11,10 @@ namespace KortTider
 	inline constexpr float MaxedFirst = 0.25f;
 	inline constexpr float MaxedBetween = 0.13f;
 	/** Et kort med 5 stjerner snus. */
-	inline constexpr float Reveal = 1.9f;
-	inline constexpr float RevealTurn = 0.4f;
-	inline constexpr float RevealTurned = 0.8f;
-	inline constexpr float RevealBetween = 0.12f;
+	inline constexpr float Reveal = 1.f;
+	inline constexpr float RevealTurn = 0.15f;
+	inline constexpr float RevealTurned = 0.5f;
+	inline constexpr float RevealBetween = 0.06f;
 	/** Trykket som valgte kortet, skal ikke ogsaa hoppe over. */
 	inline constexpr float NoSkip = 0.25f;
 }

@@ -204,11 +204,10 @@ void UHordeUpgrades::OnChoice(EKortvalg Choice, int32 Index)
 
 void UHordeUpgrades::OnPicked(int32 Index)
 {
-	const EHordeUpgrade Card = Sim.GetOffer().IsValidIndex(Index) ? Sim.GetOffer()[Index].Card : EHordeUpgrade::Count;
 	++Round;
-	// Neste tilbud venter til oeyeblikket er over.
-	if (Take(Index) && Menu.IsValid()) { Menu->ShowMaxed(MakeCard(Card, GetElement(), 0, UpgradeRules::MaxLevel)); }
-	else { ShowOffer(); }
+	// Rett videre, ogsaa naar kortet naadde toppen. Et oeyeblikk med stillstand etter valget var irriterende.
+	Take(Index);
+	ShowOffer();
 }
 
 EHordeElement UHordeUpgrades::GetElement() const
