@@ -7,6 +7,7 @@
 #include "../IldriPawn.h"
 #include "../PickupManager.h"
 #include "../Upgrades/HordeUpgrades.h"
+#include "Lag/RundeLagSystem.h"
 #include "MenyActor.h"
 #include "MenyFigurer.h"
 
@@ -81,9 +82,17 @@ FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
 {
 	FRundeResultat Result;
 	Result.Time = GameMode.GetRunTime();
-	if (const AIldriPawn* Player = GameMode.GetIldri()) { Result.Element = Player->GetElement(); }
+	if (const URundeLagSystem* Lag = URundeLagSystem::Get(&GameMode)) { Result.BestStreak = Lag->GetBestStreak(); }
+	if (const AIldriPawn* Player = GameMode.GetIldri()) 
+	{
+		Result.Element = Player->GetElement();
+		Result.Death = Player->GetHits().GetDeath();
+	}
 	if (const APickupManager* Pickups = GameMode.GetPickups()) { Result.Level = Pickups->GetProgress().GetLevel(); }
 	Result.Powerups = GetPowerups(GameMode.GetUpgrades(), Result.Element);
+	const UHordeUpgrades* Upgrades = GameMode.GetUpgrades();
+	Result.Build = RundeBygg::GetRows(GameMode.GetFactors(), [Upgrades](EHordeUpgrade Card) { return Upgrades ? Upgrades->GetTaken(Card) : 0; }, Result.Element);
+	Result.Log = GameMode.GetRunLog();
 	const AHordeManager* Horde = GameMode.GetHorde();
 	if (!Horde) { return Result; }
 	Result.Kills = Horde->GetKillCount();

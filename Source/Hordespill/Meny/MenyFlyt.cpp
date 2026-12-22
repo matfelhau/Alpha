@@ -1,26 +1,75 @@
 #include "MenyFlyt.h"
 
+#include "Algo/StableSort.h"
 #include "MenyInnstillinger.h"
+#include "MenyMelding.h"
 
-TConstArrayView<EMenyvalg> FMenyFlyt::GetChoices(EMenyside Side)
+namespace
 {
-	static const EMenyvalg Main[] = { EMenyvalg::Play, EMenyvalg::Characters, EMenyvalg::Settings, EMenyvalg::Updates, EMenyvalg::Quit };
-	static const EMenyvalg Paused[] = { EMenyvalg::Resume, EMenyvalg::Restart, EMenyvalg::Settings, EMenyvalg::MainMenu };
-	static const EMenyvalg Result[] = { EMenyvalg::Restart, EMenyvalg::MainMenu };
+	/** De faste foerst paa 10, 20 og saa videre, og det som er meldt inn mellom dem. */
+	template <typename EVerdi>
+	struct TPlass
+	{
+		int32 Order;
+		EVerdi Value;
+	};
+
+	template <typename EVerdi>
+	TArray<EVerdi> Sorted(TArray<TPlass<EVerdi>>& Places)
+	{
+		Algo::StableSort(Places, [](const TPlass<EVerdi>& A, const TPlass<EVerdi>& B) { return A.Order < B.Order; });
+		TArray<EVerdi> Out;
+		for (const TPlass<EVerdi>& Place : Places) { Out.Add(Place.Value); }
+		return Out;
+	}
+}
+
+TArray<EMenyvalg> FMenyFlyt::GetChoices(EMenyside Side)
+{
+	TArray<TPlass<EMenyvalg>> Places;
+	auto Add = [&Places](std::initializer_list<EMenyvalg> Choices) { for (const EMenyvalg Choice : Choices) { Places.Add({ 10 * (Places.Num() + 1), Choice }); } };
 	switch (Side)
 	{
-	case EMenyside::Main: return Main;
-	case EMenyside::Paused: return Paused;
-	case EMenyside::Result: return Result;
+	case EMenyside::Main: Add({ EMenyvalg::Play, EMenyvalg::Characters, EMenyvalg::Settings, EMenyvalg::Updates, EMenyvalg::Quit }); break;
+	case EMenyside::Paused: Add({ EMenyvalg::Resume, EMenyvalg::Restart, EMenyvalg::Settings, EMenyvalg::MainMenu }); break;
+	case EMenyside::Result: Add({ EMenyvalg::Restart, EMenyvalg::MainMenu }); break;
 	default: return {};
 	}
+	const TArray<FMenySide>& Extras = TMeldt<FMenySide>::All();
+	for (int32 Place = 0; Place < Extras.Num(); ++Place)
+	{
+		if (Extras[Place].In.Contains(Side)) { Places.Add({ Extras[Place].Order, static_cast<EMenyvalg>(MenyMelding::First + Place) }); }
+	}
+	return Sorted(Places);
+}
+
+TArray<EMenyfane> FMenyFlyt::GetTabs()
+{
+	TArray<TPlass<EMenyfane>> Places = { { 10, EMenyfane::Overview }, { 20, EMenyfane::Weapon }, { 30, EMenyfane::Talents }, { 40, EMenyfane::Awakening } };
+	const TArray<FMenyFane>& Extras = TMeldt<FMenyFane>::All();
+	for (int32 Place = 0; Place < Extras.Num(); ++Place)
+	{
+		if (!Extras[Place].Id.IsNone()) { Places.Add({ Extras[Place].Order, static_cast<EMenyfane>(MenyMelding::First + Place) }); }
+	}
+	return Sorted(Places);
 }
 
 void FMenyFlyt::Show(EMenyside NewSide)
 {
+	Trail.Reset();
 	Side = NewSide;
 	Marked = 0;
 	Tab = EMenyfane::Overview;
+	Renew();
+	bShowingRun = false;
+}
+
+void FMenyFlyt::Enter(EMenyside NewSide)
+{
+	TArray<FSpor> Path = MoveTemp(Trail);
+	Path.Add({ Side, Tab, Marked, Number, bShowingRun });
+	Show(NewSide);
+	Trail = MoveTemp(Path);
 }
 
 int32 FMenyFlyt::GetNumRows() const
@@ -48,23 +97,28 @@ void FMenyFlyt::Mark(int32 Index)
 EMenyhandling FMenyFlyt::Confirm()
 {
 	if (Side == EMenyside::Title) { Show(EMenyside::Main); return EMenyhandling::None; }
-	const TConstArrayView<EMenyvalg> Choices = GetChoices(Side);
+	const TArray<EMenyvalg> Choices = GetChoices(Side);
 	return Choices.IsValidIndex(Marked) ? Choose(Choices[Marked]) : EMenyhandling::None;
 }
 
 EMenyhandling FMenyFlyt::Choose(EMenyvalg Choice)
 {
 	// Et valg som ikke staar paa skjermen, kan ikke utloeses av et sent klikk.
-	if (!GetChoices(Side).Contains(Choice)) { return EMenyhandling::None; }
+	const int32 Place = GetChoices(Side).Find(Choice);
+	if (Place == INDEX_NONE) { return EMenyhandling::None; }
+	// Staar markert naar man kommer tilbake.
+	Marked = Place;
+	if (const FMenySide* Page = MenyMelding::FindSide(Choice)) { return Open(Page->Id); }
 	switch (Choice)
 	{
-	case EMenyvalg::Play: Show(EMenyside::Entering); return EMenyhandling::EnterRun;
-	case EMenyvalg::Characters: Show(EMenyside::Characters); return EMenyhandling::None;
-	case EMenyvalg::Settings:
-		SettingsFrom = Side;
-		Show(EMenyside::Settings);
-		return EMenyhandling::None;
-	case EMenyvalg::Updates: Show(EMenyside::Updates); return EMenyhandling::None;
+	case EMenyvalg::Play:
+	{
+		const FMenySide* First = MenyMelding::FindBeforeRun();
+		return First ? Open(First->Id) : StartRun();
+	}
+	case EMenyvalg::Characters: Enter(EMenyside::Characters); return EMenyhandling::None;
+	case EMenyvalg::Settings: Enter(EMenyside::Settings); return EMenyhandling::None;
+	case EMenyvalg::Updates: Enter(EMenyside::Updates); return EMenyhandling::None;
 	case EMenyvalg::Resume: return Back();
 	case EMenyvalg::Restart:
 		NumCards = 0;
@@ -78,23 +132,40 @@ EMenyhandling FMenyFlyt::Choose(EMenyvalg Choice)
 	}
 }
 
+EMenyhandling FMenyFlyt::Open(FName Id)
+{
+	const TOptional<EMenyside> Page = MenyMelding::GetSide(Id);
+	if (!Page.IsSet() || Side == Page.GetValue() || Side == EMenyside::Title || Side == EMenyside::Entering) { return EMenyhandling::None; }
+	const bool bFromRun = Side == EMenyside::Playing;
+	Enter(Page.GetValue());
+	return bFromRun ? EMenyhandling::Pause : EMenyhandling::None;
+}
+
+EMenyhandling FMenyFlyt::StartRun()
+{
+	if (GetRoot() != EMenyside::Main) { return EMenyhandling::None; }
+	Show(EMenyside::Entering);
+	return EMenyhandling::EnterRun;
+}
+
 EMenyhandling FMenyFlyt::Back()
 {
+	if (Trail.Num() > 0)
+	{
+		const FSpor Step = Trail.Pop();
+		Side = Step.Side;
+		Tab = Step.Tab;
+		Marked = Step.Marked;
+		Number = Step.Number;
+		bShowingRun = Step.bShowingRun;
+		if (Side != EMenyside::Playing) { return EMenyhandling::None; }
+		// Kort som kom mens siden var oppe, vises naa.
+		if (NumCards > 0) { Show(EMenyside::Upgrade); }
+		return NumCards > 0 ? EMenyhandling::Pause : EMenyhandling::Resume;
+	}
 	switch (Side)
 	{
 	case EMenyside::Main: Show(EMenyside::Title); return EMenyhandling::None;
-	case EMenyside::Characters:
-		Show(EMenyside::Main);
-		Marked = 1;
-		return EMenyhandling::None;
-	case EMenyside::Settings:
-		Show(SettingsFrom);
-		Marked = GetChoices(Side).Find(EMenyvalg::Settings);
-		return EMenyhandling::None;
-	case EMenyside::Updates:
-		Show(EMenyside::Main);
-		Marked = GetChoices(Side).Find(EMenyvalg::Updates);
-		return EMenyhandling::None;
 	case EMenyside::Playing: Show(EMenyside::Paused); return EMenyhandling::Pause;
 	case EMenyside::Upgrade: Show(EMenyside::Paused); return EMenyhandling::Pause;
 	case EMenyside::Paused:
@@ -108,8 +179,8 @@ EMenyhandling FMenyFlyt::Back()
 void FMenyFlyt::MoveTab(int32 Step)
 {
 	if (Step == 0) { return; }
-	const int32 Direction = Step > 0 ? 1 : -1;
-	ShowTab(static_cast<EMenyfane>((static_cast<int32>(Tab) + Direction + NumTabs) % NumTabs));
+	const TArray<EMenyfane> Tabs = GetTabs();
+	ShowTab(Tabs[(FMath::Max(0, Tabs.Find(Tab)) + (Step > 0 ? 1 : -1) + Tabs.Num()) % Tabs.Num()]);
 }
 
 void FMenyFlyt::ShowTab(EMenyfane NewTab)

@@ -27,6 +27,8 @@ struct FHordeEnemyState
 	float HurtScale = 1.f;
 	/** Livet den startet med. */
 	float MaxHealth = 0.f;
+	/** Et grunnangrep har truffet den foer. */
+	bool bHitBefore = false;
 
 	// Styres av hjernene (MonsterSim og BossSim), en gang per bilde foer Step.
 	/** Farten den vil ha, cm/s. Brukes bare naar bDriven er satt. Roetter, dytt og koe gjelder fortsatt. */
@@ -85,11 +87,33 @@ enum class EHordeDamage : uint8
 	Count
 };
 
+/** Det vaapenet legger til i grunnangrepene. Standarden endrer ingenting. */
+struct FHordeHitBonus
+{
+	/** Ganges med skaden i det foerste treffet paa hver fiende. */
+	float FirstHit = 1.f;
+	/** Fiender som har mindre enn denne andelen av livet igjen etter et treff, doer. Gjelder ikke bosser. */
+	float ExecuteBelow = 0.f;
+};
+
+/** Et treff som kan vises som et skadetall. */
+struct FHordeHitMark
+{
+	FVector2f Position = FVector2f(0.f, 0.f);
+	float Radius = 0.f;
+	float Amount = 0.f;
+	EHordeDamage Source = EHordeDamage::Basic;
+	/** Brannskaden siden forrige merke paa samme fiende. */
+	bool bBurn = false;
+};
+
 /** Hele hordelogikken i ren C++, uten UObject og UWorld. XY i cm. */
 class FHordeSim
 {
 public:
 	static constexpr int32 MaxDying = 256;
+	/** Flest treff som merkes mellom to ClearMarks. Resten gjoer skade som vanlig. */
+	static constexpr int32 MaxMarks = 128;
 	static constexpr int32 MaxSlots = EnemyKinds::TotalSlots;
 	static constexpr float DeathDuration = 0.3f;
 	static constexpr float SpawnMinDistance = 1500.f;
@@ -147,9 +171,15 @@ public:
 	/** Sjokkboelgene som har slaatt siden forrige ClearWaves. Bare til tegning, skaden er alt gjort. */
 	const TArray<FHordeWave>& GetWaves() const { return StruckWaves; }
 	void ClearWaves() { StruckWaves.Reset(); }
+	/** Treffene siden forrige ClearMarks. Bare til tegning, og bare naar SetMarking er paa. */
+	const TArray<FHordeHitMark>& GetMarks() const { return Marks; }
+	void ClearMarks() { Marks.Reset(); }
+	void SetMarking(bool bWanted) { bMarking = bWanted; }
 	/** Hvor sterke effektene er denne runden: brannskade, skaden fra sjokkboelger og hvor lenge roettene holder. Reset setter 1. */
 	void SetEffectStrength(float Strength) { EffectStrength = FMath::Max(0.f, Strength); }
 	float GetEffectStrength() const { return EffectStrength; }
+	/** Gjelder til det settes paa nytt. Reset endrer det ikke. */
+	void SetHitBonus(const FHordeHitBonus& Bonus) { HitBonus = Bonus; }
 	/** Som et treff uten skade. */
 	void ApplyEffect(int32 Index, EHordeEffect Effect);
 
@@ -168,6 +198,8 @@ public:
 	const FHordeEnemyState& GetState(int32 Index) const { return States[Index]; }
 	const FHordeEffects& GetEffects(int32 Index) const { return Effects[Index]; }
 	const TArray<FHordeDying>& GetDying() const { return Dying; }
+	/** Hvor horden er, lest fra rutenettet: Visit(midten av ruten, antall) for hver rute med noen i, og en gang for hver store fiende. */
+	void VisitCrowd(TFunctionRef<void(const FVector2f&, int32)> Visit) const;
 
 private:
 	static constexpr float MinSize = 0.88f;
@@ -187,6 +219,7 @@ private:
 	/** Trekker fra livet og teller det fienden faktisk mistet. */
 	void LoseHealth(FHordeEnemyState& State, float Damage, EHordeDamage Source);
 	void Die(int32 Index, bool bFlower);
+	void AddMark(int32 Index, float Amount, EHordeDamage Source, bool bBurn);
 	/** Brann, sjokkboelger og nedtelling. bDamage = false naar runden er over: effektene toner ut uten aa drepe. */
 	void StepEffects(float H, bool bDamage);
 	/** Kaller Visit(Index) for alle levende som beroerer sirkelen. */
@@ -205,6 +238,8 @@ private:
 	TArray<FHordeDying> Dying;
 	TArray<FHordeDeath> Deaths;
 	TArray<FHordeWave> StruckWaves;
+	TArray<FHordeHitMark> Marks;
+	bool bMarking = false;
 	/** Slaar i neste steg, saa et angrep er ferdig med aa telle treff foerst. */
 	TArray<FHordeWave> PendingWaves;
 	TArray<int32> FreeSlots[EnemyKinds::Num];
@@ -225,6 +260,7 @@ private:
 
 	FRandomStream Random;
 	float EffectStrength = 1.f;
+	FHordeHitBonus HitBonus;
 	int32 AliveCount = 0;
 	int32 KillCount = 0;
 	double DamageDone[static_cast<int32>(EHordeDamage::Count)] = {};
