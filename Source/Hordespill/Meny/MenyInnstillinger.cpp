@@ -70,6 +70,9 @@ void FMenyInnstillinger::Change(EMenyinnstilling Row, int32 Step, const TArray<F
 		FrameLimit = Limits[FMath::Clamp(Now + Direction, 0, Limits.Num() - 1)];
 		break;
 	}
+	case EMenyinnstilling::DamageNumbers:
+		DamageNumbers = static_cast<EMenyskadetall>((static_cast<int32>(DamageNumbers) + Direction + 3) % 3);
+		break;
 	default:
 		SetVolume(Row, GetVolume(Row) + Direction * VolumeStep);
 		break;
@@ -91,6 +94,8 @@ FString FMenyInnstillinger::GetValue(EMenyinnstilling Row) const
 	}
 	case EMenyinnstilling::VSync: return bVSync ? GameText::On : GameText::Off;
 	case EMenyinnstilling::FrameLimit: return FrameLimit > 0 ? GameText::Fps(FrameLimit) : FString(GameText::Unlimited);
+	case EMenyinnstilling::DamageNumbers:
+		return DamageNumbers == EMenyskadetall::All ? GameText::AllHits : DamageNumbers == EMenyskadetall::Big ? GameText::BigHits : GameText::Off;
 	default: return FString::Printf(TEXT("%d%%"), GetVolume(Row));
 	}
 }

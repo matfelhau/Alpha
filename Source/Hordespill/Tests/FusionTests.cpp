@@ -141,7 +141,7 @@ bool FFusionEchoTest::RunTest(const FString&)
 		{
 			Sim.Step(1.f / Fps, [&](FChordRing& Ring, float Radius)
 			{
-				Horde.HitInCircle(Ring.Center, Radius, 0.1f, 0.f, EHordeEffect::None, Ring.Struck, [&](const FHordeSimHit&) { Strengths.Add(Ring.Strength); });
+				Horde.HitInCircle(Ring.Center, Radius, 0.1f, 0.f, EHordeEffect::None, Ring.Struck, [&](const FHordeSimHit&) { Strengths.Add(Ring.Power); });
 			});
 		}
 		Strengths.Sort();

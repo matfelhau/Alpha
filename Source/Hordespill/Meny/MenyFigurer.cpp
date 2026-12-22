@@ -21,6 +21,7 @@ namespace
 	const TArray<FFigureText>& GetTexts()
 	{
 		// Sett bReady naar evnen virker i spillet.
+		const FAbilityText Borrowed = { TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true };
 		static const TArray<FFigureText> Texts = {
 			{ TEXT("aurora"), TEXT("Three elements, one will."), {
 				{ TEXT("RadiantArc"), TEXT("Radiant Arc"), TEXT("Sweeps an arc of her element through nearby enemies. Every third sweep is wider and stronger."), true },
@@ -28,12 +29,17 @@ namespace
 				{ TEXT("Burst"), TEXT("{Element} Burst"), TEXT("Her element bursts out in every direction. Hits harder on enemies it already marks."), true } } },
 			{ TEXT("lyric"), TEXT("Play on the beat."), {
 				{ TEXT("PowerChord"), TEXT("Power Chord"), TEXT("A ring of sound bursts from her on every beat."), true },
-				{ TEXT("Drop"), TEXT("Drop"), TEXT("Hit the beat to build a chain. Every hit makes her rings stronger."), false },
-				{ TEXT("Encore"), TEXT("Encore"), TEXT("Replays her latest rings all at once."), false } } },
+				{ TEXT("Drop"), TEXT("Drop"), TEXT("Hit the beat to build a chain. Every hit makes her rings stronger."), true },
+				{ TEXT("Encore"), TEXT("Encore"), TEXT("Replays her latest rings all at once."), true } } },
 			{ TEXT("juniper"), TEXT("Grow a garden, then reap it."), {
 				{ TEXT("Reap"), TEXT("Reap"), TEXT("Sweeps a wide crescent of Bloom. Enemies it kills turn into flowers."), true },
-				{ TEXT("Overgrowth"), TEXT("Overgrowth"), TEXT("Her garden spreads and roots enemies in place."), false },
-				{ TEXT("Harvest"), TEXT("Harvest"), TEXT("Every flower explodes in a chain reaction."), false } } },
+				{ TEXT("Overgrowth"), TEXT("Overgrowth"), TEXT("Her garden spreads and roots enemies in place."), true },
+				{ TEXT("Harvest"), TEXT("Harvest"), TEXT("Every flower explodes in a chain reaction."), true } } },
+			// Element og evner er ikke bestemt. Tekstene er forslag, og angrepet er laant.
+			{ TEXT("tamsin"), TEXT("A spark in the ashes."), { Borrowed } },
+			{ TEXT("isolde"), TEXT("Calm as the first snow."), { Borrowed } },
+			{ TEXT("sable"), TEXT("Never seen, always near."), { Borrowed } },
+			{ TEXT("clementine"), TEXT("Sunlight follows her."), { Borrowed } },
 		};
 		return Texts;
 	}

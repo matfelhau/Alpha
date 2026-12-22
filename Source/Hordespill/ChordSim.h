@@ -17,6 +17,9 @@ struct FChordSettings
 	float Speed = 1150.f;
 	/** Ringen toner ut etter at den er fremme. */
 	float FadeTime = 0.16f;
+	/** Encore spiller saa mange av de siste ringene om igjen. */
+	int32 EncoreRings = 5;
+	float EncoreCooldown = 10.f;
 };
 
 /** En lydring. Den staar der den ble slaatt, og treffer hver fiende hoeyst en gang. */
@@ -27,8 +30,10 @@ struct FChordRing
 	int64 Beat = 0;
 	/** Faktor paa stoerrelsen, satt da ringen ble slaatt. */
 	float Area = 1.f;
-	/** Faktor paa skaden. */
-	float Strength = 1.f;
+	/** Faktor paa skaden, fra kjeden til Drop. */
+	float Power = 1.f;
+	/** Spilt om igjen av Encore. */
+	bool bEncore = false;
 	TBitArray<> Struck;
 };
 
@@ -73,9 +78,12 @@ public:
 
 	explicit FChordSim(const FChordSettings& InSettings = FChordSettings()) : Settings(InSettings) {}
 
-	void Reset() { Rings.Reset(); }
+	void Reset() { Rings.Reset(); Latest.Reset(); }
 	/** Age er tiden siden slaget, saa ringen er like stor uansett bildefrekvens. */
-	void Play(const FVector2f& Center, int64 Beat, float Age, float Area = 1.f);
+	void Play(const FVector2f& Center, int64 Beat, float Age, float Area = 1.f, float Power = 1.f);
+	/** Spiller de siste ringene om igjen samtidig, der de ble slaatt og like sterke. Gir antallet. */
+	int32 Encore();
+	bool CanEncore() const { return Latest.Num() > 0; }
 	/** Ekko av den siste ringen, fra samme sted. Delay er sekunder mellom dem. Alderen er under 0 til ekkoet starter. */
 	void PlayEchoes(int32 Count, float Delay, float Strength);
 	static bool HasStarted(const FChordRing& Ring) { return Ring.Age >= 0.f; }
@@ -88,9 +96,21 @@ public:
 	float GetFade(const FChordRing& Ring) const { return 1.f - FMath::Clamp((Ring.Age - GetReachTime()) / Settings.FadeTime, 0.f, 1.f); }
 	const TArray<FChordRing>& GetRings() const { return Rings; }
 	const FChordSettings& GetSettings() const { return Settings; }
-	float GetDamage(const FUpgradeFactors& Factors) const { return Settings.Damage * Factors.Damage; }
+	float GetDamage(const FUpgradeFactors& Factors, float Power = 1.f) const { return Settings.Damage * Factors.Damage * Power; }
 
 private:
+	struct FPlayed
+	{
+		FVector2f Center = FVector2f(0.f, 0.f);
+		int64 Beat = 0;
+		float Area = 1.f;
+		float Power = 1.f;
+	};
+
+	FChordRing& AddRing(const FPlayed& From, float Age);
+
 	FChordSettings Settings;
 	TArray<FChordRing> Rings;
+	/** De siste vanlige ringene, eldste foerst. */
+	TArray<FPlayed> Latest;
 };

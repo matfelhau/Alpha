@@ -192,6 +192,7 @@ void AIldriPawn::ClearFigure()
 
 void AIldriPawn::ResetForRun()
 {
+	Hits.Reset();
 	ShowSelected();
 	// Autopilot og usaarbarhet er testflagg og beholdes mellom runder.
 	Health = GetMaxHealth();
@@ -369,13 +370,23 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 
 // --- Liv ---
 
-bool AIldriPawn::TakeHit(float Damage, const FVector& From)
+bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, bool bShot)
 {
 	if (Damage <= 0.f || bInvulnerable || !IsAlive() || HitProtection > 0.f) { return false; }
 
+	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	FRundeTreff Hit;
+	Hit.Time = GameMode ? GameMode->GetRunTime() : 0.f;
+	Hit.Before = Health;
 	Health = FMath::Max(0.f, Health - Damage);
+	Hit.After = Health;
+	Hit.From = FVector2f(FVector2D(From));
+	Hit.Kind = Kind;
+	Hit.bShot = bShot;
+	Hits.Add(Hit);
 	HitProtection = IldriPawnPriv::HitProtectionTime;
 	AddCameraKick(0.8f);
+	if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->GetRunLog().AddHit(); }
 
 	if (!IsAlive())
 	{
@@ -384,7 +395,9 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From)
 		const FVector ToEnemy = From - GetActorLocation();
 		if (ToEnemy.SizeSquared2D() > 1.0) { FacingYaw = static_cast<float>(ToEnemy.Rotation().Yaw); }
 		AddCameraKick(1.f);
-		if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->NotifyPlayerDied(); }
+		const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
+		Hits.SetSurrounded(Horde && Horde->IsSurrounding(GetActorLocation()));
+		if (GameMode) { GameMode->NotifyPlayerDied(); }
 	}
 	return true;
 }
@@ -405,6 +418,7 @@ void AIldriPawn::NotifyCast(const FVector& Direction)
 		CastFacingTime = IldriPawnPriv::CastFacingHold;
 	}
 	CastPose = 1.f;
+	++CastCount;
 	TimeSinceCast = 0.f;
 	LanternHeat = FMath::Min(1.f, LanternHeat + 0.3f);
 }

@@ -84,6 +84,36 @@ void RundeTegning::DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center
 	{
 		Path({ P(-0.6f, -1.f), P(0.6f, -1.f), P(0.6f, 1.f), P(0.f, 0.45f), P(-0.6f, 1.f), P(-0.6f, -1.f) });
 	}
+	else if (Icon == TEXT("Drop"))
+	{
+		// En fot som treffer bakken, og ringen den gir.
+		Path({ P(0.f, -1.f), P(0.f, 0.25f) });
+		Path({ P(-0.42f, -0.15f), P(0.f, 0.3f), P(0.42f, -0.15f) });
+		Path({ P(-0.45f, 0.6f), P(0.45f, 0.6f) });
+		Path({ P(-0.95f, 0.95f), P(0.95f, 0.95f) });
+	}
+	else if (Icon == TEXT("Encore"))
+	{
+		for (const float X : { -0.5f, 0.f, 0.5f }) { Arc(P(X, 0.f), 0.55f, 0.f, 1.f); }
+	}
+	else if (Icon == TEXT("Overgrowth"))
+	{
+		// En spire med to blader, og roetter.
+		Path({ P(0.f, 0.4f), P(0.f, -0.35f) });
+		Path({ P(0.f, -0.1f), P(-0.75f, -0.35f), P(-0.8f, -0.85f), P(-0.2f, -0.65f), P(0.f, -0.1f) });
+		Path({ P(0.f, -0.35f), P(0.6f, -0.45f), P(0.8f, -1.f), P(0.2f, -0.85f), P(0.f, -0.35f) });
+		Path({ P(-0.9f, 0.9f), P(-0.45f, 0.45f), P(0.f, 0.4f), P(0.45f, 0.45f), P(0.9f, 0.9f) });
+		Path({ P(0.f, 0.4f), P(0.f, 1.f) });
+	}
+	else if (Icon == TEXT("Harvest"))
+	{
+		Arc(P(0.f, 0.f), 0.26f, 0.f, 1.f);
+		for (int32 Petal = 0; Petal < 6; ++Petal)
+		{
+			const float Angle = Petal * UE_PI / 3.f;
+			Arc(P(FMath::Sin(Angle), FMath::Cos(Angle)) * 0.65f, 0.34f, 0.f, 1.f);
+		}
+	}
 	else if (Icon == TEXT("Skull"))
 	{
 		Arc(P(0.f, -0.15f), 0.85f, -0.36f, 0.36f);
@@ -130,6 +160,18 @@ void RundeTegning::DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center
 	else if (Icon == TEXT("Check"))
 	{
 		Path({ P(-0.9f, 0.f), P(-0.25f, 0.7f), P(0.9f, -0.7f) });
+	}
+	else if (Icon == TEXT("Lantern"))
+	{
+		Path({ P(-0.5f, -0.55f), P(0.5f, -0.55f), P(0.75f, 0.2f), P(0.5f, 0.8f), P(-0.5f, 0.8f), P(-0.75f, 0.2f), P(-0.5f, -0.55f) });
+		Path({ P(-0.3f, -0.55f), P(0.f, -1.05f), P(0.3f, -0.55f) });
+		Path({ P(0.f, -0.1f), P(0.22f, 0.2f), P(0.f, 0.5f), P(-0.22f, 0.2f), P(0.f, -0.1f) });
+		Path({ P(0.f, 0.8f), P(0.f, 1.15f) });
+	}
+	else if (Icon == TEXT("Chest"))
+	{
+		Path({ P(-1.f, -0.1f), P(-1.f, 0.8f), P(1.f, 0.8f), P(1.f, -0.1f), P(-1.f, -0.1f), P(-0.8f, -0.75f), P(0.8f, -0.75f), P(1.f, -0.1f) });
+		Path({ P(0.f, -0.32f), P(0.24f, -0.02f), P(0.f, 0.32f), P(-0.24f, -0.02f), P(0.f, -0.32f) });
 	}
 	else
 	{

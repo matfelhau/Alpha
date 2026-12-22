@@ -2,16 +2,22 @@
 
 #include "CoreMinimal.h"
 #include "../HordeRoster.h"
+#include "RundePil.h"
+#include "Skadetall.h"
 
 /** En evne med egen tast. Den som eier evnen, setter tallene hver rute. */
 struct FRundeEvne
 {
-	/** Trail eller Burst. Andre faar en ruter. */
+	/** Navnet paa evnen, se RundeTegning::DrawIcon. Ukjente faar en ruter. */
 	FName Icon;
 	FString Key;
 	/** Ventetiden i sekunder, og hvor mye som er igjen av den. */
 	float Cooldown = 0.f;
 	float Left = 0.f;
+	/** Kort tekst i hjoernet: kjeden til Drop, eller hvor mange blomster Harvest har. Tom vises ikke. */
+	FString Badge;
+	/** Paa vei mot slaget, 0..1, der 1 er naa. Under null for evner uten takt. */
+	float Pulse = -1.f;
 
 	bool IsReady() const { return Left <= 0.f; }
 	/** Hvor mye av ventetiden som er gaatt, 0..1. */
@@ -29,6 +35,27 @@ struct FRundePowerup
 	bool bElement = false;
 	/** Paa topp. Ikonet blir gull resten av runden. */
 	bool bMaxed = false;
+};
+
+/** Et treff spilleren nettopp tok, som en bue mot den som traff. */
+struct FRundeMerke
+{
+	float Angle = 0.f;
+	/** Hvor synlig, og hvor haardt treffet var, begge 0..1. */
+	float Shown = 0.f;
+	float Weight = 0.f;
+};
+
+/** Et skadetall paa skjermen, 0..1 i begge retninger. */
+struct FRundeTall
+{
+	FVector2f Place = FVector2f(0.f, 0.f);
+	int32 Amount = 0;
+	ESkadetall Sort = ESkadetall::Small;
+	float Shown = 0.f;
+	float Side = 0.f;
+	/** Hvor langt det har steget, 0..1. */
+	float Rise = 0.f;
 };
 
 struct FRundeBoss
@@ -101,6 +128,16 @@ struct FRundeVisning
 	/** Etterslepet i livslinja, og blinket etter et treff. */
 	float TrailHealth = 0.f;
 	float Flash = 0.f;
+	/** 0 naar livet er greit, ellers styrken paa varselet, 0..1. */
+	float Low = 0.f;
+	/** Spilleren paa skjermen, 0..1 i begge retninger. */
+	FVector2f Player = FVector2f(0.5f, 0.5f);
+	TArray<FRundeMerke> Marks;
+	TArray<FRundeTall> Numbers;
+	TArray<FRundePil> Arrows;
+	/** Tapet i det siste treffet, og hvor synlig tallet er. */
+	int32 Lost = 0;
+	float LostShown = 0.f;
 	int32 Level = 1;
 	float Exp = 0.f;
 	/** 1 rett etter et nytt nivaa. */
