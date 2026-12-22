@@ -446,7 +446,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 		if (Sim.GetAliveCount() != FixedPopulation) { Sim.SetPopulation(FixedPopulation, PlayerPosition, bMixedPopulation); }
 	}
 	else if (bChase && GameMode->GetTraining()) { Training.Step(DeltaSeconds, PlayerPosition, Sim); }
-	else if (bChase)
+	else if (bChase && Plan.bHorde)
 	{
 		const float RunTime = GameMode->GetRunTime();
 		Danger.Step(RunTime);
