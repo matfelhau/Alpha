@@ -2,9 +2,11 @@
 
 #include "Animation/AnimSequence.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/SkeletalMesh.h"
-#include "FigurValg.h"
+#include "Engine/StaticMesh.h"
+#include "HordeRoster.h"
 #include "HordespillTypes.h"
 #include "IldriAnim.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -58,9 +60,11 @@ namespace
 
 // --- Oppbygging ---
 
-bool UIldriFigure::Build()
+bool UIldriFigure::Build(const FHordeCharacter& Character)
 {
-	if (!BuildModel() && !BuildMannequin()) { return false; }
+	if (!BuildModel(Character) && !BuildMannequin()) { return false; }
+	if (Character.Element == EHordeElement::Fire) { BuildFlame(); }
+	AddWeapon(Character.Weapon);
 	bSnap = true;
 	return true;
 }
@@ -80,15 +84,14 @@ bool UIldriFigure::AddBody(USkeletalMesh* Mesh)
 	return Anim != nullptr;
 }
 
-bool UIldriFigure::BuildModel()
+bool UIldriFigure::BuildModel(const FHordeCharacter& Character)
 {
-	const UFigurValg* Choice = GetDefault<UFigurValg>();
-	if (Choice->Modell.IsEmpty()) { return false; }
-	USkeletalMesh* Mesh = LoadAsset<USkeletalMesh>(Choice->Modell);
+	if (!UHordeRoster::HasModel(Character)) { return false; }
+	USkeletalMesh* Mesh = LoadAsset<USkeletalMesh>(Character.Model);
 	UMaterialInterface* VertexMaterial = LoadAsset<UMaterialInterface>(VertexMaterialPath);
 	if (!Mesh || !VertexMaterial || !AddBody(Mesh))
 	{
-		UE_LOG(LogIldri, Warning, TEXT("Fant ikke modellen %s, bruker den midlertidige figuren"), *Choice->Modell);
+		UE_LOG(LogIldri, Warning, TEXT("Fant ikke modellen %s, bruker den midlertidige figuren"), *Character.Model);
 		return false;
 	}
 	auto LoadAnimation = [Mesh](const FString& Path)
@@ -98,25 +101,25 @@ bool UIldriFigure::BuildModel()
 		if (!bFits) { UE_LOG(LogIldri, Warning, TEXT("Animasjonen '%s' mangler eller har et annet skjelett"), *Path); }
 		return bFits ? Sequence : nullptr;
 	};
-	Anim->Idle = LoadAnimation(Choice->Staa);
-	Anim->Run = LoadAnimation(Choice->Loep);
-	Anim->Fall = LoadAnimation(Choice->Doed);
-	if (!Choice->Kast.IsEmpty()) { Anim->Cast = LoadAnimation(Choice->Kast); }
-	SetUpThrow(*Choice);
-	Anim->UpperArmBone = Choice->Overarm;
-	Anim->LowerArmBone = Choice->Underarm;
-	Anim->HandBone = Choice->Haand;
-	HandBone = Choice->Haand;
+	Anim->Idle = LoadAnimation(Character.Idle);
+	Anim->Run = LoadAnimation(Character.Run);
+	Anim->Fall = LoadAnimation(Character.Death);
+	if (!Character.Cast.IsEmpty()) { Anim->Cast = LoadAnimation(Character.Cast); }
+	SetUpThrow(Character);
+	Anim->UpperArmBone = Character.UpperArm;
+	Anim->LowerArmBone = Character.LowerArm;
+	Anim->HandBone = Character.HandBone;
+	HandBone = Character.HandBone;
 	Anim->bRightHand = HandBone.ToString().Contains(TEXT("Right"));
 	if (Body->GetBoneIndex(HandBone) == INDEX_NONE) { UE_LOG(LogIldri, Warning, TEXT("Modellen har ikke benet '%s'"), *HandBone.ToString()); }
-	FlameLift = Choice->FlammeOver;
-	RunRate = Choice->LoepFart;
-	FallRate = Choice->DoedFart;
-	Turn = Choice->Rotasjon;
+	FlameLift = Character.FlameLift;
+	RunRate = Character.RunRate;
+	FallRate = Character.DeathRate;
+	Turn = Character.Rotation;
 	const double Height = Mesh->GetBounds().BoxExtent.Z * 2.0;
-	const double Scale = Choice->Skala > 0.f ? Choice->Skala : Choice->Hoeyde / FMath::Max(Height, 0.01);
+	const double Scale = Character.Scale > 0.f ? Character.Scale : Character.Height / FMath::Max(Height, 0.01);
 	Body->SetRelativeScale3D(FVector(Scale));
-	UE_LOG(LogIldri, Display, TEXT("Modell %s, hoeyde %.1f, skala %.3f"), *Choice->Modell, Height, Scale);
+	UE_LOG(LogIldri, Display, TEXT("Modell %s, hoeyde %.1f, skala %.3f"), *Character.Model, Height, Scale);
 
 	Paints.Add(UMaterialInstanceDynamic::Create(VertexMaterial, this));
 	bCanBlink = true;
@@ -127,7 +130,6 @@ bool UIldriFigure::BuildModel()
 		if (Paint && Paint->GetScalarParameterValue(FMaterialParameterInfo(TEXT("Blink")), Value)) { Paints.Add(Paint); }
 		else { bCanBlink = false; }
 	}
-	BuildFlame();
 	return true;
 }
 
@@ -161,7 +163,6 @@ bool UIldriFigure::BuildMannequin()
 	HeadRest = GetRest(TEXT("head"));
 	BuildHair();
 	BuildSleeves();
-	BuildFlame();
 	Cloth = AddMesh(this, true);
 	for (TArray<FPoint>& Ribbon : Ribbons) { Ribbon.SetNum(RibbonPoints); }
 	Tail.SetNum(TailPoints);
@@ -362,6 +363,28 @@ void UIldriFigure::BuildSleeves()
 	}
 }
 
+void UIldriFigure::AddWeapon(const FHordeWeapon& Choice)
+{
+	UStaticMesh* Mesh = LoadAsset<UStaticMesh>(Choice.Model);
+	const FName Bone = bMannequin ? FName(TEXT("hand_r")) : Choice.HandBone;
+	if (!Mesh || Body->GetBoneIndex(Bone) == INDEX_NONE) { return; }
+	Weapon = NewObject<UStaticMeshComponent>(this);
+	Weapon->SetupAttachment(Body, Bone);
+	Weapon->SetStaticMesh(Mesh);
+	Weapon->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+	Weapon->SetGenerateOverlapEvents(false);
+	Weapon->SetCanEverAffectNavigation(false);
+	const FBoxSphereBounds MeshBounds = Mesh->GetBounds();
+	const double Longest = FMath::Max(MeshBounds.BoxExtent.GetMax() * 2.0, 0.01);
+	// Lengden gjelder i spillet, uansett hvor mye kroppen er skalert.
+	const double Scale = (Choice.Length > 0.f ? Choice.Length / Longest : 1.0) / Body->GetRelativeScale3D().X;
+	const FVector Grip = MeshBounds.Origin + Choice.Grip * MeshBounds.BoxExtent * 2.0;
+	Weapon->SetRelativeScale3D(FVector(Scale));
+	Weapon->SetRelativeRotation(Choice.Rotation);
+	Weapon->SetRelativeLocation(-Choice.Rotation.RotateVector(Grip * Scale));
+	Weapon->RegisterComponent();
+}
+
 void UIldriFigure::BuildFlame()
 {
 	auto Teardrop = [](FSurface& Surface, const FVector& Offset, double Radius, double Height, const FLinearColor& Color, float Glow)
@@ -427,12 +450,15 @@ void UIldriFigure::UpdateFigure(const FIldriFigureState& State, float DeltaSecon
 		if (!bMannequin && !bCanBlink) { Body->SetVisibility(Flash < 0.5f); }
 	}
 
+	if (Flame)
+	{
 	// Flammen staar rett opp over haandflaten og slukner naar hun doer.
 	const float Flicker = 1.f + 0.10f * FMath::Sin(Clock * 23.f) + 0.07f * FMath::Sin(Clock * 37.f + 1.f);
 	const float Size = State.bAlive ? 1.f + 0.4f * State.CastPose : FMath::Max(0.f, 1.f - State.TimeSinceDeath * 3.f);
 	Flame->SetVisibility(Size > 0.02f);
 	Flame->SetWorldLocationAndRotation(Body->GetSocketLocation(HandBone) + FVector(0.0, 0.0, FlameLift), FRotator(FMath::Clamp(State.Velocity.X * 0.03, -20.0, 20.0), 0.0, FMath::Clamp(-State.Velocity.Y * 0.03, -20.0, 20.0)));
 	Flame->SetWorldScale3D(FVector(Size, Size, Size * Flicker));
+	}
 
 	if (bMannequin)
 	{
@@ -441,16 +467,16 @@ void UIldriFigure::UpdateFigure(const FIldriFigureState& State, float DeltaSecon
 	}
 }
 
-void UIldriFigure::SetUpThrow(const UFigurValg& Choice)
+void UIldriFigure::SetUpThrow(const FHordeCharacter& Character)
 {
-	ThrowRelease = Choice.KastSlipp;
+	ThrowRelease = Character.CastRelease;
 	const FReferenceSkeleton& Skeleton = Body->GetSkeletalMeshAsset()->GetRefSkeleton();
-	const int32 First = Skeleton.FindBoneIndex(Choice.KastFra);
+	const int32 First = Skeleton.FindBoneIndex(Character.CastFrom);
 	if (First == INDEX_NONE) { return; }
 	for (int32 Bone = First; Bone < Skeleton.GetNum(); ++Bone)
 	{
 		const FName Name = Skeleton.GetBoneName(Bone);
-		const bool bLoose = Choice.KastIkke.ContainsByPredicate([&Name](const FString& Word) { return Name.ToString().StartsWith(Word); });
+		const bool bLoose = Character.CastLoose.ContainsByPredicate([&Name](const FString& Word) { return Name.ToString().StartsWith(Word); });
 		if (!bLoose && (Bone == First || Skeleton.BoneIsChildOf(Bone, First))) { Anim->CastBones.Add(Name); }
 	}
 }

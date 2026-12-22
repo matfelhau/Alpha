@@ -12,6 +12,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/PlayerController.h"
 #include "HordeGameMode.h"
+#include "HordeRoster.h"
 #include "HordeManager.h"
 #include "HordespillTypes.h"
 #include "IldriFigure.h"
@@ -110,17 +111,6 @@ void AIldriPawn::BeginPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("HordeNaer="), NearCamera);
 	FParse::Value(FCommandLine::Get(), TEXT("HordeVinkel="), NearPitch);
 	FParse::Value(FCommandLine::Get(), TEXT("HordeRundt="), NearYaw);
-	Figure = NewObject<UIldriFigure>(this);
-	Figure->SetupAttachment(Capsule);
-	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
-	Figure->RegisterComponent();
-	if (!FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")) && Figure->Build()) { }
-	else
-	{
-		Figure->DestroyComponent();
-		Figure = nullptr;
-		BuildFigure();
-	}
 	ResetForRun();
 }
 
@@ -129,8 +119,35 @@ float AIldriPawn::GetMaxHealth() const
 	return Hordespill::PlayerMaxHealth;
 }
 
+void AIldriPawn::ShowSelected()
+{
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	if (!Selection || (ShownId == Selection->GetSelected().Id && (Figure || FigureRoot))) { return; }
+	const FHordeCharacter& Character = Selection->GetSelected();
+	ShownId = Character.Id;
+	if (Figure)
+	{
+		// Kropp, haar og vaapen er egne komponenter og forsvinner ikke av seg selv.
+		TArray<USceneComponent*> Parts;
+		Figure->GetChildrenComponents(true, Parts);
+		for (USceneComponent* Part : Parts) { Part->DestroyComponent(); }
+		Figure->DestroyComponent();
+		Figure = nullptr;
+	}
+	if (FigureRoot) { return; }
+	Figure = NewObject<UIldriFigure>(this);
+	Figure->SetupAttachment(Capsule);
+	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
+	Figure->RegisterComponent();
+	if (!FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")) && Figure->Build(Character)) { return; }
+	Figure->DestroyComponent();
+	Figure = nullptr;
+	BuildFigure();
+}
+
 void AIldriPawn::ResetForRun()
 {
+	ShowSelected();
 	// Autopilot og usaarbarhet er testflagg og beholdes mellom runder.
 	Health = GetMaxHealth();
 	MoveVelocity = FVector::ZeroVector;

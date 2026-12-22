@@ -62,6 +62,8 @@ private:
 	float GetHitFlash() const;
 	void TickCamera(float DeltaSeconds, bool bSnap);
 
+	/** Bygger figuren paa nytt hvis en annen er valgt. */
+	void ShowSelected();
 	void BuildFigure();
 	USceneComponent* AddPivot(USceneComponent* Parent, const FVector& Offset);
 	/** Size er ferdig stoerrelse i cm. Paint er indeks i Paints. */
@@ -93,6 +95,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> CapePivots;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Paints;
 
+	FName ShownId;
 	float Health = 100.f;
 	bool bAutopilot = false;
 	bool bInvulnerable = false;
