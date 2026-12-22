@@ -1,5 +1,6 @@
 #include "HordeGameMode.h"
 
+#include "AbilityManager.h"
 #include "ArenaActor.h"
 #include "ChordManager.h"
 #include "Engine/Engine.h"
@@ -47,6 +48,7 @@ TArray<AActor*> AHordeGameMode::GetRunActors() const
 	Actors.Add(Fireballs.Get());
 	Actors.Add(Chords.Get());
 	Actors.Add(Slashes.Get());
+	Actors.Add(Abilities.Get());
 	Actors.Add(Pickups.Get());
 	return Actors;
 }
@@ -62,6 +64,7 @@ void AHordeGameMode::StartPlay()
 	Fireballs = World->SpawnActor<AFireballManager>();
 	Chords = World->SpawnActor<AChordManager>();
 	Slashes = World->SpawnActor<ASlashManager>();
+	Abilities = World->SpawnActor<AAbilityManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
 	if (AMenyActor::IsWanted()) { Menu = World->SpawnActor<AMenyActor>(); }
@@ -172,6 +175,7 @@ void AHordeGameMode::RestartRun()
 	Fireballs->ResetForRun();
 	Chords->ResetForRun();
 	Slashes->ResetForRun();
+	Abilities->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
 	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }

@@ -1,0 +1,82 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "AbilitySim.h"
+#include "ElementEffects.h"
+#include "GameFramework/Actor.h"
+#include "InstancePool.h"
+#include "AbilityManager.generated.h"
+
+class AHordeManager;
+struct FUpgradeFactors;
+class AIldriPawn;
+class UInstancedStaticMeshComponent;
+
+/**
+ * Evnene spilleren utloeser, i to plasser: Q er Abilities[1] i figurlisten, og E er Abilities[2].
+ * Nye evner faar et navn og en nedkjoeling i SetUpSlots, og det de gjoer i Use.
+ */
+UCLASS()
+class HORDESPILL_API AAbilityManager : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	static constexpr int32 NumSlots = 2;
+
+	struct FSlot
+	{
+		/** Tom naar figuren ikke har noe her ennaa. */
+		FName Ability;
+		FAbilityCooldown Cooldown;
+		bool IsUsed() const { return !Ability.IsNone(); }
+	};
+
+	AAbilityManager();
+	virtual void Tick(float DeltaSeconds) override;
+
+	void ResetForRun();
+	/** Trykk paa Q (0) eller E (1). Utloeses i neste rute, etter at spilleren og horden er flyttet. */
+	void Press(int32 Slot);
+	const FSlot& GetSlot(int32 Slot) const { return Slots[Slot]; }
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	/** En puls som brer seg. Skaden er gjort i det den starter. */
+	struct FBurstLook
+	{
+		FVector2f Center = FVector2f(0.f, 0.f);
+		EHordeEffect Effect = EHordeEffect::None;
+		float Radius = 0.f;
+		float Age = 0.f;
+	};
+
+	void SetUpSlots();
+	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
+	/** Rutene for Q og E under spillet. Tom naar figuren ikke har noen. */
+	void ShowSlots(float Speed) const;
+	void DrawTrail();
+	void DrawBursts();
+	/** Det som staar opp av bakken i sporet og pulsen: flammer, lydstolper eller spirer. */
+	void PushGrowth(const FVector& Ground, double Tall, double Seed, EHordeEffect Effect);
+
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BallMesh;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ConeMesh;
+
+	FInstancePool Balls;
+	FInstancePool Cones;
+	FSlot Slots[NumSlots];
+	FTrailSim Trail;
+	FBurstSettings Burst;
+	TArray<FBurstLook> Bursts;
+	EHordeEffect TrailEffect = EHordeEffect::None;
+	/** Reach gjoer sporet bredere. */
+	float TrailScale = 1.f;
+	float Clock = 0.f;
+	/** Hvor lenge et trykk rett foer evnen er klar, fortsatt gjelder. */
+	float Pressed[NumSlots] = {};
+	bool bSlotsReady = false;
+	bool bLinked = false;
+};

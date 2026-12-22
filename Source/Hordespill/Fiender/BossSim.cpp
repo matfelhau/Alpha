@@ -50,6 +50,21 @@ bool FBossRing::IsGap(float Angle) const
 	return Off < GapHalf || Off > UE_PI - GapHalf;
 }
 
+float FBossView::GetAttackNotice() const
+{
+	switch (Move)
+	{
+	case EBossMove::Aim:
+	case EBossMove::Toll:
+	case EBossMove::Fan:
+	case EBossMove::Spiral:
+	case EBossMove::Call: break;
+	default: return 0.f;
+	}
+	const float Left = FMath::Min(Length, BossTuning::NoticeTime) - Time;
+	return FMath::Clamp(FMath::Min(Time / 0.12f, Left / 0.2f), 0.f, 1.f);
+}
+
 FVector2f FBossView::GetCallPoint(int32 Index) const
 {
 	const float Spread = Count > 1 ? static_cast<float>(Index) / static_cast<float>(Count - 1) - 0.5f : 0.f;
@@ -110,7 +125,7 @@ bool FBossSim::Observe(const FHordeSim& Sim)
 	View.Velocity = Sim.GetVelocity(Index);
 	View.Facing = State.Facing;
 	View.Health = FMath::Clamp(State.Health / FMath::Max(1.f, State.MaxHealth), 0.f, 1.f);
-	View.bAngry = View.Health < 0.5f;
+	View.bAngry = View.Health < BossTuning::AngryHealth;
 	return true;
 }
 

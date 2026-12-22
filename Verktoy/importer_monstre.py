@@ -21,18 +21,18 @@ LYSER = {
     "Skitter": ("saturate((T.r - 0.45) * 4.0) * saturate((T.r - T.g * 2.2) * 3.0)", 2.2),
     "Thornback": ("saturate((T.r - 0.3) * 4.0) * saturate((T.r - T.b * 2.4) * 4.0)", 2.5),
     "Lancer": ("saturate((T.r - 0.5) * 4.0) * saturate((T.r - T.g * 2.5) * 3.0)", 2.5),
-    # Lampen henger under hetten og synes lite ovenfra, så kronbladene rundt den lyser svakere med.
-    "Lampwisp": ("max(saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0), 0.45 * saturate((T.b - 0.1) * 5.0) * saturate((T.b - T.g * 1.4) * 8.0))", 3.0),
+    # Lampen henger under hetten og synes lite ovenfra, så kronbladene rundt den lyser med.
+    "Lampwisp": ("max(saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0), 0.9 * saturate((T.b - 0.1) * 5.0) * saturate((T.b - T.g * 1.4) * 8.0))", 3.0),
     "Bellwether": ("saturate((T.r - 0.5) * 5.0) * saturate((T.r - T.b * 4.0) * 3.0)", 3.0),
     "MotherLantern": ("saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0)", 2.5),
 }
 
 # Lyser bare når spillet ber om det, i tillegg til LYSER. Hos The Bellwether er det bjella og alt annet gull, mens den sikter.
-VARSEL = {"Bellwether": "saturate((T.r - 0.06) * 14.0) * saturate((T.g - T.b * 1.45) * 25.0)"}
+VARSEL = {"Bellwether": "saturate((T.r - 0.06) * 14.0) * saturate((T.g - T.b * 1.6) * 25.0)"}
 # Fargen det lyser i da. Gullet på bjella er malt matt brunt og blir aldri lyst av seg selv.
 VARSELFARGE = {"Bellwether": "float3(1.0, 0.62, 0.12)"}
 # Hvor mye den mørke fargen løftes. Disse to er små og må synes midt i flokken.
-LOFT = {"Skitter": 2.4, "Lampwisp": 2.4}
+LOFT = {"Skitter": 2.4, "Lampwisp": 3.2}
 # Lengden i spillet, i cm. Meshy lager modellene like store og med origo i midten, og de ser mot +Y når de er importert.
 LENGDE = {"Skitter": 88.0, "Thornback": 200.0, "Lancer": 240.0, "Lampwisp": 78.0, "Bellwether": 440.0}
 # Mother Lantern er flat med utslåtte vinger, så hun måles på tvers.
