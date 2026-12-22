@@ -21,6 +21,10 @@ public:
 	/** Som Drop, men store verdier blir flere biter. */
 	void DropSplit(EPickupType Type, const FVector& Location, int32 Value, float Spread);
 
+	/** Suger inn alt som ligger paa bakken. Kortene for nivaaene venter til alt er framme. */
+	void PullAll();
+	bool IsPullingAll() const { return Sim.IsPullingAll(); }
+
 	/** Nivaaet runden starter paa, til Training Ground. Gir ingen kort. */
 	void SetLevel(int32 Level) { Progress.Reset(Level); }
 	const FExpProgress& GetProgress() const { return Progress; }
@@ -49,10 +53,14 @@ private:
 	TArray<FTransform> CrystalTransforms;
 	TArray<float> CrystalData;
 	int32 LastDrawn = 0;
+	/** Nivaaer fra PullAll som ikke har gitt kort ennaa. */
+	int32 WaitingLevels = 0;
 	float Clock = 0.f;
 	float LevelUpAge = 1000.f;
 	bool bRingHidden = true;
 	bool bLinked = false;
 	/** -HordeExp=800 holder saa mange biter paa bakken, for ytelsestest. */
 	int32 FixedCount = 0;
+	/** -HordeDrag=5 suger inn alt etter saa mange sekunder, til bilder. */
+	float PullAt = -1.f;
 };

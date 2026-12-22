@@ -67,6 +67,7 @@ void APickupManager::BeginPlay()
 	const float Data[Hordespill::ToonCustomDataFloats] = { Gold.R, Gold.G, Gold.B, 0.f, 2.f };
 	for (int32 Index = 0; Index < PickupLook::RingParts; ++Index) { Ring->SetCustomData(Index, MakeArrayView(Data)); }
 	FParse::Value(FCommandLine::Get(), TEXT("HordeExp="), FixedCount);
+	FParse::Value(FCommandLine::Get(), TEXT("HordeDrag="), PullAt);
 	FixedCount = FMath::Clamp(FixedCount, 0, FPickupSim::MaxItems);
 }
 
@@ -74,6 +75,7 @@ void APickupManager::ResetForRun()
 {
 	Sim.Reset();
 	Progress.Reset();
+	WaitingLevels = 0;
 	LevelUpAge = 1000.f;
 	Draw();
 	DrawLevelUp();
@@ -87,6 +89,12 @@ void APickupManager::Drop(EPickupType Type, const FVector& Location, int32 Value
 void APickupManager::DropSplit(EPickupType Type, const FVector& Location, int32 Value, float Spread)
 {
 	Sim.DropSplit(Type, FVector2f(FVector2D(Location)), Value, Spread);
+}
+
+void APickupManager::PullAll()
+{
+	const int32 Pieces = Sim.PullAll();
+	UE_LOG(LogTemp, Display, TEXT("EXP suges inn, biter=%d"), Pieces);
 }
 
 void APickupManager::Tick(float DeltaSeconds)
@@ -108,6 +116,11 @@ void APickupManager::Tick(float DeltaSeconds)
 
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
 	LevelUpAge += DeltaSeconds;
+	if (PullAt >= 0.f && GameMode->GetRunTime() >= PullAt)
+	{
+		PullAt = -1.f;
+		PullAll();
+	}
 	Collected.Reset();
 	Sim.Step(DeltaSeconds, FVector2f(FVector2D(Ildri->GetActorLocation())), Ildri->IsAlive() && !GameMode->IsRunOver(), Collected, GameMode->GetFactors().PickupRadius);
 	int32 Exp = 0;
@@ -119,13 +132,19 @@ void APickupManager::Tick(float DeltaSeconds)
 	if (Levels > 0)
 	{
 		LevelUpAge = 0.f;
-		Ildri->AddCameraKick(0.35f);
+		WaitingLevels += Levels;
 		UE_LOG(LogTemp, Display, TEXT("NIVAA %d"), Progress.GetLevel());
 	}
 	Draw();
 	DrawLevelUp();
-	// Til slutt, for kortene stopper runden.
-	if (Levels > 0) { GameMode->NotifyLevelsGained(Levels); }
+	// Til slutt, for kortene stopper runden. Suges alt inn, skal tallet telles ferdig foerst.
+	if (WaitingLevels > 0 && !Sim.IsPullingAll())
+	{
+		const int32 Ready = WaitingLevels;
+		WaitingLevels = 0;
+		Ildri->AddCameraKick(0.35f);
+		GameMode->NotifyLevelsGained(Ready);
+	}
 }
 
 void APickupManager::Draw()
@@ -137,6 +156,9 @@ void APickupManager::Draw()
 	LastDrawn = Count;
 	if (Touched == 0 || !Crystals->GetStaticMesh()) { return; }
 
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
+	const FVector2f Player = Ildri ? FVector2f(FVector2D(Ildri->GetActorLocation())) : FVector2f(0.f, 0.f);
 	CrystalTransforms.SetNumUninitialized(Touched * PartsPerItem, EAllowShrinking::No);
 	CrystalData.SetNumUninitialized(Touched * PartsPerItem * Hordespill::ToonCustomDataFloats, EAllowShrinking::No);
 	for (int32 Index = 0; Index < Touched; ++Index)
@@ -161,6 +183,13 @@ void APickupManager::Draw()
 		const FVector Scale(Size * 0.0075, Size * 0.0075, Size * 0.0105);
 		Pair[0] = FTransform(Spin, Center + FVector(0.0, 0.0, Size * 0.52), Scale);
 		Pair[1] = FTransform(Spin * FQuat(FVector::ForwardVector, UE_DOUBLE_PI), Center - FVector(0.0, 0.0, Size * 0.52), Scale);
+		if (Item.bCalled && Item.PullTime > 0.f)
+		{
+			// Nedre halvdel blir en tynn hale, saa krystallene leses som en stroem.
+			const FVector Away = FVector(Item.Position.X - Player.X, Item.Position.Y - Player.Y, 0.0).GetSafeNormal();
+			const double Tail = FMath::Min(260.0, 40.0 + 320.0 * Item.PullTime);
+			Pair[1] = FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Away), Center + Away * Tail * 0.5, FVector(Size * 0.0042, Size * 0.0042, Tail * 0.01));
+		}
 
 		const FLinearColor Color = FMath::Lerp(FLinearColor(Look.Small), FLinearColor(Look.Large), Rich);
 		for (int32 Part = 0; Part < PartsPerItem; ++Part)
