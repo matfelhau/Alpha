@@ -18,6 +18,28 @@ namespace
 	constexpr float SimTouchMargin = 10.f;
 	constexpr int32 SimMaxRunAlive = 1500;
 	constexpr int32 SimMaxSpawnPerUpdate = 40;
+	/** Grupper slipper til selv om horden er full, ellers forsvinner monstrene naar det staar paa som verst. */
+	constexpr int32 SimGroupRoom = 40;
+
+	/** Naar et monster dukker opp foerste gang, og hvor ofte grupper av det kommer. */
+	struct FSimGroupPlan
+	{
+		EHordeKind Kind;
+		float Start;
+		/** Antall i den foerste gruppen, og i de neste. */
+		int32 First, Least, Most;
+		/** Sekunder mellom gruppene i starten, og etter SimPlanGrowth. */
+		float Pause, LeastPause;
+		/** Andel av en fast, blandet bestand. */
+		float Share;
+	};
+	constexpr float SimPlanGrowth = 480.f;
+	constexpr FSimGroupPlan SimGroupPlans[] = {
+		{ EHordeKind::Skitter, 40.f, 12, 8, 14, 15.f, 6.f, 0.14f },
+		{ EHordeKind::Thornback, 75.f, 2, 1, 1, 15.f, 8.f, 0.016f },
+		{ EHordeKind::Lancer, 105.f, 2, 1, 2, 14.f, 7.f, 0.016f },
+		{ EHordeKind::Lampwisp, 140.f, 3, 1, 2, 15.f, 8.f, 0.016f },
+	};
 
 	/** Lengden, og retningen i Direction. Fallback brukes naar vektoren er null. */
 	float SimSplitLength(const FVector2f& Vector, const FVector2f& Fallback, FVector2f& Direction)
@@ -62,7 +84,15 @@ void FHordeSim::Reset(int32 Seed)
 	}
 	AliveCount = 0;
 	KillCount = 0;
-	SpawnedTotal = 0;
+	SpawnCurveRead = 0;
+	SpawnDue = 0.f;
+	SpawnScale = 1.f;
+	LastSpawnTime = 0.f;
+	for (const FSimGroupPlan& Plan : SimGroupPlans)
+	{
+		NextGroup[static_cast<int32>(Plan.Kind)] = Plan.Start;
+		bIntroduced[static_cast<int32>(Plan.Kind)] = false;
+	}
 	ClumpLeft = 0;
 	ClumpAngle = 0.f;
 	Clock = 0.f;
@@ -167,20 +197,51 @@ int32 FHordeSim::SpawnedByTime(float RunTime)
 void FHordeSim::UpdateSpawning(float RunTime, const FVector2f& PlayerPosition)
 {
 	const int32 Target = SpawnedByTime(RunTime);
-	int32 Count = FMath::Min(Target - SpawnedTotal, SimMaxSpawnPerUpdate);
-	for (; Count > 0; --Count)
+	SpawnDue += static_cast<float>(Target - SpawnCurveRead) * SpawnScale;
+	SpawnCurveRead = Target;
+
+	const float Elapsed = FMath::Max(0.f, RunTime - LastSpawnTime);
+	LastSpawnTime = RunTime;
+	for (const FSimGroupPlan& Plan : SimGroupPlans)
+	{
+		float& Next = NextGroup[static_cast<int32>(Plan.Kind)];
+		// Tiden til neste gruppe gaar saktere naar stroemmen er dempet, saa ingenting hopes opp.
+		Next += Elapsed * (1.f - SpawnScale);
+		while (RunTime >= Next && SpawnScale > 0.f)
+		{
+			bool& bKnown = bIntroduced[static_cast<int32>(Plan.Kind)];
+			SpawnGroup(Plan.Kind, bKnown ? Random.RandRange(Plan.Least, Plan.Most) : Plan.First, PlayerPosition);
+			bKnown = true;
+			Next += FMath::Lerp(Plan.Pause, Plan.LeastPause, FMath::Clamp((Next - Plan.Start) / SimPlanGrowth, 0.f, 1.f));
+		}
+	}
+
+	for (int32 Count = FMath::Min(FMath::FloorToInt(SpawnDue), SimMaxSpawnPerUpdate); Count > 0; --Count)
 	{
 		// Fullt: hopp over dem i stedet for aa spare dem opp til en plutselig flom.
 		if (AliveCount >= SimMaxRunAlive || !AddEnemy(PickSpawnPoint(PlayerPosition)))
 		{
-			SpawnedTotal = Target;
+			SpawnDue = 0.f;
 			return;
 		}
-		++SpawnedTotal;
+		SpawnDue -= 1.f;
 	}
 }
 
-void FHordeSim::SetPopulation(int32 Count, const FVector2f& PlayerPosition)
+void FHordeSim::SpawnGroup(EHordeKind Kind, int32 Count, const FVector2f& PlayerPosition)
+{
+	const FVector2f Center = PickSpawnPoint(PlayerPosition);
+	const float Spread = EnemyKinds::Get(Kind).Radius * 1.3f;
+	for (int32 Index = 0; Index < Count && AliveCount < SimMaxRunAlive + SimGroupRoom; ++Index)
+	{
+		// Solsikkemoenster: tett, men uten at noen staar oppaa hverandre.
+		const FVector2f Point = Center + SimAngleToVector(static_cast<float>(Index) * 2.4f) * (Spread * FMath::Sqrt(static_cast<float>(Index)));
+		if (!AddEnemy(Point, Kind) && !AddEnemy(Point)) { return; }
+		SpawnDue -= 1.f;
+	}
+}
+
+void FHordeSim::SetPopulation(int32 Count, const FVector2f& PlayerPosition, bool bMixed)
 {
 	Count = FMath::Clamp(Count, 0, Hordespill::MaxEnemies);
 	for (int32 Index = States.Num() - 1; Index >= 0 && AliveCount > Count; --Index)
@@ -208,7 +269,13 @@ void FHordeSim::SetPopulation(int32 Count, const FVector2f& PlayerPosition)
 				break;
 			}
 		}
-		if (!AddEnemy(Point)) { break; }
+		EHordeKind Kind = EHordeKind::Gloamling;
+		for (const FSimGroupPlan& Plan : SimGroupPlans)
+		{
+			const int32 Wanted = FMath::Min(FMath::RoundToInt(static_cast<float>(Count) * Plan.Share), EnemyKinds::Get(Plan.Kind).MaxAlive);
+			if (bMixed && GetAliveCount(Plan.Kind) < Wanted) { Kind = Plan.Kind; }
+		}
+		if (!AddEnemy(Point, Kind) && !AddEnemy(Point)) { break; }
 	}
 }
 
@@ -229,6 +296,19 @@ void FHordeSim::EnsureGrid() const
 	for (int32 Index = 0; Index < Total; ++Index)
 	{
 		if (EnemyKinds::IsLarge(States[Index].Kind)) { LargeItems.Add(Index); }
+	}
+	CellNearLarge.Reset();
+	CellNearLarge.SetNumZeroed(GridWidth * GridWidth, EAllowShrinking::No);
+	for (const int32 Index : LargeItems)
+	{
+		const FVector2f& Position = Positions[Index];
+		const float Reach = Radii[Index] + MaxRadius;
+		const int32 MaxX = CellCoord(Position.X + Reach);
+		const int32 MaxY = CellCoord(Position.Y + Reach);
+		for (int32 Y = CellCoord(Position.Y - Reach); Y <= MaxY; ++Y)
+		{
+			for (int32 X = CellCoord(Position.X - Reach); X <= MaxX; ++X) { CellNearLarge[Y * GridWidth + X] = 1; }
+		}
 	}
 	const int32 Count = Total - LargeItems.Num();
 	CellStart.Reset();
@@ -496,7 +576,7 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	const float PushLength = SimSplitLength(Push, FVector2f(0.f, 0.f), ClampedDirection);
 	Push = ClampedDirection * FMath::Min(PushLength, SimMaxPush);
 
-	State.Health -= Damage;
+	State.Health -= Damage * State.HurtScale;
 	State.Flash = 1.f;
 	// Store fiender stopper ikke opp for hvert treff.
 	if (!EnemyKinds::IsLarge(State.Kind)) { State.Stun = SimStunTime; }
@@ -638,8 +718,15 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 		const float Radius = Radii[Index];
 		const float KindSpeed = EnemyKinds::Get(State.Kind).Speed;
 
+		const bool bDriven = bChase && State.bDriven;
+		FVector2f DriveDirection;
+		const float DriveSpeed = SimSplitLength(State.Drive, State.Facing, DriveDirection);
 		FVector2f Direction;
-		if (bChase)
+		if (bDriven && DriveSpeed > 1.f)
+		{
+			Direction = DriveDirection;
+		}
+		else if (bChase)
 		{
 			SimSplitLength(PlayerPosition - Position, State.Facing, Direction);
 		}
@@ -690,8 +777,10 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 			Separation = FVector2f(0.f, 0.f);
 			Blocked = 0.f;
 		}
-		for (const int32 Other : LargeItems)
+		const int32 NumLarge = bLarge || CellNearLarge[Y * GridWidth + X] != 0 ? LargeItems.Num() : 0;
+		for (int32 Place = 0; Place < NumLarge; ++Place)
 		{
+			const int32 Other = LargeItems[Place];
 			if (Other == Index) { continue; }
 			const FVector2f Offset = Position - OldPositions[Other];
 			const float Contact = Radius + Radii[Other];
@@ -706,12 +795,9 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 		Separation = SeparationDirection * FMath::Min(SeparationLength, MaxSeparation);
 
 		// I koe: brems og gli rundt den som staar foran. Uten dette presses horden sammen til en klump.
-		FVector2f DriveDirection;
-		const bool bDriven = bChase && State.bDriven;
-		const float DriveSpeed = SimSplitLength(State.Drive, State.Facing, DriveDirection);
 		const float FullSpeed = bDriven ? DriveSpeed : KindSpeed * State.SpeedScale * (bChase ? 1.f : 0.3f);
 		FVector2f Desired = bDriven ? State.Drive : Direction * FullSpeed;
-		if (!bDriven && Blocked > 0.f)
+		if (Blocked > 0.f && !State.bThroughPlayer)
 		{
 			const float Side = FMath::Abs(BlockedSide) > 0.15f ? FMath::Sign(BlockedSide) : (State.Variation < 0.5f ? -1.f : 1.f);
 			const FVector2f Around(-Direction.Y * Side, Direction.X * Side);
@@ -741,8 +827,7 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 		Push *= PushKeep;
 
 		// Hjernen velger blikket med Aim naar den staar stille, ellers ser den dit den gaar.
-		if (bDriven && DriveSpeed > 1.f) { Direction = DriveDirection; }
-		else if (bDriven && State.Aim.SizeSquared() > 0.f) { SimSplitLength(State.Aim, Direction, Direction); }
+		if (bDriven && DriveSpeed <= 1.f && State.Aim.SizeSquared() > 0.f) { SimSplitLength(State.Aim, Direction, Direction); }
 		SimSplitLength(State.Facing + (Direction - State.Facing) * Turn, Direction, State.Facing);
 		State.Flash = FMath::Max(0.f, State.Flash - H / SimFlashTime);
 		State.Stun = FMath::Max(0.f, State.Stun - H);

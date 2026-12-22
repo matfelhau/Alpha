@@ -23,11 +23,13 @@ struct FHordeEnemyState
 	EHordeKind Kind = EHordeKind::Gloamling;
 	/** Ganges med skaden naar den beroerer spilleren, f.eks. mens den stormer. */
 	float TouchScale = 1.f;
+	/** Ganges med skaden den tar fra treff, f.eks. mens den er sliten. */
+	float HurtScale = 1.f;
 	/** Livet den startet med. */
 	float MaxHealth = 0.f;
 
 	// Styres av hjernene (MonsterSim og BossSim), en gang per bilde foer Step.
-	/** Farten den vil ha, cm/s. Brukes bare naar bDriven er satt. Roetter og dytt gjelder fortsatt. */
+	/** Farten den vil ha, cm/s. Brukes bare naar bDriven er satt. Roetter, dytt og koe gjelder fortsatt. */
 	FVector2f Drive = FVector2f(0.f, 0.f);
 	bool bDriven = false;
 	/** Gaar gjennom spilleren i stedet for aa stoppe mot den. Beroering gir fortsatt skade. */
@@ -88,10 +90,13 @@ public:
 
 	/** Hvor mange fiender som skal ha kommet inn etter RunTime sekunder. Monotont voksende. */
 	static int32 SpawnedByTime(float RunTime);
-	/** Slipper inn det spawnkurven krever. Kalles en gang per rute. */
+	/** Slipper inn det spawnkurven krever, og gruppene av monstre. Kalles en gang per rute. */
 	void UpdateSpawning(float RunTime, const FVector2f& PlayerPosition);
-	/** Etterfyller eller fjerner saa bestanden er Count, spredt utover arenaen. */
-	void SetPopulation(int32 Count, const FVector2f& PlayerPosition);
+	/** Hvor mye av den vanlige stroemmen som slipper inn, f.eks. mindre under en bosskamp. 1 er vanlig, 0 stopper den. Reset setter 1. */
+	void SetSpawnScale(float Scale) { SpawnScale = FMath::Clamp(Scale, 0.f, 1.f); }
+	float GetSpawnScale() const { return SpawnScale; }
+	/** Etterfyller eller fjerner saa bestanden er Count, spredt utover arenaen. Bare Gloamling, eller med alle monstrene naar bMixed er satt. */
+	void SetPopulation(int32 Count, const FVector2f& PlayerPosition, bool bMixed = false);
 	/** Returnerer false hvis det er fullt. */
 	bool AddEnemy(const FVector2f& Position, EHordeKind Kind = EHordeKind::Gloamling);
 	/** Levende av denne typen. */
@@ -146,6 +151,8 @@ private:
 	static constexpr float CellSize = 110.f;
 	static constexpr int32 GridWidth = static_cast<int32>(2.f * Hordespill::ArenaHalfSize / CellSize) + 1;
 
+	/** En gruppe av samme type fra samme sted. De som ikke faar plass, blir Gloamling. */
+	void SpawnGroup(EHordeKind Kind, int32 Count, const FVector2f& PlayerPosition);
 	void SubStep(float H, const FVector2f& PlayerPosition, bool bChase);
 	void KeepOutOfPlayerAndInArena(int32 Index, const FVector2f& PlayerPosition, float StepScale);
 	/** Legger effekten paa en levende fiende, dytter og skader den. true hvis den doede. Flytter ingen indekser. */
@@ -183,13 +190,22 @@ private:
 	mutable TArray<float> CellRadii;
 	/** Store fiender, utenfor rutenettet. Hoeyst noen titall. */
 	mutable TArray<int32> LargeItems;
+	/** 1 for rutene der en liten fiende kan beroere en stor, saa resten av horden slipper aa sjekke dem. */
+	mutable TArray<uint8> CellNearLarge;
 	mutable bool bGridDirty = true;
 
 	FRandomStream Random;
 	float EffectStrength = 1.f;
 	int32 AliveCount = 0;
 	int32 KillCount = 0;
-	int32 SpawnedTotal = 0;
+	/** Hvor langt spawnkurven er lest, og hvor mange som skal inn naa. Negativ etter en gruppe, saa den vanlige stroemmen venter til kurven er innhentet. */
+	int32 SpawnCurveRead = 0;
+	float SpawnDue = 0.f;
+	float SpawnScale = 1.f;
+	float LastSpawnTime = 0.f;
+	/** Naar neste gruppe av hver type kommer. */
+	float NextGroup[EnemyKinds::Num] = {};
+	bool bIntroduced[EnemyKinds::Num] = {};
 	int32 ClumpLeft = 0;
 	float ClumpAngle = 0.f;
 	float Clock = 0.f;
