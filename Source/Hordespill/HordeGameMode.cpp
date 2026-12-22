@@ -5,6 +5,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "FireballManager.h"
+#include "GameText.h"
 #include "HordeHUD.h"
 #include "HordeManager.h"
 #include "IldriPawn.h"
@@ -62,6 +63,10 @@ void AHordeGameMode::StartPlay()
 		List.ParseIntoArray(Parts, TEXT(","));
 		for (const FString& Part : Parts) { ShotTimes.Add(FCString::Atof(*Part)); }
 		ShotTimes.Sort();
+	}
+	if (GEngine && GEngine->GameViewport)
+	{
+		if (const TSharedPtr<SWindow> Window = GEngine->GameViewport->GetWindow()) { Window->SetTitle(FText::FromString(GameText::WindowTitle)); }
 	}
 	bQuitAfterShots = FParse::Param(FCommandLine::Get(), TEXT("HordeQuit"));
 	// -HordeLogg skriver spillerens posisjon to ganger i sekundet. Automatiske kjoeringer skal ikke stoppe uten fokus.
