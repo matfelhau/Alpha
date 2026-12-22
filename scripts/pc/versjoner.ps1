@@ -211,7 +211,7 @@ function Bytt([string]$navn) {
 
     KrevLukket
     KrevIngenStaged
-    $inn = Deler "$bytte\ny"
+    $inn = @(Deler "$bytte\ny")
     $ut = @(Deler $Rot | Where-Object { $inn -notcontains $_ })
     [IO.File]::WriteAllLines("$bytte\plan.uferdig", [string[]](@("fra $fra", "til $navn") + @($inn | ForEach-Object { "inn $_" }) + @($ut | ForEach-Object { "ut $_" })))
     Move-Item -LiteralPath "$bytte\plan.uferdig" "$bytte\plan.txt"

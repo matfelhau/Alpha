@@ -198,6 +198,17 @@ Prove 'Filer som endres under byttet, blir tatt vare på' {
     KrevVersjon 'v1'
 }
 
+Prove 'Bytte fra flere toppmapper til én, og tilbake' {
+    $en = Join-Path (Split-Path $rot) 'en'
+    Skriv "$en\Source\a.txt" 'Source v3'
+    KjorGreit "lagre -Navn v3 -Kilde `"$en`" -Sha $('0' * 40) -Nytt v3"
+    KjorGreit 'bytt -Navn v3'
+    Sjekk ((Les "$rot\installert.txt").Trim() -eq 'v3') 'installert.txt er ikke v3'
+    Sjekk ((Les "$rot\Source\a.txt") -eq 'Source v3') 'Source er ikke fra v3'
+    foreach ($del in 'Config', 'Content', 'Kilde', '.gitignore') { Sjekk (-not (Test-Path "$rot\$del")) "$del ligger igjen" }
+    KjorGreit 'bytt -Navn v2'; KrevVersjon 'v2'
+}
+
 if (Test-Path $grunn) { Remove-Item -LiteralPath $grunn -Recurse -Force }
 if ($script:feil) { Write-Host "$($script:feil) prøver feilet"; exit 1 }
 Write-Host 'Alle prøvene er grønne'
