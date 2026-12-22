@@ -1,5 +1,6 @@
 #include "SMenyRot.h"
 
+#include "AwakeningSide.h"
 #include "../ChestSim.h"
 #include "../GameText.h"
 #include "InnstillingLagring.h"
@@ -934,6 +935,7 @@ TSharedRef<SWidget> SMenyRot::BuildTalents(int32 Index)
 
 TSharedRef<SWidget> SMenyRot::BuildAwakening(int32 Index)
 {
+	if (const TSharedPtr<SWidget> Page = AwakeningSide::Build(Owner.Get(), MenyFigurer::All()[Index].Id)) { return Page.ToSharedRef(); }
 	const FLinearColor Tint = MenyFigurer::GetTint(MenyFigurer::GetElement(UHordeSelection::Get(Owner.Get()), Index));
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 10.f, 0.f, 26.f)
