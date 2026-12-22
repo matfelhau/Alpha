@@ -397,20 +397,20 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 	{
 		Wish += (EnemyLocation - Location).GetSafeNormal2D() * 2.0;
 	}
-	const FStorySim* Story = GameMode ? GameMode->GetStory() : nullptr;
-	const int32 Goal = Story ? Story->GetNextPlace() : INDEX_NONE;
-	if (Goal != INDEX_NONE)
-	{
-		// Til neste sted i historien, og bli der.
-		const FVector2f& Place = Story->GetPlaces()[Goal].Position;
-		const FVector Way = FVector(Place.X, Place.Y, 0.0) - Flat;
-		Wish = Wish * 0.4 + Way.GetSafeNormal2D() * (Story->IsInRing() ? Way.Size2D() / Story->GetRun()->Radius : 3.0);
-	}
 	if (UHordeSelection::HasAbility(this, TEXT("Stillwater")) && GameMode && !bNear)
 	{
 		// Smaa runder, saa ringen av dammer blir sluttet. Er en fiende naer, gaar det aa vike foran.
 		const double Turn = GameMode->GetRunTime() * UE_DOUBLE_TWO_PI / 5.0;
 		Wish = Wish * 0.25 + FVector(FMath::Cos(Turn), FMath::Sin(Turn), 0.0) * 2.0;
+	}
+	const FStorySim* Story = GameMode ? GameMode->GetStory() : nullptr;
+	const int32 Goal = Story ? Story->GetNextPlace() : INDEX_NONE;
+	if (Goal != INDEX_NONE)
+	{
+		// Til neste sted i historien, og bli der. Sist, saa ingen evne leder henne bort.
+		const FVector2f& Place = Story->GetPlaces()[Goal].Position;
+		const FVector Way = FVector(Place.X, Place.Y, 0.0) - Flat;
+		Wish = Wish * 0.4 + Way.GetSafeNormal2D() * (Story->IsInRing() ? Way.Size2D() / Story->GetRun()->Radius : 3.0);
 	}
 	AutoDirection = FMath::Lerp(AutoDirection, Wish.GetSafeNormal2D(), static_cast<double>(IldriPawnPriv::Approach(7.f, DeltaSeconds)));
 	return AutoDirection.GetSafeNormal2D();
