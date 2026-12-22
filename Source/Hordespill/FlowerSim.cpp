@@ -7,6 +7,15 @@ void FFlowerSim::Reset()
 	Planted = 0;
 }
 
+bool FFlowerSim::IsFree(const FVector2f& Position) const
+{
+	for (const FFlower& Flower : Flowers)
+	{
+		if (!Flower.IsWilting() && FVector2f::DistSquared(Flower.Position, Position) < Spacing * Spacing) { return false; }
+	}
+	return true;
+}
+
 void FFlowerSim::Plant(const FVector2f& Position)
 {
 	if (Standing >= MaxStanding)
@@ -24,6 +33,12 @@ void FFlowerSim::Plant(const FVector2f& Position)
 
 	FFlower Flower;
 	Flower.Position = Position;
+	// Spiral utover til det er plass. Etter noen forsoek faar de heller staa tett.
+	for (int32 Try = 1; Try <= 16 && !IsFree(Flower.Position); ++Try)
+	{
+		const float Angle = Try * 2.4f;
+		Flower.Position = Position + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * (Spacing * 0.75f * FMath::Sqrt(static_cast<float>(Try)));
+	}
 	Flower.Variation = FMath::Frac(++Planted * 0.618034f);
 	Flowers.Add(Flower);
 	++Standing;

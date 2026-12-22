@@ -118,14 +118,15 @@ FLinearColor AEffectManager::TintBody(const FLinearColor& Base, bool bBurning, i
 	OutGlow = 0.f;
 	if (bRooted)
 	{
-		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Leaf), 0.6f);
-		OutGlow = 0.15f;
+		// Lys og gulhvit, for groent forsvinner mot gresset.
+		Color = FMath::Lerp(Color, FMath::Lerp(FLinearColor(EffectLook::LeafLight), FLinearColor(Hordespill::Cream), 0.5f), 0.7f);
+		OutGlow = 0.3f;
 	}
 	if (Charges > 0)
 	{
 		const float Loaded = static_cast<float>(Charges) / ElementEffects::MaxCharges;
-		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Pink), 0.15f + 0.65f * Loaded);
-		OutGlow = FMath::Max(OutGlow, 0.8f * Loaded);
+		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Pink), 0.45f + 0.45f * Loaded);
+		OutGlow = FMath::Max(OutGlow, 0.25f + 0.75f * Loaded);
 	}
 	if (bBurning)
 	{
@@ -171,32 +172,39 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 				const double Angle = Phase + UE_DOUBLE_TWO_PI * Flame / 3.0;
 				const double Flicker = 1.0 + 0.28 * FMath::Sin(Clock * (17.0 + 3.0 * Flame) + Phase * 5.0 + Flame * 2.1);
 				const double Tall = (Flame == 0 ? 66.0 : 48.0) * Strength * Flicker;
-				const FVector Foot = Ground + Around(Angle, Flames == 1 ? 0.0 : 20.0 * Size, 52.0 * Size);
+				const FVector Foot = Ground + Around(Angle, Flames == 1 ? 0.0 : 22.0 * Size, 60.0 * Size);
 				const FQuat Lean = LeanOut(Clock * 3.0 + Phase + Flame, 0.16);
 				Push(Cones, Foot + FVector(0.0, 0.0, Tall * 0.5), FVector(34.0 * Strength, 34.0 * Strength, Tall), Lean, FlameOuter, 1.4f);
-				// Den gule kjernen er bredere nede og lavere, saa den synes foran den oransje.
-				if (!bMany) { Push(Balls, Foot + FVector(-13.0, 0.0, Tall * 0.16), FVector(21.0, 21.0, 30.0) * Strength, Lean, FlameInner, 2.0f); }
+				// Gul kjerne med samme form, foran den oransje sett fra kameraet.
+				if (!bMany) { Push(Cones, Foot + FVector(-13.0 * Strength, 0.0, Tall * 0.27), FVector(20.0 * Strength, 20.0 * Strength, Tall * 0.55), Lean, FlameInner, 2.0f); }
 			}
 		}
 		if (On.Charges > 0)
 		{
-			// En kule per ladning i ring over hodet, saa man kan telle dem.
+			// En kule per ladning, tett over hodet saa de ikke ser ut til aa hoere til naboen.
 			for (int32 Charge = 0; Charge < On.Charges; ++Charge)
 			{
 				const double Angle = Clock * 4.0 + UE_DOUBLE_TWO_PI * Charge / (ElementEffects::MaxCharges - 1);
 				const double Beat = 1.0 + 0.2 * FMath::Sin(Clock * 14.0 + Charge);
-				Push(Balls, Ground + Around(Angle, 34.0 * Size, 112.0 * Size), FVector(19.0 * Size * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
+				Push(Balls, Ground + Around(Angle, 21.0 * Size, 98.0 * Size), FVector(25.0 * Size * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
 			}
 		}
 		if (On.Root > 0.f)
 		{
 			// Skyter opp av bakken og griper innover. Synker igjen rett foer den slipper.
 			const double Up = FMath::Min(1.0, On.RootAge / 0.12) * FMath::Min(1.0, On.Root / 0.2);
+			// Et skraatt baand av ranker rundt kroppen, saa det leses som at den er bundet.
+			for (int32 Knot = 0; Knot < (bMany ? 0 : 9); ++Knot)
+			{
+				const double Angle = Phase + UE_DOUBLE_TWO_PI * Knot / 9.0;
+				const FVector Place = Around(Angle, 45.0 * Size, (34.0 + 13.0 * FMath::Sin(Angle * 2.0 + Phase)) * Size);
+				Push(Balls, Ground + Place, FVector(13.0, 36.0, 13.0) * Size * Up, FQuat(FVector::UpVector, Angle), Knot % 3 == 0 ? BudColor : LeafColor, 0.8f);
+			}
 			for (int32 Vine = 0; Vine < Vines; ++Vine)
 			{
 				const double Angle = Phase + UE_DOUBLE_TWO_PI * Vine / Vines;
 				const double Tall = (Vine % 2 == 0 ? 74.0 : 56.0) * Size * Up;
-				Push(Cones, Ground + Around(Angle, 46.0 * Size, Tall * 0.45), FVector(20.0 * Size, 20.0 * Size, Tall), LeanOut(Angle, -0.38), Vine % 2 == 0 ? LeafColor : LeafLightColor, 0.8f);
+				Push(Cones, Ground + Around(Angle, 54.0 * Size, Tall * 0.42), FVector(24.0 * Size, 24.0 * Size, Tall), LeanOut(Angle, -0.55), Vine % 2 == 0 ? LeafColor : LeafLightColor, 0.8f);
 				Push(Balls, Ground + Around(Angle, 30.0 * Size, Tall * 0.92), FVector(20.0 * Size * Up), FQuat::Identity, Vine % 2 == 0 ? BudColor : CreamColor, 0.9f);
 			}
 		}
@@ -234,7 +242,7 @@ void AEffectManager::DrawFlowers()
 	const FLinearColor Center(Hordespill::Yellow);
 	for (const FFlower& Flower : Flowers.GetFlowers())
 	{
-		const double Size = FFlowerSim::GetSize(Flower) * (1.1 + 0.35 * Flower.Variation);
+		const double Size = FFlowerSim::GetSize(Flower) * (0.8 + 0.25 * Flower.Variation);
 		if (Size <= 0.01) { continue; }
 		const FLinearColor Petal = Flower.Variation < 0.5f ? FLinearColor(Coral) : FLinearColor(Hordespill::Cream);
 		const double Turn = Flower.Variation * UE_DOUBLE_TWO_PI + 0.12 * FMath::Sin(Clock * 1.6 + Flower.Variation * 9.0);
