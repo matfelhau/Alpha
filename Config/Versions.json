@@ -1,5 +1,22 @@
 [
 	{
+		"version": "v12",
+		"date": "2026-12-22",
+		"title": "Beat your best",
+		"changes": [
+			"Haven: a home that grows as you play, with friends to talk to, wishes to grant and a hall for your trophies",
+			"Your character makes an entrance before every run, with their name and element",
+			"Ability names flash in your element's color when you use them",
+			"A close-up of your character when you unleash your strongest ability",
+			"See how far you were from your best time, and get told the moment you beat it",
+			"Characters: the scene around your character follows the element, with embers, notes, petals or rain in the air",
+			"Showcase: a full-screen page for every character, and three pictures that show how to play each one",
+			"Inspect a weapon up close: turn it, zoom in and read about its details",
+			"The result screen puts your time first, with larger powerups and damage",
+			"Aurora can awaken: finish ten runs with Fire, Sound or Bloom to unlock a new effect for it"
+		]
+	},
+	{
 		"version": "v11",
 		"date": "2026-12-22",
 		"title": "Shop, Talents and goals",

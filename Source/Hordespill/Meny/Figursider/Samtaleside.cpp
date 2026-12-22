@@ -48,9 +48,11 @@ void FSamtaleside::Draw(const FPen& Pen) const
 	if (!Lines.IsValidIndex(Current)) { return; }
 	const FReplikk& Line = Lines[Current];
 	const FLinearColor Tint = Line.Figure.Element.IsEmpty() ? Gold() : Line.Figure.Tint;
-	if (const FSlateBrush* Portrait = bPortraits ? SideBilder::FindPortrait(Line.Figure.Id, true) : nullptr)
+	if (bPortraits)
 	{
-		DrawWhole(Pen, *Portrait, FVector2f(500.f, 560.f), FVector2f(760.f, 900.f));
+		const FSlateBrush* Portrait = SideBilder::FindCutout(Line.Figure.Id);
+		if (!Portrait) { Portrait = SideBilder::FindPortrait(Line.Figure.Id, true); }
+		if (Portrait) { DrawWhole(Pen, *Portrait, FVector2f(500.f, 560.f), FVector2f(760.f, 900.f)); }
 	}
 	Put(Pen, Line.Figure.GetShortName(), Heading(40.f, 20), Left + 4.f, NameY, EAlign::Left, Tint);
 	DrawPanel(Pen, FVector2f(Left, BoxTop), FVector2f(Width, BoxHeight), 0.f, Tint);

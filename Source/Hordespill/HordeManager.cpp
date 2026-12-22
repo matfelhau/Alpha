@@ -228,6 +228,7 @@ void AHordeManager::SetUpPool(FPool& Pool, UInstancedStaticMeshComponent* Mesh, 
 void AHordeManager::ResetForRun()
 {
 	Numbers.Reset();
+	ReactionNames.Reset();
 	Sim.Reset(++RunSeed);
 	for (int32& Kills : KillsByKind) { Kills = 0; }
 	Flowers = 0;
@@ -317,6 +318,8 @@ void AHordeManager::HandleReactions(float DeltaSeconds, bool bActive)
 		}
 		Wildfire.Step(DeltaSeconds, Effects->EditFlowers(), Sim, bActive);
 	}
+	ReactionNames.Step(DeltaSeconds);
+	ReactionNames.Add(Sim.GetReactions());
 	Sim.ClearReactions();
 }
 
@@ -458,12 +461,15 @@ void AHordeManager::Tick(float DeltaSeconds)
 	{
 		for (const FHordeWave& Wave : Sim.GetWaves()) { Effects->AddWave(Wave); }
 		for (const FHordeEcho& Echo : Sim.GetEchoes()) { Effects->AddEcho(Echo); }
+		for (const FHordeLeap& Leap : Sim.GetLeaps()) { Effects->AddLeap(Leap); }
+		for (const FVector2f& Burst : Sim.GetBursts()) { Effects->AddBurst(Burst); }
 		Effects->Update(DeltaSeconds, Sim, Scrap, Wildfire);
 	}
 	Events.Waves += Sim.GetWaves().Num();
 	Events.Echoes += Sim.GetEchoes().Num();
 	Sim.ClearWaves();
 	Sim.ClearEchoes();
+	Sim.ClearAwakeningEvents();
 
 	const UInnstillingLagring* Settings = UInnstillingLagring::Get();
 	const EMenyskadetall Wanted = Settings ? Settings->GetDamageNumbers() : EMenyskadetall::All;

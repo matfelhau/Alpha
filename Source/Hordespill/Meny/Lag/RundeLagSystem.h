@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "LagRegler.h"
+#include "StortDrag.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "RundeLagSystem.generated.h"
 
@@ -51,6 +52,7 @@ private:
 	FDrapsrekke Streak;
 	FNedtelling Countdown;
 	FPlukkliste Pickups;
+	FStortDrag Pull;
 	FReplikkstyring Voice;
 
 	float LastRunTime = 0.f;

@@ -51,6 +51,8 @@ public:
 	ASlashManager* GetSlashes() const { return Slashes; }
 	APickupManager* GetPickups() const { return Pickups; }
 	AAbilityManager* GetAbilities() const { return Abilities; }
+	/** -HordeBench: fartsmaalingen er i gang. */
+	bool IsBenchmark() const { return BenchCounts.Num() > 0; }
 	/** Gresset som svarer paa elementet. Kan vaere null de foerste rutene. */
 	AMeadowManager* GetMeadow() const { return Meadow; }
 	AGardenManager* GetGarden() const { return Garden; }
