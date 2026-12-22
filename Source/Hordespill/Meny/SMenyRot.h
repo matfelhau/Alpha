@@ -26,6 +26,7 @@ public:
 	void Refresh();
 	virtual void Tick(const FGeometry& Geometry, const double Time, const float DeltaSeconds) override;
 	virtual bool SupportsKeyboardFocus() const override { return true; }
+	virtual const FSlateBrush* GetFocusBrush() const override { return nullptr; }
 	virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 

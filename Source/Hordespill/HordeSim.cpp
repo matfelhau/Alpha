@@ -70,6 +70,7 @@ void FHordeSim::Reset(int32 Seed)
 	States.Reset();
 	Effects.Reset();
 	StruckWaves.Reset();
+	Marks.Reset();
 	EffectStrength = 1.f;
 	PendingWaves.Reset();
 	Dying.Reset();
@@ -590,6 +591,7 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	Push = ClampedDirection * FMath::Min(PushLength, SimMaxPush);
 
 	LoseHealth(State, Damage * State.HurtScale, Source);
+	AddMark(Index, Damage * State.HurtScale, Source, false);
 	State.Flash = 1.f;
 	// Store fiender stopper ikke opp for hvert treff.
 	if (!EnemyKinds::IsLarge(State.Kind)) { State.Stun = SimStunTime; }
@@ -602,6 +604,13 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	}
 	Die(Index, Effect == EHordeEffect::Rooted || On.Root > 0.f);
 	return true;
+}
+
+void FHordeSim::AddMark(int32 Index, float Amount, EHordeDamage Source, bool bBurn)
+{
+	// Other er bosser som tramper, ikke spilleren.
+	if (!bMarking || Amount <= 0.f || Source == EHordeDamage::Other || Marks.Num() >= MaxMarks) { return; }
+	Marks.Add({ Positions[Index], Radii[Index], Amount, Source, bBurn });
 }
 
 void FHordeSim::Die(int32 Index, bool bFlower)
@@ -677,7 +686,18 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 			const float Burned = FMath::Min(H, On.Burn);
 			On.Burn -= Burned;
 			if (!bDamage) { continue; }
-			LoseHealth(States[Index], BurnPerSecond * EffectStrength * Burned, EHordeDamage::Effect);
+			const float Hurts = BurnPerSecond * EffectStrength * Burned;
+			LoseHealth(States[Index], Hurts, EHordeDamage::Effect);
+			if (bMarking)
+			{
+				// Ett tall i sekundet, og resten naar brannen slukker.
+				On.BurnDone += Hurts;
+				if (On.Burn <= 0.f || On.BurnDone >= 0.999f * BurnPerSecond * EffectStrength)
+				{
+					AddMark(Index, On.BurnDone, EHordeDamage::Effect, true);
+					On.BurnDone = 0.f;
+				}
+			}
 			if (States[Index].Health <= 0.f) { Die(Index, On.Root > 0.f); }
 		}
 	}

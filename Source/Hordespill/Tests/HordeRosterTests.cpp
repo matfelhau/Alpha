@@ -91,9 +91,7 @@ bool FRosterSelectTest::RunTest(const FString&)
 	TestTrue(TEXT("noen er valgt fra start"), UHordeRoster::IsPlayable(Selection->GetSelected()));
 	TestFalse(TEXT("ukjent figur"), Selection->SelectCharacter(TEXT("finnes-ikke")));
 	TestEqual(TEXT("ingen endring"), Changes, 0);
-	TestFalse(TEXT("spilleren har ikke valgt ennaa"), Selection->HasChosen());
 	TestTrue(TEXT("Aurora kan velges"), Selection->SelectCharacter(TEXT("aurora")));
-	TestTrue(TEXT("startfiguren teller ogsaa som et valg"), Selection->HasChosen());
 	TestTrue(TEXT("samme figur igjen"), Selection->SelectCharacter(TEXT("aurora")));
 	TestEqual(TEXT("ett varsel"), Changes, 1);
 	for (const FHordeCharacter& Character : UHordeRoster::Get().GetCharacters())

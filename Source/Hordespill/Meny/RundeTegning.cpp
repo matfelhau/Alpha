@@ -76,6 +76,23 @@ void RundeTegning::DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center
 	{
 		Path({ P(-0.9f, 0.f), P(-0.25f, 0.7f), P(0.9f, -0.7f) });
 	}
+	else if (Icon == TEXT("Bell"))
+	{
+		Path({ P(-0.95f, 0.6f), P(-0.68f, 0.25f), P(-0.6f, -0.3f), P(-0.38f, -0.72f), P(0.f, -0.88f), P(0.38f, -0.72f), P(0.6f, -0.3f), P(0.68f, 0.25f), P(0.95f, 0.6f), P(-0.95f, 0.6f) });
+		Arc(P(0.f, 0.72f), 0.2f, 0.25f, 0.75f);
+	}
+	else if (Icon == TEXT("Lantern"))
+	{
+		Path({ P(-0.5f, -0.55f), P(0.5f, -0.55f), P(0.75f, 0.2f), P(0.5f, 0.8f), P(-0.5f, 0.8f), P(-0.75f, 0.2f), P(-0.5f, -0.55f) });
+		Path({ P(-0.3f, -0.55f), P(0.f, -1.05f), P(0.3f, -0.55f) });
+		Path({ P(0.f, -0.1f), P(0.22f, 0.2f), P(0.f, 0.5f), P(-0.22f, 0.2f), P(0.f, -0.1f) });
+		Path({ P(0.f, 0.8f), P(0.f, 1.15f) });
+	}
+	else if (Icon == TEXT("Chest"))
+	{
+		Path({ P(-1.f, -0.1f), P(-1.f, 0.8f), P(1.f, 0.8f), P(1.f, -0.1f), P(-1.f, -0.1f), P(-0.8f, -0.75f), P(0.8f, -0.75f), P(1.f, -0.1f) });
+		Path({ P(0.f, -0.32f), P(0.24f, -0.02f), P(0.f, 0.32f), P(-0.24f, -0.02f), P(0.f, -0.32f) });
+	}
 	else
 	{
 		DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, Radius * 0.6f, Tint);

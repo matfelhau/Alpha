@@ -40,7 +40,7 @@ TArray<FRundeAndel> RundeResultat::GetShares(const TArray<TPair<FString, double>
 	Parts.StableSort([](const FPart& A, const FPart& B) { return A.Exact > B.Exact; });
 	for (const FPart& Part : Parts)
 	{
-		if (Part.Percent > 0) { Shares.Add({ Part.Name, Part.Percent }); }
+		if (Part.Percent > 0) { Shares.Add({ Part.Name, Part.Percent, Part.Exact * Sum / 100.0 }); }
 	}
 	return Shares;
 }
@@ -81,7 +81,11 @@ FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
 {
 	FRundeResultat Result;
 	Result.Time = GameMode.GetRunTime();
-	if (const AIldriPawn* Player = GameMode.GetIldri()) { Result.Element = Player->GetElement(); }
+	if (const AIldriPawn* Player = GameMode.GetIldri()) 
+	{
+		Result.Element = Player->GetElement();
+		Result.Death = Player->GetHits().GetDeath();
+	}
 	if (const APickupManager* Pickups = GameMode.GetPickups()) { Result.Level = Pickups->GetProgress().GetLevel(); }
 	Result.Powerups = GetPowerups(GameMode.GetUpgrades(), Result.Element);
 	const AHordeManager* Horde = GameMode.GetHorde();

@@ -23,7 +23,9 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "InnstillingLagring.h"
+#include "Framework/Application/SlateApplication.h"
 #include "MenyFigurer.h"
+#include "MenyNavigasjon.h"
 #include "MenyPeker.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -47,7 +49,7 @@ namespace MenyActorPriv
 	constexpr float CardLock = 0.35f;
 	constexpr float CurtainSeconds = 0.7f;
 	constexpr float OpenSeconds = 1.4f;
-	/** Paa vei inn blir skjermen svart et oeyeblikk mens figuren paa forsiden byttes med den valgte. */
+	/** Mellom tittelen og hovedmenyen blir skjermen svart et oeyeblikk mens figuren paa forsiden byttes med den valgte. */
 	constexpr float CoverSwap = 0.22f;
 
 	/** Avstand, plass paa skjermen (-1 = venstre kant, 1 = hoeyre) og hoeyden kameraet ser paa. */
@@ -131,6 +133,15 @@ namespace MenyActorPriv
 					SetExampleAbilities(Menu, TArray<FRundeEvne>{ FRundeEvne{ TEXT("Trail"), TEXT("Q"), 8.f, 0.f }, FRundeEvne{ TEXT("Burst"), TEXT("E"), 9.f, 3.6f } });
 					return true;
 				}, true },
+			// Rett etter et treff, med lite liv.
+			{ TEXT("08_low_health"), 0.35f, [](AMenyActor& Menu)
+				{
+					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
+					const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
+					AIldriPawn* Player = GameMode ? GameMode->GetIldri() : nullptr;
+					if (Player && !Player->IsAlive()) { return true; }
+					return Player && Player->TakeHit(FMath::Max(1.f, Player->GetHealth() - 0.18f * Player->GetMaxHealth()), Player->GetActorLocation() + FVector(-80.0, 100.0, 0.0), EHordeKind::Gloamling);
+				}, true },
 			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu)
 				{
 					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
@@ -149,6 +160,7 @@ namespace MenyActorPriv
 					// Rett etter et treff taaler hun alt en liten stund.
 					return Player && !Player->IsAlive();
 				} },
+			{ TEXT("09_result_hits"), 1.f, [](AMenyActor& Menu) { Menu.ShowExampleDeath(); return true; } },
 			{ TEXT("10_back_in_main"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::MainMenu); return true; } },
 			{ TEXT("11_settings"), 2.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Settings); return Menu.GetFlow().GetSide() == EMenyside::Settings; } },
 			{ TEXT("12_updates"), 2.f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Updates); return true; } },
@@ -213,6 +225,11 @@ void AMenyActor::BeginPlay()
 	Result = MakeShared<FRundeResultat>();
 	SAssignNew(Widget, SMenyRot, this);
 	if (GEngine && GEngine->GameViewport) { GEngine->GameViewport->AddViewportWidgetContent(Widget.ToSharedRef(), 50); }
+	if (FSlateApplication::IsInitialized())
+	{
+		OldNavigation = FSlateApplication::Get().GetNavigationConfig();
+		FSlateApplication::Get().SetNavigationConfig(MakeShared<FMenyNavigasjon>());
+	}
 	SetRunActive(false);
 }
 
@@ -220,6 +237,8 @@ void AMenyActor::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (Widget && GEngine && GEngine->GameViewport) { GEngine->GameViewport->RemoveViewportWidgetContent(Widget.ToSharedRef()); }
 	Widget.Reset();
+	if (OldNavigation && FSlateApplication::IsInitialized()) { FSlateApplication::Get().SetNavigationConfig(OldNavigation.ToSharedRef()); }
+	OldNavigation.Reset();
 	Super::EndPlay(Reason);
 }
 
@@ -238,9 +257,9 @@ float AMenyActor::GetCurtain() const
 	using namespace MenyActorPriv;
 	const float Opening = 1.f - FMath::SmoothStep(0.3f, OpenSeconds, OpenTime);
 	const float Swap = CurtainTime > 0.f ? FMath::Clamp(2.2f * (1.f - FMath::Abs(2.f * CurtainTime / CurtainSeconds - 1.f)), 0.f, 1.f) : 0.f;
-	const bool bSwapping = Flow.GetSide() == EMenyside::Entering && !HasChosenFigure() && MenyFigurer::GetCover() != INDEX_NONE && !IsSelected(MenyFigurer::GetCover());
-	const float Entering = bSwapping ? FMath::Clamp(1.3f * (1.f - FMath::Abs(SideTime / CoverSwap - 1.f)), 0.f, 1.f) : 0.f;
-	return FMath::Max3(Opening, Swap, Entering);
+	const bool bSwapping = bCoverSwap && MenyFigurer::GetCover() != INDEX_NONE && !IsSelected(MenyFigurer::GetCover());
+	const float Covering = bSwapping ? FMath::Clamp(1.3f * (1.f - FMath::Abs(SideTime / CoverSwap - 1.f)), 0.f, 1.f) : 0.f;
+	return FMath::Max3(Opening, Swap, Covering);
 }
 
 bool AMenyActor::IsSelected(int32 Index) const
@@ -442,7 +461,7 @@ void AMenyActor::OpenSettings()
 {
 	if (const UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Settings = Storage->Read(); }
 	InUse = Settings;
-	bVolumeChanged = false;
+	bUnsaved = false;
 	TArray<FIntPoint> Windowed;
 	UKismetSystemLibrary::GetSupportedFullscreenResolutions(Resolutions);
 	UKismetSystemLibrary::GetConvenientWindowedResolutions(Windowed);
@@ -454,8 +473,8 @@ void AMenyActor::OpenSettings()
 
 void AMenyActor::CloseSettings()
 {
-	if (!bVolumeChanged) { return; }
-	bVolumeChanged = false;
+	if (!bUnsaved) { return; }
+	bUnsaved = false;
 	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SaveSettings(); }
 }
 
@@ -467,6 +486,9 @@ void AMenyActor::ChangeSetting(EMenyinnstilling Row, int32 Step)
 		return;
 	}
 	Settings.Change(Row, Step, Resolutions);
+	if (Row != EMenyinnstilling::DamageNumbers) { return; }
+	bUnsaved = true;
+	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SetDamageNumbers(Settings.DamageNumbers); }
 }
 
 void AMenyActor::SetVolume(EMenyinnstilling Row, int32 Percent)
@@ -474,7 +496,7 @@ void AMenyActor::SetVolume(EMenyinnstilling Row, int32 Percent)
 	const int32 Before = Settings.GetVolume(Row);
 	Settings.SetVolume(Row, Percent);
 	if (Settings.GetVolume(Row) == Before) { return; }
-	bVolumeChanged = true;
+	bUnsaved = true;
 	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SetVolumes(Settings); }
 }
 
@@ -484,7 +506,7 @@ void AMenyActor::ApplyVideo()
 	if (UInnstillingLagring* Storage = UInnstillingLagring::Get())
 	{
 		Storage->ApplyVideo(Settings);
-		bVolumeChanged = false;
+		bUnsaved = false;
 	}
 	InUse = Settings;
 }
@@ -524,6 +546,7 @@ void AMenyActor::SyncSide()
 	// Med en gang, saa ingen skjerm rekker aa se tiden fra den forrige.
 	if (Flow.GetSide() == LastSide) { return; }
 	if (LastSide == EMenyside::Settings) { CloseSettings(); }
+	bCoverSwap = (LastSide == EMenyside::Title && Flow.GetSide() == EMenyside::Main) || (LastSide == EMenyside::Main && Flow.GetSide() == EMenyside::Title);
 	LastSide = Flow.GetSide();
 	if (LastSide == EMenyside::Settings) { OpenSettings(); }
 	WantedExchange = 0;
@@ -701,6 +724,21 @@ void AMenyActor::TickResult()
 	bResultReady = true;
 }
 
+void AMenyActor::ShowExampleDeath()
+{
+	const float Lives[] = { 64.f, 48.f, 36.f, 22.f, 0.f };
+	Result->Death = FRundeDoed();
+	Result->Death.bSurrounded = true;
+	for (int32 Index = 0; Index < 4; ++Index)
+	{
+		FRundeTreff& Hit = Result->Death.Hits.AddDefaulted_GetRef();
+		Hit.Time = static_cast<float>(Index);
+		Hit.Before = Lives[Index];
+		Hit.After = Lives[Index + 1];
+		Hit.Kind = EHordeKind::Gloamling;
+	}
+}
+
 void AMenyActor::TickCamera(float DeltaSeconds)
 {
 	if (!bResultStaged && (!IsBeforeRun() || bLeavePending || Flow.GetSide() == EMenyside::Entering)) { return; }
@@ -757,17 +795,12 @@ void AMenyActor::BuildPodium(const FString& WeaponModel)
 	}
 }
 
-bool AMenyActor::HasChosenFigure() const
-{
-	const UHordeSelection* Selection = UHordeSelection::Get(this);
-	return Selection && Selection->HasChosen();
-}
-
 int32 AMenyActor::GetCoverNow() const
 {
 	if (bLeavePending) { return INDEX_NONE; }
-	const bool bChosen = HasChosenFigure();
-	const bool bWanted = Flow.IsShowingCover(bChosen) || (!bChosen && Flow.GetSide() == EMenyside::Entering && SideTime < MenyActorPriv::CoverSwap);
+	// Til skjermen er svart, staar den forrige figuren der.
+	const bool bBefore = bCoverSwap && SideTime < MenyActorPriv::CoverSwap;
+	const bool bWanted = Flow.IsShowingCover() != bBefore;
 	return bWanted ? MenyFigurer::GetCover() : INDEX_NONE;
 }
 

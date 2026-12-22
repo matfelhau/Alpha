@@ -561,6 +561,7 @@ void FBossSim::Shoot(const FContext& On, float Angle, float Speed, float Late)
 	Shot.Velocity = Out * Speed;
 	Shot.Radius = BossTuning::OrbRadius;
 	Shot.Damage = BossTuning::OrbDamage;
+	Shot.Kind = View.Kind;
 	Shot.Life = BossTuning::OrbRange / Speed - Late;
 	// Er det fullt, blir moensteret bare glisnere.
 	On.Shots.Add(Shot);
