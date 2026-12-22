@@ -88,7 +88,7 @@ bool FStoryFailedSaveTest::RunTest(const FString&)
 	for (int32 Run = 0; Run < Chapter.Runs.Num(); ++Run) { Result = Clear(*Progress, Run, StoryStars::Cleared); }
 	TestTrue(TEXT("Stjernene beholdes, og spilleren faar vite det"), Progress->GetStory().IsChapterDone(0) && Progress->HasSaveFailed() && !Result.Gift.IsSet());
 	Disk->bRefuse = false;
-	TestTrue(TEXT("Neste endring lagrer alt"), Progress->Grant(1));
+	TestTrue(TEXT("Neste endring lagrer alt"), Progress->GrantGoal(TEXT("Runs1"), 1));
 	Progress = Open(Disk);
 	TestTrue(TEXT("Figuren kommer senest ved neste start"), Progress->GetStory().IsChapterDone(0) && Progress->GetSummons().Characters.FindRef(Figure) == 1 && Progress->GetWallet().Starlight == Chapter.Starlight + 1);
 	return true;
