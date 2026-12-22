@@ -53,28 +53,36 @@ function Meld([string]$tilstand, [string]$tekst) {
 Meld 'pending' 'Bygger og tester på PC-en'
 $ferdig = $false
 try {
-    & "$Unreal\Engine\Build\BatchFiles\Build.bat" HordespillEditor Win64 Development "-Project=$prosjekt" -WaitMutex | Out-Host
+    # Uten -NoHotReloadFromIDE nekter Unreal å bygge mens spillet eller editoren er åpen (Live Coding).
+    & "$Unreal\Engine\Build\BatchFiles\Build.bat" HordespillEditor Win64 Development "-Project=$prosjekt" -WaitMutex -NoHotReloadFromIDE | Out-Host
     if ($LASTEXITCODE -ne 0) {
         Meld 'failure' 'Bygget feilet'; $ferdig = $true
         exit 1
     }
 
     $logg = Join-Path $rot 'Saved\Logs\unreal-sjekk.log'
-    if (Test-Path $logg) { Remove-Item $logg }
-    & "$Unreal\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $prosjekt -unattended -nullrhi -nosplash -nosound -nopause `
-        "-abslog=$logg" "-ExecCmds=Automation RunTests $Tester;Quit" | Out-Host
+    foreach ($forsok in 1, 2) {
+        if (Test-Path $logg) { Remove-Item $logg }
+        & "$Unreal\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $prosjekt -unattended -nullrhi -nosplash -nosound -nopause `
+            "-abslog=$logg" "-ExecCmds=Automation RunTests $Tester;Quit" | Out-Host
+        $kode = $LASTEXITCODE
 
-    # Les loggen i stedet for exit-koden. «Error:» brukes ikke, for Unreals egne selvtester skriver slike linjer.
-    $linjer = @(Get-Content $logg)
-    $resultater = @($linjer | Select-String 'Test Completed\. Result=\{(\w+)\}')
-    $feilet = @($resultater | Where-Object { $_.Matches[0].Groups[1].Value -ne 'Success' })
-    $avsluttet = @($linjer | Select-String 'TEST COMPLETE\. EXIT CODE: 0').Count -gt 0
-    $feilet | ForEach-Object { Write-Host $_.Line }
+        # Resultatet leses fra loggen. «Error:» brukes ikke, for Unreals egne selvtester skriver slike linjer.
+        $linjer = @(Get-Content $logg)
+        $resultater = @($linjer | Select-String 'Test Completed\. Result=\{(\w+)\}')
+        $feilet = @($resultater | Where-Object { $_.Matches[0].Groups[1].Value -ne 'Success' })
+        $avsluttet = @($linjer | Select-String 'TEST COMPLETE\. EXIT CODE: 0').Count -gt 0
+        $feilet | ForEach-Object { Write-Host $_.Line }
+
+        # Unreal kan avslutte normalt uten sluttlinjen. Da prøves testene én gang til. Krasj og røde tester prøves aldri på nytt.
+        if ($avsluttet -or $kode -ne 0 -or $feilet.Count -gt 0 -or $resultater.Count -eq 0) { break }
+        if ($forsok -eq 1) { Write-Host 'Sluttlinjen mangler i loggen. Kjører testene én gang til.' }
+    }
 
     if ($resultater.Count -eq 0) { $tilstand = 'failure'; $tekst = 'Bygget virker, men ingen tester ble kjørt' }
     elseif ($feilet.Count -gt 0) { $tilstand = 'failure'; $tekst = "$($feilet.Count) av $($resultater.Count) tester feilet" }
     elseif (-not $avsluttet) { $tilstand = 'failure'; $tekst = 'Testkjøringen stoppet før den var ferdig' }
-    else { $tilstand = 'success'; $tekst = "Bygget virker, $($resultater.Count) tester er grønne" }
+    else { $tilstand = 'success'; $tekst = "Bygget virker, $($resultater.Count) tester er grønne"; if ($forsok -eq 2) { $tekst += ' på andre forsøk' } }
     Meld $tilstand $tekst; $ferdig = $true
     if ($tilstand -ne 'success') { exit 1 }
 }
