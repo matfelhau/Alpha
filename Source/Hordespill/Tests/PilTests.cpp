@@ -27,4 +27,17 @@ bool FRundePilTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRundePilPlassTest, "Hordespill.Runde.PilerDekkerIkkeHverandre", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FRundePilPlassTest::RunTest(const FString&)
+{
+	const FVector2f Right(1.f, 0.f);
+	const TArray<FVector2f> Boss = { FVector2f(1700.f, 500.f) };
+	TestTrue(TEXT("Alene blir den staaende"), RundePil::Separate(Boss[0], Right, {}).Equals(Boss[0]));
+	const FVector2f Chest = RundePil::Separate(FVector2f(1700.f, 540.f), Right, Boss);
+	TestTrue(TEXT("Samme vei: den andre flytter innover"), Chest.X < Boss[0].X && FVector2f::Distance(Chest, Boss[0]) > 150.f);
+	const FVector2f Far(200.f, 500.f);
+	TestTrue(TEXT("Hver sin vei: ingen flytter"), RundePil::Separate(Far, Right * -1.f, Boss).Equals(Far));
+	return true;
+}
+
 #endif

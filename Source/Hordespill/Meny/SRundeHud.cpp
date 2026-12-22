@@ -105,10 +105,12 @@ namespace RundeHudPriv
 	void DrawArrows(const FPen& Pen, const FRundeVisning& View)
 	{
 		const FVector2f Player(View.Player.X * Pen.W, View.Player.Y * Pen.H);
+		TArray<FVector2f, TInlineAllocator<4>> Taken;
 		for (const FRundePil& Arrow : View.Arrows)
 		{
 			constexpr float Radius = 48.f;
-			const FVector2f Center = RundePil::GetPlace(Player, Arrow.Direction, Pen.W, Pen.H);
+			const FVector2f Center = RundePil::Separate(RundePil::GetPlace(Player, Arrow.Direction, Pen.W, Pen.H), Arrow.Direction, Taken);
+			Taken.Add(Center);
 			const FLinearColor Tint = Arrow.Tint.CopyWithNewOpacity(Pen.Fade);
 			DrawDiamond(Pen.Out, Pen.Layer + 1, Pen.Geometry, Center, Radius, Ink(0.94f * Pen.Fade));
 			DrawDiamondLine(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, Radius, Tint, 2.6f);
