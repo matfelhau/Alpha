@@ -4,6 +4,7 @@
 #include "../Fiender/EnemyKinds.h"
 #include "../HordeRoster.h"
 #include "RunCounter.h"
+#include "RushRecord.h"
 #include "RecordBook.generated.h"
 
 struct FRunRecord;
@@ -56,7 +57,7 @@ struct FRunRecord
 	TArray<FBossFight> Fights;
 	/** false naar runden ble avbrutt. */
 	bool bDied = false;
-	/** En runde i historien har en slutt, og kan ikke vaere rekord for lengste tid. */
+	/** Runden er i historien eller Boss Rush. Den har en slutt, og kan ikke vaere rekord for lengste tid. */
 	bool bStory = false;
 	/** Til den detaljerte statistikken. */
 	FRunTally Tally;
@@ -117,6 +118,7 @@ struct HORDESPILL_API FRecordBook
 	UPROPERTY() TMap<FName, FEnemyRecord> Enemies;
 	UPROPERTY() FBestRun Longest;
 	UPROPERTY() double Seconds = 0.0;
+	UPROPERTY() FRushRecord Rush;
 
 	/** false uten aa endre noe naar runden ikke teller. */
 	bool Add(const FRunRecord& Run, const FDateTime& Now);

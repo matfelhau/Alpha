@@ -174,6 +174,7 @@ void ABossManager::ResetForRun(const FHordePlan& Plan, const FTrainingSetup* Tra
 {
 	if (bIsPartner) { Brain.Repeat(EHordeKind::Count, 0.f); }
 	else if (Training) { Brain.Repeat(Training->Boss, 3.f); }
+	else if (!Plan.bBosses && Plan.Queue.Num() > 0) { Brain.Line(Plan.Queue, Plan.BossTime, Plan.QueuePause); }
 	else if (!Plan.bBosses) { Brain.Repeat(Plan.Boss, Plan.BossTime, true); }
 	else { Brain.StopRepeating(); }
 	bPair = false;

@@ -193,6 +193,47 @@ bool FRecordNewerTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRecordRushTest, "Hordespill.Records.BossRushOverleverEldreUtgave", RecordTest::Flags)
+bool FRecordRushTest::RunTest(const FString&)
+{
+	using namespace RecordTest;
+	const TSharedRef<FLockedDisk> Disk = MakeShared<FLockedDisk>();
+	const FString Main = TEXT("Main");
+	UHordeProgress* Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
+	Progress->OpenHistory(FStatStore(Main, Disk));
+	TestTrue(TEXT("Stengt for en ny spiller"), !Progress->IsRushOpen() && Progress->GetRushBosses().Num() == 0);
+	FRunRecord Run = Make(TEXT("aurora"), 300.f, 400, 0);
+	for (const EHordeKind Boss : RushRules::GetBosses())
+	{
+		Run.KillsByKind[static_cast<int32>(Boss)] = 1;
+		Run.Fights.Add({ Boss, 60.f, true, 250.f });
+	}
+	Progress->BeginRun();
+	Progress->EndRun(Run);
+	TestTrue(TEXT("Aapen naar begge er slaatt"), Progress->IsRushOpen() && Progress->GetRushBosses() == RushRules::GetBosses());
+
+	FRushResult Result;
+	Result.bCleared = true;
+	for (const EHordeKind Boss : RushRules::GetBosses()) { Result.Times.Add({ Boss, 50.f, true }); }
+	Progress->FinishRush(Result, TEXT("juniper"));
+	const float Best = 50.f * Result.Times.Num();
+	TestTrue(TEXT("Ny rekord"), Result.bNewBest && Result.Before.Best == 0.f && Progress->GetRecords().Rush.Best == Best);
+	FRunHistory Read = FStatStore(Main, Disk).Read();
+	TestTrue(TEXT("Den er lagret"), Read.Records.Rush.Best == Best && Read.Records.Rush.GetTime(RecordRules::GetKey(EHordeKind::Bellwether)) == 50.f);
+
+	// En utgave uten Boss Rush tar vare paa filen, og skriver sin egen uten rekordene.
+	const FString Newer = UStatSaveGame::GetNewer(Main, UStatSaveGame::CurrentVersion);
+	const TArray<uint8> Kept = Disk->Files[Main];
+	Disk->Files.Add(Newer, Kept);
+	Read.Records.Rush = FRushRecord();
+	Read.Records.Add(Make(TEXT("lyric"), 60.f, 5, 0), Later);
+	TestTrue(TEXT("Den eldre skriver"), FStatStore(Main, Disk).Write(Read, UStatSaveGame::FirstRush - 1));
+	Read = FStatStore(Main, Disk).Read();
+	TestTrue(TEXT("Rekordene kommer tilbake"), Read.Records.Rush.Best == Best && Read.Records.Rush.Character == TEXT("juniper"));
+	TestEqual(TEXT("og runden fra den eldre er med"), Read.Records.GetRuns(), 2);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRecordLockedTest, "Hordespill.Records.LaastFilSkrivesAldriOver", RecordTest::Flags)
 bool FRecordLockedTest::RunTest(const FString&)
 {

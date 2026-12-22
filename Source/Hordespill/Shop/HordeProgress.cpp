@@ -122,6 +122,31 @@ void UHordeProgress::FinishStory(FStoryResult& Result)
 	if (Chapter && Progress.Story.IsChapterDone(Result.Chapter)) { Result.Gift = GiveCharacter(FName(Chapter->Figure)); }
 }
 
+TArray<EHordeKind> UHordeProgress::GetRushBosses() const
+{
+	TArray<EHordeKind> Bosses = RushRules::GetBosses();
+	Bosses.RemoveAll([this](EHordeKind Boss) { return History.Records.GetEnemy(Boss).Met.GetTicks() == 0; });
+	return Bosses;
+}
+
+bool UHordeProgress::IsRushOpen() const
+{
+	return History.Records.GetEnemy(EHordeKind::Bellwether).Kills > 0 && History.Records.GetEnemy(EHordeKind::MotherLantern).Kills > 0;
+}
+
+void UHordeProgress::FinishRush(FRushResult& Result, FName Character)
+{
+	Result.Before = History.Records.Rush;
+	TArray<FRushWin> Wins;
+	for (const FRushTime& Time : Result.Times)
+	{
+		if (Time.bDefeated) { Wins.Add({ RecordRules::GetKey(Time.Boss), Time.Seconds }); }
+	}
+	if (Wins.Num() == 0) { return; }
+	Result.bNewBest = History.Records.Rush.Add(Wins, Result.bCleared, Character);
+	SaveHistory();
+}
+
 FSummonSaving UHordeProgress::GetSaving() const
 {
 	return Progress.Summons.GetSaving(Progress.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()));
@@ -210,6 +235,7 @@ void UHordeProgress::ShowSample()
 	Records.Characters.Add(TEXT("aurora"), FCharacterRecord{ 15, 692.f, 21904, 9 });
 	Records.Characters.Add(TEXT("lyric"), FCharacterRecord{ 8, 587.f, 10268, 4 });
 	Records.Longest = FBestRun{ TEXT("juniper"), 848.f, 26, 5214, { RecordRules::GetKey(EHordeKind::Bellwether), RecordRules::GetKey(EHordeKind::MotherLantern) } };
+	Records.Rush.Add({ { RecordRules::GetKey(EHordeKind::Bellwether), 42.f }, { RecordRules::GetKey(EHordeKind::MotherLantern), 78.f } }, true, TEXT("juniper"));
 	BestBeforeRun = Records.Longest.Seconds;
 	Records.Seconds = 22320.0;
 	const FDateTime Met(2026, 12, 22);

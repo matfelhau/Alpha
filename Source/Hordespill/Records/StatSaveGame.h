@@ -24,7 +24,9 @@ class HORDESPILL_API UStatSaveGame : public USaveGame
 	GENERATED_BODY()
 
 public:
-	static constexpr int32 CurrentVersion = 1;
+	static constexpr int32 CurrentVersion = 2;
+	/** Den foerste med Boss Rush. */
+	static constexpr int32 FirstRush = 2;
 
 	/** Okes naar innholdet endres slik at en eldre utgave av spillet ikke forstaar det. */
 	UPROPERTY() int32 Version = 0;
@@ -58,6 +60,8 @@ private:
 	};
 
 	UStatSaveGame* Load(const FString& From) const;
+	/** En eldre utgave av spillet skriver filen uten Boss Rush. Da hentes rekordene fra kopien den tok foerst. */
+	void Recover(FRunHistory& History, int32 Version) const;
 	/** Proever kopiene som mangler. true naar alle er lagret. */
 	bool KeepCopies();
 
