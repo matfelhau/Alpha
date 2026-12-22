@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "../HordeSim.h"
 #include "../InstancePool.h"
+#include "FrozenSim.h"
 #include "GameFramework/Actor.h"
 #include "RainSim.h"
 #include "RainManager.generated.h"
@@ -30,7 +31,7 @@ public:
 	void PourHelper(const FVector2f& Center, EHordeDamage Source);
 
 	const FStillwaterSettings& GetStillwater() const { return Puddles.GetStillwater(); }
-	const FFirstFrostSettings& GetFrost() const { return Frost.GetSettings(); }
+	const FFrozenSettings& GetFrost() const { return Frost.GetSettings(); }
 
 protected:
 	virtual void BeginPlay() override;
@@ -51,7 +52,6 @@ private:
 		float Age = 0.f;
 	};
 
-	void HoldFrozen(FHordeSim& Sim) const;
 	void DrawShowers();
 	void DrawPuddles();
 	void DrawLake();
@@ -64,7 +64,7 @@ private:
 	FInstancePool Cones;
 	FDrizzleSettings Drizzle;
 	FPuddleSim Puddles;
-	FFrostSim Frost;
+	FFrozenSim Frost;
 	TArray<FShower> Showers;
 	TArray<FShard> Shards;
 	/** Flatene innsjoeen tegnes med. Regnes ut naar den blir til. */

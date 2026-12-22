@@ -5,6 +5,7 @@
 #include "Components/SceneComponent.h"
 #include "Evner/BlazeManager.h"
 #include "Evner/GardenManager.h"
+#include "Evner/InkManager.h"
 #include "Evner/NightManager.h"
 #include "Evner/PetalManager.h"
 #include "Evner/RainManager.h"
@@ -17,6 +18,7 @@
 #include "HordeRoster.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Meadow/MeadowManager.h"
 #include "Meny/RundeVisning.h"
 #include "Upgrades/UpgradeSim.h"
 
@@ -38,10 +40,13 @@ namespace AbilityLook
 	const FName NightfallName(TEXT("Nightfall"));
 	const FName BorrowedTimeName(TEXT("BorrowedTime"));
 	const FName MidnightName(TEXT("Midnight"));
+	const FName SecondDraftName(TEXT("SecondDraft"));
+	const FName FinalPageName(TEXT("FinalPage"));
 	/** Automatiske kjoeringer venter til hagen er stor nok til aa synes. */
 	constexpr int32 AutoHarvest = 40;
 	constexpr int32 AutoFlashpoint = 12;
 	constexpr int32 AutoFrost = 12;
+	constexpr int32 AutoPage = 12;
 
 	constexpr float PressMemory = 0.15f;
 	constexpr float BurstTime = 0.42f;
@@ -124,6 +129,7 @@ void AAbilityManager::SetUpSlots()
 	const APetalManager* Petals = GameMode ? GameMode->GetPetals() : nullptr;
 	const ARainManager* Rain = GameMode ? GameMode->GetRain() : nullptr;
 	const ANightManager* Night = GameMode ? GameMode->GetNight() : nullptr;
+	const AInkManager* Ink = GameMode ? GameMode->GetInk() : nullptr;
 	for (int32 Index = 0; Index < NumSlots; ++Index)
 	{
 		FSlot& Slot = Slots[Index];
@@ -146,6 +152,8 @@ void AAbilityManager::SetUpSlots()
 		else if (Ability == AbilityLook::FirstFrostName && Rain) { Slot.Cooldown.Length = Rain->GetFrost().Cooldown; }
 		else if (Ability == AbilityLook::BorrowedTimeName && Night) { Slot.Cooldown.Length = Night->GetSettings().Cooldown; }
 		else if (Ability == AbilityLook::MidnightName && Night) { Slot.Cooldown.Length = Night->GetSettings().MidnightCooldown; }
+		else if (Ability == AbilityLook::SecondDraftName && Ink) { Slot.Cooldown.Length = Ink->GetDraft().Cooldown; }
+		else if (Ability == AbilityLook::FinalPageName && Ink) { Slot.Cooldown.Length = Ink->GetPage().Cooldown; }
 		else { continue; }
 		Slot.Ability = Ability;
 	}
@@ -181,6 +189,7 @@ void AAbilityManager::Tick(float DeltaSeconds)
 		if (!bFighting) { return; }
 		const FTrailSettings& Settings = Trail.GetSettings();
 		Horde->HitTrail(Start, End, Settings.Radius * Factors.Area, Settings.Damage * Factors.Damage, Settings.Interval, TrailEffect);
+		if (AMeadowManager* Meadow = GameMode->GetMeadow()) { Meadow->Strike(End, Settings.Radius * Factors.Area, TrailEffect, AMeadowManager::AbilityHeat); }
 	});
 
 	for (int32 Index = 0; Index < NumSlots; ++Index)
@@ -226,6 +235,7 @@ bool AAbilityManager::CanUse(FName Ability, bool bAuto) const
 	if (Ability == AbilityLook::EncoreName) { return GameMode->GetChords()->CanEncore(); }
 	if (Ability == AbilityLook::StillwaterName) { return GameMode->GetRain()->HasRing(); }
 	if (Ability == AbilityLook::FirstFrostName) { return GameMode->GetRain()->HasSoaked(bAuto ? AbilityLook::AutoFrost : 1); }
+	if (Ability == AbilityLook::FinalPageName) { return GameMode->GetInk()->HasInked(bAuto ? AbilityLook::AutoPage : 1); }
 	if (Ability == AbilityLook::MidnightName) { return GameMode->GetNight()->GetSaved() > 0.f && !(bAuto && GameMode->GetNight()->IsSaving()); }
 	if (Ability == AbilityLook::FlashpointName) { return GameMode->GetBlaze()->HasBurning(bAuto ? AbilityLook::AutoFlashpoint : 1); }
 	if (Ability == AbilityLook::HarvestName || Ability == AbilityLook::GoldenHourName) { return GameMode->GetGarden()->GetFlowerCount() >= (bAuto ? AbilityLook::AutoHarvest : 1); }
@@ -259,11 +269,15 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 	else if (Ability == AbilityLook::FirstFrostName) { GameMode->GetRain()->Freeze(Position); }
 	else if (Ability == AbilityLook::BorrowedTimeName) { GameMode->GetNight()->BeginSaving(); }
 	else if (Ability == AbilityLook::MidnightName) { GameMode->GetNight()->Strike(); }
+	else if (Ability == AbilityLook::SecondDraftName) { GameMode->GetInk()->PlaceDouble(Position); }
+	else if (Ability == AbilityLook::FinalPageName) { GameMode->GetInk()->TurnPage(Position); }
 }
 
 void AAbilityManager::UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source)
 {
 	const int32 Hits = Horde.HitBurst(Position, Burst.Radius * Factors.Area, Burst.Damage * Factors.Damage, Burst.Bonus * Factors.Damage, Burst.Knockback, Effect, Source);
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (AMeadowManager* Meadow = GameMode ? GameMode->GetMeadow() : nullptr) { Meadow->Strike(Position, Burst.Radius * Factors.Area, Effect, AMeadowManager::AbilityHeat); }
 	if (Bursts.Num() >= AbilityLook::MaxBursts) { Bursts.RemoveAt(0, EAllowShrinking::No); }
 	Bursts.Add({ Position, Effect, Burst.Radius * Factors.Area, 0.f });
 	Ildri.AddCameraKick(Hits > 0 ? 0.45f : 0.2f);
@@ -283,6 +297,7 @@ void AAbilityManager::UseAssist(FName Ability, const FVector2f& Position, EHorde
 	else if (Ability == AbilityLook::SafeGardenName) { GameMode->GetPetals()->GrowGarden(Position, Source); }
 	else if (Ability == AbilityLook::DrizzleName) { GameMode->GetRain()->PourHelper(Position, Source); }
 	else if (Ability == AbilityLook::NightfallName) { GameMode->GetNight()->SpreadHelper(Position, Source); }
+	else if (Ability == AbilityLook::SecondDraftName) { GameMode->GetInk()->PlaceDouble(Position, Source); }
 }
 
 void AAbilityManager::ShowSlots(float Speed) const

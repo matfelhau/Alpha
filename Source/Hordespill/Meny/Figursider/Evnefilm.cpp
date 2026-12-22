@@ -30,7 +30,7 @@ namespace
 	/** Fiendene staar merket igjen i stedet for aa doe. */
 	bool IsHolding(FName Ability) { return Ability == TEXT("Overgrowth") || Ability == TEXT("SafeGarden") || Ability == TEXT("Stillwater") || Ability == TEXT("BorrowedTime"); }
 	/** Alle som er merket, smeller. */
-	bool IsBlast(FName Ability) { return Ability == TEXT("Flashpoint") || Ability == TEXT("FirstFrost") || Ability == TEXT("Midnight"); }
+	bool IsBlast(FName Ability) { return Ability == TEXT("Flashpoint") || Ability == TEXT("FirstFrost") || Ability == TEXT("Midnight") || Ability == TEXT("FinalPage"); }
 	/** Sekunder hun bruker paa strekket. */
 	float GetTrailTime(FName Ability) { return Ability == TEXT("WildfireDash") ? 0.35f : 1.7f; }
 	bool IsGarden(FName Ability) { return Ability == TEXT("Overgrowth") || Ability == TEXT("Harvest"); }
@@ -85,6 +85,18 @@ namespace
 	FVector2f GetCloud(int32 Drop) { const float Angle = 2.4f * Drop + 0.4f; return FVector2f(FMath::Cos(Angle) * 170.f, FMath::Sin(Angle) * 135.f); }
 	float GetRainTime(int32 Drop) { return 0.45f + 0.42f * Drop; }
 
+	constexpr int32 NumStrokes = 3;
+	constexpr float StrokeReach = 290.f;
+	constexpr float StrokeWidth = 48.f;
+	float GetStrokeTime(int32 Stroke) { return 0.5f + 0.7f * Stroke; }
+	FVector2f GetStrokeWay(int32 Stroke) { const float Angle = -0.35f + 2.2f * Stroke; return FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)); }
+
+	/** Kopien av henne, som sprekker. */
+	const FVector2f Double(150.f, -40.f);
+	constexpr float DoubleTime = 1.7f;
+	constexpr float LureReach = 235.f;
+	const FLinearColor BlackInk(0.012f, 0.008f, 0.02f);
+
 	/** Hun gaar ringen rundt og ender der hun begynte. */
 	constexpr float LakeReach = 190.f;
 	constexpr float LakeTime = 1.7f;
@@ -131,7 +143,7 @@ namespace
 
 bool Evnefilm::Knows(FName Ability)
 {
-	return IsSweep(Ability) || IsGarden(Ability) || IsTrail(Ability) || IsStorm(Ability) || IsBlast(Ability) || Ability == TEXT("Drizzle") || Ability == TEXT("Stillwater") || Ability == TEXT("SafeGarden") || Ability == TEXT("Fireball") || GetRings(Ability).Num() > 0;
+	return IsSweep(Ability) || IsGarden(Ability) || IsTrail(Ability) || IsStorm(Ability) || IsBlast(Ability) || Ability == TEXT("Drizzle") || Ability == TEXT("Stillwater") || Ability == TEXT("SafeGarden") || Ability == TEXT("LongStroke") || Ability == TEXT("SecondDraft") || Ability == TEXT("Fireball") || GetRings(Ability).Num() > 0;
 }
 
 FVector2f Evnefilm::GetEnemy(int32 Index)
@@ -162,6 +174,19 @@ float Evnefilm::GetHitTime(FName Ability, const FVector2f& Offset)
 		}
 		return -1.f;
 	}
+	if (Ability == TEXT("LongStroke"))
+	{
+		for (int32 Stroke = 0; Stroke < NumStrokes; ++Stroke)
+		{
+			const FVector2f Way = GetStrokeWay(Stroke);
+			const float Along = Offset.X * Way.X + Offset.Y * Way.Y;
+			const float Beside = FMath::Abs(Offset.X * Way.Y - Offset.Y * Way.X);
+			if (Along > 0.f && Along < StrokeReach && Beside < StrokeWidth + 12.f) { return GetStrokeTime(Stroke) + 0.2f * Along / StrokeReach; }
+		}
+		return -1.f;
+	}
+	if (Ability == TEXT("SecondDraft")) { return FVector2f::Distance(Offset, Double) < LureReach ? DoubleTime : -1.f; }
+	if (Ability == TEXT("FinalPage")) { return Distance <= BlastReach ? 1.7f : -1.f; }
 	if (Ability == TEXT("Midnight")) { return Distance <= BlastReach ? 1.4f : -1.f; }
 	if (IsBlast(Ability)) { return Distance <= BlastReach ? (Ability == TEXT("FirstFrost") ? 1.2f + Distance / 900.f : 0.7f + Distance / BlastSpeed) : -1.f; }
 	if (Ability == TEXT("Stillwater")) { return Distance < LakeReach ? LakeTime + 0.1f : -1.f; }
@@ -263,6 +288,47 @@ void Evnefilm::Draw(const RundeTegning::FPen& Pen, FName Ability, float Time, co
 			DrawFlower(Ground, ToView(Center, FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * (GardenReach * Grown)), 14.f * Grown, Tint);
 		}
 	}
+	for (int32 Stroke = 0; Ability == TEXT("LongStroke") && Stroke < NumStrokes; ++Stroke)
+	{
+		const float Since = Time - GetStrokeTime(Stroke);
+		if (Since <= 0.f || Since > 0.95f) { continue; }
+		const FVector2f Tip = GetStrokeWay(Stroke) * (StrokeReach * FMath::Min(1.f, Since / 0.2f));
+		const float Shown = 1.f - FMath::Clamp((Since - 0.4f) / 0.55f, 0.f, 1.f);
+		// Bred i midten og tynn i endene, som en pensel.
+		constexpr int32 Bits = 48;
+		for (int32 Bit = 0; Bit < Bits; ++Bit)
+		{
+			const float Wide = 2.f * StrokeWidth * Flat * FMath::Sin(UE_PI * (0.1f + 0.85f * Bit / Bits));
+			RundeTegning::Stroke(Ground, { ToView(Center, Tip * (static_cast<float>(Bit) / Bits)), ToView(Center, Tip * ((Bit + 1.f) / Bits)) }, BlackInk.CopyWithNewOpacity(Shown * Pen.Fade), Wide);
+		}
+		RundeTegning::Stroke(Above(Pen, 4), { Center, ToView(Center, Tip) }, Tint.CopyWithNewOpacity(0.85f * Shown * Pen.Fade), 4.f);
+	}
+	if (Ability == TEXT("SecondDraft") && Time > 0.4f)
+	{
+		const FVector2f Spot = ToView(Center, Double);
+		const FPen Top = Above(Pen, 36);
+		const float Since = Time - DoubleTime;
+		if (Since < 0.f)
+		{
+			DrawGlow(Ground, Spot, FVector2f(70.f, 46.f) * (1.f + 0.15f * FMath::Sin(8.f * Time)), Tint.CopyWithNewOpacity(0.7f));
+			DrawDiamond(Top.Out, Top.Layer, Top.Geometry, Spot, 25.f, BlackInk.CopyWithNewOpacity(Pen.Fade));
+			DrawDiamondLine(Top.Out, Top.Layer + 1, Top.Geometry, Spot, 25.f, Tint.CopyWithNewOpacity(Pen.Fade), 3.f);
+		}
+		else if (Since < 0.5f)
+		{
+			const float Share = Since / 0.5f;
+			DrawGlow(Ground, Spot, FVector2f(LureReach, LureReach * Flat) * Share, Tint.CopyWithNewOpacity(1.f - Share));
+			DrawEllipse(Top, Spot, FVector2f(LureReach, LureReach * Flat) * (0.75f * Share), Tint.CopyWithNewOpacity(1.f - Share), 6.f);
+		}
+	}
+	if (Ability == TEXT("FinalPage"))
+	{
+		// En roed strek over hele siden, og saa er de borte.
+		const float Share = FMath::Clamp((Time - 1.5f) / 0.2f, 0.f, 1.f);
+		const float Shown = 1.f - FMath::Clamp((Time - 1.9f) / 0.4f, 0.f, 1.f);
+		const FVector2f From = Center + FVector2f(-390.f, 95.f);
+		if (Share > 0.f) { RundeTegning::Stroke(Above(Pen, 39), { From, From + FVector2f(780.f, -190.f) * Share }, Tint.CopyWithNewOpacity(Shown * Pen.Fade), 9.f); }
+	}
 	if (Ability == TEXT("Drizzle"))
 	{
 		for (int32 Drop = 0; Drop < NumDrops; ++Drop)
@@ -319,6 +385,8 @@ void Evnefilm::Draw(const RundeTegning::FPen& Pen, FName Ability, float Time, co
 		// De som ikke er truffet, kommer sakte naermere.
 		const float Walk = 1.12f - 0.12f * FMath::Min(Since >= 0.f ? Hit : Time, Length) / Length;
 		FVector2f Spot = Stand * Walk;
+		// Kopien lokker dem til seg.
+		if (Ability == TEXT("SecondDraft") && Hit >= 0.f) { Spot = FMath::Lerp(Spot, Double + (Stand - Double) * 0.4f, FMath::SmoothStep(0.5f, DoubleTime, Time)); }
 		float Alive = FMath::Min(1.f, Time * 4.f) * End;
 		if (Since >= 0.f && !bRooted)
 		{

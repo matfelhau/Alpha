@@ -144,6 +144,31 @@ void ALandskapActor::SetMenuSky(float Amount)
 	Fog->SetFogCutoffDistance(Amount > 0.f ? 100000.f : 0.f);
 }
 
+void ALandskapActor::SetMeadowTexture(UTexture* Burn)
+{
+	if (GrassPaint) { GrassPaint->SetTextureParameterValue(TEXT("Brann"), Burn); }
+	if (GroundPaint) { GroundPaint->SetTextureParameterValue(TEXT("Brann"), Burn); }
+}
+
+void ALandskapActor::UpdateFlowers(TFunctionRef<float(const FVector2f& Position)> Burnt)
+{
+	constexpr float Steps = 12.f;
+	for (FFlowerKind& Flower : Flowers)
+	{
+		bool bChanged = false;
+		for (int32 Index = 0; Index < Flower.Full.Num(); ++Index)
+		{
+			const FTransform& Full = Flower.Full[Index];
+			const uint8 Step = static_cast<uint8>(FMath::RoundToInt32(FMath::Clamp(Burnt(FVector2f(FVector2D(Full.GetLocation()))), 0.f, 1.f) * Steps));
+			if (Step == Flower.Step[Index]) { continue; }
+			Flower.Step[Index] = Step;
+			Flower.Now[Index].SetScale3D(Full.GetScale3D() * (1.0 - Step / Steps));
+			bChanged = true;
+		}
+		if (bChanged) { Flower.Mesh->BatchUpdateInstancesTransforms(0, TArrayView<const FTransform>(Flower.Now), false, false, true); }
+	}
+}
+
 void ALandskapActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -172,9 +197,9 @@ void ALandskapActor::MarkToonActors()
 	}
 }
 
-UInstancedStaticMeshComponent* ALandskapActor::AddModel(const TCHAR* Path, bool bShadow, float CullDistance)
+UInstancedStaticMeshComponent* ALandskapActor::AddModel(const TCHAR* Path, bool bShadow, float CullDistance, bool bTree)
 {
-	UHierarchicalInstancedStaticMeshComponent* Mesh = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
+	UInstancedStaticMeshComponent* Mesh = bTree ? NewObject<UHierarchicalInstancedStaticMeshComponent>(this) : NewObject<UInstancedStaticMeshComponent>(this);
 	Mesh->SetupAttachment(RootComponent);
 	Mesh->SetMobility(EComponentMobility::Movable);
 	Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *(LandskapPriv::Pack + TEXT("Meshes/") + Path)));
@@ -220,7 +245,8 @@ void ALandskapActor::BuildGround()
 		}
 	}
 	Ground->CreateMeshSection(0, Vertices, Triangles, Normals, {}, TArray<FColor>(), {}, false);
-	Ground->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, LandskapPriv::GroundMaterial));
+	GroundPaint = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, LandskapPriv::GroundMaterial), this);
+	Ground->SetMaterial(0, GroundPaint);
 	Ground->SetCastShadow(true);
 }
 
@@ -296,7 +322,14 @@ void ALandskapActor::BuildFlowers()
 				if (Landskap::Path(X, Y) < 0.1f) { Transforms.Add(Place(Random, X, Y, Random.FRandRange(0.9f, 1.4f))); }
 			}
 		}
-		AddModel(*FString::Printf(TEXT("Foliage/SM_Fol_Flower_Clump_%d"), Kind), false, 8000.f)->AddInstances(Transforms, false, true, false);
+		// Uten tre: noen hundre per slag, og de flyttes naar engen brenner.
+		UInstancedStaticMeshComponent* Mesh = AddModel(*FString::Printf(TEXT("Foliage/SM_Fol_Flower_Clump_%d"), Kind), false, 8000.f, false);
+		Mesh->AddInstances(Transforms, false, true, false);
+		FFlowerKind& Flower = Flowers.AddDefaulted_GetRef();
+		Flower.Mesh = Mesh;
+		Flower.Step.Init(0, Transforms.Num());
+		Flower.Now = Transforms;
+		Flower.Full = MoveTemp(Transforms);
 	}
 }
 

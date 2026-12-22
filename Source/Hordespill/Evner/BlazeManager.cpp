@@ -4,6 +4,8 @@
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
 #include "../IldriPawn.h"
+#include "../Meadow/MeadowManager.h"
+#include "FrozenSim.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 
@@ -61,13 +63,7 @@ bool ABlazeManager::HasBurning(int32 Count) const
 {
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
-	if (!Horde) { return false; }
-	const FHordeSim& Sim = Horde->GetSim();
-	for (int32 Index = 0; Index < Sim.Num(); ++Index)
-	{
-		if (Sim.HasEffect(Index, EHordeEffect::Burning) && Sim.IsAlive(Index) && --Count <= 0) { return true; }
-	}
-	return false;
+	return Horde && FFrozenSim::HasAtLeast(Horde->GetSim(), EHordeEffect::Burning, Count);
 }
 
 bool ABlazeManager::Ignite(const FVector2f& Center, EHordeDamage Source)
@@ -121,6 +117,7 @@ void ABlazeManager::Tick(float DeltaSeconds)
 			[&](const FVector2f& Offset, float EnemyRadius) { return IsNearSegment(Offset + Along * 0.5f, Along, Radius + EnemyRadius); }, [](const FHordeHit&) {}, EHordeDamage::Trail);
 		const int32 Steps = FMath::CeilToInt32(Length / BlazeLook::FlameStep);
 		for (int32 Step = 0; Step < Steps && Flames.Num() < BlazeLook::MaxFlames; ++Step) { Flames.Add({ Start + Along * ((Step + 0.5f) / Steps), Radius, 0.f }); }
+		if (AMeadowManager* Meadow = GameMode->GetMeadow()) { Meadow->Strike(Place, Radius, EHordeEffect::Burning, AMeadowManager::AbilityHeat); }
 		LastPlace = Place;
 		// Spilleren flyttes foer dette, saa den siste biten er alt tatt med.
 		bDashing = Ildri->IsDashing();

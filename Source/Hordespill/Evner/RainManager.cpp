@@ -81,28 +81,14 @@ bool ARainManager::HasSoaked(int32 Count) const
 {
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
-	if (!Horde) { return false; }
-	const FHordeSim& Sim = Horde->GetSim();
-	for (int32 Index = 0; Index < Sim.Num(); ++Index)
-	{
-		if (Sim.HasEffect(Index, EHordeEffect::Soaked) && Sim.IsAlive(Index) && --Count <= 0) { return true; }
-	}
-	return false;
+	return Horde && FFrozenSim::HasAtLeast(Horde->GetSim(), EHordeEffect::Soaked, Count);
 }
 
 bool ARainManager::Freeze(const FVector2f& Center)
 {
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
-	const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
-	if (!Horde) { return false; }
-	const FHordeSim& Sim = Horde->GetSim();
-	TArray<FFrostSim::FFrozen> Wet;
-	for (int32 Index = 0; Index < Sim.Num(); ++Index)
-	{
-		if (Sim.HasEffect(Index, EHordeEffect::Soaked) && Sim.IsAlive(Index)) { Wet.Add({ Sim.GetState(Index).Slot, Sim.GetPosition(Index), 0.f }); }
-	}
-	if (Wet.Num() == 0) { return false; }
-	Frost.Begin(Center, MoveTemp(Wet));
+	AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
+	if (!Horde || !Frost.Begin(Horde->GetSim(), EHordeEffect::Soaked, Center)) { return false; }
 	if (AIldriPawn* Ildri = GameMode->GetIldri()) { Ildri->AddCameraKick(RainLook::FreezeKick); }
 	return true;
 }
@@ -113,19 +99,6 @@ void ARainManager::PourHelper(const FVector2f& Center, EHordeDamage Source)
 	if (!GameMode) { return; }
 	const FUpgradeFactors& Factors = GameMode->GetFactors();
 	if (Showers.Num() < RainLook::MaxShowers) { Showers.Add({ Center, Drizzle.HelperRadius * Factors.Area, Drizzle.HelperDamage * Factors.Damage, 0.f, Source, false }); }
-}
-
-void ARainManager::HoldFrozen(FHordeSim& Sim) const
-{
-	TBitArray<> Held;
-	Held.Init(false, FHordeSim::MaxSlots);
-	for (const FFrostSim::FFrozen& One : Frost.GetFrozen()) { Held[One.Slot] = true; }
-	for (int32 Index = 0; Index < Sim.Num(); ++Index)
-	{
-		FHordeEnemyState& State = Sim.EditState(Index);
-		// Bosser og andre store gaar videre, som ved vanlige treff.
-		if (Held[State.Slot] && Sim.IsAlive(Index) && !EnemyKinds::IsLarge(State.Kind)) { State.Stun = FMath::Max(State.Stun, 0.1f); }
-	}
 }
 
 void ARainManager::Tick(float DeltaSeconds)
@@ -198,26 +171,11 @@ void ARainManager::Tick(float DeltaSeconds)
 			[&](const FVector2f& Offset, float EnemyRadius) { return Puddles.IsInLake(Center + Offset, EnemyRadius); }, [](const FHordeHit&) {}, EHordeDamage::Trail);
 	});
 
-	if (Frost.IsRunning())
+	Frost.Step(DeltaSeconds, Horde->GetSim(), Factors.Damage, EHordeDamage::Burst, [&](const FVector2f& Shattered)
 	{
-		FHordeSim& Sim = Horde->GetSim();
-		HoldFrozen(Sim);
-		TBitArray<> Due;
-		Due.Init(false, FHordeSim::MaxSlots);
-		bool bAny = false;
-		Frost.Step(DeltaSeconds, [&](const FFrostSim::FFrozen& One) { Due[One.Slot] = true; bAny = true; });
-		for (int32 Index = 0; bAny && Index < Sim.Num(); ++Index)
-		{
-			// En ny fiende kan ha faatt samme plass. Den er ikke vaat.
-			if (!Due[Sim.GetState(Index).Slot] || !Sim.IsAlive(Index) || !Sim.HasEffect(Index, EHordeEffect::Soaked)) { continue; }
-			const FHordeEnemyState& State = Sim.GetState(Index);
-			const float Damage = Frost.GetSettings().GetDamage(State.MaxHealth, Factors.Damage, EnemyKinds::IsBoss(State.Kind));
-			if (Shards.Num() < RainLook::MaxShards) { Shards.Add({ Sim.GetPosition(Index), 0.f }); }
-			// Horden gir EXP for drapene i neste bilde.
-			Sim.HitOne(Index, FVector2f(0.f, 0.f), Damage, 0.f, EHordeEffect::None, EHordeDamage::Burst);
-		}
-		if (bAny) { Ildri->AddCameraKick(RainLook::ShatterKick); }
-	}
+		if (Shards.Num() < RainLook::MaxShards) { Shards.Add({ Shattered, 0.f }); }
+		Ildri->AddCameraKick(RainLook::ShatterKick);
+	});
 
 	Balls.Begin();
 	Cones.Begin();
@@ -303,7 +261,7 @@ void ARainManager::DrawIce()
 	const FLinearColor Ice = FMath::Lerp(FLinearColor(ElementLook::Foam), FLinearColor(ElementLook::Water), 0.25f);
 	const FLinearColor Bright(ElementLook::Foam);
 	const double Grown = FMath::Min(1.f, Frost.GetAge() / 0.15f);
-	const TConstArrayView<FFrostSim::FFrozen> Frozen = Frost.GetFrozen();
+	const TConstArrayView<FFrozenSim::FFrozen> Frozen = Frost.GetFrozen();
 	for (int32 Index = 0; Index < FMath::Min(Frozen.Num(), RainLook::MaxIce); ++Index)
 	{
 		const FVector Ground(Frozen[Index].Position.X, Frozen[Index].Position.Y, 0.0);
