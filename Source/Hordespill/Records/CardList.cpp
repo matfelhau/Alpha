@@ -18,6 +18,7 @@ const TArray<FCardId>& CardList::All()
 		{ EHordeUpgrade::Potency, EHordeElement::Time },
 		{ EHordeUpgrade::Potency, EHordeElement::Gravity },
 		{ EHordeUpgrade::Potency, EHordeElement::Magnetism },
+		// Ink kommer hit naar en figur kan bruke det. Et kort ingen kan faa, ville gjort samlingen umulig aa fylle.
 		{ EHordeUpgrade::Mend },
 		// De samme som UHordeUpgrades::GetSecondChoices.
 		{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::SecondElement },

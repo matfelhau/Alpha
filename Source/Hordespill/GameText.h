@@ -22,6 +22,20 @@ namespace GameText
 	inline FString LevelUp(int32 Number) { return FString::Printf(TEXT("Level %d!"), Number); }
 	inline FString Fps(int32 Number) { return FString::Printf(TEXT("%d FPS"), Number); }
 
+	// Training Ground
+	inline const TCHAR* const TrainingGround = TEXT("Training Ground");
+	inline const TCHAR* const TrainingEnemy = TEXT("Enemy");
+	inline const TCHAR* const TrainingCount = TEXT("How many");
+	inline const TCHAR* const TrainingBoss = TEXT("Boss");
+	inline const TCHAR* const TrainingLevel = TEXT("Level");
+	inline const TCHAR* const TrainingOff = TEXT("Off");
+	inline const TCHAR* const TrainingStart = TEXT("Start");
+	inline const TCHAR* const TrainingReset = TEXT("Reset");
+	inline const TCHAR* const TrainingKeysChange = TEXT("A / D");
+	inline const TCHAR* const TrainingKey = TEXT("T");
+	inline const TCHAR* const TrainingHint = TEXT("Change training");
+	inline const TCHAR* const DamagePerSecond = TEXT("Damage per second");
+
 	// Bossene
 	inline const TCHAR* const Bellwether = TEXT("The Bellwether");
 	inline const TCHAR* const MotherLantern = TEXT("Mother Lantern");
@@ -86,6 +100,7 @@ namespace GameText
 	inline const TCHAR* const Echo = TEXT("Echo");
 	inline const TCHAR* const Crushed = TEXT("Crushed");
 	inline const TCHAR* const Magnetized = TEXT("Magnetized");
+	inline const TCHAR* const Inked = TEXT("Inked");
 	inline FString Percent(int32 Number) { return FString::Printf(TEXT("%d%%"), Number); }
 	inline FString Times(const FString& Name, int32 Count) { return FString::Printf(TEXT("%s \u00D7%d"), *Name, Count); }
 
@@ -409,6 +424,8 @@ namespace GameText
 	inline FString PotencyGravityText(int32 Percent) { return FString::Printf(TEXT("Crushed enemies in a crowd take %d%% more bonus damage."), Percent); }
 	inline const TCHAR* const PotencyMagnetism = TEXT("Sharp Scrap");
 	inline FString PotencyMagnetismText(int32 Percent) { return FString::Printf(TEXT("Scrap pulled in by Magnetized enemies deals %d%% more damage."), Percent); }
+	inline const TCHAR* const PotencyInk = TEXT("Bold Print");
+	inline FString PotencyInkText(int32 Percent) { return FString::Printf(TEXT("Inked enemies share %d%% more damage."), Percent); }
 	inline FString SecondElementText(const TCHAR* Effect) { return FString::Printf(TEXT("Add a second element. Your attacks also apply %s."), Effect); }
 	inline FString BothEffects(const TCHAR* First, const TCHAR* Second) { return FString::Printf(TEXT("%s + %s"), First, Second); }
 	inline const TCHAR* const Mend = TEXT("Mend");

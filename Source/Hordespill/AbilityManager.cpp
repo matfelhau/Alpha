@@ -3,7 +3,9 @@
 #include "ChordManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "Evner/BlazeManager.h"
 #include "Evner/GardenManager.h"
+#include "Evner/PetalManager.h"
 #include "Evner/TeamSim.h"
 #include "GameFramework/PlayerController.h"
 #include "GameText.h"
@@ -24,8 +26,13 @@ namespace AbilityLook
 	const FName EncoreName(TEXT("Encore"));
 	const FName OvergrowthName(TEXT("Overgrowth"));
 	const FName HarvestName(TEXT("Harvest"));
+	const FName DashName(TEXT("WildfireDash"));
+	const FName FlashpointName(TEXT("Flashpoint"));
+	const FName SafeGardenName(TEXT("SafeGarden"));
+	const FName GoldenHourName(TEXT("GoldenHour"));
 	/** Automatiske kjoeringer venter til hagen er stor nok til aa synes. */
 	constexpr int32 AutoHarvest = 40;
+	constexpr int32 AutoFlashpoint = 12;
 
 	constexpr float PressMemory = 0.15f;
 	constexpr float BurstTime = 0.42f;
@@ -60,6 +67,10 @@ namespace AbilityLook
 		case EHordeEffect::Magnetized:
 			Outer = FLinearColor(ElementLook::Spark);
 			Inner = FLinearColor(ElementLook::Steel);
+			break;
+		case EHordeEffect::Inked:
+			Outer = FLinearColor(ElementLook::Ink);
+			Inner = FLinearColor(ElementLook::Crimson);
 			break;
 		default:
 			Outer = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
@@ -100,6 +111,8 @@ void AAbilityManager::SetUpSlots()
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AChordManager* Chords = GameMode ? GameMode->GetChords() : nullptr;
 	const AGardenManager* Garden = GameMode ? GameMode->GetGarden() : nullptr;
+	const ABlazeManager* Blaze = GameMode ? GameMode->GetBlaze() : nullptr;
+	const APetalManager* Petals = GameMode ? GameMode->GetPetals() : nullptr;
 	for (int32 Index = 0; Index < NumSlots; ++Index)
 	{
 		FSlot& Slot = Slots[Index];
@@ -114,6 +127,10 @@ void AAbilityManager::SetUpSlots()
 		else if (Ability == AbilityLook::EncoreName && Chords) { Slot.Cooldown.Length = Chords->GetSettings().EncoreCooldown; }
 		else if (Ability == AbilityLook::OvergrowthName && Garden) { Slot.Cooldown.Length = Garden->GetOvergrowth().Cooldown; }
 		else if (Ability == AbilityLook::HarvestName && Garden) { Slot.Cooldown.Length = Garden->GetHarvest().Cooldown; }
+		else if (Ability == AbilityLook::DashName && Blaze) { Slot.Cooldown.Length = Blaze->GetDash().Cooldown; }
+		else if (Ability == AbilityLook::FlashpointName && Blaze) { Slot.Cooldown.Length = Blaze->GetFlashpoint().Cooldown; }
+		else if (Ability == AbilityLook::SafeGardenName && Petals) { Slot.Cooldown.Length = Petals->GetGarden().Cooldown; }
+		else if (Ability == AbilityLook::GoldenHourName && Petals) { Slot.Cooldown.Length = Petals->GetStorm().Cooldown; }
 		else { continue; }
 		Slot.Ability = Ability;
 	}
@@ -192,7 +209,8 @@ bool AAbilityManager::CanUse(FName Ability, bool bAuto) const
 {
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (Ability == AbilityLook::EncoreName) { return GameMode->GetChords()->CanEncore(); }
-	if (Ability == AbilityLook::HarvestName) { return GameMode->GetGarden()->GetFlowerCount() >= (bAuto ? AbilityLook::AutoHarvest : 1); }
+	if (Ability == AbilityLook::FlashpointName) { return GameMode->GetBlaze()->HasBurning(bAuto ? AbilityLook::AutoFlashpoint : 1); }
+	if (Ability == AbilityLook::HarvestName || Ability == AbilityLook::GoldenHourName) { return GameMode->GetGarden()->GetFlowerCount() >= (bAuto ? AbilityLook::AutoHarvest : 1); }
 	// Automatiske kjoeringer bruker resten saa snart det er klart.
 	return true;
 }
@@ -215,6 +233,10 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 	else if (Ability == AbilityLook::EncoreName) { GameMode->GetChords()->PlayEncore(); }
 	else if (Ability == AbilityLook::OvergrowthName) { GameMode->GetGarden()->Overgrow(Position); }
 	else if (Ability == AbilityLook::HarvestName) { GameMode->GetGarden()->Harvest(Position); }
+	else if (Ability == AbilityLook::DashName) { GameMode->GetBlaze()->Dash(); }
+	else if (Ability == AbilityLook::FlashpointName) { GameMode->GetBlaze()->Ignite(Position); }
+	else if (Ability == AbilityLook::SafeGardenName) { GameMode->GetPetals()->GrowGarden(Position); }
+	else if (Ability == AbilityLook::GoldenHourName) { GameMode->GetPetals()->RaiseStorm(Position); }
 }
 
 void AAbilityManager::UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, float Crit)
@@ -235,6 +257,8 @@ void AAbilityManager::UseAssist(FName Ability, const FVector2f& Position, EHorde
 	if (Ability == AbilityLook::BurstName) { UseBurst(Position, EffectFor(Element), *Ildri, *Horde, Factors, Source); }
 	else if (Ability == AbilityLook::EncoreName) { GameMode->GetChords()->PlayAssist(Position, TeamRules::HelperRings, Factors.Area, Source); }
 	else if (Ability == AbilityLook::OvergrowthName) { GameMode->GetGarden()->Overgrow(Position, Source); }
+	else if (Ability == AbilityLook::FlashpointName) { GameMode->GetBlaze()->Ignite(Position, Source); }
+	else if (Ability == AbilityLook::SafeGardenName) { GameMode->GetPetals()->GrowGarden(Position, Source); }
 }
 
 void AAbilityManager::ShowSlots(float Speed) const
@@ -262,7 +286,7 @@ void AAbilityManager::ShowSlots(float Speed) const
 			if (Chain > 0) { Ability.Badge = GameText::Chain(Chain); }
 			Ability.Pulse = 1.f - Beat.GetTimeToNext() / Beat.GetBeatLength();
 		}
-		else if (Slot.Ability == AbilityLook::HarvestName) { Ability.Badge = FString::FromInt(GameMode->GetGarden()->GetFlowerCount()); }
+		else if (Slot.Ability == AbilityLook::HarvestName || Slot.Ability == AbilityLook::GoldenHourName) { Ability.Badge = FString::FromInt(GameMode->GetGarden()->GetFlowerCount()); }
 	}
 	Hud->SetAbilities(Shown);
 }
@@ -324,6 +348,15 @@ void AAbilityManager::PushGrowth(const FVector& Ground, double Tall, double Seed
 		const double Lean = 0.45 * FMath::Sin(Seed * 5.0);
 		Cones.Push(Ground + FVector(0.0, 0.0, Tall * 0.45 * Jolt), FVector(15.0, 15.0, Tall * 0.9 * Jolt), LeanOut(Seed * 2.4, Lean), Inner, 0.5f);
 		Balls.Push(Ground + Around(Seed * 2.4, Tall * 0.45 * Lean, Tall * 0.92 * Jolt), FVector(15.0), FQuat::Identity, Outer, 2.2f);
+		break;
+	}
+	case EHordeEffect::Inked:
+	{
+		// En blekkdraape som reiser seg og siger, med en roed strek rundt foten.
+		const double Rise = 1.0 + 0.16 * FMath::Sin(Clock * 6.0 + Seed * 3.0);
+		Balls.Push(Ground + FVector(0.0, 0.0, Tall * 0.22), FVector(Tall * 0.5, Tall * 0.5, Tall * 0.44), FQuat::Identity, Outer, 0.f);
+		Cones.Push(Ground + FVector(0.0, 0.0, Tall * 0.6 * Rise), FVector(Tall * 0.3, Tall * 0.3, Tall * 0.65 * Rise), LeanOut(Seed * 2.4, 0.2), Outer, 0.f);
+		Balls.Push(Ground + FVector(0.0, 0.0, 5.0), FVector(Tall * 0.85, Tall * 0.85, 4.0), FQuat::Identity, Inner, 1.4f);
 		break;
 	}
 	default:

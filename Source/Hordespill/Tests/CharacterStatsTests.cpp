@@ -1,4 +1,5 @@
 #include "../ChordSim.h"
+#include "../Evner/PetalSim.h"
 #include "../GameText.h"
 #include "../HordeRoster.h"
 #include "../Meny/MenyFigurer.h"
@@ -75,6 +76,10 @@ bool FStatsCritTest::RunTest(const FString&)
 	FChordSim Chord;
 	Chord.Play(FVector2f(0.f, 0.f), 1, 0.f, 1.f, 2.f);
 	Chord.Play(FVector2f(0.f, 0.f), 2, 0.f);
+	FPetalRingSim Petals;
+	Petals.Launch(1.f, 2.f);
+	Petals.Launch(1.f);
+	TestTrue(TEXT("Kronbladene ogsaa"), Petals.GetWaves()[0].Power == 2.f && Petals.GetWaves()[1].Power == 1.f);
 	TestTrue(TEXT("Ringen husker det"), Chord.GetRings()[0].Power == 2.f && Chord.GetRings()[1].Power == 1.f);
 	return true;
 }
@@ -98,6 +103,12 @@ bool FStatsReadTest::RunTest(const FString&)
 	TestTrue(TEXT("Elementet endrer angrepet"), Get(CharacterStats::Read(*Aurora, EHordeElement::Sound, FHordeWeaponStats()), EHordeStat::Attack) != Arc.Damage);
 	TestEqual(TEXT("Lyric"), Get(CharacterStats::Read(*Lyric, EHordeElement::Sound, FHordeWeaponStats()), EHordeStat::Attack), FChordSettings().Damage, 0.001f);
 	TestEqual(TEXT("Juniper"), Get(CharacterStats::Read(*Juniper, EHordeElement::Bloom, FHordeWeaponStats()), EHordeStat::Attack), SlashNumbers::GetReap().Damage, 0.001f);
+
+	const FHordeCharacter* Tamsin = Roster.Find(TEXT("tamsin"));
+	const FHordeCharacter* Clementine = Roster.Find(TEXT("clementine"));
+	if (!TestTrue(TEXT("De to neste finnes"), Tamsin && Clementine)) { return false; }
+	TestEqual(TEXT("Flare Kick"), Get(CharacterStats::Read(*Tamsin, EHordeElement::Fire, FHordeWeaponStats()), EHordeStat::Attack), SlashNumbers::GetKick().Damage, 0.001f);
+	TestEqual(TEXT("Petal Ring"), Get(CharacterStats::Read(*Clementine, EHordeElement::Bloom, FHordeWeaponStats()), EHordeStat::Attack), FPetalRingSettings().Damage, 0.001f);
 
 	FHordeWeaponStats Weapon;
 	Weapon.Damage = 1.5f;

@@ -195,7 +195,7 @@ TArray<FRundeHjelper> ATeamManager::GetShown(float Pace) const
 		Card.Id = Helper.Id;
 		Card.Element = Helper.Element;
 		// Navnene i figurlisten er de som staar i menyene.
-		Card.AbilityName = Helper.Ability.ToString();
+		Card.AbilityName = FName::NameToDisplayString(Helper.Ability.ToString(), false);
 		Card.Ability.Icon = Helper.Ability;
 		Card.Ability.Key = TeamLook::Keys[Index];
 		Card.Ability.Cooldown = Helper.Cooldown.Length / Pace;

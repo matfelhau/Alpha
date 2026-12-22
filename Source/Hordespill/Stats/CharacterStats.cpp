@@ -2,6 +2,7 @@
 
 #include "../BeatClock.h"
 #include "../ChordSim.h"
+#include "../Evner/PetalSim.h"
 #include "../HordespillTypes.h"
 #include "../SlashSim.h"
 #include "../Upgrades/UpgradeSim.h"
@@ -33,9 +34,14 @@ TArray<FHordeStatLine> CharacterStats::Read(const FHordeCharacter& Character, EH
 		const FChordSettings Chord;
 		AddAttack(Chord.Damage, 1.f / FBeatClock().GetBeatLength(), Chord.MaxRadius);
 	}
-	else if (Attack == TEXT("RadiantArc") || Attack == TEXT("Reap"))
+	else if (Attack == TEXT("PetalRing"))
 	{
-		const FSlashSettings Slash = Attack == TEXT("Reap") ? SlashNumbers::GetReap() : SlashNumbers::GetArc(Element);
+		const FPetalRingSettings Petals;
+		AddAttack(Petals.Damage, 1.f / Petals.Interval, Petals.EndRadius);
+	}
+	else if (Attack == TEXT("RadiantArc") || Attack == TEXT("Reap") || Attack == TEXT("FlareKick"))
+	{
+		const FSlashSettings Slash = Attack == TEXT("Reap") ? SlashNumbers::GetReap() : Attack == TEXT("FlareKick") ? SlashNumbers::GetKick() : SlashNumbers::GetArc(Element);
 		AddAttack(Slash.Damage, 1.f / Slash.Interval, Slash.Radius);
 	}
 	Lines.Add({ EHordeStat::MoveSpeed, Hordespill::PlayerSpeed / 100.f * Character.Stats.MoveSpeed, 0.f });

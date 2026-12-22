@@ -106,7 +106,7 @@ namespace
 	{
 		FBar Bar;
 		Bar.Value = Amount;
-		for (int32 Index = 0; Index <= static_cast<int32>(EHordeElement::Magnetism); ++Index)
+		for (int32 Index = 0; Index <= static_cast<int32>(EHordeElement::Ink); ++Index)
 		{
 			const EHordeElement Element = static_cast<EHordeElement>(Index);
 			if (Key != RecordRules::GetKey(Element)) { continue; }
