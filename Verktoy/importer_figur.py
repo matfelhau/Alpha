@@ -3,7 +3,7 @@
 Sett HORDE_IMPORT til aurora, lyric, juniper eller vaapen, og kjør:
 UnrealEditor-Cmd.exe <Hordespill.uproject> -run=pythonscript -script="<mappe>/Verktoy/importer_figur.py"
     -unattended -nosplash -AllowCommandletRendering
-FBX-filen skal ha figuren og alle animasjonene. Slett målmappen i Content/Figur før ny kjøring.
+FBX-filen skal ha figuren og alle animasjonene. Slett målmappen i Content/Figur før ny kjøring av en figur. Våpen som finnes, hoppes over.
 """
 import glob
 import os
@@ -26,6 +26,10 @@ FIGURER = {
 VAAPEN = {
     "Heartbreaker": ("vaapen/heartbreaker.fbx", "vaapen/heartbreaker_base_color.png"),
     "LastHarvest": ("vaapen/last-harvest.fbx", "vaapen/last-harvest_base_color.png"),
+    "FirstLight": ("vaapen/first-light.fbx", "vaapen/first-light_base_color.png"),
+    "Dawnless": ("vaapen/dawnless.fbx", "vaapen/dawnless_base_color.png"),
+    "GarageDays": ("vaapen/garage-days.fbx", "vaapen/garage-days_base_color.png"),
+    "Wayside": ("vaapen/wayside.fbx", "vaapen/wayside_base_color.png"),
 }
 HVA = os.environ.get("HORDE_IMPORT", "aurora")
 MAPPE = "/Game/Figur/" + ("Vaapen" if HVA == "vaapen" else FIGURER[HVA][0])
@@ -148,6 +152,8 @@ def importer_figur():
 
 def importer_vaapen():
     for navn, (fil, farger) in VAAPEN.items():
+        if EAL.does_asset_exist(MAPPE + "/" + navn):
+            continue
         valg = unreal.FbxImportUI()
         for felt, verdi in (("automated_import_should_detect_type", False), ("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH),
                             ("import_materials", False), ("import_textures", False), ("import_as_skeletal", False)):
