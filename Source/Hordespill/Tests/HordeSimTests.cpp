@@ -329,6 +329,132 @@ bool FHordeResetTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHordeTouchTest, "Hordespill.Horde.StorFiendeTrefferSelvOmEnLitenErNaermere", HordeSimTest::Flags)
+bool FHordeTouchTest::RunTest(const FString& Parameters)
+{
+	// Rekkevidden er spilleren + fienden + margin: 87 cm for radius 37 og 98 cm for radius 48.
+	FHordeSim Sim(1);
+	for (int32 Index = 0; Index < 400; ++Index) { Sim.AddEnemy(FVector2f(-2800.f + (Index % 20) * 140.f, 400.f + (Index / 20) * 120.f)); }
+	int32 Small = 0;
+	int32 Large = 0;
+	for (int32 Index = 1; Index < Sim.Num(); ++Index)
+	{
+		if (Sim.GetRadius(Index) < Sim.GetRadius(Small)) { Small = Index; }
+		if (Sim.GetRadius(Index) > Sim.GetRadius(Large)) { Large = Index; }
+	}
+	const float SmallRadius = Sim.GetRadius(Small);
+	const float LargeRadius = Sim.GetRadius(Large);
+	TestTrue(TEXT("Testen har ulike stoerrelser"), LargeRadius - SmallRadius > 8.f);
+
+	// Samme froe gir samme rekkefoelge og stoerrelser. Bare de to staar ved spilleren, paa hver sin side.
+	auto Place = [Small, Large](FHordeSim& Out, float SmallDistance, float LargeDistance)
+	{
+		for (int32 Index = 0; Index < 400; ++Index)
+		{
+			const FVector2f Far(2800.f, 2800.f);
+			Out.AddEnemy(Index == Small ? FVector2f(SmallDistance, 0.f) : Index == Large ? FVector2f(-LargeDistance, 0.f) : Far);
+		}
+	};
+	const float Reach = Hordespill::PlayerRadius + 10.f;
+	FHordeSim Pair(1);
+	Place(Pair, Reach + SmallRadius + 2.f, Reach + LargeRadius - 2.f);
+	TestEqual(TEXT("Den store treffer, selv om den lille er naermere"), Pair.FindTouching(HordeSimTest::Center), Large);
+
+	FHordeSim Both(1);
+	Place(Both, Reach + SmallRadius - 2.f, Reach + LargeRadius - 2.f);
+	TestEqual(TEXT("Treffer begge, velges den naermeste"), Both.FindTouching(HordeSimTest::Center), Small);
+
+	FHordeSim None(1);
+	Place(None, Reach + SmallRadius + 2.f, Reach + LargeRadius + 2.f);
+	TestEqual(TEXT("Utenfor rekkevidde treffer ingen"), None.FindTouching(HordeSimTest::Center), static_cast<int32>(INDEX_NONE));
+	return true;
+}
+
+namespace HordeSimTest
+{
+	struct FCrowd
+	{
+		/** Snittavstand fra midten av gruppen. */
+		float Spread = 0.f;
+		float Spacing = 0.f;
+		/** Snittfart per fiende det siste sekundet, cm/s. */
+		float Restlessness = 0.f;
+	};
+
+	/** 60 fiender tett i tett rundt spilleren. */
+	FCrowd RunCrowd(int32 Fps, float Seconds, int32 Seed = 7)
+	{
+		FHordeSim Sim(Seed);
+		for (int32 Index = 0; Index < 60; ++Index)
+		{
+			const float Angle = Index * 2.4f;
+			Sim.AddEnemy(FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * (100.f + 12.f * FMath::Sqrt(static_cast<float>(Index))));
+		}
+		const int32 Frames = FMath::RoundToInt(Seconds * Fps);
+		FCrowd Out;
+		int32 Samples = 0;
+		TArray<FVector2f> Before;
+		for (int32 FrameIndex = 0; FrameIndex < Frames; ++FrameIndex)
+		{
+			const bool bMeasure = FrameIndex >= Frames - Fps;
+			Before.Reset();
+			for (int32 Index = 0; bMeasure && Index < Sim.Num(); ++Index) { Before.Add(Sim.GetPosition(Index)); }
+			Sim.Step(1.f / Fps, Center, true);
+			for (int32 Index = 0; Index < Before.Num(); ++Index, ++Samples) { Out.Restlessness += (Sim.GetPosition(Index) - Before[Index]).Size() * Fps; }
+		}
+		FVector2f Middle(0.f, 0.f);
+		for (int32 Index = 0; Index < Sim.Num(); ++Index) { Middle += Sim.GetPosition(Index) / static_cast<float>(Sim.Num()); }
+		for (int32 Index = 0; Index < Sim.Num(); ++Index) { Out.Spread += (Sim.GetPosition(Index) - Middle).Size() / Sim.Num(); }
+		Out.Spacing = SmallestSpacing(Sim);
+		Out.Restlessness /= FMath::Max(1, Samples);
+		return Out;
+	}
+
+	/** Uroen svinger mye fra froe til froe, saa den maales som snitt av flere. */
+	FCrowd RunCrowds(int32 Fps, float Seconds)
+	{
+		constexpr int32 Seeds = 12;
+		FCrowd Out;
+		Out.Spacing = 10.f;
+		for (int32 Seed = 1; Seed <= Seeds; ++Seed)
+		{
+			const FCrowd Crowd = RunCrowd(Fps, Seconds, Seed);
+			Out.Spacing = FMath::Min(Out.Spacing, Crowd.Spacing);
+			Out.Restlessness += Crowd.Restlessness / Seeds;
+		}
+		return Out;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHordeFrameRateTest, "Hordespill.Horde.SprerSegLiktVedAlleBildefrekvenser", HordeSimTest::Flags)
+bool FHordeFrameRateTest::RunTest(const FString& Parameters)
+{
+	// 0,1 s er midt i utskyvingen, der for mange eller for faa dytt per sekund vises best.
+	// 5 % rommer at stegene ikke er noeyaktig like lange. Uten tidsjustering er avviket 11-21 %.
+	const HordeSimTest::FCrowd Reference = HordeSimTest::RunCrowd(300, 0.1f);
+	for (const int32 Fps : { 30, 60, 120, 500 })
+	{
+		const HordeSimTest::FCrowd Crowd = HordeSimTest::RunCrowd(Fps, 0.1f);
+		AddInfo(FString::Printf(TEXT("SPREDNING %d FPS: %.1f cm mot %.1f ved 300"), Fps, Crowd.Spread, Reference.Spread));
+		TestTrue(FString::Printf(TEXT("Lik spredning ved %d FPS"), Fps), FMath::Abs(Crowd.Spread / Reference.Spread - 1.f) < 0.05f);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHordeCalmTest, "Hordespill.Horde.KlumperOgRisterIkkeVedNoenBildefrekvens", HordeSimTest::Flags)
+bool FHordeCalmTest::RunTest(const FString& Parameters)
+{
+	const HordeSimTest::FCrowd Reference = HordeSimTest::RunCrowds(300, 6.f);
+	for (const int32 Fps : { 30, 60, 120, 500 })
+	{
+		const HordeSimTest::FCrowd Crowd = HordeSimTest::RunCrowds(Fps, 6.f);
+		AddInfo(FString::Printf(TEXT("RO %d FPS: avstand %.2f mot %.2f, uro %.1f cm/s mot %.1f"), Fps, Crowd.Spacing, Reference.Spacing, Crowd.Restlessness, Reference.Restlessness));
+		TestTrue(FString::Printf(TEXT("Klumper seg ikke ved %d FPS"), Fps), Crowd.Spacing > Reference.Spacing - 0.1f);
+		TestTrue(FString::Printf(TEXT("Rister ikke ved %d FPS"), Fps), Crowd.Restlessness < Reference.Restlessness * 1.25f);
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHordeStressTest, "Hordespill.Horde.ToTusenErStabile", HordeSimTest::Flags)
 bool FHordeStressTest::RunTest(const FString& Parameters)
 {
