@@ -178,6 +178,8 @@ namespace GameText
 	inline FString PotencyGravityText(int32 Percent) { return FString::Printf(TEXT("Crushed enemies in a crowd take %d%% more bonus damage."), Percent); }
 	inline const TCHAR* const PotencyMagnetism = TEXT("Sharp Scrap");
 	inline FString PotencyMagnetismText(int32 Percent) { return FString::Printf(TEXT("Scrap pulled in by Magnetized enemies deals %d%% more damage."), Percent); }
+	inline FString SecondElementText(const TCHAR* Effect) { return FString::Printf(TEXT("Add a second element. Your attacks also apply %s."), Effect); }
+	inline FString BothEffects(const TCHAR* First, const TCHAR* Second) { return FString::Printf(TEXT("%s + %s"), First, Second); }
 	inline const TCHAR* const Mend = TEXT("Mend");
 	inline FString MendText(int32 Percent) { return FString::Printf(TEXT("Restore %d%% of your health."), Percent); }
 

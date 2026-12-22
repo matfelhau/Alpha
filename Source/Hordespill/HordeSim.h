@@ -5,6 +5,7 @@
 #include "ElementEffects.h"
 #include "Fiender/EnemyKinds.h"
 #include "HordespillTypes.h"
+#include "ReactionRules.h"
 #include "Math/RandomStream.h"
 #include "Templates/Function.h"
 
@@ -167,12 +168,19 @@ public:
 	/** Ekkoene som har slaatt siden forrige ClearEchoes, hoeyst MaxEchoes. Bare til tegning. */
 	const TArray<FHordeEcho>& GetEchoes() const { return StruckEchoes; }
 	void ClearEchoes() { StruckEchoes.Reset(); }
+	/** Reaksjonene siden forrige ClearReactions, hoeyst MaxReactions. */
+	const TArray<FHordeReactionEvent>& GetReactions() const { return Reactions; }
+	void ClearReactions() { Reactions.Reset(); }
+	static constexpr int32 MaxReactions = 64;
 	static constexpr int32 MaxEchoes = 64;
 	/** Hvor sterke effektene er denne runden: brannskade, skaden fra sjokkboelger og hvor lenge roettene holder. Reset setter 1. */
 	void SetEffectStrength(float Strength) { EffectStrength = FMath::Max(0.f, Strength); }
 	float GetEffectStrength() const { return EffectStrength; }
 	/** Gjelder til det settes paa nytt. Reset endrer det ikke. */
 	void SetHitBonus(const FHordeHitBonus& Bonus) { HitBonus = Bonus; }
+	/** Element nummer to: legges paa i tillegg i alle angrepene til spilleren, men ikke av brann, skrap og andre effekter. Reset roerer den ikke. */
+	void SetSecondEffect(EHordeEffect Effect) { SecondEffect = Effect; }
+	EHordeEffect GetSecondEffect() const { return SecondEffect; }
 	/** Som et treff uten skade. */
 	void ApplyEffect(int32 Index, EHordeEffect Effect);
 
@@ -212,6 +220,7 @@ private:
 	void Die(int32 Index, bool bFlower);
 	/** Brann, sjokkboelger og nedtelling. bDamage = false naar runden er over: effektene toner ut uten aa drepe. */
 	void StepEffects(float H, bool bDamage);
+	void React(int32 Index);
 	/** Kaller Visit(Index) for alle levende som beroerer sirkelen. */
 	template <typename VisitType> void ForEachInCircle(const FVector2f& Center, float Radius, VisitType Visit) const;
 	void RemoveDead();
@@ -229,6 +238,7 @@ private:
 	TArray<FHordeDeath> Deaths;
 	TArray<FHordeWave> StruckWaves;
 	TArray<FHordeEcho> StruckEchoes;
+	TArray<FHordeReactionEvent> Reactions;
 	/** Bare gyldig i steg der bAnyCrushed er satt. */
 	FGravityField Gravity;
 	bool bAnyCrushed = false;
@@ -253,6 +263,7 @@ private:
 	FRandomStream Random;
 	float EffectStrength = 1.f;
 	FHordeHitBonus HitBonus;
+	EHordeEffect SecondEffect = EHordeEffect::None;
 	int32 AliveCount = 0;
 	int32 KillCount = 0;
 	double DamageDone[static_cast<int32>(EHordeDamage::Count)] = {};

@@ -22,6 +22,7 @@
   - Time, Echo: en del av skaden treffer samme fiende én gang til etter to sekunder. Et ekko lager aldri nye ekko. Tallene, og at Aurora kan velge Time, er valgt av Claude
   - Gravity, Crushed: fiender dras sammen, men aldri mot spilleren, og tar mer skade når de står i klynge. Bosser dras ikke. Tallene, og at Aurora kan velge Gravity, er valgt av Claude
   - Magnetism, Magnetized: fiender som dør, etterlater skrap, og levende magnetiserte fiender trekker til seg skrapet og prosjektilene til spilleren. Tallene, og at Aurora kan velge Magnetism, er valgt av Claude
+- Spilleren kan få et element til senere i runden, som et kort ved nytt nivå, og elementene reagerer med hverandre. Første reaksjon: Burning og Rooted får hagen til å brenne. At kortet kommer på det femte valget, at det gir Fire, Sound eller Bloom, og tallene for brannen, er valgt av Claude
 - Angrepene kommer fra kroppen, aldri fra våpenet. Våpen er passive og vises bare på Weapon-fanen
 - Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
 - Ved nytt nivå stopper runden, og spilleren velger ett av tre kort. Hvert kort kan tas flere ganger og blir sterkere

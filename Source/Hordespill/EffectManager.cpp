@@ -115,7 +115,7 @@ void AEffectManager::AddEcho(const FHordeEcho& Echo)
 	if (Echoes.Num() < EffectLook::MaxEchoes) { Echoes.Add({ Echo, 0.f }); }
 }
 
-void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FScrapSim& Scrap)
+void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FScrapSim& Scrap, const FWildfireSim& Wildfire)
 {
 	if (!Balls.Mesh) { return; }
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
@@ -127,6 +127,7 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FS
 	DrawEchoes();
 	DrawScrap(Scrap);
 	DrawFlowers();
+	DrawWildfire(Wildfire);
 	DrawEnemies(Horde);
 	Flush(Balls);
 	Flush(Cones);
@@ -416,6 +417,35 @@ void AEffectManager::DrawFlowers()
 			Push(Balls, Head + Around(Angle, 17.0 * Size, 3.0 * Size), FVector(30.0, 20.0, 7.0) * Size, Rotation, Petal, 0.6f);
 		}
 		Push(Balls, Head + FVector(0.0, 0.0, 5.0 * Size), FVector(15.0, 15.0, 10.0) * Size, FQuat::Identity, Center, 0.8f);
+	}
+}
+
+void AEffectManager::DrawWildfire(const FWildfireSim& Wildfire)
+{
+	using namespace EffectLook;
+	const FLinearColor FlameOuter = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
+	const FLinearColor FlameInner(Hordespill::Yellow);
+	const FLinearColor PetalColor(Coral);
+	for (const FBurningFlower& Fire : Wildfire.GetBurning())
+	{
+		const double Phase = FMath::Frac(Fire.Id * 0.618034) * UE_DOUBLE_TWO_PI;
+		// Blaffer opp, og dabber av den siste biten.
+		const double Strength = FMath::Min(1.f, Fire.Age / 0.15f) * FMath::Clamp((WildfireRules::BurnTime - Fire.Age) / 0.6f, 0.f, 1.f);
+		const FVector Ground(Fire.Position.X, Fire.Position.Y, 0.0);
+		// Flat glo viser hvor det er farlig for fiendene.
+		Push(Balls, Ground + FVector(0.0, 0.0, 1.0), FVector(120.0, 120.0, 6.0) * Strength, FQuat::Identity, FlameOuter, 0.6f);
+		for (int32 Flame = 0; Flame < 3; ++Flame)
+		{
+			const double Angle = Phase + UE_DOUBLE_TWO_PI * Flame / 3.0;
+			const double Tall = (Flame == 0 ? 96.0 : 66.0) * Strength * (1.0 + 0.25 * FMath::Sin(Clock * (16.0 + 3.0 * Flame) + Phase * 5.0));
+			Push(Cones, Ground + Around(Angle, 20.0, Tall * 0.5), FVector(38.0 * Strength, 38.0 * Strength, Tall), LeanOut(Clock * 3.0 + Phase + Flame, 0.18), Flame == 0 ? FlameInner : FlameOuter, 1.7f);
+		}
+		// Kronblader som loeftes av varmen, saa den ikke ligner paa vanlig ild.
+		for (int32 Petal = 0; Petal < 3; ++Petal)
+		{
+			const double Rise = FMath::Frac(Clock * 0.7 + Phase + Petal / 3.0);
+			Push(Balls, Ground + Around(Phase + Petal * 2.1 + Rise * 3.0, 30.0 + 26.0 * Rise, 40.0 + 130.0 * Rise), FVector(17.0, 11.0, 5.0) * (Strength * (1.0 - Rise)), FQuat(FVector::UpVector, Clock * 4.0 + Petal), PetalColor, 1.5f);
+		}
 	}
 }
 

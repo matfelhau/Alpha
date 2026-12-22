@@ -165,6 +165,23 @@ bool FUpgradeCardTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSecondElementCardTest, "Hordespill.Powerups.KortetViserElementNummerTo", UpgradeTest::Flags)
+bool FSecondElementCardTest::RunTest(const FString&)
+{
+	for (const EHordeElement Own : { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom, EHordeElement::Water })
+	{
+		const TArray<EHordeElement> Choices = UHordeUpgrades::GetSecondChoices(Own);
+		TestTrue(TEXT("Aldri sitt eget element"), Choices.Num() >= 2 && !Choices.Contains(Own));
+		for (const EHordeElement Element : Choices)
+		{
+			const FMenyKort Card = UHordeUpgrades::MakeElementCard(Element);
+			TestTrue(TEXT("Navn, tegn og tekst"), !Card.Name.IsEmpty() && Card.Icon == FName(Card.Name) && Card.MaxLevel == 1);
+		}
+	}
+	TestTrue(TEXT("Teksten sier hvilken effekt"), UHordeUpgrades::MakeElementCard(EHordeElement::Bloom).Text.Contains(TEXT("Rooted")));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUpgradeMagnetTest, "Hordespill.Powerups.MagnetHenterLengerUnna", UpgradeTest::Flags)
 bool FUpgradeMagnetTest::RunTest(const FString&)
 {

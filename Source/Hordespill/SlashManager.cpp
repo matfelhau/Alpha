@@ -178,7 +178,10 @@ void ASlashManager::Tick(float DeltaSeconds)
 			const FWeaponAttack Attack = GameMode->GetUpgrades()->GetWeapon().NextAttack();
 			Sim.Strengthen(Attack);
 			bWaveNext = Attack.bWave;
-			Color = SlashLook::ColorOf(Ildri->GetElement());
+			// Med to elementer veksler sveipene mellom fargene.
+			EHordeElement Second = EHordeElement::Fire;
+			bSecondColor = !bSecondColor && GameMode->GetUpgrades()->GetSecondElement(Second);
+			Color = SlashLook::ColorOf(bSecondColor ? Second : Ildri->GetElement());
 			bPetals = UHordeSelection::HasAbility(this, SlashLook::Reap);
 			Ildri->NotifySweep(Direction, Sim.GetStep(), Sim.GetRate());
 		}

@@ -229,6 +229,7 @@ void AHordeManager::ResetForRun()
 	Patterns.Reset(RunSeed);
 	Shots.Reset();
 	Scrap.Reset();
+	Wildfire.Reset();
 	if (Effects) { Effects->ResetForRun(); }
 	if (Bosses) { Bosses->ResetForRun(); }
 	if (Chests) { Chests->ResetForRun(); }
@@ -293,6 +294,19 @@ int32 AHordeManager::HitBurst(const FVector2f& Center, float Radius, float Damag
 	const int32 Hits = Sim.HitBurst(Center, Radius, Damage, Bonus, Knockback, PickEffect(Effect));
 	HandleDeaths();
 	return Hits;
+}
+
+void AHordeManager::HandleReactions(float DeltaSeconds, bool bActive)
+{
+	if (Effects)
+	{
+		for (const FHordeReactionEvent& Event : Sim.GetReactions())
+		{
+			if (Event.Reaction == EHordeReaction::Wildfire) { Wildfire.Ignite(Event.Position, WildfireRules::IgniteRadius, Effects->GetFlowers()); }
+		}
+		Wildfire.Step(DeltaSeconds, Effects->EditFlowers(), Sim, bActive);
+	}
+	Sim.ClearReactions();
 }
 
 void AHordeManager::HandleDeaths()
@@ -381,6 +395,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 	if (Bosses && FixedPopulation < 0 && GameMode) { Bosses->BeforeStep(DeltaSeconds, GameMode->GetRunTime(), PlayerPosition, bChase, Sim, Shots, Ildri); }
 	Sim.Step(DeltaSeconds, PlayerPosition, bChase);
 	Scrap.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), Sim, bChase);
+	HandleReactions(FMath::Min(DeltaSeconds, HordeMaxShotFrame), bChase);
 	HandleDeaths();
 
 	if (bChase)
@@ -399,7 +414,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 	{
 		for (const FHordeWave& Wave : Sim.GetWaves()) { Effects->AddWave(Wave); }
 		for (const FHordeEcho& Echo : Sim.GetEchoes()) { Effects->AddEcho(Echo); }
-		Effects->Update(DeltaSeconds, Sim, Scrap);
+		Effects->Update(DeltaSeconds, Sim, Scrap, Wildfire);
 	}
 	Sim.ClearWaves();
 	Sim.ClearEchoes();
