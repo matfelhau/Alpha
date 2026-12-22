@@ -21,6 +21,12 @@ namespace GameText
 	// Bossene
 	inline const TCHAR* const Bellwether = TEXT("The Bellwether");
 	inline const TCHAR* const MotherLantern = TEXT("Mother Lantern");
+	inline const TCHAR* const HornCharge = TEXT("Horn Charge");
+	inline const TCHAR* const BellToll = TEXT("Bell Toll");
+	inline const TCHAR* const LanternRings = TEXT("Lantern Rings");
+	inline const TCHAR* const LanternSpiral = TEXT("Lantern Spiral");
+	inline const TCHAR* const BroodCall = TEXT("Brood Call");
+	inline FString BossPhase(int32 Phase, int32 Phases) { return FString::Printf(TEXT("Phase %d of %d"), Phase, Phases); }
 	inline FString BossArrives(const FString& Name) { return FString::Printf(TEXT("%s approaches"), *Name); }
 
 	/** «The Bellwether in 1:18» under tiden. */
@@ -129,6 +135,10 @@ namespace GameText
 	inline const TCHAR* const LevelUpTitle = TEXT("Level Up");
 	inline const TCHAR* const ChooseUpgrade = TEXT("Choose an upgrade");
 	inline const TCHAR* const KeysCards = TEXT("1 / 2 / 3");
+	// Kisten fra en boss
+	inline const TCHAR* const BossChest = TEXT("Boss Chest");
+	inline FString BossDefeated(const FString& Name) { return FString::Printf(TEXT("%s Defeated"), *Name); }
+	inline const TCHAR* const Continue = TEXT("Continue");
 	inline const TCHAR* const NewUpgrade = TEXT("New");
 
 	// Powerup-kortene. Percent er det ett nivaa gir.

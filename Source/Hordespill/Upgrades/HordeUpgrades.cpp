@@ -101,10 +101,13 @@ TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count)
 	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index) { Levels[Index] = Sim.GetTaken(static_cast<EHordeUpgrade>(Index)); }
 	TArray<FMenyKort> Cards;
 	int32 MendLevels = 0;
-	for (const EHordeUpgrade Card : Sim.GrantRandom(Count))
+	for (const FUpgradeOffer& Gift : Sim.GrantRandom(Count))
 	{
-		Cards.Add(MakeCard(Card, GetElement(), Levels[static_cast<int32>(Card)]++));
-		MendLevels += Card == EHordeUpgrade::Mend ? 1 : 0;
+		int32& Level = Levels[static_cast<int32>(Gift.Card)];
+		FMenyKort& Card = Cards.Add_GetRef(MakeCard(Gift.Card, GetElement(), Level, Gift.GetLevels()));
+		Card.Stars = Gift.Stars;
+		Level += Gift.GetLevels();
+		MendLevels += Gift.Card == EHordeUpgrade::Mend ? Gift.GetLevels() : 0;
 	}
 	Apply(MendLevels);
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP utdelt=%d"), Cards.Num());

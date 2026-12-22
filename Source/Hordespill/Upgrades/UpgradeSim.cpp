@@ -59,11 +59,9 @@ void FUpgradeSim::DrawStars()
 	TArray<int32> Open;
 	for (int32 Index = 0; Index < Offer.Num(); ++Index)
 	{
-		const float Roll = Random.FRand();
-		const int32 Most = GetMaxStars(Offer[Index].Card);
-		Offer[Index].Stars = FMath::Min(Most, Roll < Five ? 5 : Roll < Five + UpgradeRules::FourStars ? 4 : 3);
+		Offer[Index].Stars = RollStars(Offer[Index].Card, Five);
 		bFive |= Offer[Index].Stars == 5;
-		if (Most == 5) { Open.Add(Index); }
+		if (GetMaxStars(Offer[Index].Card) == 5) { Open.Add(Index); }
 	}
 	// Har ingen av kortene plass til tre nivaaer, venter garantien til neste tilbud.
 	if (!bFive && WithoutFive + 1 >= UpgradeRules::FiveStarsBy && Open.Num() > 0)
@@ -87,17 +85,33 @@ bool FUpgradeSim::Choose(int32 Index, FUpgradeOffer& OutTaken)
 	return true;
 }
 
-TArray<EHordeUpgrade> FUpgradeSim::GrantRandom(int32 Count)
+TArray<FUpgradeOffer> FUpgradeSim::GrantRandom(int32 Count)
 {
-	TArray<EHordeUpgrade> Granted;
+	TArray<FUpgradeOffer> Granted;
 	for (int32 Number = 0; Number < Count; ++Number)
 	{
 		const TArray<EHordeUpgrade> Deck = GetDeck();
-		const EHordeUpgrade Card = Deck.Num() > 0 ? Deck[Random.RandRange(0, Deck.Num() - 1)] : EHordeUpgrade::Mend;
-		++Taken[static_cast<int32>(Card)];
-		Granted.Add(Card);
+		TArray<EHordeUpgrade> Fresh;
+		for (const EHordeUpgrade Card : Deck)
+		{
+			bool bNew = true;
+			for (const FUpgradeOffer& Given : Granted) { bNew &= Given.Card != Card; }
+			if (bNew) { Fresh.Add(Card); }
+		}
+		const TArray<EHordeUpgrade>& From = Fresh.Num() > 0 ? Fresh : Deck;
+		FUpgradeOffer Gift;
+		Gift.Card = From.Num() > 0 ? From[Random.RandRange(0, From.Num() - 1)] : EHordeUpgrade::Mend;
+		Gift.Stars = RollStars(Gift.Card, UpgradeRules::FiveStars);
+		Taken[static_cast<int32>(Gift.Card)] += Gift.GetLevels();
+		Granted.Add(Gift);
 	}
 	return Granted;
+}
+
+int32 FUpgradeSim::RollStars(EHordeUpgrade Card, float Five)
+{
+	const float Roll = Random.FRand();
+	return FMath::Min(GetMaxStars(Card), Roll < Five ? 5 : Roll < Five + UpgradeRules::FourStars ? 4 : 3);
 }
 
 FUpgradeFactors FUpgradeSim::GetFactors() const
