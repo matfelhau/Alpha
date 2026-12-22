@@ -36,6 +36,8 @@ struct FIldriFigureState
 	float FlameLit = 1.f;
 	/** Characters: spiller hennes egne bevegelser mellom rundene av Idle. */
 	bool bLively = false;
+	/** Stiller seg opp en gang og holder posituren. Uten klippet staar hun som ellers. */
+	bool bReveal = false;
 	bool bAlive = true;
 };
 
@@ -125,6 +127,8 @@ private:
 	bool bCanBlink = false;
 	bool bClothDrawn = false;
 	FFigurHvile Resting;
+	/** Sekunder inn i Reveal. */
+	double RevealTime = 0.0;
 	TArray<double> ActLengths;
 	float Yaw = 0.f;
 	float StepRest = 0.f;

@@ -57,6 +57,8 @@ namespace MenyFigurer
 	/** Navnet paa en evne uten elementet, f.eks. Trail. Tomt naar den ikke finnes. */
 	HORDESPILL_API FString GetAbilityName(FName Id);
 	HORDESPILL_API FString GetElementName(EHordeElement Element);
+	/** Vaapentypen slik den heter i menyene. */
+	HORDESPILL_API FString GetWeaponKind(EHordeHold Hold);
 	/** Navnet paa effekten elementet legger paa fienden. */
 	HORDESPILL_API const TCHAR* GetEffectName(EHordeElement Element);
 	HORDESPILL_API FLinearColor GetTint(EHordeElement Element);

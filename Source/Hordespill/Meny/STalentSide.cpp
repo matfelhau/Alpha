@@ -177,6 +177,7 @@ int32 STalentSide::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, co
 	DrawChange(Pen, 3, Shown.LevelThree, Shown.Level, 436.f);
 	DrawChange(Pen, 5, Shown.LevelFive, Shown.Level, 472.f);
 	DrawButton(Pen, View);
+	if (View.bSaveFailed) { Put(Pen, GameText::SaveFailed, Body(18.f, EWeight::SemiBold), 2.f, ButtonTop + ButtonHeight + 22.f, EAlign::Left, Gold()); }
 	return Layer + 5;
 }
 

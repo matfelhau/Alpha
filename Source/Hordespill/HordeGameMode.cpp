@@ -253,7 +253,8 @@ void AHordeGameMode::CountDamage(FRunRecord& Run) const
 
 void AHordeGameMode::RewardRun()
 {
-	if (bRewarded || bPractice || !Menu) { return; }
+	// Trening gir verken Starlight eller rekorder, og bruker ikke opp boons.
+	if (bRewarded || bRunIsTraining || !Menu) { return; }
 	bRewarded = true;
 	UHordeProgress* Progress = UHordeProgress::Get(this);
 	if (!Progress) { return; }
@@ -311,8 +312,6 @@ void AHordeGameMode::RestartRun()
 {
 	// En runde som avbrytes fra pausen, teller ogsaa.
 	RewardRun();
-	// Oppsettet kan byttes foer runden er slutt, saa den nye husker selv hva den er.
-	bPractice = bTraining;
 	RunTime = 0.f;
 	bRunOver = false;
 	bRewarded = false;
@@ -333,6 +332,7 @@ void AHordeGameMode::RestartRun()
 	Team->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
+	bRunIsTraining = bTraining;
 	PreparePlayer();
 	if (bTraining)
 	{
@@ -347,7 +347,7 @@ void AHordeGameMode::RestartRun()
 
 void AHordeGameMode::PreparePlayer()
 {
-	UHordeProgress* Progress = Menu ? UHordeProgress::Get(this) : nullptr;
+	UHordeProgress* Progress = Menu && !bTraining ? UHordeProgress::Get(this) : nullptr;
 	const TConstArrayView<EHordeUpgrade> Boons = Progress ? TConstArrayView<EHordeUpgrade>(Progress->BeginRun()) : TConstArrayView<EHordeUpgrade>();
 	// Foerst, saa figuren starter med riktig liv.
 	Upgrades->ResetForRun(Boons);

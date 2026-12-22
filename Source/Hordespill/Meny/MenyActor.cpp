@@ -18,6 +18,7 @@
 #include "../IldriPawn.h"
 #include "../LandskapActor.h"
 #include "../PickupManager.h"
+#include "../Shop/HordeProgress.h"
 #include "../Upgrades/HordeUpgrades.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
@@ -450,7 +451,10 @@ FTalentVisning AMenyActor::GetTalents() const
 {
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
 	if (!Figures.IsValidIndex(ShownFigure) || Figures[ShownFigure].bUndecided) { return FTalentVisning(); }
-	return FTalentVisning::Read(Figures[ShownFigure].Id, MenyFigurer::GetAbilities(UHordeSelection::Get(this), ShownFigure), TalentBook, TalentEmbers, ShownTalent, bTalentSample);
+	const UHordeProgress* Progress = bTalentSample ? nullptr : UHordeProgress::Get(this);
+	FTalentVisning View = FTalentVisning::Read(Figures[ShownFigure].Id, MenyFigurer::GetAbilities(UHordeSelection::Get(this), ShownFigure), Progress ? Progress->GetTalents() : SampleTalents, Progress ? Progress->GetWallet().Embers : SampleEmbers, ShownTalent, bTalentSample);
+	View.bSaveFailed = Progress && Progress->HasSaveFailed();
+	return View;
 }
 
 void AMenyActor::MarkTalent(int32 Index)
@@ -463,17 +467,18 @@ void AMenyActor::UpgradeTalent()
 	const FTalentVisning View = GetTalents();
 	if (!View.Rows.IsValidIndex(View.Marked)) { return; }
 	const FName Figure = MenyFigurer::All()[ShownFigure].Id;
-	if (TalentBook.Upgrade(Figure, View.Marked, TalentEmbers, View.Rows[View.Marked].bReady))
+	UHordeProgress* Progress = bTalentSample ? nullptr : UHordeProgress::Get(this);
+	if (Progress && Progress->UpgradeTalent(Figure, View.Marked))
 	{
-		UE_LOG(LogMeny, Display, TEXT("MENY talent=%s/%d nivaa=%d"), *Figure.ToString(), View.Marked, TalentBook.GetLevel(Figure, View.Marked));
+		UE_LOG(LogMeny, Display, TEXT("MENY talent=%s/%d nivaa=%d"), *Figure.ToString(), View.Marked, Progress->GetTalents().GetLevel(Figure, View.Marked));
 	}
 }
 
 void AMenyActor::ShowSampleTalents(const TArray<int32>& Levels, int32 Embers)
 {
 	bTalentSample = true;
-	TalentEmbers = Embers;
-	for (int32 Index = 0; Index < Levels.Num(); ++Index) { TalentBook.SetLevel(MenyFigurer::All()[ShownFigure].Id, Index, Levels[Index]); }
+	SampleEmbers = Embers;
+	for (int32 Index = 0; Index < Levels.Num(); ++Index) { SampleTalents.SetLevel(MenyFigurer::All()[ShownFigure].Id, Index, Levels[Index]); }
 }
 
 void AMenyActor::OpenSettings()
@@ -995,6 +1000,7 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 		State.FacingYaw = 180.f + View.Yaw; // mot kameraet
 		State.FlameLit = 0.f;
 		State.bLively = true;
+		State.bReveal = bViewed && View.bReveal;
 		Preview->UpdateFigure(State, DeltaSeconds);
 		return;
 	}
@@ -1012,7 +1018,7 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 		Wide[Order[1]] = 1.0;
 		const FQuat Upright = FRotationMatrix::MakeFromZY(Long, Wide).ToQuat().Inverse();
 		const double Scale = 190.0 / FMath::Max(Bounds.BoxExtent.GetMax() * 2.0, 0.01);
-		const FQuat Rotation = FQuat(FRotator(0.0, 0.0, 18.0)) * FQuat(FRotator(0.0, 32.0 * FMath::Sin(Clock * 0.6), 0.0)) * Upright;
+		const FQuat Rotation = FQuat(FRotator(0.0, 0.0, 18.0)) * FQuat(FRotator(0.0, View.Yaw + 32.0 * FMath::Sin(Clock * 0.6), 0.0)) * Upright;
 		Podium->SetWorldScale3D(FVector(Scale));
 		Podium->SetWorldLocationAndRotation(FVector(0.0, 0.0, 122.0 + 5.0 * FMath::Sin(Clock * 1.3)) - Rotation.RotateVector(Bounds.Origin * Scale), Rotation);
 	}
