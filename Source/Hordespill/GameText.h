@@ -58,8 +58,8 @@ namespace GameText
 	inline const TCHAR* const Distance = TEXT("Distance");
 	/** Under navnet paa en boss som ikke ble slaatt. */
 	inline const TCHAR* const StillStanding = TEXT("Not defeated");
-	inline FString DefeatedIn(const FString& Time) { return FString::Printf(TEXT("Defeated in %s"), *Time); }
-	inline FString ThanLastRun(const FString& Time, bool bLonger) { return FString::Printf(TEXT("%s %s than your last run"), *Time, bLonger ? TEXT("longer") : TEXT("shorter")); }
+	inline FString DefeatedIn(const FString& Length) { return FString::Printf(TEXT("Defeated in %s"), *Length); }
+	inline FString ThanLastRun(const FString& Length, bool bLonger) { return FString::Printf(TEXT("%s %s than your last run"), *Length, bLonger ? TEXT("longer") : TEXT("shorter")); }
 
 	// Hint i starten
 	inline const TCHAR* const MoveHint = TEXT("WASD or arrow keys to move   \u2022   Attacks fire on their own");
