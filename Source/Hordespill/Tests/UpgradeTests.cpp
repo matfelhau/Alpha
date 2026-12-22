@@ -124,12 +124,13 @@ bool FUpgradeFactorTest::RunTest(const FString&)
 	Sim.Reset(3);
 	UpgradeTest::TakeFirst(Sim, UpgradeTest::NumLeveled * UpgradeRules::MaxLevel);
 	const FUpgradeFactors Full = Sim.GetFactors();
-	TestEqual(TEXT("Power"), Full.Damage, 2.f, 0.001f);
-	TestEqual(TEXT("Tempo"), Full.AttackSpeed, 1.6f, 0.001f);
+	// Alle settene er ogsaa fulle her, se CardSets.h.
+	TestEqual(TEXT("Power"), Full.Damage, 2.f * SetRules::Damage, 0.001f);
+	TestEqual(TEXT("Tempo"), Full.AttackSpeed, 1.6f * SetRules::AttackSpeed, 0.001f);
 	TestEqual(TEXT("Reach"), Full.Area, 1.75f, 0.001f);
 	TestEqual(TEXT("Swift"), Full.MoveSpeed, 1.4f, 0.001f);
 	TestEqual(TEXT("Magnet"), Full.PickupRadius, 2.5f, 0.001f);
-	TestEqual(TEXT("Vitality"), Full.MaxHealth, 2.f, 0.001f);
+	TestEqual(TEXT("Vitality"), Full.MaxHealth, 2.f * SetRules::MaxHealth, 0.001f);
 	TestEqual(TEXT("Potency"), Full.EffectStrength, 2.25f, 0.001f);
 
 	FUpgradeSim One;
