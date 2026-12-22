@@ -227,9 +227,11 @@ namespace
 	FStatGruppe MakeCards(const FStatBook& Stats)
 	{
 		const double Choices = Stats.Get(ERunSum::Choices);
+		// Auto Pick bruker ingen tid.
+		const double ByHand = Stats.Get(ERunSum::PickedLeft) + Stats.Get(ERunSum::PickedMiddle) + Stats.Get(ERunSum::PickedRight);
 		FStatGruppe Group;
 		Group.Name = GameText::Cards;
-		Group.Numbers = { { Number(Choices), Txt::CardsPicked }, { Number(Stats.Get(ERunSum::Stars)), Txt::StarsCollected }, { Number(Stats.Get(ERunSum::FiveStars)), Txt::FiveStarCards }, { Txt::ShortSeconds(Per(Stats.Get(ERunSum::ChoiceSeconds), Choices)), Txt::PerChoice } };
+		Group.Numbers = { { Number(Choices), Txt::CardsPicked }, { Number(Stats.Get(ERunSum::Stars)), Txt::StarsCollected }, { Number(Stats.Get(ERunSum::FiveStars)), Txt::FiveStarCards }, { Txt::ShortSeconds(Per(Stats.Get(ERunSum::ChoiceSeconds), ByHand)), Txt::PerChoice } };
 
 		TArray<FBar> Picked;
 		TArray<FBar> Rates;

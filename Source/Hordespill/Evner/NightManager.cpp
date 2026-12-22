@@ -128,7 +128,7 @@ void ANightManager::Tick(float DeltaSeconds)
 		if (Night.TickTrigger(DeltaSeconds, bTarget, Factors.AttackSpeed))
 		{
 			const FVector Direction = (Target - Body).GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector);
-			Night.Launch(Place, FVector2f(FVector2D(Direction)), Factors.Area * GameMode->GetUpgrades()->GetWeapon().NextAttack().Area);
+			Night.Launch(Place, FVector2f(FVector2D(Direction)), Factors.Area * GameMode->GetUpgrades()->GetWeapon().NextAttack().Area, GameMode->RollCrit());
 			Ildri->NotifyCast(Direction);
 		}
 	}
@@ -138,7 +138,7 @@ void ANightManager::Tick(float DeltaSeconds)
 		const bool bSave = Borrow.IsSaving() && !Fan.bHelper;
 		TBitArray<> Before;
 		if (bSave) { Before = Fan.Struck; }
-		const float Damage = Settings.Damage * Factors.Damage;
+		const float Damage = Settings.Damage * Factors.Damage * Fan.Strength;
 		const float Knockback = Settings.Knockback * (Fan.bHelper ? 1.f : GameMode->GetUpgrades()->GetWeapon().GetKnockback());
 		Horde->HitInCircle(FVector(Fan.Center.X, Fan.Center.Y, 0.0), Reach, bSave ? 0.f : Damage, Knockback, bSave ? EHordeEffect::None : EHordeEffect::Echo, Fan.Struck,
 			[&Fan](const FVector2f& Offset, float EnemyRadius) { return FNightfallSim::IsInFan(Fan, Offset, EnemyRadius); }, [&bHit](const FHordeHit&) { bHit = true; }, Fan.bHelper ? HelperSource : EHordeDamage::Basic);

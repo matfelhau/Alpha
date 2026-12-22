@@ -66,8 +66,10 @@ private:
 	void Fuse();
 	void OnChoice(EKortvalg Choice, int32 Index);
 	void OnPicked(int32 Index);
-	/** Tar kortet og lar det virke. true naar det naadde toppen. */
-	bool Take(int32 Index);
+	/** Tar kortet og lar det virke. true naar det naadde toppen. bByPlayer er false naar Auto Pick valgte. */
+	bool Take(int32 Index, bool bByPlayer = true);
+	/** Forteller statistikken hvilke kort som ligger framme. */
+	void CountOffer();
 	void ShowOffer();
 	/** Tar kortene etter listen til spilleren, uten aa stoppe runden. */
 	void PickForPlayer();

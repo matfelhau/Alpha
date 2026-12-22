@@ -36,6 +36,7 @@ AHordeGameMode* UHordeUpgrades::GetGameMode() const
 void UHordeUpgrades::ResetForRun(TConstArrayView<EHordeUpgrade> Boons)
 {
 	Sim.Reset(FMath::Rand());
+	OfferedAt = 0.0;
 	for (const EHordeUpgrade Boon : Boons) { Sim.Grant(Boon); }
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const FHordeWeapon* Equipped = Selection ? Selection->GetWeapon(Selection->GetSelected().Id) : nullptr;
@@ -136,7 +137,8 @@ void UHordeUpgrades::PickForPlayer()
 		const FUpgradeOffer& Offer = Sim.GetOffer()[Index];
 		*AutoPicked = MakeOfferCard(Offer, Sim.GetTaken(Offer.Card));
 		++AutoPicks;
-		Take(Index);
+		CountOffer();
+		Take(Index, false);
 	}
 }
 
@@ -178,18 +180,26 @@ FName UHordeUpgrades::GetKey(const FUpgradeOffer& Offer) const
 	return CardList::GetKey(Id);
 }
 
+void UHordeUpgrades::CountOffer()
+{
+	AHordeGameMode* GameMode = GetGameMode();
+	if (!GameMode || !Sim.IsChoosing()) { return; }
+	TArray<FName> Keys;
+	for (const FUpgradeOffer& Offer : Sim.GetOffer()) { Keys.Add(GetKey(Offer)); }
+	GameMode->GetCounter().AddOffer(Keys);
+	// Reroll, Banish og Hold er en del av det samme valget.
+	if (OfferedAt <= 0.0) { OfferedAt = FPlatformTime::Seconds(); }
+}
+
 void UHordeUpgrades::ShowOffer()
 {
 	if (!Menu.IsValid()) { return; }
 	TArray<FMenyKort> Cards;
-	TArray<FName> Keys;
 	for (const FUpgradeOffer& Offer : Sim.GetOffer())
 	{
-		Keys.Add(GetKey(Offer));
 		Cards.Add(MakeOfferCard(Offer, Sim.GetTaken(Offer.Card)));
 	}
-	OfferedAt = FPlatformTime::Seconds();
-	if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetCounter().AddOffer(Keys); }
+	CountOffer();
 	FMenyKortvalg Choices;
 	Choices.Rerolls = Sim.GetRerolls();
 	Choices.Banishes = Sim.GetBanishes();
@@ -239,12 +249,13 @@ void UHordeUpgrades::Fuse()
 	UE_LOG(LogUpgrades, Display, TEXT("FUSION %s"), Recipe->Name);
 }
 
-bool UHordeUpgrades::Take(int32 Index)
+bool UHordeUpgrades::Take(int32 Index, bool bByPlayer)
 {
 	FUpgradeOffer Taken;
 	if (!Sim.Choose(Index, Taken)) { return false; }
 	// Uten meny er ingenting tilbudt.
-	if (AHordeGameMode* GameMode = Menu.IsValid() ? GetGameMode() : nullptr) { GameMode->GetCounter().AddPick(GetKey(Taken), Index, Taken.Stars, FPlatformTime::Seconds() - OfferedAt); }
+	if (AHordeGameMode* GameMode = Menu.IsValid() ? GetGameMode() : nullptr) { GameMode->GetCounter().AddPick(GetKey(Taken), bByPlayer ? Index : INDEX_NONE, Taken.Stars, FPlatformTime::Seconds() - OfferedAt); }
+	OfferedAt = 0.0;
 	if (Taken.IsElement())
 	{
 		SetSecond(Taken.Element);

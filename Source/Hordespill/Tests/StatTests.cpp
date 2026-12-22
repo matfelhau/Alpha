@@ -86,6 +86,27 @@ bool FStatCounterTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStatOfferTest, "Hordespill.Statistikk.RerollOgAutoPick", StatTest::Flags)
+bool FStatOfferTest::RunTest(const FString&)
+{
+	const FName Power(TEXT("Power")), Tempo(TEXT("Tempo")), Reach(TEXT("Reach")), Swift(TEXT("Swift"));
+	FRunCounter Counter;
+	Counter.AddOffer({ Power, Tempo, Reach });
+	// Banish bytter ett kort, og de to andre ligger der fortsatt.
+	Counter.AddOffer({ Power, Tempo, Swift });
+	Counter.AddPick(Power, 0, 3, 4.0);
+	Counter.AddOffer({ Power, Tempo, Swift });
+	Counter.AddPick(Tempo, INDEX_NONE, 5, 900.0);
+	const FRunTally Tally = Counter.Finish({}, true);
+	TestEqual(TEXT("Et kort telles en gang i hvert valg"), Tally.Cards[Power].Offered, 2);
+	TestEqual(TEXT("Kortet som ble fjernet, er ogsaa tilbudt"), Tally.Cards[Reach].Offered, 1);
+	TestEqual(TEXT("Det nye kortet telles"), Tally.Cards[Swift].Offered, 2);
+	TestEqual(TEXT("Auto Pick er ogsaa et valg"), Tally.Get(ERunSum::Choices), 2.0);
+	TestEqual(TEXT("Men bruker ingen tid"), Tally.Get(ERunSum::ChoiceSeconds), 4.0);
+	TestEqual(TEXT("Og har ingen side"), Tally.Get(ERunSum::PickedLeft), 1.0);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStatKeyTest, "Hordespill.Statistikk.Noekler", StatTest::Flags)
 bool FStatKeyTest::RunTest(const FString&)
 {
@@ -192,7 +213,7 @@ bool FStatCardViewTest::RunTest(const FString&)
 	const FSamlekort* Power = View.Cards.FindByPredicate([](const FSamlekort& Card) { return Card.Key == TEXT("Power"); });
 	const FSamlekort* Reach = View.Cards.FindByPredicate([](const FSamlekort& Card) { return Card.Key == TEXT("Reach"); });
 	if (!TestTrue(TEXT("Begge er der"), Power && Reach)) { return false; }
-	TestTrue(TEXT("Tallene"), Power->bFound && Power->Picked == 1 && Power->Rate == 100 && Power->Stars == 4 && Power->Effect.Num() == UpgradeRules::MaxLevel && Power->Effect.Last() == CardList::GetPercent(EHordeUpgrade::Power, UpgradeRules::MaxLevel) && Power->Facts.Num() > 0);
+	TestTrue(TEXT("Tallene"), Power->bFound && Power->Picked == 1 && Power->Rate == 100 && Power->Stars == 4 && Power->Effect.Num() == UpgradeRules::MaxLevel && Power->Effect.Last() == UpgradeRules::GetPercent(EHordeUpgrade::Power, UpgradeRules::MaxLevel) && Power->Facts.Num() > 0);
 	TestTrue(TEXT("Navnet avsloeres ikke"), !Reach->bFound && Reach->Icon.IsNone() && Reach->Facts.Num() == 0 && Reach->Name != UHordeUpgrades::MakeCard(EHordeUpgrade::Reach, EHordeElement::Fire, 0).Name);
 	return true;
 }

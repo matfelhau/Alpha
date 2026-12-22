@@ -139,8 +139,9 @@ public:
 	void Reset() { *this = FRunCounter(); }
 	void Update(const FRunMoment& Now);
 	void AddHit(EHordeKind Kind, float Damage, bool bShot);
+	/** Kan kalles igjen i det samme valget, for eksempel etter Reroll. Da telles bare de nye kortene. */
 	void AddOffer(TConstArrayView<FName> Keys);
-	/** Slot er plassen i tilbudet fra venstre, og Seconds hvor lenge spilleren tenkte. */
+	/** Slot er plassen i tilbudet fra venstre, og Seconds hvor lenge spilleren tenkte. Slot er INDEX_NONE naar Auto Pick valgte. */
 	void AddPick(FName Key, int32 Slot, int32 Stars, double Seconds);
 	void AddGranted(FName Key, int32 Stars);
 
@@ -159,4 +160,6 @@ private:
 	/** Drap ved hvert hele sekund, saa det beste minuttet kan finnes. */
 	TArray<int32> KillsAt;
 	double DamageAt = 0.0;
+	/** Kortene som er vist i valget som er aapent. */
+	TArray<FName> Open;
 };
