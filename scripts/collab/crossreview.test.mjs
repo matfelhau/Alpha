@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, marker, codexVerdict, checkState, isSmall, needsUnreal, run, stopReason } from './crossreview.mjs';
+import { decide, marker, codexVerdict, checkState, isSmall, needsUnreal, run, stopReason, closes } from './crossreview.mjs';
 
 const REPO = 'matfelhau/Alpha';
 const HEAD = '2026-12-22T10:00:00Z';
@@ -87,7 +87,7 @@ test('stopp mellom to PR-er gjelder med en gang, og status som ikke kan leses gi
     const ok = run({
       list: () => [1, 2], gather: () => input(), label: () => {},
       status: () => { const s = statuses.shift(); if (s instanceof Error) throw s; return s; },
-      merge: (n) => merged.push(n),
+      merge: (n) => merged.push(n), close: () => {},
     }, () => {});
     return { merged, ok };
   };
@@ -149,4 +149,20 @@ test('hold, blocked, utkast, konflikt, kopier og andre grener merges ikke', () =
   assert.equal(decide(input({ pr: { base: { ref: 'claude/y' } } })).action, 'skip');
   assert.equal(decide(input({ pr: { head: { ref: 'claude/x', sha: SHA, repo: { full_name: 'fremmed/Alpha' } } } })).action, 'skip');
   assert.equal(decide(input({ pr: { head: { ref: 'claude/x', sha: SHA, repo: null } } })).action, 'skip');
+});
+
+test('issuene en PR lukker, lukkes etter en automatisk merge, men ikke når merging feiler', () => {
+  assert.deepEqual(closes('Closes #14\n\nSe også #3. Fixes #7, closes #14'), [14, 7]);
+  assert.deepEqual(closes('Handler om #5'), []);
+  assert.deepEqual(closes(null), []);
+  const kjør = (merge) => {
+    const closed = [];
+    run({
+      list: () => [1], gather: () => input({ pr: { body: 'Closes #14' } }), label: () => {},
+      status: () => ({ state: 'open', labels: [{ name: 'claude-status' }] }), merge, close: (n) => closed.push(n),
+    }, () => {});
+    return closed;
+  };
+  assert.deepEqual(kjør(() => {}), [14]);
+  assert.deepEqual(kjør(() => { throw new Error('nei'); }), []);
 });

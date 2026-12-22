@@ -70,6 +70,12 @@ export function codexVerdict(items, headAt, headSha) {
   return found.at(-1)?.v ?? null;
 }
 
+// Issuene PR-en lukker. GitHub lukker dem ikke selv når det er denne jobben som merger.
+export function closes(body) {
+  const found = String(body || '').matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)\b/gi);
+  return [...new Set([...found].map((m) => Number(m[1])))];
+}
+
 // Sier om det er lov å merge nå. Kan ikke tilstanden bekreftes, er svaret nei.
 export function stopReason(issue) {
   const labels = issue?.labels?.map((l) => l.name);
@@ -126,7 +132,7 @@ export function decide({ pr, repo, labels, files, runs, statuses, items, headAt 
 // ---- GitHub ----
 
 const R = `repos/${process.env.GITHUB_REPOSITORY}`;
-const api = (path, ...args) => JSON.parse(execFileSync('gh', ['api', path, ...args], { encoding: 'utf8', maxBuffer: 64 << 20 }) || 'null');
+const api = (...args) => JSON.parse(execFileSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: 64 << 20 }) || 'null');
 function pages(path) {
   const out = [];
   for (let p = 1; p < 30; p++) {
@@ -163,6 +169,7 @@ const github = {
   list: () => pages(`${R}/pulls?state=open`).map((p) => p.number),
   gather,
   status: () => api(`${R}/issues/${STATUS_ISSUE}`),
+  close: (n) => api('-X', 'PATCH', `${R}/issues/${n}`, '-f', 'state=closed', '-f', 'state_reason=completed'),
   label: (n, name) => api(`${R}/issues/${n}/labels`, '-f', `labels[]=${name}`),
   merge: (n, sha) => execFileSync('gh', ['pr', 'merge', String(n), '-R', process.env.GITHUB_REPOSITORY, '--squash', '--delete-branch', '--match-head-commit', sha], { stdio: 'inherit' }),
 };
@@ -182,6 +189,7 @@ export function run(gh, log = console.log) {
       const stop = stopReason(gh.status());
       if (stop) { log(`#${n}: merges ikke, ${stop}`); continue; }
       gh.merge(n, input.pr.head.sha);
+      for (const issue of closes(input.pr.body)) gh.close(issue);
     } catch (e) {
       ok = false;
       log(`::error::#${n}: ${e.message}`);
