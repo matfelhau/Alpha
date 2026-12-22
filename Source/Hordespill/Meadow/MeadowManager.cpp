@@ -101,12 +101,18 @@ void AMeadowManager::Tick(float DeltaSeconds)
 		BurnClock = 0.f;
 		if (!GameMode->IsRunOver()) { BurnEnemies(*Horde); }
 	}
-	FindWarnings(*Horde);
+	TextureClock += DeltaSeconds;
+	const bool bSend = TextureClock >= MeadowLook::TextureInterval;
+	if (bSend)
+	{
+		TextureClock = 0.f;
+		// Gaar gjennom hele horden, saa ikke i hvert bilde. Flammene bruker det siste svaret.
+		FindWarnings(*Horde);
+	}
 	const AIldriPawn* Ildri = GameMode->GetIldri();
 	DrawFlames(Ildri ? Ildri->GetActorLocation() : FVector::ZeroVector, DeltaSeconds);
 
-	TextureClock += DeltaSeconds;
-	if (bTextureDirty && TextureClock >= MeadowLook::TextureInterval) { SendTexture(); }
+	if (bSend && bTextureDirty) { SendTexture(); }
 }
 
 void AMeadowManager::BurnEnemies(AHordeManager& Horde) const
@@ -172,7 +178,8 @@ void AMeadowManager::SendTexture()
 		for (const int32 Cell : Sim.GetActive())
 		{
 			Pixels[Cell].R = static_cast<uint8>(FMath::RoundToInt32(Sim.GetBurnt(Cell) * 255.f));
-			Pixels[Cell].G = static_cast<uint8>(FMath::RoundToInt32(Sim.GetFlame(Cell) * GetShown(FMeadowSim::CellCenter(Cell)) * 255.f));
+			const float Flame = Sim.GetFlame(Cell);
+			if (Flame > 0.f) { Pixels[Cell].G = static_cast<uint8>(FMath::RoundToInt32(Flame * GetShown(FMeadowSim::CellCenter(Cell)) * 255.f)); }
 			Pixels[Cell].B = static_cast<uint8>(FMath::RoundToInt32(Sim.GetAge(Cell) * 255.f));
 		}
 	}
