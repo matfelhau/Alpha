@@ -35,6 +35,7 @@ FString WeaponRules::GetSignatureText(EWeaponEffect Effect, const FString& Chara
 void FWeaponSim::Reset(EWeaponEffect InEffect, bool bInSignature)
 {
 	bSignature = bInSignature;
+	Fusion = EHordeFusion::None;
 	Effect = InEffect;
 	Attacks = 0;
 }
@@ -46,6 +47,21 @@ FWeaponAttack FWeaponSim::NextAttack()
 	if (Effect == EWeaponEffect::WideFourth && Attacks % WeaponRules::WideEvery == 0) { Attack.Area = WeaponRules::WideFactor; }
 	Attack.bFullCircle = Effect == EWeaponEffect::FullCircleFifth && Attacks % WeaponRules::FullCircleEvery == 0;
 	Attack.bWave = bSignature && Effect == EWeaponEffect::FirstHit && Attacks % WeaponRules::WaveEvery == 0;
+	switch (Fusion)
+	{
+	case EHordeFusion::Daybreak:
+		Attack.bWave = true;
+		Attack.bWaveAround = true;
+		break;
+	case EHordeFusion::WallOfSound:
+		Attack.Echoes = FusionRules::Echoes;
+		break;
+	case EHordeFusion::WildGarden:
+		Attack.bFullCircle = true;
+		Attack.Area *= FusionRules::GardenArea;
+		break;
+	default: break;
+	}
 	return Attack;
 }
 
