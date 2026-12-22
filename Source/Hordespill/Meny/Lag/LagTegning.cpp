@@ -1,6 +1,7 @@
 #include "LagTegning.h"
 
 #include "../../GameText.h"
+#include "../../HordeGameMode.h"
 #include "../MenyFigurer.h"
 #include "../MenyStil.h"
 #include "../HudLag.h"
@@ -196,7 +197,10 @@ namespace RundeLagPriv
 		}
 		virtual void Draw(const FPen& Pen, const FRundeVisning& View) const override
 		{
-			if (Shown) { Paint(Pen, *Shown); }
+			if (!Shown) { return; }
+			FPen Faded = Pen;
+			if (Paint != &DrawCountdown) { Faded.Fade *= Shown->Quiet; }
+			if (Faded.Fade > 0.f) { Paint(Faded, *Shown); }
 		}
 
 	private:
@@ -213,5 +217,5 @@ namespace RundeLagPriv
 	const TMeldt<FRundeLag> StreakPart(Make(TEXT("kill-streak"), 120, &DrawStreak));
 	const TMeldt<FRundeLag> RowsPart(Make(TEXT("pickup-feed"), 130, &DrawRows));
 	const TMeldt<FRundeLag> LinePart(Make(TEXT("callouts"), 140, &DrawLine));
-	const TMeldt<FRundeLag> CountdownPart(Make(TEXT("countdown"), 900, &DrawCountdown));
+	const TMeldt<FRundeLag> CountdownPart(Make(TEXT("countdown"), 950, &DrawCountdown));
 }
