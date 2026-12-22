@@ -48,6 +48,10 @@ static const TMeldt<FRundeLag> Meldt(FRundeLag{ .Id = TEXT("combo"), .Order = 20
 
 `FMenyPrikk` i `MenyMelding.h` viser at det er noe nytt bak et valg. `Choice` er id-en til siden, eller `play`, `characters`, `settings`, `updates` eller `quit`. `Line` leses hver rute, og en tom linje gir ingen prikk. `Draw` får punktet rett til høyre for navnet.
 
-Et `FMenyTillegg` på `EMenyside::Entering` gjør veien inn i runden lengre (3 sekunder i stedet for 1,7), så det kan leses. `AMenyActor::GetEnterProgress()` går fra 0 til 1.
+Et `FMenyTillegg` på `EMenyside::Entering` tegnes over figuren og reisen inn i runden. Den varer i 3,5 sekunder, og et trykk hopper til reisen (`Meny/Inngang.h`). `AMenyActor::GetEnterProgress()` går fra 0 til 1 over det hele.
 
 `Id` må være unik. To like stopper spillet ved oppstart.
+
+## Historien
+
+`AHordeGameMode::SetStory(kapittel, runde)` velger en runde i historien, og `EndStory()` gir en vanlig runde igjen. Valget gjelder fra neste runde, og fjernes når spilleren går til hovedmenyen. Start med `StoryTalk::Start(Menu)` i stedet for `Menu.StartRun()`, så kommer samtalen først. `GetStory()` er målet mens runden er i gang, og `GetStoryResult()` er resultatet. Et nytt kapittel er bare nye tall, steder og replikker i `Story/StoryData.cpp`. `-HordeHistorie=1,3` starter kapittel 1, runde 3.

@@ -396,6 +396,15 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 	{
 		Wish += (EnemyLocation - Location).GetSafeNormal2D() * 2.0;
 	}
+	const FStorySim* Story = GameMode ? GameMode->GetStory() : nullptr;
+	const int32 Goal = Story ? Story->GetNextPlace() : INDEX_NONE;
+	if (Goal != INDEX_NONE)
+	{
+		// Til neste sted i historien, og bli der.
+		const FVector2f& Place = Story->GetPlaces()[Goal].Position;
+		const FVector Way = FVector(Place.X, Place.Y, 0.0) - Flat;
+		Wish = Wish * 0.4 + Way.GetSafeNormal2D() * (Story->IsInRing() ? Way.Size2D() / Story->GetRun()->Radius : 3.0);
+	}
 	if (UHordeSelection::HasAbility(this, TEXT("Stillwater")) && GameMode)
 	{
 		// Smaa runder, saa ringen av dammer blir sluttet.
@@ -413,6 +422,7 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, boo
 	if (Damage <= 0.f || bInvulnerable || !IsAlive() || HitProtection > 0.f || DashMove.IsRunning()) { return false; }
 
 	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (GameMode && GameMode->IsSafe()) { return false; }
 	FRundeTreff Hit;
 	Hit.Time = GameMode ? GameMode->GetRunTime() : 0.f;
 	Hit.Before = Health;
@@ -432,6 +442,13 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, boo
 
 	// Paa Training Ground reiser hun seg med en gang.
 	if (!IsAlive() && GameMode && GameMode->GetTraining()) { Health = GetMaxHealth(); }
+	// I historien reiser hun seg en gang i hver runde, og mister en stjerne.
+	if (!IsAlive() && GameMode && GameMode->TryGetUp())
+	{
+		Health = GetMaxHealth() * StoryRules::GetUpHealth;
+		HitProtection = StoryRules::GetUpSeconds;
+		AddCameraKick(1.f);
+	}
 	if (!IsAlive())
 	{
 		TimeSinceDeath = 0.f;

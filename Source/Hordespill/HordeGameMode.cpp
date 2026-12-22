@@ -32,6 +32,7 @@
 #include "Shop/HordeProgress.h"
 #include "SlashManager.h"
 #include "Stats/CharacterStats.h"
+#include "Story/StoryManager.h"
 #include "Upgrades/HordeUpgrades.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -75,6 +76,7 @@ TArray<AActor*> AHordeGameMode::GetRunActors() const
 	Actors.Add(Ink.Get());
 	Actors.Add(Team.Get());
 	Actors.Add(Pickups.Get());
+	Actors.Add(StoryMarks.Get());
 	return Actors;
 }
 
@@ -99,6 +101,7 @@ void AHordeGameMode::StartPlay()
 	Ink = World->SpawnActor<AInkManager>();
 	Team = World->SpawnActor<ATeamManager>();
 	Pickups = World->SpawnActor<APickupManager>();
+	StoryMarks = World->SpawnActor<AStoryManager>();
 	Super::StartPlay();
 	if (AMenyActor::IsWanted()) { Menu = World->SpawnActor<AMenyActor>(); }
 	Upgrades->SetMenu(Menu);
@@ -171,6 +174,8 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 			SetTraining(Setup);
 			RestartRun();
 		}
+		// -HordeHistorie=kapittel,runde fra 1, til proever og bilder.
+		if (FParse::Value(FCommandLine::Get(), TEXT("HordeHistorie="), Wanted, false) && Wanted.ParseIntoArray(Words, TEXT(",")) == 2 && SetStory(FCString::Atoi(*Words[0]) - 1, FCString::Atoi(*Words[1]) - 1)) { RestartRun(); }
 		Ildri->SetInvulnerable(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeGod")));
 	}
 	// Musikken gaar videre i pausen, saa takten i spillet dras inn paa den igjen etterpaa.
@@ -198,6 +203,7 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 		if (const URundeLagSystem* Lag = RunTime > 0.5f ? URundeLagSystem::Get(this) : nullptr) { Moment.BestStreak = Lag->GetBestStreak(); }
 		Counter.Update(Moment);
 		CountCards();
+		TickStory(DeltaSeconds);
 	}
 	MovementLogTime += DeltaSeconds;
 	if (bLogMovement && MovementLogTime >= 0.5f)
@@ -215,6 +221,50 @@ float AHordeGameMode::RollCrit()
 }
 
 void AHordeGameMode::NotifyPlayerDied()
+{
+	if (bRunOver) { return; }
+	Story.Fail();
+	FinishRun();
+}
+
+bool AHordeGameMode::SetStory(int32 Chapter, int32 Run)
+{
+	if (!StoryData::FindRun(Chapter, Run)) { return false; }
+	StoryChapter = Chapter;
+	StoryRun = Run;
+	bTraining = false;
+	return true;
+}
+
+void AHordeGameMode::TickStory(float DeltaSeconds)
+{
+	const FStoryRun* Data = Story.GetRun();
+	const AIldriPawn* Ildri = GetIldri();
+	if (!Data || !Ildri) { return; }
+	FStoryMoment Moment;
+	Moment.RunTime = RunTime;
+	Moment.Player = FVector2f(FVector2D(Ildri->GetActorLocation()));
+	Moment.Kills = Horde->GetKillCount();
+	Moment.bBossDown = Data->Boss != EHordeKind::Count && Horde->GetKillCount(Data->Boss) > 0;
+	if (Story.Step(DeltaSeconds, Moment)) { FinishRun(); }
+}
+
+void AHordeGameMode::RecordStory()
+{
+	if (!Story.IsActive() || StoryResult.Run != INDEX_NONE) { return; }
+	StoryResult.Chapter = Story.GetChapterIndex();
+	StoryResult.Run = Story.GetRunIndex();
+	StoryResult.Stars = Story.GetStars();
+	StoryResult.Seconds = Story.GetTime();
+	StoryResult.bCleared = Story.IsCleared();
+	StoryResult.bFell = Story.HasFallen();
+	UE_LOG(LogHordespill, Display, TEXT("HISTORIE kapittel=%d runde=%d klart=%d stjerner=%d tid=%.1f"), StoryResult.Chapter + 1, StoryResult.Run + 1, StoryResult.bCleared ? 1 : 0, StoryResult.Stars, StoryResult.Seconds);
+	// Automatiske kjoeringer uten menyer lagrer ingenting.
+	UHordeProgress* Progress = Menu && StoryResult.bCleared ? UHordeProgress::Get(this) : nullptr;
+	if (Progress) { Progress->FinishStory(StoryResult); }
+}
+
+void AHordeGameMode::FinishRun()
 {
 	if (bRunOver) { return; }
 	bRunOver = true;
@@ -310,6 +360,7 @@ void AHordeGameMode::CountTeam(FRunRecord& Run) const
 
 void AHordeGameMode::RewardRun()
 {
+	RecordStory();
 	// Trening gir verken Starlight eller rekorder, og bruker ikke opp boons.
 	if (bRewarded || bRunIsTraining || !Menu) { return; }
 	bRewarded = true;
@@ -317,7 +368,9 @@ void AHordeGameMode::RewardRun()
 	if (!Progress) { return; }
 	FRunRecord Run;
 	Run.Seconds = RunTime;
-	Run.bDied = bRunOver;
+	const AIldriPawn* Player = GetIldri();
+	Run.bStory = Story.IsActive();
+	Run.bDied = bRunOver && (!Run.bStory || (Player && !Player->IsAlive()));
 	if (const UHordeSelection* Selection = UHordeSelection::Get(this))
 	{
 		Run.Character = Selection->GetSelected().Id;
@@ -340,7 +393,7 @@ void AHordeGameMode::RewardRun()
 		const EHordeUpgrade Card = static_cast<EHordeUpgrade>(Index);
 		Levels.Add(CardList::GetKey(Card, Run.Element), Upgrades->GetTaken(Card));
 	}
-	Run.Tally = Counter.Finish(Levels, bRunOver);
+	Run.Tally = Counter.Finish(Levels, Run.bDied);
 	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index)
 	{
 		const EHordeUpgrade Card = static_cast<EHordeUpgrade>(Index);
@@ -382,6 +435,24 @@ void AHordeGameMode::RestartRun()
 	RunLog.Reset();
 	Counter.Reset();
 	CardWorth.Reset();
+	// Foer horden, som leser maalet.
+	StoryResult = FStoryResult();
+	const FStoryRun* Chosen = GetChosenStory();
+	if (Chosen || Story.IsActive())
+	{
+		FHordePlan Plan;
+		if (Chosen)
+		{
+			Plan.bStages = false;
+			Plan.bBosses = false;
+			Plan.Boss = Chosen->Boss;
+			Plan.BossTime = Chosen->BossSeconds;
+		}
+		Horde->SetPlan(Plan);
+	}
+	if (Chosen) { Story.Start(StoryChapter, StoryRun, *Chosen); }
+	else { Story.Stop(); }
+	StoryMarks->ResetForRun();
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
 	Chords->ResetForRun();

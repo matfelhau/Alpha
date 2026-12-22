@@ -110,7 +110,7 @@ FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
 	Result.Time = GameMode.GetRunTime();
 	Result.bEndedEarly = GameMode.HasEndedEarly();
 	const UHordeProgress* Progress = UHordeProgress::Get(&GameMode);
-	if (Progress && !GameMode.GetTraining()) { Result.BestTime = Progress->GetBestBeforeRun(); }
+	if (Progress && !GameMode.GetTraining() && !GameMode.GetStory()) { Result.BestTime = Progress->GetBestBeforeRun(); }
 	if (const URundeLagSystem* Lag = URundeLagSystem::Get(&GameMode)) { Result.BestStreak = Lag->GetBestStreak(); }
 	if (const AIldriPawn* Player = GameMode.GetIldri()) 
 	{

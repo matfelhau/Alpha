@@ -43,6 +43,7 @@ void UHordeProgress::Open(const FProgressStore& InStore)
 	Store = InStore;
 	Progress = Store->Read();
 	bSaveFailed = false;
+	GiveStoryFigures();
 }
 
 void UHordeProgress::OpenHistory(const FStatStore& InStore)
@@ -101,6 +102,24 @@ TOptional<FSummonResult> UHordeProgress::GiveCharacter(FName Character)
 	FSummonResult Result;
 	if (!UHordeRoster::Get().Find(Character) || !Next.Summons.Give(Next.Wallet, Character, Result) || !Commit(Next)) { return {}; }
 	return Result;
+}
+
+void UHordeProgress::GiveStoryFigures()
+{
+	for (int32 Chapter = 0; Chapter < StoryData::GetChapters().Num(); ++Chapter)
+	{
+		const FName Figure(StoryData::GetChapters()[Chapter].Figure);
+		if (Progress.Story.IsChapterDone(Chapter) && !Progress.Summons.Gifts.Contains(Figure)) { GiveCharacter(Figure); }
+	}
+}
+
+void UHordeProgress::FinishStory(FStoryResult& Result)
+{
+	Result.Finish = Progress.Story.Finish(Result.Chapter, Result.Run, Result.Stars, Result.Seconds);
+	Progress.Wallet.Earn(Result.Finish.Starlight);
+	Save(Progress);
+	const FStoryChapter* Chapter = StoryData::FindChapter(Result.Chapter);
+	if (Chapter && Progress.Story.IsChapterDone(Result.Chapter)) { Result.Gift = GiveCharacter(FName(Chapter->Figure)); }
 }
 
 FSummonSaving UHordeProgress::GetSaving() const

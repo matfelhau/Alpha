@@ -446,10 +446,14 @@ void AHordeManager::Tick(float DeltaSeconds)
 		Sim.SetPace(Stages.GetPace());
 		if (Bosses) { Bosses->SetPair(Plan.bBosses && Stages.Has(EHordeStage::TwoBosses)); }
 		float BossTime = UE_BIG_NUMBER;
-		const bool bBoss = Bosses && !Bosses->GetNextBossTime(BossTime);
+		EHordeKind Living = EHordeKind::Count;
+		FVector2f Where(0.f, 0.f);
+		// Uten de faste bossene er det ingen neste, og da skal moenstrene gaa som vanlig til en boss faktisk er her.
+		const bool bBoss = Bosses && !Bosses->GetNextBossTime(BossTime) && (Plan.bBosses || Bosses->GetBossPlace(Living, Where));
 		Patterns.Step(RunTime, PlayerPosition, bBoss, BossTime, Sim);
 		Sim.SetSpawnScale((Bosses ? Bosses->GetSpawnScale() : 1.f) * Patterns.GetSpawnScale() * Stages.GetSpawnScale());
-		Sim.UpdateSpawning(RunTime, PlayerPosition);
+		const FStorySim* Story = GameMode->GetStory();
+		Sim.UpdateSpawning(Story ? Story->GetHordeTime(RunTime) : RunTime, PlayerPosition);
 	}
 
 	if (bEffectOnAll && bChase)

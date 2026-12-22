@@ -113,7 +113,7 @@ bool FRecordBook::Add(const FRunRecord& Run, const FDateTime& Now)
 
 	FCharacterRecord& Character = Characters.FindOrAdd(Run.Character);
 	Character.Runs = Plus(Character.Runs, 1);
-	Character.Best = FMath::Max(Character.Best, Run.Seconds);
+	if (!Run.bStory) { Character.Best = FMath::Max(Character.Best, Run.Seconds); }
 	Character.Kills = Plus(Character.Kills, Run.Kills);
 	Character.Bosses = Plus(Character.Bosses, Bosses);
 	const FName Element = RecordRules::GetKey(Run.Element);
@@ -123,7 +123,7 @@ bool FRecordBook::Add(const FRunRecord& Run, const FDateTime& Now)
 		Completed = Plus(Completed, 1);
 	}
 	Seconds += Run.Seconds;
-	if (Run.Seconds > Longest.Seconds) { Longest = FBestRun{ Run.Character, Run.Seconds, Run.Level, Run.Kills, Beaten }; }
+	if (!Run.bStory && Run.Seconds > Longest.Seconds) { Longest = FBestRun{ Run.Character, Run.Seconds, Run.Level, Run.Kills, Beaten }; }
 	return true;
 }
 
