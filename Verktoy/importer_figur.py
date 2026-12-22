@@ -20,7 +20,7 @@ GLOW_MAKS = 16.0
 # Figur: målmappe, FBX, farger, hvor mye animasjonene må vris for å stå rett vei, og maske for figur_lys.hlsl.
 FIGURER = {
     "aurora": ("V8", "aurora_v8/Aurora_v8.fbx", "aurora_v8/Aurora_v8_farger.png", 90.0, "aurora_v8/Aurora_v8_maske.png"),
-    "lyric": ("LyricV2", "lyric_v2/Lyric_v2.fbx", "lyric_v2/Lyric_v2_farger.png", 0.0, "lyric_v2/Lyric_v2_maske.png"),
+    "lyric": ("LyricV3", "lyric_v3/Lyric_v3.fbx", "lyric_v3/Lyric_v3_farger.png", 0.0, "lyric_v3/Lyric_v3_maske.png"),
     "juniper": ("JuniperV2", "juniper_v2/Juniper_v2.fbx", "juniper_v2/Juniper_v2_farger.png", 0.0, "juniper_v2/Juniper_v2_maske.png"),
 }
 # Avvik fra vanlig lys per figur. Kant er styrken på den lyse kanten mot sola; Juniper er grønn og trenger mer
