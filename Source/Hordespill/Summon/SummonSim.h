@@ -119,6 +119,8 @@ struct HORDESPILL_API FSummonBook
 	UPROPERTY() int32 Pulls = 0;
 	UPROPERTY() int32 FreePulls = 0;
 	UPROPERTY() bool bWelcomed = false;
+	/** Figurer spilleren har faatt utenom trekk, for eksempel i historien. */
+	UPROPERTY() TArray<FName> Gifts;
 
 	/** Kalles etter hver runde. true den ene gangen spilleren faar de gratis trekkene. */
 	bool Welcome();
@@ -130,6 +132,11 @@ struct HORDESPILL_API FSummonBook
 	bool CanSummon(const FWallet& Wallet, const FSummonPool& Pool, ESummonBanner Banner, int32 Count) const;
 	/** Betaler, trekker og legger alt i boken og lommeboken. Tom uten aa endre noe hvis det ikke gaar. 5 stjerner gir alltid det spilleren gaar for. */
 	TArray<FSummonResult> Summon(FWallet& Wallet, const FSummonPool& Pool, ESummonBanner Banner, int32 Count, FRandomStream& Random);
+	/**
+	 * En figur utenom trekk, bare en gang for hver. Har spilleren henne, teller hun som en kopi, akkurat som i et trekk.
+	 * Garantiene, antall trekk og historikken er uroert. false uten aa endre noe hvis hun alt er gitt.
+	 */
+	bool Give(FWallet& Wallet, FName Character, FSummonResult& OutResult);
 	/** Hoeyst saa mange trekk til 5 stjerner er sikret. */
 	int32 GetPullsToFive(ESummonBanner Banner) const;
 	/** Det samme for 4 stjerner eller bedre. */
