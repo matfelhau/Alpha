@@ -2,6 +2,8 @@
 
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 namespace
 {
@@ -17,7 +19,9 @@ UHordeProgress* UHordeProgress::Get(const UObject* WorldContext)
 void UHordeProgress::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	Open(FProgressStore(SlotName));
+	// Bildene av menyene skal vise tall, og aldri roere framgangen til spilleren.
+	if (FParse::Param(FCommandLine::Get(), TEXT("MenyBilder"))) { ShowSample(); }
+	else { Open(FProgressStore(SlotName)); }
 }
 
 void UHordeProgress::Deinitialize()

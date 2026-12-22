@@ -1,6 +1,8 @@
 #include "../Meny/MenyFlyt.h"
+#include "../Meny/MenyMelding.h"
 #include "../Shop/HordeProgress.h"
 #include "../Shop/ProgressSaveGame.h"
+#include "../Shop/ShopFlyt.h"
 #include "../Shop/WalletSim.h"
 #include "../Upgrades/HordeUpgrades.h"
 #include "Engine/Engine.h"
@@ -231,29 +233,49 @@ bool FShopFailedSaveTest::RunTest(const FString&)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShopFlowTest, "Hordespill.Shop.Menyen", ShopTest::Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShopFlowTest, "Hordespill.Shop.Siden", ShopTest::Flags)
 bool FShopFlowTest::RunTest(const FString&)
 {
-	FMenyFlyt Flow;
-	Flow.ShowShopTab(EMenybutikk::Moonglass);
-	TestTrue(TEXT("Fanen finnes bare i shoppen"), Flow.GetShopTab() == EMenybutikk::Supplies);
-	Flow.Confirm();
-	Flow.Choose(EMenyvalg::Shop);
-	TestTrue(TEXT("Aapnes fra hovedmenyen foer runden"), Flow.GetSide() == EMenyside::Shop && Flow.IsBeforeRun() && !Flow.IsHoldingRun());
+	FShopFlyt Flow;
 	Flow.Move(-1);
 	TestEqual(TEXT("Rundt til den siste varen"), Flow.GetMarked(), FWallet::GetItems().Num() - 1);
-	Flow.MoveShopTab(1);
-	TestTrue(TEXT("Moonglass har ingen varer aa markere"), Flow.GetShopTab() == EMenybutikk::Moonglass && Flow.GetMarked() == 0);
+	Flow.Mark(FWallet::GetItems().Num());
+	TestEqual(TEXT("En vare som ikke finnes, kan ikke markeres"), Flow.GetMarked(), FWallet::GetItems().Num() - 1);
+	Flow.MoveTab(1);
 	Flow.Move(1);
-	TestEqual(TEXT("Markeringen staar"), Flow.GetMarked(), 0);
-	Flow.MoveShopTab(1);
-	TestTrue(TEXT("Rundt til Supplies"), Flow.GetShopTab() == EMenybutikk::Supplies);
-	Flow.ShowShopTab(EMenybutikk::Moonglass);
+	TestTrue(TEXT("Moonglass har ingen varer aa markere"), Flow.GetTab() == EShopTab::Moonglass && Flow.GetMarked() == 0);
+	Flow.MoveTab(1);
+	TestTrue(TEXT("Rundt til Supplies"), Flow.GetTab() == EShopTab::Supplies);
+
+	Flow.MoveExchange(-1, 300);
+	TestEqual(TEXT("Aldri under null"), Flow.GetExchange(300), 0);
+	Flow.SetExchangePercent(67, 300);
+	TestEqual(TEXT("Hele steg"), Flow.GetExchange(300), 200);
+	Flow.SetExchangePercent(100, 305);
+	TestEqual(TEXT("Helt til hoeyre er alt"), Flow.GetExchange(305), 305);
+	Flow.MoveExchange(1, 305);
+	TestEqual(TEXT("Aldri mer enn spilleren har"), Flow.GetExchange(305), 305);
+	TestEqual(TEXT("heller ikke naar noe er brukt i mellomtiden"), Flow.GetExchange(5), 5);
+	Flow.MoveExchange(-1, 5);
+	TestEqual(TEXT("Et steg ned regnes fra det som vises"), Flow.GetExchange(305), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShopMenuTest, "Hordespill.Shop.Menyen", ShopTest::Flags)
+bool FShopMenuTest::RunTest(const FString&)
+{
+	FMenyFlyt Flow;
+	Flow.Confirm();
+	const TArray<EMenyvalg> Choices = FMenyFlyt::GetChoices(EMenyside::Main);
+	const EMenyvalg* Choice = Choices.FindByPredicate([](EMenyvalg Each) { const FMenySide* Page = MenyMelding::FindSide(Each); return Page && Page->Id == TEXT("shop"); });
+	if (!TestNotNull(TEXT("Shop staar i hovedmenyen"), Choice)) { return false; }
+	const EMenyvalg Shop = *Choice;
+	Flow.Choose(Shop);
+	const FMenySide* Page = MenyMelding::FindSide(Flow.GetSide());
+	TestTrue(TEXT("Aapnes fra hovedmenyen foer runden"), Page && Page->Id == TEXT("shop") && Flow.IsBeforeRun() && !Flow.IsHoldingRun());
 	TestTrue(TEXT("Play finnes ikke her"), Flow.Choose(EMenyvalg::Play) == EMenyhandling::None);
 	Flow.Back();
-	TestTrue(TEXT("Tilbake med Shop markert"), Flow.GetSide() == EMenyside::Main && FMenyFlyt::GetChoices(EMenyside::Main)[Flow.GetMarked()] == EMenyvalg::Shop);
-	Flow.Choose(EMenyvalg::Shop);
-	TestTrue(TEXT("Starter alltid paa Supplies"), Flow.GetShopTab() == EMenybutikk::Supplies);
+	TestTrue(TEXT("Tilbake med Shop markert"), Flow.GetSide() == EMenyside::Main && Choices[Flow.GetMarked()] == Shop);
 	return true;
 }
 

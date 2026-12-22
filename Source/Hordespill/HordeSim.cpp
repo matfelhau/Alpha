@@ -285,6 +285,24 @@ void FHordeSim::SetPopulation(int32 Count, const FVector2f& PlayerPosition, bool
 
 // --- Rutenett ---
 
+void FHordeSim::VisitCrowd(TFunctionRef<void(const FVector2f&, int32)> Visit) const
+{
+	EnsureGrid();
+	for (int32 Y = 0; Y < GridWidth; ++Y)
+	{
+		for (int32 X = 0; X < GridWidth; ++X)
+		{
+			const int32 Cell = Y * GridWidth + X;
+			const int32 Count = CellStart[Cell + 1] - CellStart[Cell];
+			if (Count > 0) { Visit(FVector2f((X + 0.5f) * CellSize - Hordespill::ArenaHalfSize, (Y + 0.5f) * CellSize - Hordespill::ArenaHalfSize), Count); }
+		}
+	}
+	for (const int32 Index : LargeItems)
+	{
+		if (IsAlive(Index)) { Visit(Positions[Index], 1); }
+	}
+}
+
 int32 FHordeSim::CellCoord(float Value)
 {
 	return FMath::Clamp(FMath::FloorToInt((Value + Hordespill::ArenaHalfSize) / CellSize), 0, GridWidth - 1);
