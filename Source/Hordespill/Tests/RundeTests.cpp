@@ -172,6 +172,8 @@ bool FRundeSkadeTest::RunTest(const FString&)
 	if (!TestEqual(TEXT("Under en prosent er ikke med"), Shares.Num(), 2)) { return false; }
 	TestEqual(TEXT("Stoerst foerst"), Shares[0].Name, FString(TEXT("Stor")));
 	TestEqual(TEXT("Fortsatt 100"), Shares[0].Percent + Shares[1].Percent, 100);
+	TestEqual(TEXT("Den faktiske skaden foelger med"), Shares[0].Amount, 97.0, 0.001);
+	TestEqual(TEXT("Ogsaa for den minste"), Shares[1].Amount, 1.0, 0.001);
 	return true;
 }
 
