@@ -697,7 +697,11 @@ void FHordeSim::ApplyEffect(int32 Index, EHordeEffect Effect)
 		break;
 	case EHordeEffect::Crushed: On.Crush = CrushedRules::Time; break;
 	case EHordeEffect::Magnetized: On.Magnet = MagnetRules::Time; break;
-	case EHordeEffect::Inked: On.Ink = InkedRules::Time; break;
+	case EHordeEffect::Inked:
+		// Skaden som alt ligger i summen, er fra foer den ble merket. Den regnes som dens egen, saa den ikke faar noe av den.
+		if (On.Ink <= 0.f) { On.InkGiven = InkPool; }
+		On.Ink = InkedRules::Time;
+		break;
 	}
 	if (Effect != EHordeEffect::None && On.ReactGuard <= 0.f) { React(Index); }
 }

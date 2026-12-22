@@ -244,6 +244,11 @@ FMenyKort UHordeUpgrades::MakeFusionCard(const FFusionRecipe& InRecipe)
 	return Card;
 }
 
+void UHordeUpgrades::LogPick(FRundeLogg& Log, const FMenyKort& Card)
+{
+	Log.AddPick(Card.Icon, Card.Stars, Card.Icon == TEXT("Potency"));
+}
+
 void UHordeUpgrades::Fuse()
 {
 	if (!Recipe) { return; }
@@ -258,6 +263,7 @@ bool UHordeUpgrades::Take(int32 Index, bool bByPlayer)
 	// Uten meny er ingenting tilbudt.
 	if (AHordeGameMode* GameMode = Menu.IsValid() ? GetGameMode() : nullptr) { GameMode->GetCounter().AddPick(GetKey(Taken), bByPlayer ? Index : INDEX_NONE, Taken.Stars, FPlatformTime::Seconds() - OfferedAt); }
 	OfferedAt = 0.0;
+	if (AHordeGameMode* GameMode = GetGameMode()) { LogPick(GameMode->GetRunLog(), MakeOfferCard(Taken, 0)); }
 	if (Taken.IsElement())
 	{
 		SetSecond(Taken.Element);
@@ -266,7 +272,6 @@ bool UHordeUpgrades::Take(int32 Index, bool bByPlayer)
 	}
 	if (Taken.bFusion) { Fuse(); }
 	Apply(Taken.Card == EHordeUpgrade::Mend ? Taken.GetLevels() : 0);
-	if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(MakeCard(Taken.Card, GetElement(), 0).Icon, Taken.Stars, Taken.Card == EHordeUpgrade::Potency); }
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP kort=%d stjerner=%d nivaa=%d venter=%d"), static_cast<int32>(Taken.Card), Taken.Stars, Sim.GetTaken(Taken.Card), Sim.GetWaiting());
 	return FUpgradeSim::IsLeveled(Taken) && Sim.GetTaken(Taken.Card) >= FUpgradeSim::GetMaxLevel(Taken.Card);
 }
@@ -286,7 +291,7 @@ TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count, float FourStars, floa
 		MendLevels += Gift.Card == EHordeUpgrade::Mend ? Gift.GetLevels() : 0;
 		if (AHordeGameMode* GameMode = GetGameMode())
 		{
-			GameMode->GetRunLog().AddPick(Cards.Last().Icon, Gift.Stars, Gift.Card == EHordeUpgrade::Potency);
+			LogPick(GameMode->GetRunLog(), Cards.Last());
 			GameMode->GetCounter().AddGranted(GetKey(Gift), Gift.Stars);
 		}
 	}
