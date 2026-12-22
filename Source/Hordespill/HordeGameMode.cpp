@@ -24,6 +24,7 @@
 #include "Meny/Lag/RundeLagSystem.h"
 #include "Meny/MenyActor.h"
 #include "PickupManager.h"
+#include "Shop/HordeProgress.h"
 #include "SlashManager.h"
 #include "Upgrades/HordeUpgrades.h"
 #include "Kismet/GameplayStatics.h"
@@ -190,6 +191,7 @@ void AHordeGameMode::NotifyPlayerDied()
 	if (bRunOver) { return; }
 	bRunOver = true;
 	RunLog.Finish(RunTime, Horde->GetKillCount());
+	RewardRun();
 	Upgrades->NotifyPlayerDied();
 	UE_LOG(LogHordespill, Display, TEXT("RUNDE SLUTT tid=%.1f drept=%d levende=%d"), RunTime, Horde->GetKillCount(), Horde->GetAliveCount());
 	if (Menu) { Menu->NotifyPlayerDied(); }
@@ -207,6 +209,22 @@ void AHordeGameMode::NotifyLevelsGained(int32 Levels)
 	if (BenchCounts.Num() == 0 && !bRunOver && !bTraining) { Upgrades->AddLevels(Levels); }
 }
 
+void AHordeGameMode::RewardRun()
+{
+	if (bRewarded || !Menu) { return; }
+	bRewarded = true;
+	// Trening gir ikke Starlight, og bruker ikke opp boons.
+	if (bRunIsTraining) { return; }
+	if (UHordeProgress* Progress = UHordeProgress::Get(this)) { Progress->EndRun(RunTime); }
+}
+
+void AHordeGameMode::EndPlay(const EEndPlayReason::Type Reason)
+{
+	// Vinduet kan lukkes midt i en runde.
+	RewardRun();
+	Super::EndPlay(Reason);
+}
+
 void AHordeGameMode::OpenPauseMenu()
 {
 	if (Menu) { Menu->Back(); }
@@ -215,11 +233,12 @@ void AHordeGameMode::OpenPauseMenu()
 
 void AHordeGameMode::RestartRun()
 {
+	// En runde som avbrytes fra pausen, teller ogsaa.
+	RewardRun();
 	RunTime = 0.f;
 	bRunOver = false;
+	bRewarded = false;
 	RunLog.Reset();
-	// Foerst, saa figuren starter med vanlig liv.
-	Upgrades->ResetForRun();
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
 	Chords->ResetForRun();
@@ -235,14 +254,26 @@ void AHordeGameMode::RestartRun()
 	Team->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
+	bRunIsTraining = bTraining;
+	PreparePlayer();
 	if (bTraining)
 	{
 		// Kortene man ville hatt paa dette nivaaet, tilfeldig valgt.
 		Pickups->SetLevel(Training.Level);
 		Upgrades->GrantRandom(Training.Level - 1);
+		if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
 	}
-	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
 	UE_LOG(LogHordespill, Display, TEXT("NY RUNDE"));
+}
+
+void AHordeGameMode::PreparePlayer()
+{
+	UHordeProgress* Progress = Menu && !bTraining ? UHordeProgress::Get(this) : nullptr;
+	const TConstArrayView<EHordeUpgrade> Boons = Progress ? TConstArrayView<EHordeUpgrade>(Progress->BeginRun()) : TConstArrayView<EHordeUpgrade>();
+	// Foerst, saa figuren starter med riktig liv.
+	Upgrades->ResetForRun(Boons);
+	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
+	UE_LOG(LogHordespill, Display, TEXT("KLAR boons=%d liv=%.0f"), Boons.Num(), GetIldri() ? GetIldri()->GetHealth() : 0.f);
 }
 
 void AHordeGameMode::TickBenchmark(float DeltaSeconds)
