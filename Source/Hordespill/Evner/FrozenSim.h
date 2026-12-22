@@ -38,7 +38,7 @@ public:
 	explicit FFrozenSim(const FFrozenSettings& InSettings = FFrozenSettings()) : Settings(InSettings) {}
 
 	/** Har minst Count levende fiender effekten? Stopper saa snart den vet det. */
-	static bool HasAtLeast(const FHordeSim& Horde, EHordeEffect Effect, int32 Count);
+	static bool HasAtLeast(const FHordeSim& Horde, EHordeEffect Wanted, int32 Count);
 
 	void Reset() { Frozen.Reset(); Next = 0; }
 	/** false naar ingen har effekten. */

@@ -23,6 +23,7 @@ class ANightManager;
 class AInkManager;
 class APickupManager;
 class ASlashManager;
+class AMeadowManager;
 class ATeamManager;
 class AMenyActor;
 class UHordeUpgrades;
@@ -50,6 +51,8 @@ public:
 	ASlashManager* GetSlashes() const { return Slashes; }
 	APickupManager* GetPickups() const { return Pickups; }
 	AAbilityManager* GetAbilities() const { return Abilities; }
+	/** Gresset som svarer paa elementet. Kan vaere null de foerste rutene. */
+	AMeadowManager* GetMeadow() const { return Meadow; }
 	AGardenManager* GetGarden() const { return Garden; }
 	ABlazeManager* GetBlaze() const { return Blaze; }
 	APetalManager* GetPetals() const { return Petals; }
@@ -115,6 +118,7 @@ private:
 	UPROPERTY() TObjectPtr<AChordManager> Chords;
 	UPROPERTY() TObjectPtr<ASlashManager> Slashes;
 	UPROPERTY() TObjectPtr<AAbilityManager> Abilities;
+	UPROPERTY() TObjectPtr<AMeadowManager> Meadow;
 	UPROPERTY() TObjectPtr<AGardenManager> Garden;
 	UPROPERTY() TObjectPtr<ABlazeManager> Blaze;
 	UPROPERTY() TObjectPtr<APetalManager> Petals;

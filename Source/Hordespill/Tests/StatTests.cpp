@@ -180,20 +180,21 @@ bool FStatSaveTest::RunTest(const FString&)
 	const FString Slot = TEXT("AutomationStatistics");
 	auto Clean = [&Slot] { for (const FString& Name : { Slot, UStatSaveGame::GetBackup(Slot), UStatSaveGame::GetUnreadable(Slot) }) { UGameplayStatics::DeleteGameInSlot(Name, 0); } };
 	Clean();
-	TestEqual(TEXT("Uten fil er alt tomt"), UStatSaveGame::Read(Slot).Stats.Runs, 0);
+	FStatStore Store(Slot);
+	TestEqual(TEXT("Uten fil er alt tomt"), Store.Read().Stats.Runs, 0);
 	FRunHistory History;
 	const FDateTime Now(2026, 12, 22, 20, 0);
 	History.Stats.Add(Make(TEXT("aurora"), 60.f), Now);
-	TestTrue(TEXT("Lagres"), UStatSaveGame::Write(Slot, History));
-	FRunHistory Read = UStatSaveGame::Read(Slot);
+	TestTrue(TEXT("Lagres"), Store.Write(History));
+	FRunHistory Read = Store.Read();
 	TestTrue(TEXT("Det samme kommer tilbake"), Read.Stats.Runs == 1 && Read.Stats.GetCard(TEXT("Power")).Picked == 1 && Read.Stats.GetPeak(ERunPeak::Distance).Character == TEXT("aurora") && Read.Stats.Past.Num() == 1 && Read.Stats.Hours.Num() == StatRules::NumHours && Read.Stats.LastDay == Now.GetDate());
 
 	History.Stats.Sums.Add(RunStats::GetKey(ERunSum::Distance), std::numeric_limits<double>::infinity());
 	History.Stats.Cards[TEXT("Power")].Picked = -5;
 	History.Stats.Cards[TEXT("Power")].BestStars = 9;
 	History.Stats.Hours.SetNum(3);
-	UStatSaveGame::Write(Slot, History);
-	Read = UStatSaveGame::Read(Slot);
+	Store.Write(History);
+	Read = Store.Read();
 	TestTrue(TEXT("Umulige tall holdes paa plass"), Read.Stats.Get(ERunSum::Distance) == 0.0 && Read.Stats.GetCard(TEXT("Power")).Picked == 0 && Read.Stats.GetCard(TEXT("Power")).BestStars == 5 && Read.Stats.Hours.Num() == 0);
 	TestTrue(TEXT("og neste runde kan telles"), Read.Stats.Add(Make(TEXT("aurora"), 60.f), Now) && Read.Stats.Hours.Num() == StatRules::NumHours);
 	Clean();

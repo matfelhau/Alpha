@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Templates/Function.h"
 #include "LandskapActor.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -11,6 +12,7 @@ class UProceduralMeshComponent;
 class UExponentialHeightFogComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
+class UTexture;
 
 /** Formen paa bakken og stien. Ren matematikk, saa gress, traer og bakke er enige. */
 namespace Landskap
@@ -34,23 +36,40 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	/** 1 = lys himmel bak menyene, der kameraet ser mot horisonten. 0 = som i runden. */
 	void SetMenuSky(float Amount);
+	/** Brannen i gresset, se AMeadowManager. Gresset og bakken leser samme tekstur. */
+	void SetMeadowTexture(UTexture* Burn);
+	/** Krymper blomstene der gresset er brent. Burnt er 0..1 for et sted. Bare de som endrer seg, sendes videre. */
+	void UpdateFlowers(TFunctionRef<float(const FVector2f& Position)> Burnt);
 
 protected:
 	virtual void BeginPlay() override;
 
 private:
-	UInstancedStaticMeshComponent* AddModel(const TCHAR* Path, bool bShadow, float CullDistance);
+	UInstancedStaticMeshComponent* AddModel(const TCHAR* Path, bool bShadow, float CullDistance, bool bTree = true);
 	void BuildGround();
 	void BuildGrass();
 	void BuildFlowers();
 	void BuildEdge();
 	void BuildForest();
+	/** Blomstene av ett slag, saa de kan krympe og vokse fram igjen. */
+	struct FFlowerKind
+	{
+		UInstancedStaticMeshComponent* Mesh = nullptr;
+		/** Full stoerrelse. */
+		TArray<FTransform> Full;
+		TArray<FTransform> Now;
+		/** Trinnet hver blomst vises med, 0 = hel. */
+		TArray<uint8> Step;
+	};
+	TArray<FFlowerKind> Flowers;
+
 	/** Figurer, fiender og effekter tegnes i custom depth, saa PP_Toon vet hvem som skal ha tegneseriestil. */
 	void MarkToonActors();
 
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UPostProcessComponent> PostProcess;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GrassPaint;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundPaint;
 	UPROPERTY() TObjectPtr<USkyAtmosphereComponent> Sky;
 	UPROPERTY() TObjectPtr<USkyLightComponent> Ambient;
 	UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Fog;

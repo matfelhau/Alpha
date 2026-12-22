@@ -21,6 +21,7 @@
 #include "HordeRoster.h"
 #include "IldriPawn.h"
 #include "LandskapActor.h"
+#include "Meadow/MeadowManager.h"
 #include "Meny/Lag/RundeLagSystem.h"
 #include "Meny/MenyActor.h"
 #include "PickupManager.h"
@@ -63,6 +64,7 @@ TArray<AActor*> AHordeGameMode::GetRunActors() const
 	Actors.Add(Chords.Get());
 	Actors.Add(Slashes.Get());
 	Actors.Add(Abilities.Get());
+	Actors.Add(Meadow.Get());
 	Actors.Add(Garden.Get());
 	Actors.Add(Blaze.Get());
 	Actors.Add(Petals.Get());
@@ -86,6 +88,7 @@ void AHordeGameMode::StartPlay()
 	Chords = World->SpawnActor<AChordManager>();
 	Slashes = World->SpawnActor<ASlashManager>();
 	Abilities = World->SpawnActor<AAbilityManager>();
+	Meadow = World->SpawnActor<AMeadowManager>();
 	Garden = World->SpawnActor<AGardenManager>();
 	Blaze = World->SpawnActor<ABlazeManager>();
 	Petals = World->SpawnActor<APetalManager>();
@@ -323,6 +326,7 @@ void AHordeGameMode::RestartRun()
 	Chords->ResetForRun();
 	Slashes->ResetForRun();
 	Abilities->ResetForRun();
+	Meadow->ResetForRun();
 	Garden->ResetForRun();
 	Blaze->ResetForRun();
 	Petals->ResetForRun();
