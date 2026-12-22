@@ -1,5 +1,6 @@
 #include "../GameText.h"
 #include "../HordeGameMode.h"
+#include "../Shop/HordeProgress.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HoldSim.h"
 #include "InputCoreTypes.h"
@@ -39,6 +40,11 @@ public:
 		{
 			Earned->AddSlot().AutoWidth().VAlign(VAlign_Center) [ ValutaDeler::Icon(TEXT("starlight_80"), 80.f) ];
 			Earned->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(20.f, 0.f, 0.f, 0.f) [ MenyDeler::Text(GameText::Reward(Reward), Heading(42.f, 20), Gold()) ];
+		}
+		const UHordeProgress* Progress = UHordeProgress::Get(InOwner);
+		if (Progress && Progress->GetRunBonus() > 0)
+		{
+			Earned->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(28.f, 0.f, 0.f, 0.f) [ MenyDeler::Text(GameText::QuestReward(Progress->GetRunBonus()), Body(21.f), Gold()) ];
 		}
 		ChildSlot
 		[

@@ -20,7 +20,7 @@ void UHavenKeeper::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	bSaving = !FParse::Param(FCommandLine::Get(), TEXT("MenyBilder"));
-	if (bSaving) { Book = HavenStore::Load(HavenStore::GetPath()); }
+	if (bSaving) { Book = HavenStore::Load(HavenStore::GetPath(), &bLocked); }
 	// Bildene viser et Haven der ett sted er bygget og det neste kan velges.
 	else { Book.Built = { HavenRules::GetKey(EHavenPlace::Stage) }; }
 }
@@ -48,6 +48,12 @@ FHavenFacts UHavenKeeper::GetFacts() const
 	return Facts;
 }
 
+bool UHavenKeeper::Unlock()
+{
+	if (bLocked) { Book = HavenStore::Load(HavenStore::GetPath(), &bLocked); }
+	return !bLocked;
+}
+
 bool UHavenKeeper::Commit(const FHavenBook& Next)
 {
 	if (bSaving && !HavenStore::Save(HavenStore::GetPath(), Next)) { return false; }
@@ -57,12 +63,14 @@ bool UHavenKeeper::Commit(const FHavenBook& Next)
 
 bool UHavenKeeper::Build(EHavenPlace Place)
 {
+	if (!Unlock()) { return false; }
 	FHavenBook Next = Book;
 	return HavenRules::Build(Place, GetFacts().Runs, Next) && Commit(Next);
 }
 
 bool UHavenKeeper::Reply(const FHavenTalk& Talk, int32 Choice)
 {
+	if (!Unlock()) { return false; }
 	FHavenBook Next = Book;
 	return HavenTalk::Reply(Talk, Choice, Next) && Commit(Next);
 }
