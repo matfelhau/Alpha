@@ -2,12 +2,14 @@
 
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "../Records/StatSample.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
 namespace
 {
 	const TCHAR* const SlotName = TEXT("Progress");
+	const TCHAR* const StatSlot = TEXT("Statistics");
 }
 
 UHordeProgress* UHordeProgress::Get(const UObject* WorldContext)
@@ -21,7 +23,12 @@ void UHordeProgress::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	// Bildene av menyene skal vise tall, og aldri roere framgangen til spilleren.
 	if (FParse::Param(FCommandLine::Get(), TEXT("MenyBilder"))) { ShowSample(); }
-	else { Open(FProgressStore(SlotName)); }
+	else
+	{
+		Open(FProgressStore(SlotName));
+		HistorySlot = StatSlot;
+		History = UStatSaveGame::Read(HistorySlot);
+	}
 }
 
 void UHordeProgress::Deinitialize()
@@ -68,14 +75,21 @@ const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 	// En premie fra forrige runde kan vente paa aa bli lagret.
 	if (bSaveFailed) { Save(Wallet); }
 	RunBoons = Wallet.GetBoons();
+	BestBeforeRun = History.Records.Longest.Seconds;
 	return RunBoons;
 }
 
-void UHordeProgress::EndRun(float Seconds)
+void UHordeProgress::EndRun(const FRunRecord& Run)
 {
-	LastReward = FWallet::GetReward(Seconds);
+	const FDateTime Now = FDateTime::Now();
+	const bool bRecorded = History.Records.Add(Run, Now);
+	const bool bCounted = History.Stats.Add(Run, Now);
+	// Gaar det ikke naa, er runden med neste gang.
+	if ((bRecorded || bCounted) && !HistorySlot.IsEmpty()) { UStatSaveGame::Write(HistorySlot, History); }
+
+	LastReward = FWallet::GetReward(Run.Seconds);
 	Wallet.Earn(LastReward);
-	const bool bSpend = Seconds >= ShopRules::BoonSeconds && RunBoons.Num() > 0;
+	const bool bSpend = Run.Seconds >= ShopRules::BoonSeconds && RunBoons.Num() > 0;
 	if (bSpend) { Wallet.SpendBoons(RunBoons); }
 	RunBoons.Reset();
 	if (LastReward > 0 || bSpend) { Save(Wallet); }
@@ -84,9 +98,29 @@ void UHordeProgress::EndRun(float Seconds)
 void UHordeProgress::ShowSample()
 {
 	Store.Reset();
+	HistorySlot.Reset();
 	bSaveFailed = false;
 	Wallet = FWallet();
 	Wallet.Starlight = 1240;
 	Wallet.Moonglass = 300;
 	Wallet.VitalityBoons = 1;
+
+	FRecordBook& Records = History.Records;
+	Records = FRecordBook();
+	Records.Characters.Add(TEXT("juniper"), FCharacterRecord{ 19, 848.f, 29310, 14 });
+	Records.Characters.Add(TEXT("aurora"), FCharacterRecord{ 15, 692.f, 21904, 9 });
+	Records.Characters.Add(TEXT("lyric"), FCharacterRecord{ 8, 587.f, 10268, 4 });
+	Records.Longest = FBestRun{ TEXT("juniper"), 848.f, 26, 5214, { RecordRules::GetKey(EHordeKind::Bellwether), RecordRules::GetKey(EHordeKind::MotherLantern) } };
+	BestBeforeRun = Records.Longest.Seconds;
+	Records.Seconds = 22320.0;
+	const FDateTime Met(2026, 12, 22);
+	// Drap, flest i en runde, raskest, tap, beste figur. Lampwisp er ikke moett.
+	auto Meet = [&Records, &Met](EHordeKind Kind, int32 Kills, int32 Most, float Fastest, int32 Losses, const TCHAR* Best) { Records.Enemies.Add(RecordRules::GetKey(Kind), FEnemyRecord{ Kills, Most, Fastest, Losses, FName(Best), Met }); };
+	Meet(EHordeKind::Gloamling, 48811, 3950, 0.f, 0, TEXT("juniper"));
+	Meet(EHordeKind::Skitter, 9836, 912, 0.f, 0, TEXT("aurora"));
+	Meet(EHordeKind::Thornback, 604, 41, 0.f, 0, TEXT("lyric"));
+	Meet(EHordeKind::Lancer, 2204, 188, 0.f, 0, TEXT("juniper"));
+	Meet(EHordeKind::Bellwether, 19, 2, 41.f, 3, TEXT("juniper"));
+	Meet(EHordeKind::MotherLantern, 8, 1, 67.f, 2, TEXT("aurora"));
+	History.Stats = StatSample::Make();
 }

@@ -51,6 +51,10 @@ public:
 	/** Gaar gjennom hele horden, saa bare en gang i blant. */
 	bool IsSurrounding(const FVector& Place) const;
 	int32 GetKillCount() const;
+	/** Drapene av en type i runden. Summen av typene er GetKillCount. */
+	int32 GetKillCount(EHordeKind Kind) const;
+	/** Fiender som ble til blomster i runden. */
+	int32 GetFlowerCount() const;
 	/** For ytelsestest: hold bestanden paa Count (etterfyll straks). -1 = vanlig, voksende horde. */
 	void SetFixedPopulation(int32 Count);
 
@@ -177,6 +181,9 @@ private:
 	/** Sist opplastede effektfarge og ladning per plass. */
 	TArray<uint16> SentTint;
 
+	/** Det HandleDeaths har sett i runden. */
+	int32 KillsByKind[EnemyKinds::Num] = {};
+	int32 Flowers = 0;
 	FHordeSim Sim;
 	FSkadetallListe Numbers;
 	FMonsterSim Brain;

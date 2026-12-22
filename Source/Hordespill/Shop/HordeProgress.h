@@ -1,12 +1,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "../Records/StatSaveGame.h"
 #include "ProgressSaveGame.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "WalletSim.h"
 #include "HordeProgress.generated.h"
 
-/** Lommeboken mens spillet er aapent. Lagrer etter hver endring. */
+/** Lommeboken og statistikken mens spillet er aapent. Lagrer etter hver endring. */
 UCLASS()
 class HORDESPILL_API UHordeProgress : public UGameInstanceSubsystem
 {
@@ -20,6 +21,11 @@ public:
 	void Open(const FProgressStore& InStore);
 
 	const FWallet& GetWallet() const { return Wallet; }
+	const FRecordBook& GetRecords() const { return History.Records; }
+	/** Den detaljerte statistikken: kortene, summene, rekordene per runde og de siste rundene. */
+	const FStatBook& GetStats() const { return History.Stats; }
+	/** Lengste runde i sekunder da denne runden startet. 0 = ingen rekord. EndRun endrer den ikke. */
+	float GetBestBeforeRun() const { return BestBeforeRun; }
 	/** Gjelder foerst naar det er lagret. false uten aa endre noe hvis det ikke gaar. */
 	bool Buy(EShopItem Item);
 	bool Exchange(int32 Amount);
@@ -28,8 +34,8 @@ public:
 
 	/** Kortene runden skal starte med. */
 	const TArray<EHordeUpgrade>& BeginRun();
-	/** Gir Starlight for runden og bruker opp det den startet med. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
-	void EndRun(float Seconds);
+	/** Foerer runden inn i statistikken, gir Starlight for den og bruker opp det den startet med. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
+	void EndRun(const FRunRecord& Run);
 	/** Starlight fra den siste runden. */
 	int32 GetLastReward() const { return LastReward; }
 
@@ -43,6 +49,11 @@ private:
 
 	TOptional<FProgressStore> Store;
 	FWallet Wallet;
+	/** Har sin egen fil, se UStatSaveGame. */
+	FRunHistory History;
+	/** Filen til History. Tom naar den ikke skal lagres. */
+	FString HistorySlot;
+	float BestBeforeRun = 0.f;
 	TArray<EHordeUpgrade> RunBoons;
 	int32 LastReward = 0;
 	bool bSaveFailed = false;

@@ -221,7 +221,9 @@ bool FShopFailedSaveTest::RunTest(const FString&)
 	TestFalse(TEXT("heller ikke en veksling"), Progress->Exchange(50));
 	TestTrue(TEXT("Ingenting er trukket"), Progress->GetWallet().Starlight == 100 && Progress->GetWallet().Moonglass == 50 && Progress->GetWallet().PowerBoons == 0);
 	TestTrue(TEXT("Spilleren faar vite det"), Progress->HasSaveFailed());
-	Progress->EndRun(600.f);
+	FRunRecord Run;
+	Run.Seconds = 600.f;
+	Progress->EndRun(Run);
 	TestTrue(TEXT("Premien beholdes til den kan lagres"), Progress->GetWallet().Starlight == 300 && Progress->HasSaveFailed() && OnDisk().Starlight == 100);
 
 	Disk->Refused.Reset();

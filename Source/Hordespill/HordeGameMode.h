@@ -4,6 +4,7 @@
 #include "BeatClock.h"
 #include "GameFramework/GameModeBase.h"
 #include "Meny/RundeLogg.h"
+#include "Records/RunCounter.h"
 #include "Upgrades/UpgradeSim.h"
 #include "HordeGameMode.generated.h"
 
@@ -61,6 +62,8 @@ public:
 	/** Drapene over tid, bossene og kortene i runden. */
 	const FRundeLogg& GetRunLog() const { return RunLog; }
 	FRundeLogg& GetRunLog() { return RunLog; }
+	/** Teller til statistikken. */
+	FRunCounter& GetCounter() { return Counter; }
 	/** Null i automatiske kjoeringer. */
 	AMenyActor* GetMenu() const { return Menu; }
 	/** Esc under runden. */
@@ -75,6 +78,10 @@ public:
 private:
 	/** Gir Starlight for runden, en gang. Automatiske kjoeringer gir ingenting. */
 	void RewardRun();
+	/** Skaden spilleren har gjort i runden. Det horden faar av bossen, er ikke med. */
+	double GetPlayerDamage() const;
+	/** Skaden etter angrep og element. */
+	void CountDamage(struct FRunRecord& Run) const;
 	void TickBenchmark(float DeltaSeconds);
 	void TickScreenshots();
 	/** Pause til vinduet har fokus, saa runden aldri gaar uten at tastene virker. */
@@ -95,6 +102,7 @@ private:
 	FBeatClock Beat;
 	float RunTime = 0.f;
 	FRundeLogg RunLog;
+	FRunCounter Counter;
 	bool bRunOver = false;
 	bool bRewarded = false;
 
