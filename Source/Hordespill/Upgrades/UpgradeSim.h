@@ -19,6 +19,17 @@ enum class EHordeUpgrade : uint8
 	Count
 };
 
+/** Et kort i tilbudet. Flere stjerner gir flere nivaaer paa en gang. */
+struct FUpgradeOffer
+{
+	EHordeUpgrade Card = EHordeUpgrade::Power;
+	/** 3 til 5. */
+	int32 Stars = 3;
+	/** 3 stjerner gir ett nivaa, 4 gir to og 5 gir tre. */
+	int32 GetLevels() const { return Stars - 2; }
+	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars; }
+};
+
 /** Det alle nivaaene gir til sammen. Faktorer er 1 uten kort. */
 struct FUpgradeFactors
 {
@@ -43,8 +54,16 @@ namespace UpgradeRules
 	inline constexpr float Magnet = 0.30f;
 	inline constexpr float Vitality = 0.20f;
 	inline constexpr float Potency = 0.25f;
-	/** Andel av fullt liv. */
+	/** Andel av fullt liv, per nivaa kortet gir. */
 	inline constexpr float Mend = 0.30f;
+
+	/** Sjansene gjelder hvert kort. Resten er 3 stjerner. */
+	inline constexpr float FourStars = 0.20f;
+	inline constexpr float FiveStars = 0.05f;
+	/** Legges til FiveStars for hvert tilbud paa rad uten 5 stjerner. */
+	inline constexpr float FiveStarsGrowth = 0.01f;
+	/** Senest dette tilbudet har et kort med 5 stjerner. */
+	inline constexpr int32 FiveStarsBy = 10;
 }
 
 /** Nivaaene paa kortene og koeen av valg i en runde. Ren C++, saa den kan testes alene. */
@@ -61,11 +80,13 @@ public:
 	/** Runden skal staa stille saa lenge dette er sant. */
 	bool IsChoosing() const { return Offer.Num() > 0; }
 	/** Ulike kort, hoeyst CardsPerOffer. */
-	const TArray<EHordeUpgrade>& GetOffer() const { return Offer; }
+	const TArray<FUpgradeOffer>& GetOffer() const { return Offer; }
 	/** Valg som gjenstaar, medregnet det som vises. */
 	int32 GetWaiting() const { return Waiting; }
 	/** Tar kortet og legger fram neste tilbud. false hvis plassen er tom. */
-	bool Choose(int32 Index, EHordeUpgrade& OutTaken);
+	bool Choose(int32 Index, FUpgradeOffer& OutTaken);
+	/** Ett nivaa paa hvert av Count tilfeldige kort, utenom valgene. Samme kort kan komme flere ganger. Er alt paa topp, blir det Mend. */
+	TArray<EHordeUpgrade> GrantRandom(int32 Count);
 
 	int32 GetTaken(EHordeUpgrade Card) const { return Taken[static_cast<int32>(Card)]; }
 	/** 0 = uten tak. */
@@ -74,9 +95,16 @@ public:
 
 private:
 	void DrawOffer();
+	void DrawStars();
+	/** Kortene som ikke er paa topp. Uten Mend. */
+	TArray<EHordeUpgrade> GetDeck() const;
+	/** Et kort faar aldri flere stjerner enn det er nivaaer igjen til. */
+	int32 GetMaxStars(EHordeUpgrade Card) const;
 
 	int32 Taken[static_cast<int32>(EHordeUpgrade::Count)] = {};
-	TArray<EHordeUpgrade> Offer;
+	TArray<FUpgradeOffer> Offer;
 	FRandomStream Random;
 	int32 Waiting = 0;
+	/** Tilbud paa rad uten 5 stjerner. */
+	int32 WithoutFive = 0;
 };
