@@ -60,6 +60,10 @@ namespace AbilityLook
 			Outer = FLinearColor(ElementLook::Spark);
 			Inner = FLinearColor(ElementLook::Steel);
 			break;
+		case EHordeEffect::Inked:
+			Outer = FLinearColor(ElementLook::Ink);
+			Inner = FLinearColor(ElementLook::Crimson);
+			break;
 		default:
 			Outer = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
 			Inner = FLinearColor(Hordespill::Yellow);
@@ -306,6 +310,15 @@ void AAbilityManager::PushGrowth(const FVector& Ground, double Tall, double Seed
 		const double Lean = 0.45 * FMath::Sin(Seed * 5.0);
 		Cones.Push(Ground + FVector(0.0, 0.0, Tall * 0.45 * Jolt), FVector(15.0, 15.0, Tall * 0.9 * Jolt), LeanOut(Seed * 2.4, Lean), Inner, 0.5f);
 		Balls.Push(Ground + Around(Seed * 2.4, Tall * 0.45 * Lean, Tall * 0.92 * Jolt), FVector(15.0), FQuat::Identity, Outer, 2.2f);
+		break;
+	}
+	case EHordeEffect::Inked:
+	{
+		// En blekkdraape som reiser seg og siger, med en roed strek rundt foten.
+		const double Rise = 1.0 + 0.16 * FMath::Sin(Clock * 6.0 + Seed * 3.0);
+		Balls.Push(Ground + FVector(0.0, 0.0, Tall * 0.22), FVector(Tall * 0.5, Tall * 0.5, Tall * 0.44), FQuat::Identity, Outer, 0.f);
+		Cones.Push(Ground + FVector(0.0, 0.0, Tall * 0.6 * Rise), FVector(Tall * 0.3, Tall * 0.3, Tall * 0.65 * Rise), LeanOut(Seed * 2.4, 0.2), Outer, 0.f);
+		Balls.Push(Ground + FVector(0.0, 0.0, 5.0), FVector(Tall * 0.85, Tall * 0.85, 4.0), FQuat::Identity, Inner, 1.4f);
 		break;
 	}
 	default:

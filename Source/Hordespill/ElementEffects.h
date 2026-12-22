@@ -20,6 +20,8 @@ enum class EHordeEffect : uint8
 	Crushed,
 	/** Reglene staar i ScrapSim.h. */
 	Magnetized,
+	/** Reglene staar i InkedRules.h. */
+	Inked,
 };
 
 /** Alle tallene for effektene. En vanlig fiende har 20 HP. */
@@ -64,6 +66,11 @@ struct FHordeEffects
 	/** Hvor mange knuste som staar inntil. Telles i hvert steg. */
 	int32 Crowd = 0;
 	float Magnet = 0.f;
+	float Ink = 0.f;
+	/** Skaden den selv har lagt i summen siden sist, saa den ikke faar sin egen skade tilbake. */
+	float InkGiven = 0.f;
+	/** Lyser naar den nettopp tok delt skade. */
+	float InkFlash = 0.f;
 	/** Til den kan reagere igjen. Se ReactionRules.h. */
 	float ReactGuard = 0.f;
 	/** Til sporet kan skade igjen. Litt under null er resten som trekkes fra neste gang, saa takten holder ved alle bildefrekvenser. */
@@ -75,7 +82,7 @@ struct FHordeEffects
 struct FShownEffects
 {
 	FShownEffects() = default;
-	explicit FShownEffects(const FHordeEffects& On) : bBurning(On.Burn > 0.f), bRooted(On.Root > 0.f), bSoaked(On.Soak > 0.f), bEcho(On.Echo > 0.f), bCrushed(On.Crush > 0.f), bMagnetized(On.Magnet > 0.f), Charges(On.Charges) {}
+	explicit FShownEffects(const FHordeEffects& On) : bBurning(On.Burn > 0.f), bRooted(On.Root > 0.f), bSoaked(On.Soak > 0.f), bEcho(On.Echo > 0.f), bCrushed(On.Crush > 0.f), bMagnetized(On.Magnet > 0.f), bInked(On.Ink > 0.f), Charges(On.Charges) {}
 
 	bool bBurning = false;
 	bool bRooted = false;
@@ -83,10 +90,12 @@ struct FShownEffects
 	bool bEcho = false;
 	bool bCrushed = false;
 	bool bMagnetized = false;
+	bool bInked = false;
 	int32 Charges = 0;
-	bool IsAny() const { return bBurning || bRooted || bSoaked || bEcho || bCrushed || bMagnetized || Charges > 0; }
-	/** Eget tall for hver blanding, i de ni nederste bitene. */
-	uint16 GetKey() const { return static_cast<uint16>((bBurning ? 1 : 0) | (bRooted ? 2 : 0) | Charges << 2 | (bSoaked ? 32 : 0) | (bEcho ? 64 : 0) | (bCrushed ? 128 : 0) | (bMagnetized ? 256 : 0)); }
+	bool IsAny() const { return bBurning || bRooted || bSoaked || bEcho || bCrushed || bMagnetized || bInked || Charges > 0; }
+	/** Eget tall for hver blanding, i de KeyBits nederste bitene. */
+	static constexpr int32 KeyBits = 10;
+	uint16 GetKey() const { return static_cast<uint16>((bBurning ? 1 : 0) | (bRooted ? 2 : 0) | Charges << 2 | (bSoaked ? 32 : 0) | (bEcho ? 64 : 0) | (bCrushed ? 128 : 0) | (bMagnetized ? 256 : 0) | (bInked ? 512 : 0)); }
 };
 
 /** En sjokkboelge fra Resonance. Strength er 1 ved full ladning. */
