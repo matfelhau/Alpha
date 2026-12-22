@@ -1,5 +1,6 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/SkeletalMesh.h"
 #include "HordeRoster.h"
 #include "Misc/AutomationTest.h"
 
@@ -26,8 +27,8 @@ bool FRosterListTest::RunTest(const FString&)
 	TestTrue(TEXT("Aurora er Fire"), Aurora->Element == EHordeElement::Fire);
 	TestTrue(TEXT("Lyric er Sound"), Lyric->Element == EHordeElement::Sound);
 	TestTrue(TEXT("Juniper er Bloom"), Juniper->Element == EHordeElement::Bloom);
-	TestEqual(TEXT("Lyrics vaapen"), Lyric->Weapon.Name, FString(TEXT("Heartbreaker")));
-	TestEqual(TEXT("Junipers vaapen"), Juniper->Weapon.Name, FString(TEXT("Last Harvest")));
+	TestEqual(TEXT("Lyrics vaapen"), Lyric->DefaultWeapon, FName(TEXT("heartbreaker")));
+	TestEqual(TEXT("Junipers vaapen"), Juniper->DefaultWeapon, FName(TEXT("last-harvest")));
 	TestTrue(TEXT("Aurora kan alltid spilles"), UHordeRoster::IsPlayable(*Aurora));
 	TestNull(TEXT("ukjent id"), Roster.Find(TEXT("finnes-ikke")));
 	return true;
@@ -66,6 +67,72 @@ bool FRosterSelectTest::RunTest(const FString&)
 		TestEqual(Character.Id.ToString() + TEXT(" kan velges bare naar den kan spilles"), Selection->SelectCharacter(Character.Id), UHordeRoster::IsPlayable(Character));
 	}
 	TestFalse(TEXT("ingen runde uten kart"), Selection->StartRun(TEXT("aurora")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponListTest, "Hordespill.Figurer.VaapenlistenErKomplett", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FWeaponListTest::RunTest(const FString&)
+{
+	const UHordeRoster& Roster = UHordeRoster::Get();
+	TSet<FName> Ids;
+	for (const FHordeWeapon& Weapon : Roster.GetWeapons())
+	{
+		TestFalse(TEXT("har id"), Weapon.Id.IsNone());
+		TestFalse(Weapon.Id.ToString() + TEXT(" finnes bare en gang"), Ids.Contains(Weapon.Id));
+		TestFalse(Weapon.Id.ToString() + TEXT(" har navn"), Weapon.Name.IsEmpty());
+		TestFalse(Weapon.Id.ToString() + TEXT(" har modell"), Weapon.Model.IsEmpty());
+		TestTrue(Weapon.Id.ToString() + TEXT(" har grepet paa selve vaapenet"), Weapon.Grip.GetAbsMax() <= 0.5);
+		Ids.Add(Weapon.Id);
+	}
+	TestTrue(TEXT("Heartbreaker og Last Harvest finnes"), Ids.Contains(TEXT("heartbreaker")) && Ids.Contains(TEXT("last-harvest")));
+	for (const FHordeCharacter& Character : Roster.GetCharacters())
+	{
+		TestTrue(Character.Id.ToString() + TEXT(" har et vaapen som finnes, eller ikke noe"), Character.DefaultWeapon.IsNone() || Roster.FindWeapon(Character.DefaultWeapon));
+		TestFalse(Character.Id.ToString() + TEXT(" har haandfeste"), Character.Hand.Bone.IsNone());
+		// Modellene ligger utenfor git.
+		if (!UHordeRoster::HasModel(Character)) { continue; }
+		const USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *Character.Model);
+		if (!TestNotNull(Character.Id.ToString() + TEXT(" har modell"), Mesh)) { continue; }
+		TestTrue(Character.Id.ToString() + TEXT(" har benet i haandfestet"), Mesh->GetRefSkeleton().FindBoneIndex(Character.Hand.Bone) != INDEX_NONE);
+	}
+	TestNull(TEXT("ukjent vaapen"), Roster.FindWeapon(TEXT("finnes-ikke")));
+	TestNull(TEXT("tom id"), Roster.FindWeapon(FName()));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponSwapTest, "Hordespill.Figurer.VaapenKanByttes", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FWeaponSwapTest::RunTest(const FString&)
+{
+	const FName Aurora(TEXT("aurora"));
+	const FName Lyric(TEXT("lyric"));
+	const FName Juniper(TEXT("juniper"));
+	const FName Guitar(TEXT("heartbreaker"));
+	const FName Scythe(TEXT("last-harvest"));
+	UHordeSelection* Selection = NewObject<UHordeSelection>(NewObject<UGameInstance>(GEngine));
+	TArray<TPair<FName, FName>> Changes;
+	Selection->OnWeaponChanged.AddLambda([&Changes](FName Who, FName What) { Changes.Emplace(Who, What); });
+	auto Held = [Selection](FName Who) { const FHordeWeapon* Weapon = Selection->GetWeapon(Who); return Weapon ? Weapon->Id : FName(); };
+
+	TestEqual(TEXT("Lyric starter med gitaren"), Held(Lyric), Guitar);
+	TestEqual(TEXT("Aurora starter uten"), Held(Aurora), FName());
+	TestEqual(TEXT("alle kan bruke alt"), Selection->GetWeaponsFor(Aurora).Num(), UHordeRoster::Get().GetWeapons().Num());
+
+	TestTrue(TEXT("Lyric faar ljaaen"), Selection->EquipWeapon(Lyric, Scythe));
+	TestEqual(TEXT("hun holder den"), Held(Lyric), Scythe);
+	TestEqual(TEXT("Juniper er uendret"), Held(Juniper), Scythe);
+	TestTrue(TEXT("Juniper faar gitaren"), Selection->EquipWeapon(Juniper, Guitar));
+	TestEqual(TEXT("Lyric er uendret"), Held(Lyric), Scythe);
+	TestTrue(TEXT("samme vaapen igjen"), Selection->EquipWeapon(Juniper, Guitar));
+	TestTrue(TEXT("Aurora kan ogsaa faa et"), Selection->EquipWeapon(Aurora, Guitar));
+	TestEqual(TEXT("ett varsel per endring"), Changes.Num(), 3);
+
+	TestFalse(TEXT("ukjent vaapen"), Selection->EquipWeapon(Lyric, TEXT("finnes-ikke")));
+	TestEqual(TEXT("Lyric faar sitt eget tilbake"), Held(Lyric), Guitar);
+	TestFalse(TEXT("ukjent vaapen paa Aurora"), Selection->EquipWeapon(Aurora, TEXT("finnes-ikke")));
+	TestEqual(TEXT("Aurora staar uten igjen"), Held(Aurora), FName());
+	TestTrue(TEXT("varselet sier hvem og hva"), Changes.Num() == 5 && Changes[3].Key == Lyric && Changes[3].Value == Guitar && Changes[4].Value.IsNone());
+	TestFalse(TEXT("ukjent figur"), Selection->EquipWeapon(TEXT("finnes-ikke"), Guitar));
+	TestNull(TEXT("ukjent figur holder ikke noe"), Selection->GetWeapon(TEXT("finnes-ikke")));
 	return true;
 }
 

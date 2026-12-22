@@ -26,14 +26,19 @@ const FHordeCharacter* UHordeRoster::Find(FName Id) const
 	return Characters.FindByPredicate([Id](const FHordeCharacter& Character) { return Character.Id == Id; });
 }
 
+const FHordeWeapon* UHordeRoster::FindWeapon(FName Id) const
+{
+	return Id.IsNone() ? nullptr : Weapons.FindByPredicate([Id](const FHordeWeapon& Weapon) { return Weapon.Id == Id; });
+}
+
 bool UHordeRoster::HasModel(const FHordeCharacter& Character)
 {
 	return Exists(Character.Model);
 }
 
-bool UHordeRoster::HasWeaponModel(const FHordeCharacter& Character)
+bool UHordeRoster::HasWeaponModel(const FHordeWeapon& Weapon)
 {
-	return Exists(Character.Weapon.Model);
+	return Exists(Weapon.Model);
 }
 
 bool UHordeRoster::IsPlayable(const FHordeCharacter& Character)
@@ -72,6 +77,39 @@ bool UHordeSelection::SelectCharacter(FName Id)
 		OnSelectionChanged.Broadcast(*Character);
 	}
 	return true;
+}
+
+const FHordeWeapon* UHordeSelection::GetWeapon(FName CharacterId) const
+{
+	const UHordeRoster& Roster = UHordeRoster::Get();
+	const FHordeCharacter* Character = Roster.Find(CharacterId);
+	if (!Character) { return nullptr; }
+	const FName* Chosen = Equipped.Find(CharacterId);
+	const FHordeWeapon* Weapon = Chosen ? Roster.FindWeapon(*Chosen) : nullptr;
+	return Weapon ? Weapon : Roster.FindWeapon(Character->DefaultWeapon);
+}
+
+TArray<const FHordeWeapon*> UHordeSelection::GetWeaponsFor(FName CharacterId) const
+{
+	TArray<const FHordeWeapon*> Usable;
+	const UHordeRoster& Roster = UHordeRoster::Get();
+	if (Roster.Find(CharacterId))
+	{
+		for (const FHordeWeapon& Weapon : Roster.GetWeapons()) { Usable.Add(&Weapon); }
+	}
+	return Usable;
+}
+
+bool UHordeSelection::EquipWeapon(FName CharacterId, FName WeaponId)
+{
+	if (!UHordeRoster::Get().Find(CharacterId)) { return false; }
+	const bool bUsable = GetWeaponsFor(CharacterId).ContainsByPredicate([WeaponId](const FHordeWeapon* Weapon) { return Weapon->Id == WeaponId; });
+	const FHordeWeapon* Before = GetWeapon(CharacterId);
+	if (bUsable) { Equipped.Add(CharacterId, WeaponId); }
+	else { Equipped.Remove(CharacterId); }
+	const FHordeWeapon* Now = GetWeapon(CharacterId);
+	if (Now != Before) { OnWeaponChanged.Broadcast(CharacterId, Now ? Now->Id : FName()); }
+	return bUsable;
 }
 
 bool UHordeSelection::StartRun(FName Id)

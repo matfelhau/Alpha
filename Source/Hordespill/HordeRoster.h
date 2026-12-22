@@ -13,25 +13,54 @@ enum class EHordeElement : uint8
 	Bloom,
 };
 
-/** Vaapenet figuren holder. Tomt navn = ikke noe vaapen. */
+/** Hvordan vaapenet holdes. Armens og vaapenets stilling for hver type staar i Vaapengrep.h. */
+UENUM()
+enum class EHordeHold : uint8
+{
+	OneHand,
+	/** Langt skaft. */
+	Pole,
+	/** Om halsen. */
+	Guitar,
+};
+
+/** Et vaapen alle figurer kan holde. Aksene er forklart i Vaapengrep.h: +Z langs skaftet, +X ut av haanden. */
 USTRUCT()
 struct FHordeWeapon
 {
 	GENERATED_BODY()
 
+	/** Fast noekkel, smaa bokstaver. */
+	UPROPERTY(Config) FName Id;
 	/** Vises i menyene, paa engelsk. */
 	UPROPERTY(Config) FString Name;
 	/** Static Mesh, f.eks. /Game/Figur/Vaapen/Heartbreaker. */
 	UPROPERTY(Config) FString Model;
 	/** Lengste side i cm i spillet. 0 = modellens egen stoerrelse. */
 	UPROPERTY(Config) float Length = 0.f;
-	/** I haandbenets rom. */
-	UPROPERTY(Config) FRotator Rotation = FRotator::ZeroRotator;
-	UPROPERTY(Config) FName HandBone = TEXT("RightHand");
-	/** Punktet paa vaapenet som ligger i haanden, som andel av stoerrelsen fra midten: -0.5 til 0.5 paa hver akse. */
+	UPROPERTY(Config) EHordeHold Hold = EHordeHold::OneHand;
+	/** Punktet som ligger i haanden, som andel av stoerrelsen fra midten: -0.5 til 0.5 paa hver akse. */
 	UPROPERTY(Config) FVector Grip = FVector::ZeroVector;
-	/** Fra haandleddet ut i haandflaten, i modellens cm. */
-	UPROPERTY(Config) float Palm = 0.f;
+	/** Modellens nullpunkt er grepet. Da brukes ikke Grip. */
+	UPROPERTY(Config) bool bGripAtOrigin = false;
+	/** Fra modellens akser til de felles. */
+	UPROPERTY(Config) FRotator Rotation = FRotator::ZeroRotator;
+};
+
+/** Der figuren holder vaapen. Likt for alle vaapen. */
+USTRUCT()
+struct FHordeHandMount
+{
+	GENERATED_BODY()
+
+	/** Haandbenet, eller et eget festeben under det. */
+	UPROPERTY(Config) FName Bone = TEXT("RightHand");
+	/** Benet har alt de felles aksene og ligger i grepet, f.eks. Weapon_R. Offset brukes ikke. */
+	UPROPERTY(Config) bool bAligned = false;
+	/** Fra haandleddet til haandflaten i de felles aksene, i modellens cm. */
+	UPROPERTY(Config) FVector Offset = FVector(9.0, -2.5, 0.0);
+	/** false naar animasjonene selv foerer vaapenarmen. */
+	UPROPERTY(Config) bool bPoseArm = true;
 };
 
 /** En figur i spillet. Alle settes i [/Script/Hordespill.HordeRoster] i Config/DefaultGame.ini. */
@@ -45,7 +74,9 @@ struct FHordeCharacter
 	/** Vises i menyene, paa engelsk. */
 	UPROPERTY(Config) FString Name;
 	UPROPERTY(Config) EHordeElement Element = EHordeElement::Fire;
-	UPROPERTY(Config) FHordeWeapon Weapon;
+	/** Id i vaapenlisten. Tom = ikke noe vaapen fra start. */
+	UPROPERTY(Config) FName DefaultWeapon;
+	UPROPERTY(Config) FHordeHandMount Hand;
 	/** Evnene er ferdige. Se UHordeRoster::IsPlayable. */
 	UPROPERTY(Config) bool bReady = false;
 	/** Kan spilles med den midlertidige figuren paa Unreals mannequin naar modellen mangler. */
@@ -92,20 +123,26 @@ public:
 	const TArray<FHordeCharacter>& GetCharacters() const { return Characters; }
 	/** null for ukjent id. */
 	const FHordeCharacter* Find(FName Id) const;
+	const TArray<FHordeWeapon>& GetWeapons() const { return Weapons; }
+	/** null for ukjent id. */
+	const FHordeWeapon* FindWeapon(FName Id) const;
 
 	/** Modellen finnes paa disk. Alltid false med -HordeReserve, til bilder som kan deles. */
 	static bool HasModel(const FHordeCharacter& Character);
-	static bool HasWeaponModel(const FHordeCharacter& Character);
+	static bool HasWeaponModel(const FHordeWeapon& Weapon);
 	/** Kan velges naa: evnene er ferdige, og det finnes en figur aa vise. */
 	static bool IsPlayable(const FHordeCharacter& Character);
 
 private:
 	UPROPERTY(Config) TArray<FHordeCharacter> Characters;
+	UPROPERTY(Config) TArray<FHordeWeapon> Weapons;
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnHordeSelectionChanged, const FHordeCharacter&);
+/** Figurens id og vaapenets. Vaapenet er None naar figuren ikke har noe. */
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnHordeWeaponChanged, FName, FName);
 
-/** Hvilken figur spilleren har valgt. Varer til spillet lukkes. */
+/** Hvilken figur spilleren har valgt, og vaapenet til hver figur. Varer til spillet lukkes. */
 UCLASS()
 class HORDESPILL_API UHordeSelection : public UGameInstanceSubsystem
 {
@@ -121,8 +158,18 @@ public:
 	/** Velger figuren og starter en ny runde med en gang. false hvis den ikke kan spilles, eller kartet ikke har AHordeGameMode. */
 	bool StartRun(FName Id);
 
+	/** Valgt vaapen, ellers figurens eget. null naar figuren ikke har noe. */
+	const FHordeWeapon* GetWeapon(FName CharacterId) const;
+	/** Regelen for hvem som kan bruke hva. Alle kan bruke alt forelopig. */
+	TArray<const FHordeWeapon*> GetWeaponsFor(FName CharacterId) const;
+	/** Ukjent vaapen gir figurens eget og false. */
+	bool EquipWeapon(FName CharacterId, FName WeaponId);
+
 	FOnHordeSelectionChanged OnSelectionChanged;
+	FOnHordeWeaponChanged OnWeaponChanged;
 
 private:
 	FName SelectedId;
+	/** Bare det som er byttet. */
+	TMap<FName, FName> Equipped;
 };
