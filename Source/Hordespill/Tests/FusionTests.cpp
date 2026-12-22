@@ -179,7 +179,7 @@ bool FFusionLogTest::RunTest(const FString&)
 	FMenyKort Potency = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Fire, 0);
 	Potency.Stars = 3;
 	FRundeLogg Log;
-	for (const FMenyKort* Card : { &Element, &Fusion, &Potency }) { UHordeUpgrades::LogPick(Log, *Card); }
+	for (const FMenyKort* Card : TArray<const FMenyKort*>{ &Element, &Fusion, &Potency }) { UHordeUpgrades::LogPick(Log, *Card); }
 	if (!TestEqual(TEXT("Hvert valg en gang"), Log.GetPicks().Num(), 3)) { return false; }
 	TestTrue(TEXT("Elementet"), Log.GetPicks()[0].Icon == Element.Icon && Log.GetPicks()[0].Stars == 4);
 	TestTrue(TEXT("Fusion har sitt eget tegn, ikke grunnkortets"), Log.GetPicks()[1].Icon == TEXT("Fusion") && Log.GetPicks()[1].Stars == Fusion.Stars);
