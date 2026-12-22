@@ -297,7 +297,7 @@ void AHordeGameMode::RewardRun()
 		for (int32 Index = 0; Index < EnemyKinds::Num; ++Index) { Bosses += EnemyKinds::IsBoss(static_cast<EHordeKind>(Index)) && Run.KillsByKind[Index] > 0 ? 1 : 0; }
 		Run.Tally.Reach(ERunPeak::Bosses, Bosses);
 	}
-	Progress->EndRun(Run);
+	Progress->EndRun(Run, Horde ? Horde->GetDanger().GetAverageReward() : 1.f);
 }
 
 void AHordeGameMode::EndPlay(const EEndPlayReason::Type Reason)

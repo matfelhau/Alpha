@@ -37,12 +37,18 @@ public:
 	static TConstArrayView<float> GetPhaseMarks();
 	/** Navnet og tegnet til angrepet som varsles, og et sted paa bakken til hoeyre for bossen. 0 naar det ikke er noe aa vise. */
 	float GetAttackNotice(FString& OutName, FName& OutIcon, FVector& OutPlace) const;
-	/** Ankomsten og seieren. */
+	/** Skaden i treffet som felte bossen. Kalles foer Update. Uten den vises ikke det siste treffet. */
+	void NoteFinalHit(float Damage) { FinalDamage = Damage; }
+	/** Linjen som velter bossen. */
+	const FBossBreak& GetBreak() const { return Brain.GetBreak(); }
+	/** Ankomsten, det siste treffet og seieren. */
 	const FBossMoments& GetMoments() const { return Moments; }
 	/** Det som ligger paa bossen naa. Tomt naar ingen lever. */
 	const FHordeEffects& GetBossEffects() const { return BossEffects; }
 	/** Hvem som lever, og hvor. false naar ingen boss lever. */
 	bool GetBossPlace(EHordeKind& OutKind, FVector2f& OutPosition) const;
+	/** Midt paa kroppen til den som lever, eller den som nettopp falt. */
+	FVector GetLastPlace() const { return FVector(Shown.Position.X, Shown.Position.Y, 150.0); }
 	/** Styrken paa varselet, 0..1. */
 	float GetAnnouncement(FString& OutText) const;
 	/** Navnet paa neste boss og naar i runden den kommer. false mens en boss lever. */
@@ -110,6 +116,8 @@ private:
 	void DrawStake(const FVector& Place, const FLinearColor& Color, float Glow);
 	void DrawRings();
 	void DrawCasting();
+	/** Stjerner rundt hodet mens den ligger nede. */
+	void DrawBroken();
 	/** En bue langs bakken med de samme aapningene som ringen. */
 	void DrawArc(const FBossRing& Ring, float Radius, float Width, float Tall, const FColor& Color, float Glow, int32 Skip);
 	void DrawCircle(const FVector2f& Center, float Radius, float Width, int32 Parts, const FColor& Color, float Glow);
@@ -135,6 +143,7 @@ private:
 	FBossMoments Moments;
 	FHordeEffects BossEffects;
 	float RunTimeNow = 0.f;
+	float FinalDamage = 0.f;
 	/** Farten som sist ble satt. */
 	float TimeScale = 1.f;
 	/** Den som tegnes, ogsaa mens den faller. */

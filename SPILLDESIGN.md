@@ -52,6 +52,7 @@
 - Records i hovedmenyen: rekordene, en detaljert statistikk med nisjetall, og Field Guide over fiendene
 - Cards i hovedmenyen: alle kortene, med hvor mange ganger de er valgt og hva de gir. Kort som ikke er funnet, er skjult
 - Figurene har egne tall for liv, fart og krit. De vises på Stats-fanen og side om side på Compare.
+- Danger Level: horden blir sterkere i fem nivåer utover i runden, og hvert nivå gir mer Starlight for tiden man overlever der. Break the Boss: skade tett på bossen fyller en linje, og da velter den og tar mer skade i noen sekunder. Linjen tømmes når spilleren trekker seg unna. Final Hit: det siste treffet på bossen vises i sakte film, tett på. Tallene er valgt av Claude, og bossene har fått 20 % mer liv så brudd ikke gjør kampen lettere
 - Play går innom Prepare før runden. Der velger spilleren figur, element og to hjelpere, og ser bossene som kommer og beste tid
 - Fra Characters åpnes egne sider for hver figur: snu henne og velge positur (Pose), se evnene i bruk (Watch), historien (Story), båndet (Bond) og elementet (Element), og samlingen av alle våpen og figurer (Weapons, Collection)
 - Bond øker når figuren spilles, og åpner bare historier og positurer. Det gjør aldri angrepene sterkere

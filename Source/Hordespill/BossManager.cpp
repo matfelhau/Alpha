@@ -164,6 +164,7 @@ void ABossManager::ResetForRun(const FTrainingSetup* Training)
 	FallTime = -1.f;
 	BossEffects = FHordeEffects();
 	Moments.Reset();
+	FinalDamage = 0.f;
 	SetTimeScale(1.f);
 }
 
@@ -177,8 +178,9 @@ void ABossManager::SetTimeScale(float Scale)
 void ABossManager::StepMoments(bool bWasAlive)
 {
 	if (bAlive && !bWasAlive) { Moments.Arrive(Shown.Kind, RunTimeNow); }
-	else if (bWasAlive && !bAlive) { Moments.Defeat(Shown.Kind, RunTimeNow); }
+	else if (bWasAlive && !bAlive) { Moments.Defeat(Shown.Kind, RunTimeNow, FinalDamage); }
 	else { Moments.Step(static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1))); }
+	FinalDamage = 0.f;
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AAbilityManager* Abilities = GameMode ? GameMode->GetAbilities() : nullptr;
 	SetTimeScale(FMath::Min(Moments.GetTimeScale(), Abilities ? Abilities->GetMoments().GetTimeScale() : 1.f));
@@ -192,12 +194,14 @@ void ABossManager::BeforeStep(float DeltaSeconds, float RunTime, const FVector2f
 	{
 		return Ildri && Ildri->TakeHit(Damage, BossLook::Ground(From, 0.0), Brain.GetView().Kind);
 	});
+	if (Ildri) { Ildri->SetCloseUp(Shown.Position, Moments.GetCloseUp()); }
 	if (!Ildri || !bChase) { return; }
 	const FBossView& View = Brain.GetView();
 	if (View.Move == Before) { return; }
 	// Stampet, og braket naar den stormer i kanten.
 	if (Before == EBossMove::Toll) { Ildri->AddCameraKick(0.7f); }
 	else if (Before == EBossMove::Charge && View.Move == EBossMove::Pant && View.Length >= BossTuning::StunTime) { Ildri->AddCameraKick(0.6f); }
+	else if (View.Move == EBossMove::Broken) { Ildri->AddCameraKick(0.8f); }
 	else if (View.Move == EBossMove::Rest) { Ildri->AddCameraKick(0.25f); }
 }
 
@@ -305,6 +309,7 @@ void ABossManager::Update(float DeltaSeconds, const FHordeSim& Sim)
 		DrawLane();
 		DrawRings();
 		DrawCasting();
+		DrawBroken();
 	}
 	const bool bContinues = bWasAlive && (bAlive || FallTime >= 0.f);
 	for (FPool* Pool : { &Balls, &Cones, &Cylinders, &Marks, &Orbs, &Models[0], &Models[1] }) { Flush(*Pool, bContinues || FallTime > 0.f); }
@@ -363,6 +368,16 @@ void ABossManager::Animate(float DeltaSeconds, const FHordeSim& Sim)
 			Side = 0.05 * FMath::Sin(Shown.Time * 4.0);
 			Light *= 0.4f;
 			break;
+		case EBossMove::Broken:
+		{
+			// Over paa siden, og opp igjen mot slutten.
+			const double Tip = FMath::Clamp(FMath::Min(Shown.Time / 0.35, (Shown.Length - Shown.Time) / 0.45), 0.0, 1.0);
+			Side = 1.2 * Tip * Tip + 0.03 * FMath::Sin(Shown.Time * 9.0);
+			Up = 85.0 * Tip * Tip;
+			Head = 0.9f;
+			Light *= 0.3f;
+			break;
+		}
 		case EBossMove::Toll:
 		{
 			// Reiser seg paa bakbeina, og slaar ned helt til slutt.
@@ -410,6 +425,13 @@ void ABossManager::Animate(float DeltaSeconds, const FHordeSim& Sim)
 			Height = HoverLift * (1.f - Progress * Progress);
 			Light = FMath::Lerp(Light, 0.12f, Progress);
 			break;
+		case EBossMove::Broken:
+			Height = 0.f;
+			Light = 0.12f;
+			Middle = -0.35f;
+			Spread = 0.08f;
+			Flap = 3.f;
+			break;
 		case EBossMove::Rest:
 			Height = 0.f;
 			Light = 0.12f;
@@ -437,6 +459,7 @@ void ABossManager::Animate(float DeltaSeconds, const FHordeSim& Sim)
 		const FVector2f Right(-Shown.Facing.Y, Shown.Facing.X);
 		Forward = 0.0004 * (Shown.Velocity.X * Shown.Facing.X + Shown.Velocity.Y * Shown.Facing.Y);
 		Side = -0.0005 * (Shown.Velocity.X * Right.X + Shown.Velocity.Y * Right.Y);
+		if (Shown.Move == EBossMove::Broken) { Side += 0.45 * FMath::Clamp(FMath::Min(Shown.Time / 0.3, (Shown.Length - Shown.Time) / 0.4), 0.0, 1.0); }
 	}
 
 	Squash -= 0.05 * Pose.Flash;
@@ -466,7 +489,7 @@ void ABossManager::DrawBoss()
 		Pose.Base.Z = Standing.Base.Z * (1.0 - Tip * Tip) + (bRam ? 90.0 : 30.0) * Tip + 26.0 * FMath::Sin(FMath::Clamp((Time - 0.55) / 0.17, 0.0, 1.0) * UE_DOUBLE_PI);
 		Pose.Turn = Standing.Turn * (bRam ? Roll(1.35 * Tip * Tip) : FQuat(FVector::UpVector, 3.5 * Tip) * Nod(0.5 * Tip));
 		Pose.Stretch = Standing.Stretch * (1.0 - Gone * Gone);
-		Pose.Flash = static_cast<float>(FMath::Max(1.0 - Time * 4.0, 0.0) + 0.8 * Gone);
+		Pose.Flash = static_cast<float>(0.35 * FMath::Max(1.0 - Time * 4.0, 0.0) + 0.8 * Gone);
 		Pose.Head = FMath::Lerp(Standing.Head, 0.9f, static_cast<float>(Tip));
 		Pose.Wings = FMath::Lerp(Standing.Wings, 0.9f, static_cast<float>(Tip));
 		Pose.Light = Standing.Light * static_cast<float>(1.0 - Tip) + 3.f * static_cast<float>(Gone);
@@ -850,6 +873,20 @@ void ABossManager::DrawRings()
 		DrawArc(Ring, Ring.Radius, 2.f * FBossRing::HalfBand, 58.f * Left, Danger, 1.6f, 1);
 		DrawArc(Ring, Ring.Radius + 6.f, 18.f, 78.f * Left, Hordespill::Yellow, 2.2f, 1);
 		Posts(Ring, Ring.Radius, 120.0 * Left);
+	}
+}
+
+void ABossManager::DrawBroken()
+{
+	using namespace BossLook;
+	if (Shown.Move != EBossMove::Broken) { return; }
+	const double Shows = FMath::Clamp(FMath::Min(Shown.Time / 0.3, (Shown.Length - Shown.Time) / 0.3), 0.0, 1.0);
+	const FVector Center = Ground(Shown.Position, Shown.Kind == EHordeKind::Bellwether ? 330.0 : 300.0);
+	constexpr int32 Stars = 5;
+	for (int32 Index = 0; Index < Stars; ++Index)
+	{
+		const double Angle = UE_DOUBLE_TWO_PI * Index / Stars + 3.5 * Shown.Time;
+		Push(Orbs, Center + Around(Angle, 130.0, 14.0 * FMath::Sin(2.0 * Angle)), FVector(34.0 * Shows), FQuat::Identity, FLinearColor(Warning), 0.f, 1.6f);
 	}
 }
 

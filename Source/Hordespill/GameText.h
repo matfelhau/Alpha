@@ -59,6 +59,11 @@ namespace GameText
 	inline FString BossTime(const FString& Name, const FString& Taken) { return FString::Printf(TEXT("%s in %s"), *Name, *Taken); }
 	inline FString BossReward(int32 Amount) { return FString::Printf(TEXT("%d EXP and a chest"), Amount); }
 	inline FString SecondsLeft(int32 Seconds) { return FString::Printf(TEXT("%d s"), Seconds); }
+	inline const TCHAR* const AboutToBreak = TEXT("About to break");
+	inline const TCHAR* const Broken = TEXT("Broken");
+	inline const TCHAR* const Danger = TEXT("Danger");
+	/** ×1.6 ved siden av tegnet for Starlight. */
+	inline FString DangerReward(float Factor) { return FString::Printf(TEXT("\u00D7%.1f"), Factor); }
 	inline const TCHAR* const NewEnemy = TEXT("New enemy");
 	inline const TCHAR* const InsideChest = TEXT("Inside this chest");
 
