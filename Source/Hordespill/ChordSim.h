@@ -44,10 +44,10 @@ public:
 		{
 			if (bOffbeat) { Play(Back + 1, Clock.GetAge(Back) + Half); }
 			Play(Back, Clock.GetAge(Back));
-			// Hoeyst ett mellomslag per slag.
-			Charge = FMath::Min(Charge + FMath::Max(0.f, AttackSpeed - 1.f), 1.f + UE_KINDA_SMALL_NUMBER);
+			// Hoeyst ett mellomslag per slag. Resten blir med til neste slag.
+			Charge += FMath::Max(0.f, AttackSpeed - 1.f);
 			bOffbeat = Charge >= 1.f - UE_KINDA_SMALL_NUMBER;
-			if (bOffbeat) { Charge = FMath::Max(0.f, Charge - 1.f); }
+			if (bOffbeat) { Charge = FMath::Clamp(Charge - 1.f, 0.f, 1.f); }
 		}
 		if (bOffbeat && Clock.GetAge() >= Half)
 		{
