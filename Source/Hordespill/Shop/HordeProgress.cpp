@@ -95,6 +95,14 @@ TArray<FSummonResult> UHordeProgress::Summon(ESummonBanner Banner, int32 Count)
 	return Results;
 }
 
+TOptional<FSummonResult> UHordeProgress::GiveCharacter(FName Character)
+{
+	FProgress Next = Progress;
+	FSummonResult Result;
+	if (!UHordeRoster::Get().Find(Character) || !Next.Summons.Give(Next.Wallet, Character, Result) || !Commit(Next)) { return {}; }
+	return Result;
+}
+
 FSummonSaving UHordeProgress::GetSaving() const
 {
 	return Progress.Summons.GetSaving(Progress.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()));

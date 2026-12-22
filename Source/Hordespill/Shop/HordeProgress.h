@@ -37,6 +37,8 @@ public:
 	FSummonSaving GetSaving() const;
 	/** Tom uten aa betale noe hvis det ikke gaar, eller ikke kan lagres. */
 	TArray<FSummonResult> Summon(ESummonBanner Banner, int32 Count);
+	/** En figur utenom trekk, bare en gang for hver. Tom hvis hun alt er gitt, ikke finnes, eller det ikke kan lagres. Da kan det proeves igjen. */
+	TOptional<FSummonResult> GiveCharacter(FName Character);
 	bool SetSummonTarget(ESummonBanner Banner, FName Target);
 	bool BuyFourStar(FName Weapon);
 	bool Temper(FName Weapon);
