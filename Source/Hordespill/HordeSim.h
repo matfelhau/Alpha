@@ -273,6 +273,8 @@ private:
 	void ReleaseSlot(int32 Slot, EHordeKind Kind);
 	void EnsureGrid() const;
 	static int32 CellCoord(float Value);
+	/** Knuste naboer utenfor de ni naermeste rutene, og de store. Bare rutene rekkevidden naar inn i, saa rutegrensene aldri avgjoer hvem som teller. */
+	int32 CountCrushedBeyond(int32 Index) const;
 
 	TArray<FVector2f> Positions;
 	TArray<FVector2f> Velocities;
