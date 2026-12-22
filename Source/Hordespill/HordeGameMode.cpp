@@ -213,8 +213,8 @@ void AHordeGameMode::RewardRun()
 {
 	if (bRewarded || !Menu) { return; }
 	bRewarded = true;
-	// Den som slutter naa, ikke den som er valgt til neste gang.
-	if (bTrainingRun) { return; }
+	// Trening gir ikke Starlight, og bruker ikke opp boons.
+	if (bRunIsTraining) { return; }
 	if (UHordeProgress* Progress = UHordeProgress::Get(this)) { Progress->EndRun(RunTime); }
 }
 
@@ -238,7 +238,6 @@ void AHordeGameMode::RestartRun()
 	RunTime = 0.f;
 	bRunOver = false;
 	bRewarded = false;
-	bTrainingRun = bTraining;
 	RunLog.Reset();
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
@@ -255,12 +254,14 @@ void AHordeGameMode::RestartRun()
 	Team->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
+	bRunIsTraining = bTraining;
 	PreparePlayer();
 	if (bTraining)
 	{
 		// Kortene man ville hatt paa dette nivaaet, tilfeldig valgt.
 		Pickups->SetLevel(Training.Level);
 		Upgrades->GrantRandom(Training.Level - 1);
+		if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
 	}
 	UE_LOG(LogHordespill, Display, TEXT("NY RUNDE"));
 }

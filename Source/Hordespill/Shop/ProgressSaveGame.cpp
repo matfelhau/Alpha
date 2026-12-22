@@ -49,6 +49,12 @@ FProgress FProgressStore::Read()
 		}
 		Source = UProgressSaveGame::GetBackup(Slot);
 		Save = Load(Source);
+		if (!Save && Disk->Exists(Source))
+		{
+			// Den kan vaere hel, men laast akkurat naa. Da er den det eneste som er igjen av framgangen.
+			UE_LOG(LogProgress, Warning, TEXT("Kopien i %s kan heller ikke leses."), *Source);
+			Missing.Add({ Source, UProgressSaveGame::GetUnreadable(Source) });
+		}
 	}
 	if (Save && Save->Version > UProgressSaveGame::CurrentVersion) { Missing.Add({ Source, UProgressSaveGame::GetNewer(Slot, Save->Version) }); }
 	KeepCopies();

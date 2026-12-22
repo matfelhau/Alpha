@@ -2,6 +2,7 @@
 
 #include "../GameText.h"
 #include "../HordeRoster.h"
+#include "../Lyd/HordeLyd.h"
 #include "../Shop/HordeProgress.h"
 #include "../Weapons/WeaponSim.h"
 #include "InputCoreTypes.h"
@@ -150,13 +151,17 @@ void SShopSide::Buy(int32 Index)
 	const TConstArrayView<FShopItem> Items = FWallet::GetItems();
 	if (Flow.GetTab() != EShopTab::Supplies || !Items.IsValidIndex(Index)) { return; }
 	Flow.Mark(Index);
-	if (UHordeProgress* Progress = UHordeProgress::Get(Owner.Get())) { Progress->Buy(Items[Index].Id); }
+	if (UHordeProgress* Progress = UHordeProgress::Get(Owner.Get())) { PlayEffect(Progress->Buy(Items[Index].Id)); }
 }
 
 void SShopSide::Exchange()
 {
 	UHordeProgress* Progress = UHordeProgress::Get(Owner.Get());
-	if (Progress && Progress->Exchange(GetExchange())) { Flow.ClearExchange(); }
+	if (Progress && Progress->Exchange(GetExchange()))
+	{
+		Flow.ClearExchange();
+		PlayEffect(true);
+	}
 }
 
 const FSummonBook& SShopSide::GetBook() const
@@ -182,8 +187,14 @@ void SShopSide::Trade()
 	const FHordeWeapon* Weapon = GetWeapon();
 	UHordeProgress* Progress = UHordeProgress::Get(Owner.Get());
 	if (!Weapon || !Progress) { return; }
-	if (GetBook().Weapons.Contains(Weapon->Id)) { Progress->Temper(Weapon->Id); }
-	else { Progress->BuyFourStar(Weapon->Id); }
+	PlayEffect(GetBook().Weapons.Contains(Weapon->Id) ? Progress->Temper(Weapon->Id) : Progress->BuyFourStar(Weapon->Id));
+}
+
+void SShopSide::PlayEffect(bool bWentThrough) const
+{
+	const UWorld* World = Owner.IsValid() ? Owner->GetWorld() : nullptr;
+	UHordeLyd* Sounds = World && bWentThrough ? World->GetSubsystem<UHordeLyd>() : nullptr;
+	if (Sounds) { Sounds->Play(ELyd::ShopBuy); }
 }
 
 // --- Innholdet ---
@@ -259,10 +270,11 @@ TSharedRef<SWidget> SShopSide::BuildSupply(int32 Index)
 		.Name(Name)
 		.Amount(Amount)
 		.Description(Description)
-		.Status_Lambda([this, Id, Cost = Item.Price, bReady = Item.bReady]
+		.Status_Lambda([this, Item]
 		{
 			const FWallet& Wallet = GetWallet();
-			return T(bReady && Wallet.Starlight < Cost ? FString(GameText::NotEnough) : GameText::Owned(Wallet.GetOwned(Id)));
+			if (!Item.bReady || Wallet.GetSpendable(Item) >= Item.Price) { return T(GameText::Owned(Wallet.GetOwned(Item.Id))); }
+			return T(Wallet.Starlight >= Item.Price ? GameText::NeedsEarned : GameText::NotEnough);
 		})
 		.Price() [ Price ]
 		.OnMark_Lambda([this, Index] { Flow.Mark(Index); })
@@ -453,7 +465,12 @@ TSharedRef<SWidget> SShopSide::BuildMoonglass()
 		];
 	}
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f) [ Text(GameText::Exchange, Heading(27.f, 30), Gold()) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Bottom) [ Text(GameText::Exchange, Heading(27.f, 30), Gold()) ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom) [ Text(GameText::EarnedOnly, Body(18.f), Cream(0.85f)) ]
+		]
 		+ SVerticalBox::Slot().AutoHeight() [ Row ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 34.f, 0.f, 12.f)
 		[

@@ -38,6 +38,8 @@ public:
 	int32 GetShown() const { return Shown; }
 	/** Kortet som vises stort: det nyeste av de beste som er snudd. INDEX_NONE foer det foerste. */
 	int32 GetFocus() const;
+	/** De beste stjernene paa kort som er snudd siden sist, til lyden. 0 naar det ikke er noen nye. */
+	int32 TakeNewStars();
 
 	/** Hopper over lyset. Kalles naar spilleren holder inne. */
 	void SkipGate();
@@ -55,6 +57,7 @@ private:
 	TArray<FSummonResult> Results;
 	float GateTime = 0.f;
 	int32 Shown = 0;
+	int32 Heard = 0;
 	float Wait = 0.f;
 	/** 5 stjerner blir staaende til spilleren gaar videre. */
 	bool bStopped = false;

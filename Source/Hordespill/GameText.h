@@ -322,6 +322,8 @@ namespace GameText
 	inline FString Owned(int32 Count) { return TEXT("Owned ") + FString::FormatAsNumber(Count); }
 	inline const TCHAR* const SaveFailed = TEXT("Could not save your progress");
 	inline const TCHAR* const NotEnough = TEXT("Not enough Starlight");
+	inline const TCHAR* const NeedsEarned = TEXT("Needs earned Starlight");
+	inline const TCHAR* const EarnedOnly = TEXT("Summons and Shards only take Starlight you earn in runs.");
 	inline const TCHAR* const Buy = TEXT("Buy");
 	inline const TCHAR* const Exchange = TEXT("Exchange");
 	inline const TCHAR* const GetMoonglass = TEXT("Get Moonglass");
@@ -379,12 +381,9 @@ namespace GameText
 		return Last > 0 ? Total + FString::Printf(TEXT(" The last %d are shown."), Last) : Total;
 	}
 	inline const TCHAR* const GetStarlight = TEXT("Get Starlight");
-	inline FString StarlightLeft(int32 Count, int32 Price) { return FString::Printf(TEXT("You have %s Starlight. One summon costs %d."), *FString::FormatAsNumber(Count), Price); }
+	inline FString StarlightLeft(int32 Count, int32 Price) { return FString::Printf(TEXT("You have %s earned Starlight. One summon costs %d."), *FString::FormatAsNumber(Count), Price); }
 	inline const TCHAR* const PlayARun = TEXT("Play a run");
 	inline const TCHAR* const LongerRuns = TEXT("Longer runs give more.");
-	inline const TCHAR* const ExchangeMoonglass = TEXT("Exchange Moonglass");
-	inline FString YouHave(int32 Count) { return FString::Printf(TEXT("You have %s."), *FString::FormatAsNumber(Count)); }
-	inline FString OneForOne(int32 Count) { return FString::Printf(TEXT("%d for %d"), Count, Count); }
 	inline const TCHAR* const HoldEnter = TEXT("Hold Enter");
 	inline const TCHAR* const SkipLabel = TEXT("Skip");
 	inline const TCHAR* const NextLabel = TEXT("Next");
@@ -401,7 +400,7 @@ namespace GameText
 	inline const TCHAR* const NotNow = TEXT("Not now");
 	inline const TCHAR* const KeyPreview = TEXT("E");
 	inline const TCHAR* const FusionActive = TEXT("Active");
-	inline FString LevelOf(int32 Level, int32 Max) { return FString::Printf(TEXT("Level %d / %d"), Level, Max); }
+	inline FString LevelOf(int32 Number, int32 Max) { return FString::Printf(TEXT("Level %d / %d"), Number, Max); }
 	inline FString LevelsTo(int32 Missing, const FString& Name)
 	{
 		if (Missing <= 0) { return FString::Printf(TEXT("%s is ready"), *Name); }

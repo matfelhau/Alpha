@@ -112,6 +112,17 @@ bool FSummonPayTest::RunTest(const FString&)
 	TestEqual(TEXT("Ti trekk"), Book.Summon(Wallet, Pool, ESummonBanner::Characters, 10, Random).Num(), 10);
 	TestEqual(TEXT("koster 1000"), Wallet.Starlight, 0);
 
+	FWallet Mixed;
+	FSummonBook Fresh;
+	Mixed.Moonglass = 5000;
+	Mixed.Earn(90);
+	TestTrue(TEXT("Veksler til Starlight"), Mixed.Exchange(3000));
+	TestEqual(TEXT("Vekslet Starlight kjoeper ikke trekk"), Fresh.Summon(Mixed, Pool, ESummonBanner::Characters, 1, Random).Num(), 0);
+	TestEqual(TEXT("og teller ikke i Saving For"), Fresh.GetSaving(Mixed, Pool).Starlight, 90);
+	Mixed.Earn(10);
+	TestEqual(TEXT("Med nok tjent gaar det"), Fresh.Summon(Mixed, Pool, ESummonBanner::Characters, 1, Random).Num(), 1);
+	TestTrue(TEXT("Bare det tjente er brukt"), Mixed.Starlight == 3000 && Mixed.GetEarned() == 0);
+
 	TestTrue(TEXT("Gaven kommer etter foerste runde"), Book.Welcome());
 	TestFalse(TEXT("og bare en gang"), Book.Welcome());
 	TestEqual(TEXT("Gjelder ikke vaapen"), Book.GetPrice(ESummonBanner::Weapons, 10), 1000);
@@ -254,10 +265,12 @@ bool FSummonFlowTest::RunTest(const FString&)
 	Flow.SkipGate();
 	for (int32 Step = 0; Step < 200; ++Step) { Flow.Tick(0.1f); }
 	TestTrue(TEXT("Stopper paa den med 5"), Flow.GetShown() == 6 && Flow.GetFocus() == 5);
+	TestTrue(TEXT("Lyden faar det beste som er snudd, bare en gang"), Flow.TakeNewStars() == 5 && Flow.TakeNewStars() == 0);
 	Flow.Next();
 	TestTrue(TEXT("Neste gaar til den neste med 5"), Flow.GetShown() == 9 && Flow.GetFocus() == 8);
 	Flow.Skip();
 	TestTrue(TEXT("Hopp viser resten, og den siste med 5 blir staaende"), Flow.GetShown() == 10 && Flow.GetFocus() == 8 && Flow.IsRevealing());
+	TestEqual(TEXT("Kort som hoppes over, hoeres ogsaa"), Flow.TakeNewStars(), 5);
 	Flow.Next();
 	TestFalse(TEXT("og saa tilbake til siden"), Flow.IsRevealing());
 
@@ -266,6 +279,7 @@ bool FSummonFlowTest::RunTest(const FString&)
 	Flow.Tick(FSummonFlyt::GateSeconds);
 	Flow.Tick(0.1f);
 	TestTrue(TEXT("Uten noe bedre er lyset blaatt"), Flow.GetGateStars() == 3 && Flow.GetShown() == 1);
+	TestEqual(TEXT("og uten egen lyd"), Flow.TakeNewStars(), 3);
 
 	FSummonBook Book;
 	Book.Characters.Add(Lyric, 3);

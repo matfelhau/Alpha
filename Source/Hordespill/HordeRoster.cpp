@@ -41,6 +41,12 @@ TArray<FString> UHordeRoster::GetIdleActs(const FHordeCharacter& Character) cons
 	return Paths;
 }
 
+FString UHordeRoster::GetRevealPath(const FHordeCharacter& Character)
+{
+	FString Path = Character.Idle;
+	return Path.RemoveFromEnd(TEXT("Idle")) ? Path + TEXT("Reveal") : FString();
+}
+
 bool UHordeRoster::HasModel(const FHordeCharacter& Character)
 {
 	return Exists(Character.Model);

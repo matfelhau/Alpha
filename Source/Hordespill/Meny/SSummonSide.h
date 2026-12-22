@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "../Lyd/LydRegler.h"
 #include "../Summon/SummonFlyt.h"
 #include "RundeTegning.h"
 #include "Widgets/SLeafWidget.h"
@@ -40,7 +41,7 @@ public:
 	void ShowSample(float Seconds);
 
 private:
-	enum class EButton : uint8 { Banner, Target, Pull, Details, History, Back, ClosePanel, Exchange };
+	enum class EButton : uint8 { Banner, Target, Pull, Details, History, Back, ClosePanel };
 	struct FButton
 	{
 		EButton Kind;
@@ -56,10 +57,10 @@ private:
 	const FWallet& GetWallet() const;
 	const FSummonBook& GetBook() const;
 	bool HasSaveFailed() const;
+	void PlayEffect(ELyd Sound) const;
 	/** Den spilleren gaar for. */
 	void PickTarget(int32 Index);
 	/** Veksler nok Moonglass til ett trekk. */
-	void ExchangeForPull();
 
 	static FString GetPrizeName(const FSummonResult& Result);
 	void DrawPage(const RundeTegning::FPen& Pen) const;

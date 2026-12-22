@@ -20,7 +20,7 @@ namespace ShopTest
 
 	void Clean()
 	{
-		for (const FString& Name : { FString(Slot), UProgressSaveGame::GetBackup(Slot), UProgressSaveGame::GetUnreadable(Slot), UProgressSaveGame::GetNewer(Slot, 7) }) { UGameplayStatics::DeleteGameInSlot(Name, 0); }
+		for (const FString& Name : { FString(Slot), UProgressSaveGame::GetBackup(Slot), UProgressSaveGame::GetUnreadable(Slot), UProgressSaveGame::GetUnreadable(UProgressSaveGame::GetBackup(Slot)), UProgressSaveGame::GetNewer(Slot, 7) }) { UGameplayStatics::DeleteGameInSlot(Name, 0); }
 	}
 
 	/** Filer i minnet. Refused er filen som ikke lar seg skrive. */
@@ -31,8 +31,9 @@ namespace ShopTest
 		virtual bool Load(TArray<uint8>& Bytes, const FString& Name) const override
 		{
 			const TArray<uint8>* Found = Files.Find(Name);
-			if (Found) { Bytes = *Found; }
-			return Found != nullptr;
+			if (!Found || Locked.Contains(Name)) { return false; }
+			Bytes = *Found;
+			return true;
 		}
 		virtual bool Save(const TArray<uint8>& Bytes, const FString& Name) override
 		{
@@ -43,6 +44,8 @@ namespace ShopTest
 
 		TMap<FString, TArray<uint8>> Files;
 		FString Refused;
+		/** Filer som finnes, men ikke kan leses akkurat naa. */
+		TSet<FString> Locked;
 	};
 
 	void Break(const FString& Name)
@@ -95,6 +98,18 @@ bool FShopExchangeTest::RunTest(const FString&)
 	Wallet.Starlight = ShopRules::MaxAmount;
 	TestFalse(TEXT("Ingen Moonglass forsvinner naar det er fullt"), Wallet.Exchange(100));
 	TestEqual(TEXT("De er der fortsatt"), Wallet.Moonglass, 100);
+
+	Wallet = FWallet();
+	Wallet.Moonglass = 300;
+	Wallet.Earn(70);
+	TestTrue(TEXT("Det vekslede er ikke tjent"), Wallet.Exchange(100) && Wallet.Starlight == 170 && Wallet.GetEarned() == 70);
+	TestTrue(TEXT("En boon bruker det vekslede foerst"), Wallet.Buy(EShopItem::BoonPower) && Wallet.Starlight == 130 && Wallet.GetEarned() == 70);
+	TestTrue(TEXT("Shards bruker bare det tjente"), Wallet.Buy(EShopItem::Shard) && Wallet.Starlight == 70 && Wallet.GetEarned() == 10);
+	TestTrue(TEXT("og kan ikke betales med veksling"), !Wallet.Buy(EShopItem::Shard) && Wallet.Starlight == 70 && Wallet.Shards == 1);
+	TestTrue(TEXT("Boons kan bruke litt av begge"), Wallet.Buy(EShopItem::BoonPower) && Wallet.Buy(EShopItem::BoonPower) == false && Wallet.Starlight == 30 && Wallet.GetEarned() == 10);
+	Wallet.Exchanged = 500;
+	Wallet.Limit();
+	TestEqual(TEXT("Umulige tall gir ikke tjent Starlight"), Wallet.GetEarned(), 0);
 	return true;
 }
 
@@ -140,11 +155,13 @@ bool FShopSaveTest::RunTest(const FString&)
 	Wallet.Shards = 6;
 	Wallet.PowerBoons = 7;
 	Wallet.VitalityBoons = 8;
+	Wallet.Exchanged = 40;
 	TestTrue(TEXT("Lagres"), Store.Write({ Wallet }));
 	FWallet Read = Store.Read().Wallet;
-	TestTrue(TEXT("Alt er likt etter en ny start"), Read.Starlight == 1240 && Read.Moonglass == 300 && Read.Embers == 5 && Read.Shards == 6 && Read.PowerBoons == 7 && Read.VitalityBoons == 8);
+	TestTrue(TEXT("Alt er likt etter en ny start"), Read.Starlight == 1240 && Read.Moonglass == 300 && Read.Embers == 5 && Read.Shards == 6 && Read.PowerBoons == 7 && Read.VitalityBoons == 8 && Read.GetEarned() == 1200);
 
 	AddExpectedMessage(TEXT("kan ikke leses"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
+	AddExpectedMessage(TEXT("kan heller ikke leses"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	Break(Slot);
 	TestEqual(TEXT("En halv fil gir kopien"), Store.Read().Wallet.Starlight, 1240);
 	TestTrue(TEXT("og den halve er tatt vare paa"), UGameplayStatics::DoesSaveGameExist(UProgressSaveGame::GetUnreadable(Slot), 0));
@@ -198,6 +215,35 @@ bool FShopFailedCopyTest::RunTest(const FString&)
 	TestTrue(TEXT("Naar kopien gaar, lagres det igjen"), Store.Write({ Wallet }));
 	TestTrue(TEXT("og originalen er tatt vare paa"), Disk->Files[Newer] == Original);
 	TestEqual(TEXT("Den nye saldoen gjelder"), FProgressStore(Main, Disk).Read().Wallet.Starlight, 600);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShopLockedCopyTest, "Hordespill.Shop.LaastKopiSkrivesAldriOver", ShopTest::Flags)
+bool FShopLockedCopyTest::RunTest(const FString&)
+{
+	using namespace ShopTest;
+	const TSharedRef<FBadDisk> Disk = MakeShared<FBadDisk>();
+	const FString Main(Slot);
+	const FString Backup = UProgressSaveGame::GetBackup(Main);
+	FWallet Wallet;
+	Wallet.Starlight = 500;
+	FProgressStore(Main, Disk).Write({ Wallet });
+	const TArray<uint8> Original = Disk->Files[Backup];
+
+	AddExpectedMessage(TEXT("kan heller ikke leses"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	AddExpectedMessage(TEXT("ikke tatt vare paa"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	Disk->Files.Remove(Main);
+	Disk->Locked.Add(Backup);
+	FProgressStore Store(Main, Disk);
+	TestEqual(TEXT("Uten hovedfil og med laast kopi er alt tomt"), Store.Read().Wallet.Starlight, 0);
+	Wallet.Starlight = 20;
+	TestFalse(TEXT("Ingenting skrives mens kopien er laast"), Store.Write({ Wallet }));
+	TestTrue(TEXT("og kopien er uroert"), Disk->Files[Backup] == Original && !Disk->Files.Contains(Main));
+	Disk->Locked.Reset();
+	TestTrue(TEXT("Naar disken svarer igjen, lagres det"), Store.Write({ Wallet }));
+	const FString Kept = UProgressSaveGame::GetUnreadable(Backup);
+	TestTrue(TEXT("Den gamle framgangen er tatt vare paa"), Disk->Files.Contains(Kept) && Disk->Files[Kept] == Original);
+	TestEqual(TEXT("og kan hentes tilbake"), FProgressStore(Kept, Disk).Read().Wallet.Starlight, 500);
 	return true;
 }
 

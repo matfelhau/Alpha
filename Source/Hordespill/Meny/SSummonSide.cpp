@@ -2,6 +2,7 @@
 
 #include "../GameText.h"
 #include "../HordeRoster.h"
+#include "../Lyd/HordeLyd.h"
 #include "../Shop/HordeProgress.h"
 #include "InputCoreTypes.h"
 #include "MenyActor.h"
@@ -149,6 +150,12 @@ bool SSummonSide::HasSaveFailed() const
 	return Progress && Progress->HasSaveFailed();
 }
 
+void SSummonSide::PlayEffect(ELyd Sound) const
+{
+	const UWorld* World = Owner.IsValid() ? Owner->GetWorld() : nullptr;
+	if (UHordeLyd* Sounds = World ? World->GetSubsystem<UHordeLyd>() : nullptr) { Sounds->Play(Sound); }
+}
+
 void SSummonSide::PickTarget(int32 Index)
 {
 	const TArray<FName>& Targets = Pool.GetTargets(Flow.GetBanner());
@@ -167,18 +174,17 @@ void SSummonSide::MoveTarget(int32 Step)
 	PickTarget((Now + Step + Targets.Num()) % Targets.Num());
 }
 
-void SSummonSide::ExchangeForPull()
-{
-	if (UHordeProgress* Progress = UHordeProgress::Get(Owner.Get())) { Progress->Exchange(SummonRules::Price); }
-}
-
 void SSummonSide::Confirm()
 {
 	if (Flow.IsRevealing()) { Flow.Next(); return; }
 	if (CloseTop()) { return; }
 	const int32 Count = FSummonFlyt::GetCount(Flow.GetMarked());
-	if (GetWallet().Starlight < GetBook().GetPrice(Flow.GetBanner(), Count)) { Flow.Toggle(ESummonPanel::Starlight); return; }
-	if (UHordeProgress* Progress = UHordeProgress::Get(Owner.Get())) { Flow.Start(Progress->Summon(Flow.GetBanner(), Count)); }
+	if (GetWallet().GetEarned() < GetBook().GetPrice(Flow.GetBanner(), Count)) { Flow.Toggle(ESummonPanel::Starlight); return; }
+	if (UHordeProgress* Progress = UHordeProgress::Get(Owner.Get()))
+	{
+		Flow.Start(Progress->Summon(Flow.GetBanner(), Count));
+		if (Flow.IsRevealing()) { PlayEffect(ELyd::SummonPull); }
+	}
 }
 
 bool SSummonSide::CloseTop()
@@ -196,6 +202,7 @@ FMenyUtsnitt SSummonSide::GetView() const
 	if (!Flow.IsRevealing()) { View.Subject = GetBook().GetTarget(Pool, Flow.GetBanner()); }
 	else if (!Flow.IsAtGate() && Flow.GetFocus() != INDEX_NONE) { View.Subject = Flow.GetResults()[Flow.GetFocus()].Id; }
 	const FHordeWeapon* Weapon = UHordeRoster::Get().FindWeapon(View.Subject);
+	View.bReveal = Flow.IsRevealing() && !Weapon;
 	View.bEmpty = Weapon ? !UHordeRoster::HasWeaponModel(*Weapon) : !UHordeRoster::Get().Find(View.Subject);
 	return View;
 }
@@ -260,7 +267,6 @@ TArray<SSummonSide::FButton> SSummonSide::GetButtons(const FVector2f& Size) cons
 	if (Flow.GetPanel() != ESummonPanel::None)
 	{
 		// Panelet ligger over alt annet. Et klikk utenfor det lukker det ogsaa.
-		if (Flow.GetPanel() == ESummonPanel::Starlight && GetWallet().Moonglass >= SummonRules::Price) { Buttons.Add({ EButton::Exchange, 0, FVector2f(Size.X - 290.f, 374.f), FVector2f(190.f, 48.f) }); }
 		Buttons.Add({ EButton::ClosePanel, 0, FVector2f(Size.X - PanelWidth + 70.f, Size.Y - 78.f), FVector2f(140.f, 46.f) });
 		Buttons.Add({ EButton::ClosePanel, 1, FVector2f::ZeroVector, FVector2f(Size.X - PanelWidth, Size.Y) });
 		return Buttons;
@@ -300,6 +306,8 @@ void SSummonSide::Tick(const FGeometry& Geometry, const double Time, const float
 	SLeafWidget::Tick(Geometry, Time, DeltaSeconds);
 	// Et hakk i bildet skal ikke hoppe over lyset.
 	Flow.Tick(FMath::Min(DeltaSeconds, 0.1f));
+	const int32 Best = Flow.TakeNewStars();
+	if (Best >= 4) { PlayEffect(Best == 5 ? ELyd::SummonFive : ELyd::SummonFour); }
 	if (!Owner.IsValid() || !Flow.IsAtGate()) { bHolding = false; }
 	HoldTime = bHolding ? HoldTime + DeltaSeconds : 0.f;
 	if (HoldTime >= HoldSeconds) { Flow.SkipGate(); }
@@ -335,7 +343,6 @@ FReply SSummonSide::OnMouseButtonDown(const FGeometry& Geometry, const FPointerE
 	case EButton::Pull: Flow.Mark(Button->Index); Confirm(); break;
 	case EButton::Details: Flow.Toggle(ESummonPanel::Details); break;
 	case EButton::History: Flow.Toggle(ESummonPanel::History); break;
-	case EButton::Exchange: ExchangeForPull(); break;
 	default: if (!CloseTop()) { Owner->Back(); } break;
 	}
 	return FReply::Unhandled();
@@ -395,7 +402,7 @@ void SSummonSide::DrawPage(const FPen& Pen) const
 
 	Put(Pen, GameText::Summon, Heading(51.f, 40), Left - 2.f, 92.f, EAlign::Left, Cream());
 	Line(Pen, Left, 156.f, Column);
-	const float Wide = Put(Pen, FString::FormatAsNumber(GetWallet().Starlight), Body(21.f, EWeight::SemiBold), Pen.W - 206.f, 80.f, EAlign::Right, Cream());
+	const float Wide = Put(Pen, FString::FormatAsNumber(GetWallet().GetEarned()), Body(21.f, EWeight::SemiBold), Pen.W - 206.f, 80.f, EAlign::Right, Cream());
 	Put(Pen, GameText::Starlight, Body(16.f), Pen.W - 194.f, 80.f, EAlign::Left, Cream(0.85f));
 	DrawPicture(Pen, TEXT("starlight_80"), FVector2f(Pen.W - 240.f - Wide, 80.f), 44.f);
 	if (HasSaveFailed()) { Put(Pen, GameText::SaveFailed, Body(18.f, EWeight::SemiBold), Pen.W - 100.f, 128.f, EAlign::Right, Gold()); }
@@ -498,7 +505,7 @@ void SSummonSide::DrawPull(const FPen& Pen, const FButton& Button) const
 	const ESummonBanner Banner = Flow.GetBanner();
 	const int32 Count = FSummonFlyt::GetCount(Button.Index);
 	const int32 Price = GetBook().GetPrice(Banner, Count);
-	const bool bEnough = GetWallet().Starlight >= Price;
+	const bool bEnough = GetWallet().GetEarned() >= Price;
 	const bool bMarked = Flow.GetMarked() == Button.Index;
 	const float Middle = Button.Place.Y + Button.Size.Y * 0.5f;
 	const float End = Button.Place.X + Button.Size.X - 26.f;
@@ -591,7 +598,7 @@ void SSummonSide::DrawPanel(const FPen& Pen) const
 	}
 	default:
 	{
-		Title(GameText::GetStarlight, GameText::StarlightLeft(GetWallet().Starlight, SummonRules::Price));
+		Title(GameText::GetStarlight, GameText::StarlightLeft(GetWallet().GetEarned(), SummonRules::Price));
 		auto Way = [&](float Y, const TCHAR* File, const TCHAR* Name, const FString& Below)
 		{
 			DrawPicture(Pen, File, FVector2f(X + 25.f, Y), 50.f);
@@ -600,7 +607,7 @@ void SSummonSide::DrawPanel(const FPen& Pen) const
 			DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X, Y + 48.f), FVector2f(End - X, 1.f), Gold(0.2f * Pen.Fade));
 		};
 		Way(292.f, TEXT("starlight_80"), GameText::PlayARun, GameText::LongerRuns);
-		Way(398.f, TEXT("moonglass_80"), GameText::ExchangeMoonglass, GameText::YouHave(GetWallet().Moonglass));
+		Put(Pen, GameText::EarnedOnly, Body(15.f), X, 372.f, EAlign::Left, Cream(0.85f));
 		break;
 	}
 	}
@@ -609,9 +616,7 @@ void SSummonSide::DrawPanel(const FPen& Pen) const
 		// Resten av skjermen lukker ogsaa, men har ingen ramme.
 		if (Button.Kind == EButton::ClosePanel && Button.Index == 1) { continue; }
 		Frame(Pen, Button.Place, Button.Size, Gold(0.5f * Pen.Fade), 1.5f);
-		const FVector2f Middle = Button.Place + Button.Size * 0.5f;
-		if (Button.Kind == EButton::Exchange) { Put(Pen, GameText::OneForOne(SummonRules::Price), Body(15.75f), Middle.X, Middle.Y, EAlign::Center, Cream()); }
-		else { Hint(Pen, GameText::KeyEscape, GameText::Close, Button.Place.X + 18.f, Middle.Y); }
+		Hint(Pen, GameText::KeyEscape, GameText::Close, Button.Place.X + 18.f, Button.Place.Y + Button.Size.Y * 0.5f);
 	}
 }
 

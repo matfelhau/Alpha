@@ -124,11 +124,11 @@ private:
 	float RunTime = 0.f;
 	FRundeLogg RunLog;
 	bool bRunOver = false;
+	bool bRewarded = false;
 	FTrainingSetup Training;
 	bool bTraining = false;
-	/** Runden som gaar, er paa Training Ground. bTraining kan alt gjelde den neste. */
-	bool bTrainingRun = false;
-	bool bRewarded = false;
+	/** Hva denne runden startet som. Menyen avslutter treningen foer runden nullstilles. */
+	bool bRunIsTraining = false;
 
 	TArray<int32> BenchCounts;
 	int32 BenchIndex = -1;

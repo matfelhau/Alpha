@@ -1000,6 +1000,7 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 		State.FacingYaw = 180.f + View.Yaw; // mot kameraet
 		State.FlameLit = 0.f;
 		State.bLively = true;
+		State.bReveal = bViewed && View.bReveal;
 		Preview->UpdateFigure(State, DeltaSeconds);
 		return;
 	}

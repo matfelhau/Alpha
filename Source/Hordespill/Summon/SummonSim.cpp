@@ -50,7 +50,7 @@ int32 FSummonBook::GetPrice(ESummonBanner Banner, int32 Count) const
 
 bool FSummonBook::CanSummon(const FWallet& Wallet, const FSummonPool& Pool, ESummonBanner Banner, int32 Count) const
 {
-	return (Count == 1 || Count == 10) && Pool.CanDraw(Banner, GetTarget(Pool, Banner)) && Wallet.Starlight >= GetPrice(Banner, Count);
+	return (Count == 1 || Count == 10) && Pool.CanDraw(Banner, GetTarget(Pool, Banner)) && Wallet.GetEarned() >= GetPrice(Banner, Count);
 }
 
 int32 FSummonBook::GetPullsToFive(ESummonBanner Banner) const
@@ -186,9 +186,9 @@ FSummonSaving FSummonBook::GetSaving(const FWallet& Wallet, const FSummonPool& P
 	const ESummonBanner Banner = bSavingForWeapon ? ESummonBanner::Weapons : ESummonBanner::Characters;
 	FSummonSaving Saving;
 	Saving.Target = GetTarget(Pool, Banner);
-	Saving.Starlight = Wallet.Starlight;
+	Saving.Starlight = Wallet.GetEarned();
 	Saving.Goal = GetPrice(Banner, GetPullsToFive(Banner));
-	Saving.Runs = FMath::DivideAndRoundUp(FMath::Max(0, Saving.Goal - Wallet.Starlight), SummonRules::RunMinutes * ShopRules::StarlightPerMinute);
+	Saving.Runs = FMath::DivideAndRoundUp(FMath::Max(0, Saving.Goal - Saving.Starlight), SummonRules::RunMinutes * ShopRules::StarlightPerMinute);
 	return Saving;
 }
 
