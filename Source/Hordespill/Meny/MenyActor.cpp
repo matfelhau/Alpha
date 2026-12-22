@@ -66,6 +66,8 @@ namespace MenyActorPriv
 		float Wait;
 		/** false = ikke klar, proev igjen neste rute. */
 		TFunction<bool(AMenyActor&)> Before;
+		/** Kommer det kort mens bildet venter, tas det foerste, og ventetiden begynner paa nytt. */
+		bool bWithoutCards = false;
 	};
 
 	/** Ekte kort fra logikken, etter at spilleren har tatt Taken av dem. */
@@ -116,7 +118,7 @@ namespace MenyActorPriv
 					// Ingen figur har evner med egen tast ennaa, saa bildet viser et eksempel.
 					SetExampleAbilities(Menu, TArray<FRundeEvne>{ FRundeEvne{ TEXT("Trail"), TEXT("Q"), 8.f, 0.f }, FRundeEvne{ TEXT("Burst"), TEXT("E"), 9.f, 3.6f } });
 					return true;
-				} },
+				}, true },
 			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu)
 				{
 					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
@@ -689,6 +691,12 @@ void AMenyActor::TickPhotos(float DeltaSeconds)
 	}
 	const MenyActorPriv::FPhoto& Photo = Photos[PhotoStep];
 	if (PhotoTime <= 0.f && !Photo.Before(*this)) { return; }
+	if (Photo.bWithoutCards && Flow.GetSide() == EMenyside::Upgrade && !bPhotoTaken)
+	{
+		PickCard(0);
+		PhotoTime = UE_SMALL_NUMBER;
+		return;
+	}
 	PhotoTime += DeltaSeconds;
 	if (!bPhotoTaken && PhotoTime >= Photo.Wait)
 	{
