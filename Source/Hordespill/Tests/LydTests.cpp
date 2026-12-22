@@ -24,8 +24,6 @@ namespace LydTest
 		State.RunTime = 10.f;
 		State.Health = 100.f;
 		State.Side = static_cast<int32>(EMenyside::Playing);
-		State.Ability[0] = TEXT("Trail");
-		State.Ability[1] = TEXT("Burst");
 		return State;
 	}
 
@@ -195,6 +193,8 @@ bool FLydMenyTest::RunTest(const FString&)
 	TestTrue(TEXT("Inn"), Only(Go(EMenyside::Title, EMenyside::Main), ELyd::MenuConfirm) && Only(Go(EMenyside::Main, EMenyside::Settings), ELyd::MenuConfirm));
 	TestTrue(TEXT("Tilbake"), Only(Go(EMenyside::Settings, EMenyside::Main), ELyd::MenuBack) && Only(Go(EMenyside::Paused, EMenyside::Playing), ELyd::MenuBack));
 	TestTrue(TEXT("Av seg selv"), Go(EMenyside::Entering, EMenyside::Playing).Num() == 0 && Go(EMenyside::Playing, EMenyside::Result).Num() == 0 && Go(EMenyside::Playing, EMenyside::Upgrade).Num() == 0);
+
+	TestTrue(TEXT("Kisten"), Only(Go(EMenyside::Playing, EMenyside::Chest), ELyd::LevelUp) && Only(Go(EMenyside::Chest, EMenyside::Playing), ELyd::MenuConfirm));
 
 	FLydBilde Before;
 	Before.Side = static_cast<int32>(EMenyside::Upgrade);

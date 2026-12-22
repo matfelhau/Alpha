@@ -123,11 +123,8 @@ namespace
 		else if (Now.Exp > Before.Exp) { Emit(ELyd::Exp, 1); }
 		for (int32 Slot = 0; Slot < 2; ++Slot)
 		{
-			if (Now.CooldownLeft[Slot] <= Before.CooldownLeft[Slot]) { continue; }
-			static const FName Trail(TEXT("Trail"));
-			static const FName Burst(TEXT("Burst"));
-			if (Now.Ability[Slot] == Trail) { Emit(ForElement(ELyd::TrailFire, Now.Element), 1); }
-			else if (Now.Ability[Slot] == Burst) { Emit(ForElement(ELyd::BurstFire, Now.Element), 1); }
+			// Gjelder evnene til alle figurene: Q lyder som et spor og E som en puls, i elementet.
+			if (Now.CooldownLeft[Slot] > Before.CooldownLeft[Slot]) { Emit(ForElement(Slot == 0 ? ELyd::TrailFire : ELyd::BurstFire, Now.Element), 1); }
 		}
 		if (Now.bBossWarning && !Before.bBossWarning) { Emit(ELyd::BossWarning, 1); }
 		if (Now.Bosses < Before.Bosses) { Emit(ELyd::BossDown, 1); }
@@ -147,6 +144,12 @@ namespace
 		{
 			// Kortene har sin egen lyd naar de kommer.
 			if (Now.Marked != Before.Marked || Now.Tab != Before.Tab || Now.Figure != Before.Figure || Now.Setting != Before.Setting) { Emit(ELyd::MenuMove, 1); }
+			return;
+		}
+		if (To == EMenyside::Chest)
+		{
+			// Kisten er en stor beloenning, og faar samme fanfare som et nytt nivaa.
+			Emit(ELyd::LevelUp, 1);
 			return;
 		}
 		// Nytt nivaa, doeden og kamerareisen inn i runden er ikke noe spilleren trykket paa.

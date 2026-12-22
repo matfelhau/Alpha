@@ -109,9 +109,8 @@ struct FLydBilde
 	float Health = 0.f;
 	int32 Level = 1;
 	int32 Exp = 0;
-	/** Nedkjoelingen som er igjen paa Q og E, og hva som ligger der. */
+	/** Nedkjoelingen som er igjen paa Q og E. */
 	float CooldownLeft[2] = {};
-	FName Ability[2];
 	bool bBossWarning = false;
 	int32 Bosses = 0;
 
