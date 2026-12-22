@@ -3,6 +3,7 @@
 void FUpgradeSim::Reset(int32 Seed)
 {
 	for (int32& Level : Taken) { Level = 0; }
+	Sets.Reset();
 	Random.Initialize(Seed);
 	WithoutFive = 0;
 	NumElements = 0;
@@ -157,6 +158,7 @@ bool FUpgradeSim::Choose(int32 Index, FUpgradeOffer& OutTaken)
 	}
 	// En kiste kan ha gitt nivaaer mens tilbudet laa der, saa taket gjelder ogsaa her.
 	Give(OutTaken.Card, OutTaken.GetLevels());
+	if (!OutTaken.bFusion) { Sets.Add(OutTaken.Card); }
 	--Waiting;
 	DrawOffer();
 	return true;
@@ -235,6 +237,7 @@ TArray<FUpgradeOffer> FUpgradeSim::GrantRandom(int32 Count, float FourStars, flo
 		Gift.Card = From.Num() > 0 ? From[Random.RandRange(0, From.Num() - 1)] : EHordeUpgrade::Mend;
 		Gift.Stars = RollStars(Gift.Card, FiveStars, FourStars);
 		Taken[static_cast<int32>(Gift.Card)] += Gift.GetLevels();
+		Sets.Add(Gift.Card);
 		Granted.Add(Gift);
 	}
 	return Granted;
@@ -304,5 +307,6 @@ FUpgradeFactors FUpgradeSim::GetFactors() const
 	Result.PickupRadius = Factor(EHordeUpgrade::Magnet);
 	Result.MaxHealth = Factor(EHordeUpgrade::Vitality);
 	Result.EffectStrength = Factor(EHordeUpgrade::Potency);
+	Sets.Apply(Result);
 	return Result;
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CardSets.h"
 #include "Math/RandomStream.h"
 
 /** Kortene man velger mellom ved nytt nivaa. Nye kort: legg til her, i UpgradeSim.cpp og i GameText.h. */
@@ -132,7 +133,9 @@ public:
 	int32 GetTaken(EHordeUpgrade Card) const { return Taken[static_cast<int32>(Card)]; }
 	/** 0 = uten tak. */
 	static int32 GetMaxLevel(EHordeUpgrade Card) { return Card == EHordeUpgrade::Mend ? 0 : UpgradeRules::MaxLevel; }
+	/** Kortene og settene samlet. */
 	FUpgradeFactors GetFactors() const;
+	const FCardSets& GetSets() const { return Sets; }
 
 private:
 	/** Replaced er tilbudet som byttes ut med Reroll: de kortene skal helst ikke komme igjen, men Fusion og elementet blir liggende. */
@@ -150,6 +153,7 @@ private:
 	int32 GetMaxStars(EHordeUpgrade Card) const;
 
 	int32 Taken[static_cast<int32>(EHordeUpgrade::Count)] = {};
+	FCardSets Sets;
 	TArray<FUpgradeOffer> Offer;
 	FRandomStream Random;
 	int32 Waiting = 0;
