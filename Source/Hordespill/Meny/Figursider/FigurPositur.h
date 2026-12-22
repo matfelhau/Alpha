@@ -5,6 +5,8 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "FigurPositur.generated.h"
 
+struct FRecordBook;
+
 /** Posituren til hver figur. Figurene leser den selv, saa den synes i alle menyene. Varer til spillet lukkes. */
 UCLASS()
 class HORDESPILL_API UFigurPositur : public UGameInstanceSubsystem
@@ -27,6 +29,8 @@ private:
 /** Tallene om en figur fra rundene som er spilt. Samlet her, saa rekordene kobles til ett sted. */
 namespace FigurTall
 {
+	int32 GetRuns(const FRecordBook& Records, FName Figure);
+	/** 0 uten et spill, f.eks. i tester. */
 	int32 GetRuns(const UObject* WorldContext, FName Figure);
 	/** Lengste runde i sekunder. 0 = ingen. */
 	float GetBestTime(const UObject* WorldContext);
