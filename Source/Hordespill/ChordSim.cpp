@@ -25,10 +25,10 @@ int32 FChordSim::Encore()
 	return Latest.Num();
 }
 
-void FChordSim::PlayTogether(const FVector2f& Center, int32 Count, float Area, EHordeDamage Source)
+void FChordSim::PlayTogether(const FVector2f& Center, int32 Count, float Area, EHordeDamage Source, float Power)
 {
 	// Litt ulik stoerrelse og farge, saa de synes som flere ringer.
-	for (int32 Index = 0; Index < Count; ++Index) { AddRing({ Center, Index, Area * (1.f - 0.12f * Index), Settings.EncorePower }, 0.f).Source = Source; }
+	for (int32 Index = 0; Index < Count; ++Index) { AddRing({ Center, Index, Area * (1.f - 0.12f * Index), Settings.EncorePower * Power }, 0.f).Source = Source; }
 }
 
 FChordRing& FChordSim::AddRing(const FPlayed& From, float Age)

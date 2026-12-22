@@ -40,6 +40,14 @@ struct FMenyKort
 	bool bLeveled = false;
 	/** Fusion har sin egen skjerm, og snus ikke. */
 	bool bFusion = false;
+	/** Et kort for en figur, en hjelper, en boss eller en reaksjon. Se Upgrades/SpecialCards.h. */
+	bool bSpecial = false;
+	/** Naerbildet av figuren vises i stedet for tegnet. */
+	FName Portrait;
+	/** To elementer som reagerer. Kortet deles i fargene deres. */
+	TArray<EHordeElement> Pair;
+	/** Merket over kortet, f.eks. hvem det kommer fra. */
+	FString Tag;
 	/** En av favorittene spilleren har valgt. */
 	bool bFavourite = false;
 	/** Satt paa kort som hoerer til et element. De faar tegnet og fargen til det. */

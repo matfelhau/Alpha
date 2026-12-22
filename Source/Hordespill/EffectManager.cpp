@@ -563,14 +563,14 @@ void AEffectManager::DrawSteam(const FSteamSim& Steam)
 		{
 			const double Angle = Phase + UE_DOUBLE_TWO_PI * Index / Edge + Clock * 0.35;
 			const double Size = (36.0 + 10.0 * FMath::Sin(Clock * 3.0 + Index * 2.4)) * Shown;
-			Push(Balls, Ground + Around(Angle, (SteamRules::Radius - 18.0) * (0.4 + 0.6 * Shown), 10.0), FVector(Size, Size, Size * 0.6), FQuat::Identity, Low, 0.6f);
+			Push(Balls, Ground + Around(Angle, (Steam.GetRadius() - 18.0) * (0.4 + 0.6 * Shown), 10.0), FVector(Size, Size, Size * 0.6), FQuat::Identity, Low, 0.6f);
 		}
 		// Dotter som stiger og krymper. Luft mellom dem, saa fiendene inni synes.
 		for (int32 Index = 0; Index < Rising; ++Index)
 		{
 			const double Rise = FMath::Frac(Clock * 0.75 + Phase + Index * 0.618034);
 			const double Angle = Phase + Index * 2.399963 + Rise * 1.2;
-			const double Out = (SteamRules::Radius - 40.0) * FMath::Sqrt((Index + 0.5) / Rising) * Shown;
+			const double Out = (Steam.GetRadius() - 40.0) * FMath::Sqrt((Index + 0.5) / Rising) * Shown;
 			const double Size = 52.0 * FMath::Sin(UE_DOUBLE_PI * FMath::Min(1.0, 0.12 + Rise)) * Shown;
 			Push(Balls, Ground + Around(Angle, Out, 20.0 + 190.0 * Rise), FVector(Size, Size, Size * 0.85), FQuat::Identity, FMath::Lerp(Low, High, static_cast<float>(Rise)), 0.7f);
 		}

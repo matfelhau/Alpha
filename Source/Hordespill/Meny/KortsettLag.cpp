@@ -110,7 +110,7 @@ namespace
 			const FVector2f Place(40.f - 20.f * (1.f - Shown), 246.f);
 			DrawSetFrame(Soft, Place, FVector2f(330.f, 84.f), Tint.CopyWithNewOpacity(0.9f * Soft.Fade));
 			DrawUpgrade(Pen.Out, Pen.Layer + 2, Pen.Geometry, Place + FVector2f(46.f, 42.f), 32.f, GetSetIcon(Set), Tint.CopyWithNewOpacity(Soft.Fade));
-			const FPen Words{ Pen.Out, Pen.Layer + 4, Pen.Geometry, Pen.W, Pen.H, Soft.Fade };
+			const FPen Words{ Pen.Out, Pen.Layer + 3, Pen.Geometry, Pen.W, Pen.H, Soft.Fade };
 			Put(Words, GameText::SetComplete(GetSetName(Set)), Heading(20.f, 10), Place.X + 92.f, Place.Y + 30.f, EAlign::Left, Cream());
 			Put(Words, GetSetText(Set), Body(16.f, EWeight::SemiBold), Place.X + 92.f, Place.Y + 58.f, EAlign::Left, Tint);
 		}

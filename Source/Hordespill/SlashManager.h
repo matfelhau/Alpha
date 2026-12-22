@@ -52,6 +52,8 @@ private:
 	/** Sveipet som gaar, skal sende ut en boelge naar det treffer. */
 	bool bWaveNext = false;
 	bool bWaveAround = false;
+	/** Faktor paa skaden i den neste boelgen. */
+	float WaveDamage = 1.f;
 	bool bPetals = false;
 	bool bPetalsShown = false;
 	bool bLinked = false;

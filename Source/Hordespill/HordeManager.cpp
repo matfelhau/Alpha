@@ -321,11 +321,13 @@ int32 AHordeManager::HitBurst(const FVector2f& Center, float Radius, float Damag
 
 void AHordeManager::HandleReactions(float DeltaSeconds, bool bActive)
 {
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (Effects)
 	{
+		const float Reach = GameMode ? GameMode->GetFactors().ReactionReach : 1.f;
 		for (const FHordeReactionEvent& Event : Sim.GetReactions())
 		{
-			if (Event.Reaction == EHordeReaction::Wildfire) { Wildfire.Ignite(Event.Position, WildfireRules::IgniteRadius, Effects->GetFlowers()); }
+			if (Event.Reaction == EHordeReaction::Wildfire) { Wildfire.Ignite(Event.Position, WildfireRules::IgniteRadius * Reach, Effects->GetFlowers()); }
 		}
 		Wildfire.Step(DeltaSeconds, Effects->EditFlowers(), Sim, bActive);
 	}
@@ -333,6 +335,7 @@ void AHordeManager::HandleReactions(float DeltaSeconds, bool bActive)
 	{
 		if (Event.Reaction == EHordeReaction::Steam) { Steam.Add(Event.Position); }
 	}
+	Steam.SetReach(GameMode ? GameMode->GetFactors().SteamReach : 1.f);
 	Steam.Step(DeltaSeconds, Sim, bActive);
 	ReactionNames.Step(DeltaSeconds);
 	ReactionNames.Add(Sim.GetReactions());

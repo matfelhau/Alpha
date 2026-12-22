@@ -221,6 +221,7 @@ namespace GameText
 		inline const TCHAR* const CardHidden = TEXT("You have not found this card yet.");
 		inline const TCHAR* const CardWhere = TEXT("It can show up when you level up.");
 		inline const TCHAR* const SecondWhere = TEXT("It can give your character a second element.");
+		inline const TCHAR* const SpecialWhere = TEXT("It comes from a character, a helper, a boss or a reaction.");
 		inline const TCHAR* const FusionWhere = TEXT("A maxed card and a signature weapon make it.");
 		inline const TCHAR* const TeamHelpers = TEXT("Team of Three");
 		inline const TCHAR* const CombinedElements = TEXT("Combined elements");
@@ -651,6 +652,21 @@ namespace GameText
 	inline const TCHAR* const Mend = TEXT("Mend");
 	inline FString MendText(int32 Percent) { return FString::Printf(TEXT("Restore %d%% of your health."), Percent); }
 
+	// Spesialkortene. Navnene staar i Upgrades/SpecialCards.cpp.
+	inline FString TwiceText(const TCHAR* Ability) { return FString::Printf(TEXT("Every other %s goes off again at half strength"), Ability); }
+	inline FString ExtraRingText(const TCHAR* Ability) { return FString::Printf(TEXT("Every other %s plays one more ring"), Ability); }
+	inline FString SoonerText(const TCHAR* Ability, int32 Percent) { return FString::Printf(TEXT("Every other %s is ready %d%% sooner"), Ability, Percent); }
+	inline FString HelperSoonerText(const TCHAR* Helper, int32 Percent) { return FString::Printf(TEXT("%s is ready to help %d%% sooner"), Helper, Percent); }
+	inline FString HelperTwiceText(const TCHAR* Helper, const TCHAR* Ability) { return FString::Printf(TEXT("Every third visit, %s uses %s twice"), Helper, Ability); }
+	inline FString TollText(int32 Seconds) { return FString::Printf(TEXT("Every %d seconds a bell tolls and pushes enemies away from you"), Seconds); }
+	inline const TCHAR* const LanternDustText = TEXT("Soft light drifts around you and hurts enemies that come close");
+	inline FString HotSpringText(int32 Percent) { return FString::Printf(TEXT("Steam clouds reach %d%% farther"), Percent); }
+	inline FString DrySummerText(int32 Percent) { return FString::Printf(TEXT("Wildfire catches flowers %d%% further away"), Percent); }
+	inline FString CardOnlyFor(const TCHAR* Character) { return FString::Printf(TEXT("%s only"), Character); }
+	inline FString CardFrom(const TCHAR* Giver) { return FString::Printf(TEXT("From %s"), Giver); }
+	inline const TCHAR* const HelperCard = TEXT("Helper card");
+	inline const TCHAR* const ReactionCard = TEXT("Reaction card");
+
 	// Settene. Se Upgrades/CardSets.h.
 	inline const TCHAR* const SetAttack = TEXT("Attack");
 	inline const TCHAR* const SetSpeed = TEXT("Speed");
@@ -762,12 +778,21 @@ namespace GameText
 	inline const TCHAR* const Fuse = TEXT("Fuse");
 	inline const TCHAR* const HoldKey = TEXT("Hold");
 	inline const TCHAR* const HoldToFuse = TEXT("Hold to fuse");
+	inline const TCHAR* const Noon = TEXT("Noon");
+	inline const TCHAR* const NoonText = TEXT("Every sweep sends one wave straight ahead, twice as strong.");
+	inline const TCHAR* const Solo = TEXT("Solo");
+	inline const TCHAR* const SoloText = TEXT("Every third ring hits three times as hard.");
+	inline const TCHAR* const HarvestMoon = TEXT("Harvest Moon");
+	inline const TCHAR* const HarvestMoonText = TEXT("Every third Reap hits three times as hard.");
+	inline const TCHAR* const ChooseOne = TEXT("Choose one. The other is gone for this run.");
+	inline const TCHAR* const ChooseFusion = TEXT("Choose");
+	inline FString PowerupAtLevel(const FString& Powerup, int32 Level) { return FString::Printf(TEXT("%s, level %d"), *Powerup, Level); }
 	inline const TCHAR* const FusionPreview = TEXT("Preview");
 	inline const TCHAR* const PreviewNow = TEXT("Now");
 	inline const TCHAR* const NotNow = TEXT("Not now");
+	inline const TCHAR* const KeySides = TEXT("A / D");
 	inline const TCHAR* const KeyPreview = TEXT("E");
 	inline const TCHAR* const FusionActive = TEXT("Active");
-	inline FString LevelOf(int32 Number, int32 Max) { return FString::Printf(TEXT("Level %d / %d"), Number, Max); }
 	inline FString LevelsTo(int32 Missing, const FString& Name)
 	{
 		if (Missing <= 0) { return FString::Printf(TEXT("%s is ready"), *Name); }
@@ -776,6 +801,13 @@ namespace GameText
 	}
 
 	// Rekkefoelgen og favorittene spilleren velger foer runden
+	// Bunken. Se Upgrades/CardDeck.h.
+	inline const TCHAR* const YourDeck = TEXT("Your Deck");
+	inline FString DeckCount(int32 Cards, int32 All) { return FString::Printf(TEXT("%d / %d"), Cards, All); }
+	inline const TCHAR* const HintDeck = TEXT("In / out");
+	inline const TCHAR* const KeysAll = TEXT("W A S D");
+	inline FString DeckFull(int32 Least, int32 Powerups) { return FString::Printf(TEXT("Keep at least %d cards, and %d of them powerups with levels"), Least, Powerups); }
+
 	inline const TCHAR* const CardPlan = TEXT("Card Plan");
 	inline const TCHAR* const AutoPick = TEXT("Auto Pick");
 	inline const TCHAR* const AutoPickText = TEXT("Picks the highest card on your list for you.");

@@ -102,6 +102,7 @@ bool FSlashSim::TickTrigger(float DeltaSeconds, bool bHasTarget, const FVector2f
 void FSlashSim::Strengthen(const FWeaponAttack& Attack)
 {
 	Swing.Radius *= Attack.Area;
+	Swing.Damage *= Attack.Damage;
 	if (Attack.bFullCircle) { Swing.Arc = 360.f; }
 }
 
