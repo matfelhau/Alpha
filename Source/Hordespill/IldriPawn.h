@@ -12,6 +12,7 @@ class UInputMappingContext;
 class UMaterialInstanceDynamic;
 class USceneComponent;
 class UStaticMesh;
+struct FHordeCharacter;
 
 /** Spilleren: WASD, kamera skraatt ovenfra, plassholderfigur, liv. */
 UCLASS()
@@ -33,11 +34,17 @@ public:
 	FVector GetMuzzleLocation() const;
 	/** Kalles naar en ildkule skytes, retning i XY. */
 	void NotifyCast(const FVector& Direction);
+	/** Hvor lenge til neste kast, saa armen kan lades opp i tide. */
+	void SetTimeToCast(float Seconds) { TimeToCast = Seconds; }
 	/** Kort kameraristing, Strength 0..1. */
 	void AddCameraKick(float Strength);
 	/** For autotest: styrer bevegelse uten tastatur. */
 	void SetAutopilot(bool bEnabled) { bAutopilot = bEnabled; }
 	void SetInvulnerable(bool bEnabled) { bInvulnerable = bEnabled; }
+
+	/** Bytter figuren som vises. bSimple tvinger fram den enkle reservefiguren, som ellers bare brukes naar modellene mangler. */
+	void ShowCharacter(const FHordeCharacter& Character, bool bSimple);
+	bool IsShowingSimple() const { return FigureRoot != nullptr; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -60,6 +67,9 @@ private:
 	float GetHitFlash() const;
 	void TickCamera(float DeltaSeconds, bool bSnap);
 
+	/** Bygger figuren paa nytt hvis en annen er valgt. */
+	void ShowSelected();
+	void ClearFigure();
 	void BuildFigure();
 	USceneComponent* AddPivot(USceneComponent* Parent, const FVector& Offset);
 	/** Size er ferdig stoerrelse i cm. Paint er indeks i Paints. */
@@ -91,6 +101,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> CapePivots;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Paints;
 
+	FName ShownId;
 	float Health = 100.f;
 	bool bAutopilot = false;
 	bool bInvulnerable = false;
@@ -107,6 +118,8 @@ private:
 	float AnimTime = 0.f;
 	float StridePhase = 0.f;
 	float CastPose = 0.f;
+	float TimeSinceCast = 100.f;
+	float TimeToCast = 100.f;
 	float NearCamera = 0.f;
 	float NearPitch = 0.f;
 	float NearYaw = 0.f;

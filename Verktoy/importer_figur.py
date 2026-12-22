@@ -1,9 +1,9 @@
-"""Importerer figuren fra Import/aurora til /Game/Figur. Begge mappene ligger utenfor git. Slett Content/Figur før ny kjøring.
+"""Importerer figuren fra Import/aurora_v3 til /Game/Figur/V3. Begge mappene ligger utenfor git.
 
 UnrealEditor-Cmd.exe <Hordespill.uproject> -run=pythonscript -script="<mappe>/Verktoy/importer_figur.py"
     -unattended -nosplash -AllowCommandletRendering
-Import/aurora skal ha *_character_*.fbx (figuren), *_animation.fbx (løp og gange) og *_animation.png (farger).
-Stå og død overføres fra mannequinen (Verktoy/hent_figur.ps1), fordi modellen ikke har dem selv.
+Import/aurora_v3 skal ha Aurora_v3.fbx (figur og alle animasjonene). Fargene hentes fra Import/aurora/*_animation.png.
+Slett Content/Figur/V3 før ny kjøring.
 """
 import glob
 import os
@@ -15,10 +15,11 @@ EAL = unreal.EditorAssetLibrary
 MP = unreal.MaterialProperty
 TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
 ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KILDE = os.path.join(ROT, "Import", "aurora")
-MAPPE = "/Game/Figur"
-MANNEQUIN = "/Game/Characters/Mannequins"
+KILDE = os.path.join(ROT, "Import")
+MAPPE = "/Game/Figur/V3"
 GLOW_MAKS = 16.0
+ANIM_VRI = 90.0
+FIGUR = os.path.join(KILDE, "aurora_v3", "Aurora_v3.fbx")
 
 
 def logg(tekst):
@@ -59,8 +60,11 @@ def fbx_valg(animasjon, skjelett=None):
     valg.set_editor_property("import_textures", False)
     valg.set_editor_property("create_physics_asset", False)
     data = "anim_sequence_import_data" if animasjon else "skeletal_mesh_import_data"
-    # Meshy lagrer i meter.
-    valg.get_editor_property(data).set_editor_property("import_uniform_scale", 100.0)
+    # Aurora_v3 er lagret i centimeter.
+    valg.get_editor_property(data).set_editor_property("import_uniform_scale", 1.0)
+    if animasjon:
+        # Armaturen i filen er vridd 90 grader. Figuren får det med seg, animasjonene ikke.
+        valg.get_editor_property(data).set_editor_property("import_rotation", unreal.Rotator(roll=ANIM_VRI, pitch=0, yaw=0))
     if skjelett:
         valg.set_editor_property("skeleton", skjelett)
     return valg
@@ -109,69 +113,27 @@ def lag_materiale(tekstur):
     return mat
 
 
-def lag_rigg(navn, mesh):
-    sti = MAPPE + "/" + navn
-    if EAL.does_asset_exist(sti):
-        EAL.delete_asset(sti)
-    rigg = TOOLS.create_asset(navn, MAPPE, unreal.IKRigDefinition, unreal.IKRigDefinitionFactory())
-    styring = unreal.IKRigController.get_controller(rigg)
-    styring.set_skeletal_mesh(mesh)
-    logg("%s automatisk oppsett: %s" % (navn, styring.apply_auto_generated_retarget_definition()))
-    logg("%s kjeder: %s" % (navn, [str(k.get_editor_property("chain_name")) for k in styring.get_retarget_chains()]))
-    return rigg
-
-
-def overfor(mesh):
-    kilde = EAL.load_asset(MANNEQUIN + "/Meshes/SKM_Quinn_Simple")
-    if not kilde:
-        logg("mannequinen mangler, hopper over stå og død")
-        return
-    fra, til = unreal.RetargetSourceOrTarget.SOURCE, unreal.RetargetSourceOrTarget.TARGET
-    rigg_fra, rigg_til = lag_rigg("IK_Mannequin", kilde), lag_rigg("IK_Figur", mesh)
-    sti = MAPPE + "/RTG_Figur"
-    if EAL.does_asset_exist(sti):
-        EAL.delete_asset(sti)
-    retarget = TOOLS.create_asset("RTG_Figur", MAPPE, unreal.IKRetargeter, unreal.IKRetargetFactory())
-    styring = unreal.IKRetargeterController.get_controller(retarget)
-    styring.set_ik_rig(fra, rigg_fra)
-    styring.set_ik_rig(til, rigg_til)
-    if hasattr(styring, "add_default_ops"):
-        if styring.get_num_retarget_ops() == 0:
-            styring.add_default_ops()
-        styring.assign_ik_rig_to_all_ops(fra, rigg_fra)
-        styring.assign_ik_rig_to_all_ops(til, rigg_til)
-    styring.set_preview_mesh(fra, kilde)
-    styring.set_preview_mesh(til, mesh)
-    styring.auto_map_chains(unreal.AutoMapChainType.FUZZY, True)
-    styring.auto_align_all_bones(til)
-    register = unreal.AssetRegistryHelpers.get_asset_registry()
-    for navn, original in (("Staa", "Unarmed/MM_Idle"), ("Doed", "Death/MM_Death_Front_01")):
-        data = register.get_asset_by_object_path("%s/Anims/%s.%s" % (MANNEQUIN, original, original.split("/")[1]))
-        nye = unreal.IKRetargetBatchOperation.duplicate_and_retarget([data], kilde, mesh, retarget, "", "", "", "_Figur", MAPPE, False, True)
-        if len(nye) != 1:
-            feil("fikk ikke overført " + original)
-        ny_sti = MAPPE + "/" + navn
-        if EAL.does_asset_exist(ny_sti):
-            EAL.delete_asset(ny_sti)
-        if not EAL.rename_asset(str(nye[0].package_name), ny_sti):
-            feil("fikk ikke flyttet " + navn)
-        logg("overført %s" % navn)
-
-
 unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
-tekstur = importer(finn("*_animation.png"), "T_Figur")[0]
-mesh = next(a for a in importer(finn("*_character_*.fbx"), "Modell", fbx_valg(False)) if isinstance(a, unreal.SkeletalMesh))
+tekstur = importer(finn("aurora/*_animation.png"), "T_Figur")[0]
+mesh = next(a for a in importer(FIGUR, "Modell", fbx_valg(False)) if isinstance(a, unreal.SkeletalMesh))
 materiale = lag_materiale(tekstur)
 # Lista gir kopier, så hver plass må bygges på nytt.
 plasser = [unreal.SkeletalMaterial(material_interface=materiale, material_slot_name=p.get_editor_property("material_slot_name"))
            for p in mesh.get_editor_property("materials")]
 mesh.set_editor_property("materials", plasser)
-importer(finn("*_animation.fbx"), "Anim", fbx_valg(True, mesh.get_editor_property("skeleton")))
+importer(FIGUR, "Anim", fbx_valg(True, mesh.get_editor_property("skeleton")))
 logg("bein: %s" % [str(mesh.get_editor_property("skeleton").get_reference_pose().get_bone_names())])
 logg("materialer: %s" % [str(p.get_editor_property("material_interface").get_path_name()) for p in mesh.get_editor_property("materials")])
 grenser = mesh.get_bounds()
 logg("høyde %.1f, midt %s" % (grenser.box_extent.z * 2, grenser.origin))
-overfor(mesh)
+for sti in EAL.list_assets(MAPPE):
+    a = EAL.load_asset(sti)
+    if isinstance(a, unreal.AnimSequence):
+        logg("animasjon %s %.3f s" % (a.get_name(), a.get_play_length()))
+        for tid in (0.0, a.get_play_length()):
+            pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(a, tid, unreal.AnimPoseEvaluationOptions())
+            hode, fot, haand = [unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD).translation for b in ("Head", "LeftFoot", "RightHand")]
+            logg("  %.2f s: hode (%.0f %.0f %.0f) fot (%.0f %.0f %.0f) hånd (%.0f %.0f %.0f)" % (tid, hode.x, hode.y, hode.z, fot.x, fot.y, fot.z, haand.x, haand.y, haand.z))
 EAL.save_directory(MAPPE, False, True)
 logg("innhold: %s" % list(EAL.list_assets(MAPPE)))
 logg("FERDIG")

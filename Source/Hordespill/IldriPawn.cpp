@@ -12,6 +12,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/PlayerController.h"
 #include "HordeGameMode.h"
+#include "HordeRoster.h"
 #include "HordeManager.h"
 #include "HordespillTypes.h"
 #include "IldriFigure.h"
@@ -36,8 +37,8 @@ namespace IldriPawnPriv
 	constexpr float HitProtectionTime = 0.5f;
 	constexpr float RestartDelay = 0.4f;
 
-	constexpr float CameraPitch = -57.f;
-	constexpr float CameraDistance = 1950.f;
+	constexpr float CameraPitch = -45.f;
+	constexpr float CameraDistance = 2150.f;
 	constexpr float CameraFov = 50.f;
 	constexpr float CameraSharpness = 10.f;
 	constexpr float ShakeAmplitude = 16.f;
@@ -110,17 +111,6 @@ void AIldriPawn::BeginPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("HordeNaer="), NearCamera);
 	FParse::Value(FCommandLine::Get(), TEXT("HordeVinkel="), NearPitch);
 	FParse::Value(FCommandLine::Get(), TEXT("HordeRundt="), NearYaw);
-	Figure = NewObject<UIldriFigure>(this);
-	Figure->SetupAttachment(Capsule);
-	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
-	Figure->RegisterComponent();
-	if (!FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")) && Figure->Build()) { }
-	else
-	{
-		Figure->DestroyComponent();
-		Figure = nullptr;
-		BuildFigure();
-	}
 	ResetForRun();
 }
 
@@ -129,8 +119,47 @@ float AIldriPawn::GetMaxHealth() const
 	return Hordespill::PlayerMaxHealth;
 }
 
+void AIldriPawn::ShowSelected()
+{
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	if (!Selection || (ShownId == Selection->GetSelected().Id && (Figure || FigureRoot))) { return; }
+	ShowCharacter(Selection->GetSelected(), FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")));
+}
+
+void AIldriPawn::ShowCharacter(const FHordeCharacter& Character, bool bSimple)
+{
+	ShownId = Character.Id;
+	ClearFigure();
+	Figure = NewObject<UIldriFigure>(this);
+	Figure->SetupAttachment(Capsule);
+	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
+	Figure->RegisterComponent();
+	if (!bSimple && Figure->Build(Character)) { return; }
+	ClearFigure();
+	BuildFigure();
+}
+
+void AIldriPawn::ClearFigure()
+{
+	// Kropp, haar, vaapen og ledd er egne komponenter og forsvinner ikke av seg selv.
+	for (USceneComponent* Root : { static_cast<USceneComponent*>(Figure.Get()), FigureRoot.Get() })
+	{
+		if (!Root) { continue; }
+		TArray<USceneComponent*> Parts;
+		Root->GetChildrenComponents(true, Parts);
+		for (USceneComponent* Part : Parts) { Part->DestroyComponent(); }
+		Root->DestroyComponent();
+	}
+	Figure = nullptr;
+	FigureRoot = BodyPivot = HeadPivot = LeftLeg = RightLeg = LeftArm = RightArm = FlamePivot = LanternPivot = nullptr;
+	TailPivots.Reset();
+	CapePivots.Reset();
+	Paints.Reset();
+}
+
 void AIldriPawn::ResetForRun()
 {
+	ShowSelected();
 	// Autopilot og usaarbarhet er testflagg og beholdes mellom runder.
 	Health = GetMaxHealth();
 	MoveVelocity = FVector::ZeroVector;
@@ -140,6 +169,7 @@ void AIldriPawn::ResetForRun()
 	HitProtection = 0.f;
 	TimeSinceDeath = 0.f;
 	CastPose = 0.f;
+	TimeSinceCast = TimeToCast = FIldriFigureState::NoCast;
 	LanternHeat = 0.f;
 	Drag = DragRate = Swing = SwingRate = 0.f;
 	ShakeLevel = 0.f;
@@ -319,6 +349,7 @@ void AIldriPawn::NotifyCast(const FVector& Direction)
 		CastFacingTime = IldriPawnPriv::CastFacingHold;
 	}
 	CastPose = 1.f;
+	TimeSinceCast = 0.f;
 	LanternHeat = FMath::Min(1.f, LanternHeat + 0.3f);
 }
 
@@ -389,6 +420,9 @@ void AIldriPawn::TickFigure(float DeltaSeconds)
 		State.FacingYaw = FacingYaw;
 		State.Speed01 = FMath::Min(1.f, static_cast<float>(MoveVelocity.Size2D()) / Hordespill::PlayerSpeed);
 		State.CastPose = CastPose;
+		TimeSinceCast = FMath::Min(TimeSinceCast + DeltaSeconds, FIldriFigureState::NoCast);
+		State.TimeSinceCast = TimeSinceCast;
+		State.TimeToCast = TimeToCast;
 		State.Flash = GetHitFlash();
 		State.TimeSinceDeath = TimeSinceDeath;
 		State.bAlive = IsAlive();

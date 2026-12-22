@@ -1,0 +1,329 @@
+#include "LandskapActor.h"
+
+#include "ArenaActor.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/CollisionProfile.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/Texture.h"
+#include "EngineUtils.h"
+#include "HordespillTypes.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Math/RandomStream.h"
+#include "Misc/PackageName.h"
+#include "ProceduralMeshComponent.h"
+
+namespace LandskapPriv
+{
+	const FString Pack = TEXT("/Game/StyleHex_Studio/Free_Packs/FREE_Stylized_Forest_Sample/");
+	const TCHAR* const GroundMaterial = TEXT("/Game/Materialer/M_Bakke.M_Bakke");
+	const TCHAR* const GrassMaterial = TEXT("/Game/Materialer/M_Gress.M_Gress");
+	constexpr float Edge = Hordespill::ArenaHalfSize;
+
+	/** Avstand utenfor slagfeltet, 0 inne. */
+	float Outside(float X, float Y)
+	{
+		return FVector2f(FMath::Max(FMath::Abs(X) - Edge, 0.f), FMath::Max(FMath::Abs(Y) - Edge, 0.f)).Size();
+	}
+
+	FTransform Place(FRandomStream& Random, float X, float Y, float Scale, float Sink = 0.f)
+	{
+		return FTransform(FRotator(0.f, Random.FRandRange(0.f, 360.f), 0.f), FVector(X, Y, Landskap::Height(X, Y) - Sink), FVector(Scale));
+	}
+}
+
+float Landskap::Height(float X, float Y)
+{
+	const float Out = LandskapPriv::Outside(X, Y);
+	if (Out <= 150.f) { return 0.f; }
+	const float Rise = FMath::SmoothStep(150.f, 4500.f, Out);
+	const float Hills = 420.f + 520.f * FMath::PerlinNoise2D(FVector2D(X, Y) / 2600.0) + 160.f * FMath::PerlinNoise2D(FVector2D(X, Y) / 900.0);
+	// Kameraet staar paa -X-siden. Der maa bakken holde seg lav.
+	const float Low = FMath::Lerp(0.25f, 1.f, FMath::SmoothStep(-LandskapPriv::Edge, 0.f, X));
+	return Rise * Hills * Low;
+}
+
+float Landskap::Path(float X, float Y)
+{
+	const float Center = 700.f * FMath::Sin(X / 1300.f) + 220.f * FMath::Sin(X / 470.f + 1.f);
+	return 1.f - FMath::SmoothStep(110.f, 260.f, FMath::Abs(Y - Center));
+}
+
+bool ALandskapActor::IsAvailable()
+{
+	return FPackageName::DoesPackageExist(LandskapPriv::Pack + TEXT("Meshes/Foliage/SM_Fol_Grass_Clump_1"))
+		&& FPackageName::DoesPackageExist(TEXT("/Game/Materialer/M_Gress"));
+}
+
+ALandskapActor::ALandskapActor()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Rot"));
+	SetRootComponent(Root);
+
+	// Styrken er PI som i arenaen, saa eksponeringen kan staa fast paa 1.
+	UDirectionalLightComponent* Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sol"));
+	Sun->SetupAttachment(Root);
+	Sun->SetMobility(EComponentMobility::Movable);
+	Sun->SetRelativeRotation(FRotator(-46.f, -40.f, 0.f));
+	Sun->SetIntensity(UE_PI * 1.25f);
+	Sun->SetLightColor(FLinearColor(1.f, 0.93f, 0.80f));
+	Sun->SetLightSourceAngle(1.2f);
+	Sun->SetDynamicShadowDistanceMovableLight(9000.f);
+	Sun->SetDynamicShadowCascades(3);
+	Sun->bAtmosphereSunLight = true;
+
+	USkyAtmosphereComponent* Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Himmel"));
+	Sky->SetupAttachment(Root);
+
+	USkyLightComponent* Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Himmellys"));
+	Ambient->SetupAttachment(Root);
+	Ambient->SetMobility(EComponentMobility::Movable);
+	Ambient->bRealTimeCapture = true;
+	Ambient->Intensity = 2.4f;
+
+	UExponentialHeightFogComponent* Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Taake"));
+	Fog->SetupAttachment(Root);
+	Fog->FogDensity = 0.03f;
+	Fog->FogHeightFalloff = 0.05f;
+	Fog->StartDistance = 3200.f;
+	Fog->FogMaxOpacity = 0.85f;
+
+	Ground = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Bakke"));
+	Ground->SetupAttachment(Root);
+	Ground->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	PostProcess = CreateDefaultSubobject<UPostProcessComponent>(TEXT("PostProcess"));
+	PostProcess->SetupAttachment(Root);
+	PostProcess->bUnbound = true;
+	AArenaActor::SetUpPostProcess(PostProcess->Settings);
+	FPostProcessSettings& PP = PostProcess->Settings;
+	PP.AmbientOcclusionIntensity = 0.6f;
+	PP.bOverride_AmbientOcclusionRadius = true;
+	PP.AmbientOcclusionRadius = 90.f;
+	PP.bOverride_ColorSaturation = true;
+	PP.ColorSaturation = FVector4(1.08, 1.08, 1.08, 1.0);
+}
+
+void ALandskapActor::BeginPlay()
+{
+	Super::BeginPlay();
+	if (UMaterialInterface* Toon = LoadObject<UMaterialInterface>(nullptr, Hordespill::ToonPostProcessPath))
+	{
+		// Himmellyset loefter skyggene, saa trinnene ligger hoeyere enn i arenaen.
+		UMaterialInstanceDynamic* Look = UMaterialInstanceDynamic::Create(Toon, this);
+		Look->SetScalarParameterValue(TEXT("Natural"), 1.f);
+		Look->SetScalarParameterValue(TEXT("ShadowStep"), 0.35f);
+		Look->SetScalarParameterValue(TEXT("LightStep"), 0.62f);
+		PostProcess->Settings.WeightedBlendables.Array.Add(FWeightedBlendable(1.f, Look));
+	}
+	BuildGround();
+	BuildGrass();
+	BuildFlowers();
+	BuildEdge();
+	BuildForest();
+	MarkToonActors();
+}
+
+void ALandskapActor::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (const APawn* Player = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr)
+	{
+		// Gresset boeyer seg unna der hun gaar.
+		if (GrassPaint) { GrassPaint->SetVectorParameterValue(TEXT("Spiller"), FLinearColor(Player->GetActorLocation())); }
+	}
+	MarkTime += DeltaSeconds;
+	if (MarkTime > 0.5f)
+	{
+		MarkTime = 0.f;
+		MarkToonActors();
+	}
+}
+
+void ALandskapActor::MarkToonActors()
+{
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (*It == this) { continue; }
+		It->ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part)
+		{
+			if (!Part->bRenderCustomDepth) { Part->SetRenderCustomDepth(true); }
+		});
+	}
+}
+
+UInstancedStaticMeshComponent* ALandskapActor::AddModel(const TCHAR* Path, bool bShadow, float CullDistance)
+{
+	UHierarchicalInstancedStaticMeshComponent* Mesh = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
+	Mesh->SetupAttachment(RootComponent);
+	Mesh->SetMobility(EComponentMobility::Movable);
+	Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *(LandskapPriv::Pack + TEXT("Meshes/") + Path)));
+	Mesh->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+	Mesh->SetCanEverAffectNavigation(false);
+	Mesh->SetCastShadow(bShadow);
+	Mesh->bAffectDistanceFieldLighting = false;
+	if (CullDistance > 0.f) { Mesh->SetCullDistances(static_cast<int32>(CullDistance * 0.8f), static_cast<int32>(CullDistance)); }
+	Mesh->RegisterComponent();
+	return Mesh;
+}
+
+void ALandskapActor::BuildGround()
+{
+	constexpr int32 Cells = 180;
+	constexpr float Reach = 20000.f;
+	TArray<FVector> Vertices, Normals;
+	TArray<int32> Triangles;
+	auto Coordinate = [](int32 Index)
+	{
+		// Tettest rundt slagfeltet.
+		const float T = 2.f * Index / Cells - 1.f;
+		return Reach * T * (0.35f + 0.65f * T * T);
+	};
+	for (int32 Row = 0; Row <= Cells; ++Row)
+	{
+		for (int32 Column = 0; Column <= Cells; ++Column)
+		{
+			const float X = Coordinate(Row);
+			const float Y = Coordinate(Column);
+			constexpr float D = 60.f;
+			Vertices.Add(FVector(X, Y, Landskap::Height(X, Y)));
+			Normals.Add(FVector(Landskap::Height(X - D, Y) - Landskap::Height(X + D, Y), Landskap::Height(X, Y - D) - Landskap::Height(X, Y + D), 2.f * D).GetSafeNormal());
+		}
+	}
+	for (int32 Row = 0; Row < Cells; ++Row)
+	{
+		for (int32 Column = 0; Column < Cells; ++Column)
+		{
+			const int32 A = Row * (Cells + 1) + Column;
+			const int32 B = A + Cells + 1;
+			Triangles.Append({ A, A + 1, B, A + 1, B + 1, B });
+		}
+	}
+	Ground->CreateMeshSection(0, Vertices, Triangles, Normals, {}, TArray<FColor>(), {}, false);
+	Ground->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, LandskapPriv::GroundMaterial));
+	Ground->SetCastShadow(true);
+}
+
+void ALandskapActor::BuildGrass()
+{
+	using namespace LandskapPriv;
+	GrassPaint = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, GrassMaterial), this);
+	GrassPaint->SetTextureParameterValue(TEXT("Maske"), LoadObject<UTexture>(nullptr, *(Pack + TEXT("Textures/Foliage/T_Grass_Opacity"))));
+
+	constexpr int32 Kinds = 5;
+	UInstancedStaticMeshComponent* Meshes[Kinds];
+	TArray<FTransform> Transforms[Kinds];
+	TArray<float> Data[Kinds];
+	float Tall[Kinds];
+	for (int32 Kind = 0; Kind < Kinds; ++Kind)
+	{
+		Meshes[Kind] = AddModel(*FString::Printf(TEXT("Foliage/SM_Fol_Grass_Clump_%d"), Kind + 1), false, 9000.f);
+		Meshes[Kind]->SetMaterial(0, GrassPaint);
+		Meshes[Kind]->SetNumCustomDataFloats(2);
+		Tall[Kind] = Meshes[Kind]->GetStaticMesh()->GetBoundingBox().Max.Z;
+	}
+
+	FRandomStream Random(11);
+	auto Fill = [&](float From, float To, float Spacing, float MinScale, float MaxScale)
+	{
+		for (float X = -To; X < To; X += Spacing)
+		{
+			for (float Y = -To; Y < To; Y += Spacing)
+			{
+				const float Px = X + Random.FRandRange(0.f, Spacing);
+				const float Py = Y + Random.FRandRange(0.f, Spacing);
+				const float Far = FMath::Max(FMath::Abs(Px), FMath::Abs(Py));
+				// Stien holdes aapen, og gresset blir glissent mot kanten av den.
+				if (Far < From || Far > To || Random.FRand() < Landskap::Path(Px, Py) * 1.3f) { continue; }
+				const float Lush = 0.5f + 0.5f * FMath::PerlinNoise2D(FVector2D(Px, Py) / 700.0);
+				const int32 Kind = Random.RandRange(0, Kinds - 1);
+				const float Scale = FMath::Lerp(MinScale, MaxScale, 0.7f * Lush + 0.3f * Random.FRand());
+				const FTransform Transform = Place(Random, Px, Py, Scale, 2.f);
+				Transforms[Kind].Add(Transform);
+				Data[Kind].Add(static_cast<float>(Transform.GetLocation().Z));
+				Data[Kind].Add(Tall[Kind] * Scale);
+			}
+		}
+	};
+	// Lavt inne paa slagfeltet, saa EXP, foetter og fiender synes.
+	Fill(0.f, Edge + 100.f, 38.f, 0.60f, 1.10f);
+	Fill(Edge + 100.f, Edge + 3600.f, 88.f, 1.0f, 1.8f);
+	int32 Total = 0;
+	for (int32 Kind = 0; Kind < Kinds; ++Kind)
+	{
+		Meshes[Kind]->AddInstances(Transforms[Kind], false, true, false);
+		Meshes[Kind]->SetCustomData(0, Transforms[Kind].Num() - 1, TConstArrayView<float>(Data[Kind]), true);
+		Total += Transforms[Kind].Num();
+	}
+	UE_LOG(LogTemp, Display, TEXT("LANDSKAP gresstuer=%d"), Total);
+}
+
+void ALandskapActor::BuildFlowers()
+{
+	using namespace LandskapPriv;
+	FRandomStream Random(5);
+	for (int32 Kind = 1; Kind <= 3; ++Kind)
+	{
+		TArray<FTransform> Transforms;
+		for (int32 Patch = 0; Patch < 34; ++Patch)
+		{
+			const FVector2f Center(Random.FRandRange(-Edge - 900.f, Edge + 900.f), Random.FRandRange(-Edge - 900.f, Edge + 900.f));
+			const int32 Count = Random.RandRange(6, 16);
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				const float X = Center.X + Random.FRandRange(-170.f, 170.f);
+				const float Y = Center.Y + Random.FRandRange(-170.f, 170.f);
+				if (Landskap::Path(X, Y) < 0.1f) { Transforms.Add(Place(Random, X, Y, Random.FRandRange(0.9f, 1.4f))); }
+			}
+		}
+		AddModel(*FString::Printf(TEXT("Foliage/SM_Fol_Flower_Clump_%d"), Kind), false, 8000.f)->AddInstances(Transforms, false, true, false);
+	}
+}
+
+void ALandskapActor::BuildEdge()
+{
+	using namespace LandskapPriv;
+	// Steiner og busker viser hvor slagfeltet slutter, uten mur.
+	const TCHAR* const Names[] = { TEXT("Stones/SM_Stone_1"), TEXT("Stones/SM_Stone_2"), TEXT("Stones/SM_Stone_3"), TEXT("Stones/SM_Stone_Boulder_1"), TEXT("Foliage/SM_Fol_Bush_1"), TEXT("Foliage/SM_Fol_Bush_2") };
+	const float Scales[] = { 1.5f, 1.4f, 1.0f, 0.75f, 1.0f, 0.85f };
+	TArray<FTransform> Transforms[UE_ARRAY_COUNT(Names)];
+	FRandomStream Random(9);
+	for (int32 Side = 0; Side < 4; ++Side)
+	{
+		for (float Along = -Edge - 250.f; Along < Edge + 250.f; Along += Random.FRandRange(130.f, 260.f))
+		{
+			const FVector Spot = FRotator(0.f, 90.f * Side, 0.f).RotateVector(FVector(Edge + Random.FRandRange(150.f, 380.f), Along, 0.f));
+			const int32 Kind = Random.RandRange(0, UE_ARRAY_COUNT(Names) - 1);
+			Transforms[Kind].Add(Place(Random, Spot.X, Spot.Y, Scales[Kind] * Random.FRandRange(0.75f, 1.2f)));
+		}
+	}
+	for (int32 Kind = 0; Kind < UE_ARRAY_COUNT(Names); ++Kind) { AddModel(Names[Kind], true, 0.f)->AddInstances(Transforms[Kind], false, true, false); }
+}
+
+void ALandskapActor::BuildForest()
+{
+	using namespace LandskapPriv;
+	const TCHAR* const Names[] = { TEXT("Trees/SM_Tree_Birch_1"), TEXT("Trees/SM_Tree_Birch_2"), TEXT("Trees/SM_Tree_Broadleaf_1"), TEXT("Trees/SM_Tree_Broadleaf_2") };
+	TArray<FTransform> Transforms[UE_ARRAY_COUNT(Names)];
+	FRandomStream Random(3);
+	constexpr float Reach = Edge + 9000.f;
+	constexpr float Spacing = 760.f;
+	for (float GridX = -Reach; GridX < Reach; GridX += Spacing)
+	{
+		for (float GridY = -Reach; GridY < Reach; GridY += Spacing)
+		{
+			const float X = GridX + Random.FRandRange(0.f, Spacing * 0.8f);
+			const float Y = GridY + Random.FRandRange(0.f, Spacing * 0.8f);
+			const float Out = Outside(X, Y);
+			// Aapent mot kameraet, ellers staar kronene foran spilleren.
+			if (Out < 750.f || X < -Edge - 200.f || Random.FRand() < 0.18f || Landskap::Path(X, Y) > 0.f) { continue; }
+			Transforms[Random.RandRange(0, UE_ARRAY_COUNT(Names) - 1)].Add(Place(Random, X, Y, Random.FRandRange(0.75f, 1.2f), 10.f));
+		}
+	}
+	for (int32 Kind = 0; Kind < UE_ARRAY_COUNT(Names); ++Kind) { AddModel(Names[Kind], true, 0.f)->AddInstances(Transforms[Kind], false, true, false); }
+}

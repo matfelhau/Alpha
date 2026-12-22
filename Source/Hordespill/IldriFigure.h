@@ -8,6 +8,9 @@ class UIldriAnim;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class USkeletalMeshComponent;
+class UStaticMeshComponent;
+struct FHordeCharacter;
+struct FHordeWeapon;
 
 /** Det spilleren sier fra om hver rute. */
 struct FIldriFigureState
@@ -16,13 +19,17 @@ struct FIldriFigureState
 	float FacingYaw = 0.f;
 	float Speed01 = 0.f;
 	float CastPose = 0.f;
+	/** Sekunder siden forrige kast og til neste. NoCast naar det ikke er noe. */
+	static constexpr float NoCast = 100.f;
+	float TimeSinceCast = NoCast;
+	float TimeToCast = NoCast;
 	float Flash = 0.f;
 	float TimeSinceDeath = 0.f;
 	bool bAlive = true;
 };
 
 /**
- * Figuren spilleren styrer. Velger modellen i UFigurValg (Config/DefaultGame.ini). Er den ikke satt, brukes en
+ * Figuren spilleren styrer. Modellen staar i UHordeRoster (Config/DefaultGame.ini). Mangler den, brukes en
  * midlertidig figur: Unreals mannequin (Verktoy/hent_figur.ps1) med malt drakt og myke flater til haar, ermer og baand.
  * AIldriPawn bruker bare Build, UpdateFigure, SnapFigure og GetMuzzle, saa spillet avhenger ikke av skjelettet.
  */
@@ -33,7 +40,7 @@ class HORDESPILL_API UIldriFigure : public USceneComponent
 
 public:
 	/** false hvis mannequinen eller materialene mangler. Komponentens origo er mellom foettene. */
-	bool Build();
+	bool Build(const FHordeCharacter& Character);
 	void UpdateFigure(const FIldriFigureState& State, float DeltaSeconds);
 	/** Etter flytting eller ny runde: haar og baand starter i ro. */
 	void SnapFigure();
@@ -55,7 +62,8 @@ private:
 	};
 
 	UProceduralMeshComponent* AddMesh(USceneComponent* Parent, bool bWorldSpace);
-	bool BuildModel();
+	bool BuildModel(const FHordeCharacter& Character);
+	void AddWeapon(const FHordeWeapon& Choice);
 	bool BuildMannequin();
 	bool AddBody(class USkeletalMesh* Mesh);
 	FTransform GetRest(FName Bone) const;
@@ -63,6 +71,8 @@ private:
 	void BuildHair();
 	void BuildSleeves();
 	void BuildFlame();
+	void SetUpThrow(const FHordeCharacter& Character);
+	void UpdateThrow(const FIldriFigureState& State, float DeltaSeconds);
 	static void AddStrand(FSurface& Surface, TConstArrayView<FVector> Centers, TConstArrayView<FVector2D> HalfSizes, const FVector& Side, const FLinearColor& Root, const FLinearColor& Tip, float Glow);
 	static void OrientTriangles(FSurface& Surface, int32 FirstIndex);
 
@@ -74,7 +84,9 @@ private:
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Body;
 	UPROPERTY() TObjectPtr<UIldriAnim> Anim;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Cloth;
+	/** Bare for Fire. */
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Flame;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Weapon;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Paints;
 
 	TArray<FPoint> Ribbons[2];
@@ -85,6 +97,7 @@ private:
 	float FlameLift = 5.f;
 	float RunRate = 1.f;
 	float FallRate = 1.f;
+	float ThrowRelease = 0.f;
 	/** Mannequinen har malt drakt og myke flater, en ferdig modell har alt selv. */
 	bool bMannequin = false;
 	bool bCanBlink = false;

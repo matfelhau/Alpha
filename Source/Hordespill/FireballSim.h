@@ -106,6 +106,8 @@ public:
 	const TArray<FFireSpark>& GetSparks() const { return Sparks; }
 	const TArray<FFirePuff>& GetPuffs() const { return Puffs; }
 	const FFireballSettings& GetSettings() const { return Settings; }
+	/** Sekunder til neste skudd kan gaa. */
+	float GetCooldown() const { return Cooldown; }
 
 private:
 	void StepEffects(float DeltaSeconds);

@@ -1,5 +1,6 @@
 #include "HordeHUD.h"
 
+#include "GameText.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -79,8 +80,8 @@ void AHordeHUD::DrawHUD()
 	if (GetWorld()->IsPaused())
 	{
 		DrawRect(FLinearColor(0.02f, 0.01f, 0.03f, 0.6f), 0.f, 0.f, ScreenW, ScreenH);
-		PutText(TEXT("Pause"), ScreenW * 0.5f, ScreenH * 0.44f, 54.f, HordeHUDPriv::Tinted(Hordespill::Cream, 1.f), true, true);
-		PutText(TEXT("Klikk i vinduet for \u00E5 spille"), ScreenW * 0.5f, ScreenH * 0.53f, 22.f, HordeHUDPriv::Tinted(Hordespill::Gold, 1.f), true, false);
+		PutText(GameText::Paused, ScreenW * 0.5f, ScreenH * 0.44f, 54.f, HordeHUDPriv::Tinted(Hordespill::Cream, 1.f), true, true);
+		PutText(GameText::ClickToPlay, ScreenW * 0.5f, ScreenH * 0.53f, 22.f, HordeHUDPriv::Tinted(Hordespill::Gold, 1.f), true, false);
 	}
 	DrawFps();
 }
@@ -147,9 +148,9 @@ void AHordeHUD::DrawCounters(const AHordeGameMode& GameMode)
 	if (!Horde) { return; }
 	const float X = 40.f * Unit;
 	const float ValueX = 150.f * Unit;
-	PutText(TEXT("Drepte"), X, 46.f * Unit, 17.f, Tinted(Hordespill::Gold, 1.f), false, false);
+	PutText(GameText::Kills, X, 46.f * Unit, 17.f, Tinted(Hordespill::Cream, 1.f), false, false);
 	PutText(FString::FromInt(Horde->GetKillCount()), ValueX, 46.f * Unit, 24.f, Tinted(Hordespill::Cream, 1.f), false, true);
-	PutText(TEXT("Fiender"), X, 86.f * Unit, 17.f, Tinted(Hordespill::Gold, 1.f), false, false);
+	PutText(GameText::Enemies, X, 86.f * Unit, 17.f, Tinted(Hordespill::Cream, 1.f), false, false);
 	PutText(FString::FromInt(Horde->GetAliveCount()), ValueX, 86.f * Unit, 24.f, Tinted(Hordespill::Cream, 1.f), false, true);
 }
 
@@ -171,12 +172,12 @@ void AHordeHUD::DrawExp(const AHordeGameMode& GameMode, float DeltaSeconds)
 	DrawRect(FMath::Lerp(Blue, FLinearColor(Hordespill::Yellow), Flash), 0.f, 0.f, ScreenW * FMath::Max(ShownExp, Flash), Height * 0.8f);
 	DrawRect(Tinted(Hordespill::Gold, 1.f), 0.f, Height, ScreenW, FMath::Max(1.f, 2.f * Unit));
 
-	PutText(FString::Printf(TEXT("Niv\u00E5 %d"), Progress.GetLevel()), ScreenW * 0.5f, 96.f * Unit, 20.f, Tinted(Hordespill::Gold, 1.f), true, true);
+	PutText(GameText::LevelNumber(Progress.GetLevel()), ScreenW * 0.5f, 96.f * Unit, 20.f, Tinted(Hordespill::Cream, 1.f), true, true);
 	const float Shout = FMath::Clamp((1.6f - Since) / 0.4f, 0.f, 1.f);
 	if (Shout > 0.f)
 	{
 		const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
-		PutText(FString::Printf(TEXT("Niv\u00E5 %d!"), Progress.GetLevel()), ScreenW * 0.5f, ScreenH * 0.27f, 52.f * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
+		PutText(GameText::LevelUp(Progress.GetLevel()), ScreenW * 0.5f, ScreenH * 0.27f, 52.f * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
 	}
 }
 
@@ -193,7 +194,7 @@ void AHordeHUD::DrawFps()
 	}
 	if (ShownFps > 0)
 	{
-		PutText(FString::Printf(TEXT("%d FPS"), ShownFps), ScreenW - 60.f * Unit, 28.f * Unit, 12.f, HordeHUDPriv::Tinted(Hordespill::Cream, 0.65f), true, false);
+		PutText(GameText::Fps(ShownFps), ScreenW - 60.f * Unit, 28.f * Unit, 12.f, HordeHUDPriv::Tinted(Hordespill::Cream, 0.65f), true, false);
 	}
 }
 
@@ -202,9 +203,9 @@ void AHordeHUD::DrawHint(float RunTime)
 	using namespace HordeHUDPriv;
 	const float Alpha = FMath::Clamp(HintSeconds - RunTime, 0.f, 1.f);
 	if (Alpha <= 0.f) { return; }
-	PutText(TEXT("WASD eller piltaster: beveg deg   \u2022   Ildkulene g\u00E5r av seg selv"),
+	PutText(GameText::MoveHint,
 		ScreenW * 0.5f, ScreenH - 158.f * Unit, 18.f, Tinted(Hordespill::Cream, Alpha), true, true);
-	PutText(TEXT("R: ny runde   \u2022   Esc: avslutt"),
+	PutText(GameText::KeyHint,
 		ScreenW * 0.5f, ScreenH - 124.f * Unit, 14.f, Tinted(Hordespill::Yellow, Alpha), true, false);
 }
 
@@ -236,7 +237,7 @@ void AHordeHUD::DrawDeathScreen(const AHordeGameMode& GameMode)
 	const FLinearColor Dark = FLinearColor(Hordespill::Navy) * 0.35f;
 	DrawRect(Dark.CopyWithNewOpacity(0.78f * Veil), 0.f, 0.f, ScreenW, ScreenH);
 
-	PutText(TEXT("Du brant ut"), CentreX, CentreY - 130.f * Unit, 72.f, Tinted(Hordespill::Orange, Title), true, true);
+	PutText(GameText::Defeat, CentreX, CentreY - 130.f * Unit, 72.f, Tinted(Hordespill::Orange, Title), true, true);
 	const float LineWidth = 420.f * Unit * Title;
 	DrawRect(Tinted(Hordespill::Gold, Title), CentreX - LineWidth * 0.5f, CentreY - 58.f * Unit, LineWidth, FMath::Max(1.f, 3.f * Unit));
 
@@ -245,14 +246,14 @@ void AHordeHUD::DrawDeathScreen(const AHordeGameMode& GameMode)
 	const float ColumnOffset = 190.f * Unit;
 	if (const APickupManager* Pickups = GameMode.GetPickups())
 	{
-		PutText(TEXT("Niv\u00E5"), CentreX, CentreY - 14.f * Unit, 18.f, Tinted(Hordespill::Gold, Details), true, false);
+		PutText(GameText::Level, CentreX, CentreY - 14.f * Unit, 18.f, Tinted(Hordespill::Gold, Details), true, false);
 		PutText(FString::FromInt(Pickups->GetProgress().GetLevel()), CentreX, CentreY + 32.f * Unit, 36.f, Tinted(Hordespill::Cream, Details), true, true);
 	}
-	PutText(TEXT("Tid"), CentreX - ColumnOffset, CentreY - 14.f * Unit, 18.f, Tinted(Hordespill::Gold, Details), true, false);
+	PutText(GameText::Time, CentreX - ColumnOffset, CentreY - 14.f * Unit, 18.f, Tinted(Hordespill::Gold, Details), true, false);
 	PutText(Clock(GameMode.GetRunTime()), CentreX - ColumnOffset, CentreY + 32.f * Unit, 36.f, Tinted(Hordespill::Cream, Details), true, true);
-	PutText(TEXT("Drepte"), CentreX + ColumnOffset, CentreY - 14.f * Unit, 18.f, Tinted(Hordespill::Gold, Details), true, false);
+	PutText(GameText::Kills, CentreX + ColumnOffset, CentreY - 14.f * Unit, 18.f, Tinted(Hordespill::Gold, Details), true, false);
 	PutText(FString::FromInt(Kills), CentreX + ColumnOffset, CentreY + 32.f * Unit, 36.f, Tinted(Hordespill::Cream, Details), true, true);
 
 	const float Pulse = 0.8f + 0.2f * FMath::Sin(DeathTime * 4.f);
-	PutText(TEXT("R for ny runde"), CentreX, CentreY + 130.f * Unit, 24.f, Tinted(Hordespill::Yellow, Details * Pulse), true, true);
+	PutText(GameText::PressRestart, CentreX, CentreY + 130.f * Unit, 24.f, Tinted(Hordespill::Yellow, Details * Pulse), true, true);
 }

@@ -5,9 +5,11 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "FireballManager.h"
+#include "GameText.h"
 #include "HordeHUD.h"
 #include "HordeManager.h"
 #include "IldriPawn.h"
+#include "LandskapActor.h"
 #include "PickupManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
@@ -36,7 +38,9 @@ AHordeGameMode::AHordeGameMode()
 void AHordeGameMode::StartPlay()
 {
 	UWorld* World = GetWorld();
-	Arena = World->SpawnActor<AArenaActor>();
+	// Landskapet trenger skogpakken. -HordeArena viser den gamle arenaen.
+	if (ALandskapActor::IsAvailable() && !FParse::Param(FCommandLine::Get(), TEXT("HordeArena"))) { Arena = World->SpawnActor<ALandskapActor>(); }
+	else { Arena = World->SpawnActor<AArenaActor>(); }
 	Horde = World->SpawnActor<AHordeManager>();
 	Fireballs = World->SpawnActor<AFireballManager>();
 	Pickups = World->SpawnActor<APickupManager>();
@@ -56,6 +60,10 @@ void AHordeGameMode::StartPlay()
 		List.ParseIntoArray(Parts, TEXT(","));
 		for (const FString& Part : Parts) { ShotTimes.Add(FCString::Atof(*Part)); }
 		ShotTimes.Sort();
+	}
+	if (GEngine && GEngine->GameViewport)
+	{
+		if (const TSharedPtr<SWindow> Window = GEngine->GameViewport->GetWindow()) { Window->SetTitle(FText::FromString(GameText::WindowTitle)); }
 	}
 	bQuitAfterShots = FParse::Param(FCommandLine::Get(), TEXT("HordeQuit"));
 	// -HordeLogg skriver spillerens posisjon to ganger i sekundet. Automatiske kjoeringer skal ikke stoppe uten fokus.

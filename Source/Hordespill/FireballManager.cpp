@@ -174,7 +174,9 @@ void AFireballManager::TryShoot(float DeltaSeconds, AIldriPawn& Ildri, const AHo
 	FVector Target = FVector::ZeroVector;
 	FVector TargetVelocity = FVector::ZeroVector;
 	const bool bHasTarget = Horde.FindNearest(Body, Hordespill::FireballRange, Target, TargetVelocity);
-	if (!Sim.TickTrigger(DeltaSeconds, bHasTarget)) { return; }
+	const bool bShoot = Sim.TickTrigger(DeltaSeconds, bHasTarget);
+	Ildri.SetTimeToCast(bHasTarget ? Sim.GetCooldown() : 100.f);
+	if (!bShoot) { return; }
 
 	const FVector Muzzle = Ildri.GetMuzzleLocation();
 	const FFireballSettings& Settings = Sim.GetSettings();

@@ -18,6 +18,8 @@ public:
 	AArenaActor();
 
 	virtual void OnConstruction(const FTransform& Transform) override;
+	/** Fast eksponering og farger uten filmkurve. Brukes av alle kartene. */
+	static void SetUpPostProcess(struct FPostProcessSettings& PP);
 
 private:
 	void BuildFloor();
