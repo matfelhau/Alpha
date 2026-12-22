@@ -327,6 +327,19 @@ void SideTegning::DrawWhole(const FPen& Pen, const FSlateBrush& Picture, const F
 	DrawQuad(Pen, Picture, Center - Size * 0.5f, Size, FVector2f(0.f, 0.f), FVector2f(1.f, 1.f), Dim, Alpha);
 }
 
+void SideTegning::DrawSlice(const FPen& Pen, const FSlateBrush* Picture, const FVector2f& Place, const FVector2f& Size, const TArray<FVector2f>& Corners, const TArray<FLinearColor>& Tints)
+{
+	TArray<FCorner> Placed;
+	TArray<FLinearColor> Faded;
+	for (int32 Index = 0; Index < Corners.Num(); ++Index)
+	{
+		const FVector2f Image = Picture ? (Corners[Index] - Place) / Size : FVector2f(0.5f, 0.5f);
+		Placed.Add({ Corners[Index], FVector2f(FMath::Clamp(Image.X, 0.f, 1.f), FMath::Clamp(Image.Y, 0.f, 1.f)) });
+		Faded.Add(Tints[Index].CopyWithNewOpacity(Tints[Index].A * Pen.Fade));
+	}
+	DrawFan(Pen, Picture ? *Picture : *FCoreStyle::Get().GetBrush("GenericWhiteBox"), Placed, Faded);
+}
+
 void SideTegning::DrawPictureDiamond(const FPen& Pen, const FSlateBrush& Picture, const FVector2f& Center, float Radius, const FVector2f& Focus, float Zoom)
 {
 	const FVector2f Whole(Picture.ImageSize.X, Picture.ImageSize.Y);

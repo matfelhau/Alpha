@@ -16,6 +16,10 @@ struct FTrailSettings
 	/** Sekunder mellom hver skade paa samme fiende. */
 	float Interval = 0.5f;
 	float Spacing = 60.f;
+	/** Sporet flyter mot fiender innen FollowSight, hoeyst FollowDrift fra der det ble lagt. 0 = ligger stille. */
+	float FollowSpeed = 0.f;
+	float FollowDrift = 0.f;
+	float FollowSight = 0.f;
 };
 
 struct FBurstSettings
@@ -26,23 +30,34 @@ struct FBurstSettings
 	/** I tillegg paa fiender som alt har samme element, saa det loenner seg aa legge spor foerst. */
 	float Bonus = 8.f;
 	float Knockback = 650.f;
+	/** Smeller en gang til paa samme sted etter saa lenge. 0 = aldri. */
+	float RepeatDelay = 0.f;
 };
 
 /** Nedkjoelingen til en evne. Gaar i spilltid, saa den staar stille i pause. */
 struct FAbilityCooldown
 {
 	float Length = 1.f;
+	/** Samlet for alle gangene som er brukt. */
 	float Left = 0.f;
+	/** Saa mange ganger kan den brukes paa rad. De lades en om gangen. */
+	int32 Uses = 1;
 
-	bool IsReady() const { return Left <= 0.f; }
+	/** Tiden til den kan brukes igjen. */
+	float GetWait() const { return FMath::Max(0.f, Left - Length * (Uses - 1)); }
+	bool IsReady() const { return GetWait() <= 0.f; }
+	/** Ganger den kan brukes naa. */
+	int32 GetUsesLeft() const { return Length > 0.f ? FMath::Clamp(FMath::FloorToInt32(Uses - Left / Length + UE_KINDA_SMALL_NUMBER), 0, Uses) : Uses; }
 	/** 0 rett etter bruk, 1 naar den er klar. */
-	float GetFraction() const { return 1.f - FMath::Clamp(Left / FMath::Max(0.01f, Length), 0.f, 1.f); }
+	float GetFraction() const { return 1.f - FMath::Clamp(GetWait() / FMath::Max(0.01f, Length), 0.f, 1.f); }
 	void Step(float DeltaSeconds) { Left = FMath::Max(0.f, Left - FMath::Max(0.f, DeltaSeconds)); }
+	/** Ganger det som er igjen, for et kort som gjoer evnen raskere klar. */
+	void Shorten(float Factor) { Left *= FMath::Clamp(Factor, 0.f, 1.f); }
 	/** Starter nedkjoelingen. false hvis evnen ikke er klar. */
 	bool TryUse()
 	{
 		if (!IsReady()) { return false; }
-		Left = Length;
+		Left += Length;
 		return true;
 	}
 };
@@ -53,6 +68,11 @@ struct FTrailPoint
 	float Age = 0.f;
 	/** Sporet slutter her. Neste punkt hoerer til et nytt. */
 	bool bEnd = false;
+	/** Der den ble lagt. */
+	FVector2f Home = FVector2f(0.f, 0.f);
+	/** Der den flyter, naar Follow har funnet en fiende. */
+	FVector2f Goal = FVector2f(0.f, 0.f);
+	float LookLeft = 0.f;
 };
 
 /** Ren simulering av sporet bak spilleren. */
@@ -71,13 +91,18 @@ public:
 	/** Player er der spilleren staar naa. Deretter slaar alle strekkene som fortsatt varer. */
 	void Step(float DeltaSeconds, const FVector2f& Player, FStrike Strike);
 
+	/** Foer Step. Lar det som ligger, flyte mot fiendene Find finner fra et sted. Gjoer ingenting uten FollowSpeed. */
+	void Follow(float DeltaSeconds, TFunctionRef<bool(const FVector2f& From, FVector2f& OutEnemy)> Find);
+
+	/** Gjelder ogsaa sporet som alt ligger. */
+	void SetSettings(const FTrailSettings& InSettings) { Settings = InSettings; }
 	bool IsLaying() const { return LayLeft > 0.f; }
 	/** Eldste foerst. */
 	const TArray<FTrailPoint>& GetPoints() const { return Points; }
 	const FTrailSettings& GetSettings() const { return Settings; }
 
 private:
-	void AddPoint(const FVector2f& Position, float Age, bool bEnd) { Points.Add({ Position, Age, bEnd }); }
+	void AddPoint(const FVector2f& Position, float Age, bool bEnd) { Points.Add({ Position, Age, bEnd, Position, Position, 0.f }); }
 
 	FTrailSettings Settings;
 	TArray<FTrailPoint> Points;

@@ -20,6 +20,12 @@ struct FMenyUtsnitt
 	FVector Shot = FVector(660.0, 0.36, 106.0);
 	/** Hvor mye figuren er snudd bort fra kameraet, i grader. */
 	float Yaw = 0.f;
+	/** Id til en figur eller et vaapen i figurlisten som skal staa der i stedet for den valgte figuren. */
+	FName Subject;
+	/** Ingen staar der, for sider som har innhold i midten. */
+	bool bEmpty = false;
+	/** Figuren stiller seg opp en gang og blir staaende, for eksempel naar hun nettopp er trukket. */
+	bool bReveal = false;
 };
 
 /** En hel skjerm. Faar tastene foer menyen, gjennom OnKeyDown paa det Build lager. Esc gaar tilbake av seg selv. */

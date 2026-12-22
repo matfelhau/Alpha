@@ -6,6 +6,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
+#include "Shop/HordeProgress.h"
 
 namespace
 {
@@ -38,6 +39,12 @@ TArray<FString> UHordeRoster::GetIdleActs(const FHordeCharacter& Character) cons
 	if (!Acts || Character.Idle.IsEmpty()) { return Paths; }
 	for (const FString& Clip : Acts->Clips) { Paths.Add(Character.Idle + Clip); }
 	return Paths;
+}
+
+FString UHordeRoster::GetRevealPath(const FHordeCharacter& Character)
+{
+	FString Path = Character.Idle;
+	return Path.RemoveFromEnd(TEXT("Idle")) ? Path + TEXT("Reveal") : FString();
 }
 
 bool UHordeRoster::HasModel(const FHordeCharacter& Character)
@@ -136,7 +143,10 @@ FHordeWeaponStats UHordeSelection::GetWeaponStats(FName CharacterId, FName Weapo
 {
 	const FHordeWeapon* Weapon = GetRoster().FindWeapon(WeaponId);
 	if (!Weapon) { return FHordeWeaponStats(); }
-	return IsSignature(CharacterId, WeaponId) ? Weapon->Stats * Weapon->SignatureBonus : Weapon->Stats;
+	FHordeWeaponStats Stats = IsSignature(CharacterId, WeaponId) ? Weapon->Stats * Weapon->SignatureBonus : Weapon->Stats;
+	const UHordeProgress* Progress = UGameInstance::GetSubsystem<UHordeProgress>(Cast<UGameInstance>(GetOuter()));
+	if (Progress) { Stats.Damage *= FSummonBook::GetTemperDamage(Progress->GetSummons().GetTemper(WeaponId)); }
+	return Stats;
 }
 
 FHordeWeaponStats UHordeSelection::GetWeaponStats(FName CharacterId) const

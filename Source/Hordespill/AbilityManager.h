@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "AbilitySim.h"
 #include "ElementEffects.h"
+#include "Evner/AbilityMoments.h"
+#include "Evner/AbilityRepeats.h"
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
 #include "AbilityManager.generated.h"
@@ -42,7 +44,13 @@ public:
 	void Press(int32 Slot);
 	/** Evnen til en hjelper i laget, der hun staar. Hun har sin egen ventetid, i ATeamManager. */
 	void UseAssist(FName Ability, const FVector2f& Position, EHordeElement Element, EHordeDamage Source);
+	/** Talentet til grunnangrepet i denne runden. */
+	int32 GetBasicLevel() const { return BasicLevel; }
+	/** Det samme en gang til om litt, fra et Helper-kort. */
+	void RepeatAssist(FName Ability, const FVector2f& Position, EHordeElement Element, EHordeDamage Source);
 	const FSlot& GetSlot(int32 Slot) const { return Slots[Slot]; }
+	/** Navnet paa evnen som ble brukt, og naerbildet. Farten i spillet styres av ABossManager, som leser den herfra. */
+	const FAbilityMoments& GetMoments() const { return Moments; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -57,9 +65,36 @@ private:
 		float Age = 0.f;
 	};
 
+	/** Smellet nummer to i Burst, der det foerste var. */
+	struct FBurstRepeat
+	{
+		FVector2f Position = FVector2f(0.f, 0.f);
+		EHordeEffect Effect = EHordeEffect::None;
+		EHordeDamage Source;
+		float Left = 0.f;
+	};
+
+	/** En evne som gaar av en gang til. */
+	struct FRepeat
+	{
+		FName Ability;
+		FVector2f Position = FVector2f(0.f, 0.f);
+		EHordeElement Element;
+		EHordeDamage Source;
+		/** Fra en hjelper, og da med full styrke. */
+		bool bAssist = false;
+	};
+
 	void SetUpSlots();
+	/** Gir evnene tallene fra talentene. */
+	void SetUpTalents();
+	/** Kortene som gjelder en bestemt evne, se Upgrades/SpecialCards.h. */
+	void ApplyCards(FSlot& Slot, const AIldriPawn& Ildri, const FUpgradeFactors& Factors);
+	void StepRepeats(float DeltaSeconds, bool bFighting, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
+	/** Bruker evnen i plassen og viser det paa skjermen. */
+	void UseSlot(int32 Slot, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
 	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
-	void UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source);
+	void UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, bool bAgain = false);
 	/** false naar det ikke er noe aa bruke den paa, saa ventetiden ikke kastes bort. */
 	bool CanUse(FName Ability, bool bAuto) const;
 	/** Rutene for Q og E under spillet. Tom naar figuren ikke har noen. */
@@ -75,9 +110,15 @@ private:
 	FInstancePool Balls;
 	FInstancePool Cones;
 	FSlot Slots[NumSlots];
+	FAbilityMoments Moments;
+	TAbilityRepeats<FRepeat> Repeats;
+	FUseCounter TwiceUses;
+	FUseCounter SoonerUses;
 	FTrailSim Trail;
 	FBurstSettings Burst;
 	TArray<FBurstLook> Bursts;
+	TOptional<FBurstRepeat> Repeat;
+	int32 BasicLevel = 1;
 	EHordeEffect TrailEffect = EHordeEffect::None;
 	/** Reach gjoer sporet bredere. */
 	float TrailScale = 1.f;

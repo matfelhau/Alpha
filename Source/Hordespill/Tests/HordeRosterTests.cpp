@@ -105,6 +105,17 @@ bool FRosterPlayableTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRosterRevealTest, "Hordespill.Figurer.PositurVedTrekk", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FRosterRevealTest::RunTest(const FString& Parameters)
+{
+	FHordeCharacter Character;
+	TestTrue(TEXT("Uten Idle finnes ingen positur"), UHordeRoster::GetRevealPath(Character).IsEmpty());
+	Character.Idle = TEXT("/Game/Figur/V9/Anim_Armature_Idle");
+	TestEqual(TEXT("Ligger ved siden av Idle"), UHordeRoster::GetRevealPath(Character), FString(TEXT("/Game/Figur/V9/Anim_Armature_Reveal")));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRosterSelectTest, "Hordespill.Figurer.ValgAvFigur", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FRosterSelectTest::RunTest(const FString&)
 {

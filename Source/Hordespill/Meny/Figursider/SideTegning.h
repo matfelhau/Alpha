@@ -44,6 +44,8 @@ namespace SideTegning
 	void DrawPicture(const FPen& Pen, const FSlateBrush& Picture, const FVector2f& Place, const FVector2f& Size, const FVector2f& Focus, float Dim = 1.f, float Alpha = 1.f);
 	/** Hele bildet, saa stort det kan bli uten aa beskjaeres. */
 	void DrawWhole(const FPen& Pen, const FSlateBrush& Picture, const FVector2f& Center, const FVector2f& Most, float Dim = 1.f, float Alpha = 1.f);
+	/** Den delen av bildet som ligger innenfor de fire hjoernene, gitt med klokka. Bildet staar i Place med stoerrelsen Size. Uten Picture blir det en ren flate. */
+	void DrawSlice(const FPen& Pen, const FSlateBrush* Picture, const FVector2f& Place, const FVector2f& Size, const TArray<FVector2f>& Corners, const TArray<FLinearColor>& Tints);
 	void DrawPictureDiamond(const FPen& Pen, const FSlateBrush& Picture, const FVector2f& Center, float Radius, const FVector2f& Focus, float Zoom);
 	/** Ett bilde fra et ark med Columns x Rows like store ruter. */
 	void DrawCell(const FPen& Pen, const FSlateBrush& Sheet, int32 Cell, int32 Columns, int32 Rows, const FVector2f& Place, const FVector2f& Size);

@@ -36,6 +36,7 @@ public:
 	AHordeGameMode();
 	virtual void StartPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	static AHordeGameMode* Get(const UObject* WorldContext);
 
@@ -48,6 +49,8 @@ public:
 	ASlashManager* GetSlashes() const { return Slashes; }
 	APickupManager* GetPickups() const { return Pickups; }
 	AAbilityManager* GetAbilities() const { return Abilities; }
+	/** -HordeBench: fartsmaalingen er i gang. */
+	bool IsBenchmark() const { return BenchCounts.Num() > 0; }
 	/** Gresset som svarer paa elementet. Kan vaere null de foerste rutene. */
 	AMeadowManager* GetMeadow() const { return Meadow; }
 	AGardenManager* GetGarden() const { return Garden; }
@@ -82,6 +85,8 @@ public:
 	void NotifyPlayerDied();
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
 	void RestartRun();
+	/** Gir figuren boons, vaapen og fullt liv. Kalles ogsaa naar runden startes fra menyen, for de kan vaere kjoept eller byttet der. */
+	void PreparePlayer();
 
 	/** Oppsettet paa Training Ground, eller null i en vanlig runde. Der doer man ikke, og ingenting skal lagres eller telle som rekord. */
 	const FTrainingSetup* GetTraining() const { return bTraining ? &Training : nullptr; }
@@ -92,6 +97,8 @@ public:
 	void EndTraining() { bTraining = false; }
 
 private:
+	/** Gir Starlight for runden, en gang. Automatiske kjoeringer gir ingenting. */
+	void RewardRun();
 	void TickBenchmark(float DeltaSeconds);
 	void TickScreenshots();
 	/** Pause til vinduet har fokus, saa runden aldri gaar uten at tastene virker. */
@@ -119,8 +126,11 @@ private:
 	float RunTime = 0.f;
 	FRundeLogg RunLog;
 	bool bRunOver = false;
+	bool bRewarded = false;
 	FTrainingSetup Training;
 	bool bTraining = false;
+	/** Hva denne runden startet som. Menyen avslutter treningen foer runden nullstilles. */
+	bool bRunIsTraining = false;
 
 	TArray<int32> BenchCounts;
 	int32 BenchIndex = -1;

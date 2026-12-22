@@ -1,22 +1,34 @@
 #include "ChordSim.h"
 
-void FChordSim::Play(const FVector2f& Center, int64 Beat, float Age, float Area, float Power)
+void FChordSim::Play(const FVector2f& Center, int64 Beat, float Age, float Area, float Power, float Stop)
 {
 	if (Latest.Num() >= Settings.EncoreRings) { Latest.RemoveAt(0, EAllowShrinking::No); }
-	Latest.Add({ Center, Beat, Area, Power });
+	Latest.Add({ Center, Beat, Area, Power, Stop });
 	AddRing(Latest.Last(), Age);
+}
+
+void FChordSim::PlayDouble(float Age)
+{
+	if (Settings.DoubleEvery <= 0 || Latest.Num() == 0 || Latest.Last().Beat % Settings.DoubleEvery != 0) { return; }
+	// Under 0 til den starter, som ekkoene.
+	AddRing(Latest.Last(), 0.f).Age = Age - Settings.DoubleDelay;
 }
 
 int32 FChordSim::Encore()
 {
-	for (const FPlayed& Played : Latest) { AddRing(Played, 0.f).Source = EHordeDamage::Burst; }
+	for (const FPlayed& Played : Latest)
+	{
+		FChordRing& Ring = AddRing(Played, 0.f);
+		Ring.Source = EHordeDamage::Burst;
+		Ring.Power *= Settings.EncorePower;
+	}
 	return Latest.Num();
 }
 
-void FChordSim::PlayTogether(const FVector2f& Center, int32 Count, float Area, EHordeDamage Source)
+void FChordSim::PlayTogether(const FVector2f& Center, int32 Count, float Area, EHordeDamage Source, float Power)
 {
 	// Litt ulik stoerrelse og farge, saa de synes som flere ringer.
-	for (int32 Index = 0; Index < Count; ++Index) { AddRing({ Center, Index, Area * (1.f - 0.12f * Index), 1.f }, 0.f).Source = Source; }
+	for (int32 Index = 0; Index < Count; ++Index) { AddRing({ Center, Index, Area * (1.f - 0.12f * Index), Settings.EncorePower * Power }, 0.f).Source = Source; }
 }
 
 FChordRing& FChordSim::AddRing(const FPlayed& From, float Age)
@@ -26,6 +38,7 @@ FChordRing& FChordSim::AddRing(const FPlayed& From, float Age)
 	Ring.Beat = From.Beat;
 	Ring.Area = From.Area;
 	Ring.Power = From.Power;
+	Ring.Stop = From.Stop;
 	Ring.Age = FMath::Max(0.f, Age);
 	Ring.Struck.Init(false, FHordeSim::MaxSlots);
 	return Ring;
