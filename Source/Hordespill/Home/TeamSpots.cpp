@@ -2,8 +2,8 @@
 
 FVector2f TeamSpots::GetPlace(int32 Spot)
 {
-	// To rett bak paa hver side, og fire lenger bak i mellomrommene. Venstre side er smal, for der ligger menyen.
-	static const FVector2f Places[Num] = { { 130.f, 105.f }, { 130.f, -95.f }, { 300.f, 45.f }, { 300.f, 200.f }, { 300.f, -45.f }, { 320.f, -150.f } };
+	// Hun som spilles er stor og staar til hoeyre. De andre staar i mellomrommet mot menyen og ved hoeyre kant.
+	static const FVector2f Places[Num] = { { 170.f, 115.f }, { 170.f, -47.f }, { 330.f, 111.f }, { 330.f, 194.f }, { 330.f, -7.f }, { 400.f, -76.f } };
 	return Places[Spot];
 }
 
