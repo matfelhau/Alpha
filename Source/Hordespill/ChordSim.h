@@ -32,8 +32,8 @@ struct FChordRing
 	float Area = 1.f;
 	/** Faktor paa skaden, fra kjeden til Drop. */
 	float Power = 1.f;
-	/** Spilt om igjen av Encore. */
-	bool bEncore = false;
+	/** Burst for Encore, og hjelperens egen naar Lyric er med i laget. */
+	EHordeDamage Source = EHordeDamage::Basic;
 	TBitArray<> Struck;
 };
 
@@ -83,7 +83,12 @@ public:
 	void Play(const FVector2f& Center, int64 Beat, float Age, float Area = 1.f, float Power = 1.f);
 	/** Spiller de siste ringene om igjen samtidig, der de ble slaatt og like sterke. Gir antallet. */
 	int32 Encore();
+	/** Count ringer paa samme sted samtidig, for Lyric som hjelper. De huskes ikke av Encore. */
+	void PlayTogether(const FVector2f& Center, int32 Count, float Area, EHordeDamage Source);
 	bool CanEncore() const { return Latest.Num() > 0; }
+	/** Ekko av den siste ringen, fra samme sted. Delay er sekunder mellom dem. Alderen er under 0 til ekkoet starter. */
+	void PlayEchoes(int32 Count, float Delay, float Strength);
+	static bool HasStarted(const FChordRing& Ring) { return Ring.Age >= 0.f; }
 	/** Flytter ringene som fantes fra foer, og lar alle slaa. */
 	void Step(float DeltaSeconds, FStrike Strike);
 

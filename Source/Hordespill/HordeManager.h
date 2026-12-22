@@ -7,6 +7,8 @@
 #include "Fiender/MonsterSim.h"
 #include "Fiender/PatternSim.h"
 #include "HordeSim.h"
+#include "ScrapSim.h"
+#include "WildfireSim.h"
 #include "Meny/Skadetall.h"
 #include "HordeManager.generated.h"
 
@@ -41,8 +43,8 @@ public:
 	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
 	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, FHordeSim::FReaches Reaches, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
 	/** Se FHordeSim::HitTrail og HitBurst. */
-	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect);
-	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect);
+	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Trail);
+	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Burst);
 	/** Skaden i denne runden, fordelt paa hva som gjorde den. Se FHordeSim::GetDamageDone. */
 	double GetDamageDone(EHordeDamage Source) const { return Sim.GetDamageDone(Source); }
 	int32 GetAliveCount() const;
@@ -57,6 +59,8 @@ public:
 	float GetEffectStrength() const { return Sim.GetEffectStrength(); }
 	/** Vaapenet i grunnangrepene. Se FHordeSim::SetHitBonus. */
 	void SetHitBonus(const FHordeHitBonus& Bonus) { Sim.SetHitBonus(Bonus); }
+	/** Element nummer to. Se FHordeSim::SetSecondEffect. */
+	void SetSecondEffect(EHordeEffect Effect) { Sim.SetSecondEffect(Effect); }
 	/** Hvor mye av den vanlige stroemmen som slipper inn, f.eks. mindre under en bosskamp. ResetForRun setter 1. */
 	void SetSpawnScale(float Scale) { Sim.SetSpawnScale(Scale); }
 	/** Til bossene. Styr dem foer horden tikker, og ikke hold paa indekser fra en rute til den neste. */
@@ -64,12 +68,18 @@ public:
 	const FHordeSim& GetSim() const { return Sim; }
 	/** Alle fiendekulene. Horden flytter, tegner og lar dem treffe, uansett hvem som skjoet. */
 	FEnemyShotSim& GetShots() { return Shots; }
+	/** Naermeste magnetiserte fiende, som prosjektilene til spilleren svinger mot. false hvis ingen. */
+	bool FindMagnet(const FVector& From, float Range, FVector& OutLocation) const;
 	/** Effekter og blomster paa slagfeltet. */
 	AEffectManager* GetEffects() const { return Effects; }
 	/** Tallene over fiendene, etter valget i Settings. */
 	const TArray<FSkadetall>& GetNumbers() const { return Numbers.GetNumbers(); }
 	ABossManager* GetBosses() const { return Bosses; }
 	AChestManager* GetChests() const { return Chests; }
+	/** Om det er noen av typen ute naa. Alltid nei i maalinger med fast bestand. */
+	bool IsOut(EHordeKind Kind) const { return FixedPopulation < 0 && !EnemyKinds::IsBoss(Kind) && Kinds[static_cast<int32>(Kind)].UsedSlots > 0; }
+	/** De toeffe fiendene i denne ruten, som indekser i GetSim(). */
+	const TArray<int32>& GetTough() const { return Tough; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	/** Tar med effektene og blomstene, saa de ikke staar igjen bak menyene. */
@@ -81,6 +91,8 @@ protected:
 private:
 	/** Slipper EXP og planter blomster for alle drap siden sist, uansett aarsak. */
 	void HandleDeaths();
+	/** Lar reaksjonene mellom elementene virke, og flytter brannen i hagen. */
+	void HandleReactions(float DeltaSeconds, bool bActive);
 	/** Lydangrep gjoer hoeyst 4 skade, saa en framtvunget Resonance maa ogsaa det for aa naa fem ladninger. */
 	float PickDamage(float Damage) const { return ForcedEffect == EHordeEffect::Resonance ? FMath::Min(Damage, 4.f) : Damage; }
 	/** Effekten et treff skal gi, eller den som er tvunget fram med -HordeEffekt. */
@@ -157,6 +169,7 @@ private:
 	bool bEffectOnAll = false;
 
 	FKindDraw Kinds[MonsterLook::NumKinds];
+	TArray<int32> Tough;
 	FPool Warnings;
 	FPool ShotBalls;
 	/** Sist opplastede treffblink per plass, saa custom data bare sendes ved endring. */
@@ -169,6 +182,8 @@ private:
 	FMonsterSim Brain;
 	FPatternSim Patterns;
 	FEnemyShotSim Shots;
+	FScrapSim Scrap;
+	FWildfireSim Wildfire;
 	FVector2f PlayerPosition = FVector2f(0.f, 0.f);
 	int32 FixedPopulation = -1;
 	/** Til pulsen i varslene. */

@@ -12,6 +12,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/PlayerController.h"
+#include "Evner/TeamManager.h"
 #include "HordeGameMode.h"
 #include "HordeRoster.h"
 #include "HordeManager.h"
@@ -271,6 +272,13 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 			AbilityActions.Add(Action);
 			for (const FKey& Key : AbilityKeys[Slot]) { InputMapping->MapKey(Action, Key); }
 		}
+		const FKey HelperKeys[TeamRules::NumHelpers][2] = { { EKeys::F, EKeys::Gamepad_LeftTrigger }, { EKeys::C, EKeys::Gamepad_RightTrigger } };
+		for (int32 Helper = 0; Helper < TeamRules::NumHelpers; ++Helper)
+		{
+			UInputAction* Action = NewObject<UInputAction>(this, *FString::Printf(TEXT("IldriHelper%d"), Helper));
+			HelperActions.Add(Action);
+			for (const FKey& Key : HelperKeys[Helper]) { InputMapping->MapKey(Action, Key); }
+		}
 	}
 
 	const APlayerController* PlayerController = Cast<APlayerController>(GetController());
@@ -286,6 +294,7 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	Enhanced->BindAction(ConfirmAction, ETriggerEvent::Started, this, &AIldriPawn::OnConfirmPressed);
 	Enhanced->BindAction(QuitAction, ETriggerEvent::Started, this, &AIldriPawn::OnQuitPressed);
 	for (int32 Slot = 0; Slot < AbilityActions.Num(); ++Slot) { Enhanced->BindAction(AbilityActions[Slot].Get(), ETriggerEvent::Started, this, &AIldriPawn::OnAbilityPressed, Slot); }
+	for (int32 Helper = 0; Helper < HelperActions.Num(); ++Helper) { Enhanced->BindAction(HelperActions[Helper].Get(), ETriggerEvent::Started, this, &AIldriPawn::OnHelperPressed, Helper); }
 }
 
 void AIldriPawn::OnRestartPressed()
@@ -320,6 +329,12 @@ void AIldriPawn::OnAbilityPressed(int32 Slot)
 {
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (AAbilityManager* Abilities = GameMode ? GameMode->GetAbilities() : nullptr) { Abilities->Press(Slot); }
+}
+
+void AIldriPawn::OnHelperPressed(int32 Helper)
+{
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (ATeamManager* Team = GameMode ? GameMode->GetTeam() : nullptr) { Team->Press(Helper); }
 }
 
 FVector AIldriPawn::ReadMoveInput() const
@@ -386,7 +401,7 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, boo
 	Hits.Add(Hit);
 	HitProtection = IldriPawnPriv::HitProtectionTime;
 	AddCameraKick(0.8f);
-	if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->GetRunLog().AddHit(); }
+	if (GameMode) { GameMode->GetRunLog().AddHit(); }
 
 	if (!IsAlive())
 	{

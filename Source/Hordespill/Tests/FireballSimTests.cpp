@@ -1,4 +1,5 @@
 #include "../FireballSim.h"
+#include "../HordespillTypes.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -209,6 +210,32 @@ bool FFireballFadeTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Ingen treffsjekk"), Calls, 0);
 	TestEqual(TEXT("Kula er borte"), Sim.GetActiveBallCount(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFireballSteerTest, "Hordespill.Ildkule.SvingerMotMagnetiserte", FireballTest::Flags)
+bool FFireballSteerTest::RunTest(const FString& Parameters)
+{
+	const FVector Target(700.0, 260.0, 0.0);
+	auto Closest = [&Target](bool bPull, float Fps)
+	{
+		FFireballSim Sim;
+		Sim.Fire(FVector::ZeroVector, FVector::ForwardVector, FVector::ZeroVector);
+		double Best = 1e6;
+		for (int32 Frame = 0; Frame < 1000 && Sim.GetActiveBallCount() > 0; ++Frame)
+		{
+			Sim.Steer(1.f / Fps, 5.f, [&Target, bPull](const FVector&, FVector& Out) { Out = Target; return bPull; });
+			Sim.Step(1.f / Fps, [&Target, &Best](const FVector& A, const FVector& B)
+			{
+				const FVector Near = FMath::ClosestPointOnSegment(Target, FVector(A.X, A.Y, 0.0), FVector(B.X, B.Y, 0.0));
+				Best = FMath::Min(Best, FVector::Dist(Near, Target));
+				return FFireballHit();
+			});
+		}
+		return Best;
+	};
+	TestTrue(TEXT("Uten magnet gaar den rett forbi"), Closest(false, 60.f) > 200.0);
+	for (const float Fps : { 30.f, 60.f, 144.f }) { TestTrue(TEXT("Med magnet treffer den"), Closest(true, Fps) < Hordespill::EnemyRadius); }
 	return true;
 }
 

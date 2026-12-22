@@ -19,8 +19,8 @@ namespace ChordLook
 	const FColor Pink(0xFF, 0x2E, 0x9A);
 	const FColor Lemon(0xFF, 0xE8, 0x3C);
 
-	/** De vanlige, og alle fra Encore samtidig. */
-	constexpr int32 MaxRings = 9;
+	/** De vanlige, ekkoene i Wall of Sound, og alle fra Encore eller en hjelper samtidig. */
+	constexpr int32 MaxRings = 21;
 	constexpr int32 Segments = 72;
 	/** Per segment: en flat bit av ringen og en stav. */
 	constexpr int32 PartsPerSegment = 2;
@@ -125,7 +125,7 @@ void AChordManager::Tick(float DeltaSeconds)
 		{
 			bHit = true;
 			bKilled |= Hit.bKilled;
-		}, Ring.bEncore ? EHordeDamage::Burst : EHordeDamage::Basic);
+		}, Ring.Source);
 	};
 	Sim.Step(DeltaSeconds, Strike);
 
@@ -140,8 +140,9 @@ void AChordManager::Tick(float DeltaSeconds)
 		Ildri->SetTimeToCast(Beat.GetTimeToNext());
 		Rhythm.Advance(Beat, Factors.AttackSpeed, [&](int32 BeatsBack, float Age)
 		{
-			const float WeaponArea = GameMode->GetUpgrades()->GetWeapon().NextAttack().Area;
-			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area * WeaponArea * Drop.GetArea(), Drop.GetDamage());
+			const FWeaponAttack Attack = GameMode->GetUpgrades()->GetWeapon().NextAttack();
+			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area * Attack.Area * Drop.GetArea(), Drop.GetDamage());
+			Sim.PlayEchoes(Attack.Echoes, FusionRules::EchoDelay, FusionRules::EchoDamage);
 			Ildri->NotifyCast(FVector::ZeroVector);
 		});
 	}
@@ -159,6 +160,7 @@ void AChordManager::Draw()
 
 	for (const FChordRing& Ring : Sim.GetRings())
 	{
+		if (!FChordSim::HasStarted(Ring)) { continue; }
 		const float Radius = Sim.GetRadius(Ring);
 		const float Fade = Sim.GetFade(Ring);
 		const bool bEven = Ring.Beat % 2 == 0;
@@ -167,7 +169,7 @@ void AChordManager::Draw()
 		const double Length = UE_DOUBLE_TWO_PI * Radius / Segments * 1.12;
 		// Kjeden synes paa ringen: tykkere, hoeyere og lysere.
 		const double Strong = 1.0 + 0.9 * (Ring.Power - 1.0);
-		const float Bright = 0.9f * (Ring.Power - 1.f);
+		const float Bright = 0.9f * FMath::Max(0.f, Ring.Power - 1.f);
 		for (int32 Index = 0; Index < Segments; ++Index)
 		{
 			const double Angle = UE_DOUBLE_TWO_PI * Index / Segments;

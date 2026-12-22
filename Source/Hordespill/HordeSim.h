@@ -1,9 +1,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CrushedRules.h"
 #include "ElementEffects.h"
 #include "Fiender/EnemyKinds.h"
 #include "HordespillTypes.h"
+#include "ReactionRules.h"
 #include "Math/RandomStream.h"
 #include "Templates/Function.h"
 
@@ -62,6 +64,8 @@ struct FHordeDeath
 	/** Drept av Bloom, eller mens den ble holdt fast. */
 	bool bFlower = false;
 	EHordeKind Kind = EHordeKind::Gloamling;
+	/** Var magnetisert, og etterlater skrap. */
+	bool bScrap = false;
 };
 
 struct FHordeSimHit
@@ -82,6 +86,9 @@ enum class EHordeDamage : uint8
 	Burst,
 	/** Brann og sjokkboelger. */
 	Effect,
+	/** Hver sin hjelper i Team of Three. */
+	AssistOne,
+	AssistTwo,
 	/** Resten, f.eks. horden som blir trampet ned av en boss. */
 	Other,
 	Count
@@ -148,7 +155,8 @@ public:
 	FVector2f PickSpawnPoint(const FVector2f& PlayerPosition);
 
 	/** Indeks til naermeste levende innen Range, ellers INDEX_NONE. */
-	int32 FindNearest(const FVector2f& From, float Range) const;
+	/** Needs: bare blant dem som har denne effekten. */
+	int32 FindNearest(const FVector2f& From, float Range, EHordeEffect Needs = EHordeEffect::None) const;
 	/** Foerste levende fiende langs Start->End. Knockback er startfart paa dyttet i cm/s. */
 	FHordeSimHit HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback, EHordeEffect Effect = EHordeEffect::None, EHordeDamage Source = EHordeDamage::Basic);
 	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Merker dem, saa samme angrep treffer hver fiende en gang. */
@@ -158,10 +166,12 @@ public:
 	/** Som over, men bare det Reaches slipper gjennom, for sveip og andre former. */
 	void HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, FReaches Reaches, TFunctionRef<void(const FHordeSimHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
 	/** Skader alle som beroerer strekket, hver fiende hoeyst en gang per Interval, ogsaa naar flere strekk overlapper. Ingen dytt. Gir antall treff. */
-	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect);
+	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Trail);
 	/** En puls: alle innenfor faar skade og dytt, og Bonus i tillegg hvis de alt har effekten. Gir antall treff. */
-	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect);
+	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Burst);
 	bool HasEffect(int32 Index, EHordeEffect Effect) const;
+	/** Treffer akkurat denne, uansett hvem som staar i veien. true hvis den doede. */
+	bool HitOne(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect, EHordeDamage Source) { return IsAlive(Index) && Hurt(Index, Direction, Damage, Knockback, Effect, Source); }
 	/** Den som gjoer mest skade av de levende som beroerer spilleren, og naermest ved likt. Ellers INDEX_NONE. */
 	int32 FindTouching(const FVector2f& PlayerPosition) const;
 
@@ -171,6 +181,14 @@ public:
 	/** Sjokkboelgene som har slaatt siden forrige ClearWaves. Bare til tegning, skaden er alt gjort. */
 	const TArray<FHordeWave>& GetWaves() const { return StruckWaves; }
 	void ClearWaves() { StruckWaves.Reset(); }
+	/** Ekkoene som har slaatt siden forrige ClearEchoes, hoeyst MaxEchoes. Bare til tegning. */
+	const TArray<FHordeEcho>& GetEchoes() const { return StruckEchoes; }
+	void ClearEchoes() { StruckEchoes.Reset(); }
+	/** Reaksjonene siden forrige ClearReactions, hoeyst MaxReactions. */
+	const TArray<FHordeReactionEvent>& GetReactions() const { return Reactions; }
+	void ClearReactions() { Reactions.Reset(); }
+	static constexpr int32 MaxReactions = 64;
+	static constexpr int32 MaxEchoes = 64;
 	/** Treffene siden forrige ClearMarks. Bare til tegning, og bare naar SetMarking er paa. */
 	const TArray<FHordeHitMark>& GetMarks() const { return Marks; }
 	void ClearMarks() { Marks.Reset(); }
@@ -180,6 +198,9 @@ public:
 	float GetEffectStrength() const { return EffectStrength; }
 	/** Gjelder til det settes paa nytt. Reset endrer det ikke. */
 	void SetHitBonus(const FHordeHitBonus& Bonus) { HitBonus = Bonus; }
+	/** Element nummer to: legges paa i tillegg i alle angrepene til spilleren, men ikke av brann, skrap og andre effekter. Reset roerer den ikke. */
+	void SetSecondEffect(EHordeEffect Effect) { SecondEffect = Effect; }
+	EHordeEffect GetSecondEffect() const { return SecondEffect; }
 	/** Som et treff uten skade. */
 	void ApplyEffect(int32 Index, EHordeEffect Effect);
 
@@ -222,6 +243,7 @@ private:
 	void AddMark(int32 Index, float Amount, EHordeDamage Source, bool bBurn);
 	/** Brann, sjokkboelger og nedtelling. bDamage = false naar runden er over: effektene toner ut uten aa drepe. */
 	void StepEffects(float H, bool bDamage);
+	void React(int32 Index);
 	/** Kaller Visit(Index) for alle levende som beroerer sirkelen. */
 	template <typename VisitType> void ForEachInCircle(const FVector2f& Center, float Radius, VisitType Visit) const;
 	void RemoveDead();
@@ -238,6 +260,11 @@ private:
 	TArray<FHordeDying> Dying;
 	TArray<FHordeDeath> Deaths;
 	TArray<FHordeWave> StruckWaves;
+	TArray<FHordeEcho> StruckEchoes;
+	TArray<FHordeReactionEvent> Reactions;
+	/** Bare gyldig i steg der bAnyCrushed er satt. */
+	FGravityField Gravity;
+	bool bAnyCrushed = false;
 	TArray<FHordeHitMark> Marks;
 	bool bMarking = false;
 	/** Slaar i neste steg, saa et angrep er ferdig med aa telle treff foerst. */
@@ -261,6 +288,7 @@ private:
 	FRandomStream Random;
 	float EffectStrength = 1.f;
 	FHordeHitBonus HitBonus;
+	EHordeEffect SecondEffect = EHordeEffect::None;
 	int32 AliveCount = 0;
 	int32 KillCount = 0;
 	double DamageDone[static_cast<int32>(EHordeDamage::Count)] = {};
