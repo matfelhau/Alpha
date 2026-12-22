@@ -12,6 +12,7 @@
 			"Showcase: a full-screen page for every character, and three pictures that show how to play each one",
 			"Inspect a weapon up close: turn it, zoom in and read about its details",
 			"The result screen puts your time first, with larger powerups and damage",
+			"Aurora can awaken: finish ten runs with Fire, Sound or Bloom to unlock a new effect for it",
 			"A new best time gets its own moment, and your character strikes a pose",
 			"Watch the Starlight you earned rain down after every run",
 			"See everything you unlocked in a run",
@@ -27,7 +28,6 @@
 		"date": "2026-12-22",
 		"title": "Shop, Talents and goals",
 		"changes": [
-			"Aurora can awaken: finish ten runs with Fire, Sound or Bloom to unlock a new effect for it",
 			"New look for Trail and Burst: a crown of flames for Fire, woven vines and petals for Bloom, and bars that beat in a ring for Sound",
 			"The Bellwether, Mother Lantern, Lancer and Thornback have clearer faces, horns and wings",
 			"Shop: earn Starlight in runs and spend it on boons and Shards",

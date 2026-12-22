@@ -72,6 +72,6 @@ void FWildfireSim::Step(float DeltaSeconds, FFlowerSim& Flowers, FHordeSim& Hord
 	Struck.Init(false, EnemyKinds::TotalSlots);
 	for (const FBurningFlower& Fire : Burning)
 	{
-		Horde.HitInCircle(Fire.Position, HurtRadius, Damage * Horde.GetEffectStrength(), 0.f, EHordeEffect::Burning, Struck, [](const FHordeSimHit&) {}, EHordeDamage::Effect);
+		Horde.HitInCircle(Fire.Position, HurtRadius, Damage * Horde.GetEffectStrength() * Horde.GetReactionStrength(EHordeReaction::Wildfire), 0.f, EHordeEffect::Burning, Struck, [](const FHordeSimHit&) {}, EHordeDamage::Effect);
 	}
 }

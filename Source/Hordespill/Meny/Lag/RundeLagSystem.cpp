@@ -62,6 +62,7 @@ void URundeLagSystem::SetUp()
 void URundeLagSystem::StartRun()
 {
 	Pickups.Reset();
+	Pull.Reset();
 	Voice.Reset();
 	LastLevel = 1;
 	LastExp = 0;
@@ -133,7 +134,14 @@ void URundeLagSystem::ReadPickups(const AHordeGameMode& GameMode, float DeltaSec
 		for (int32 Level = LastLevel; Level < Now.GetLevel(); ++Level) { Gained += FExpProgress::ToNext(Level); }
 		LastLevel = Now.GetLevel();
 		LastExp = Now.GetExp();
-		if (Gained > 0) { Pickups.Add(EPlukk::Exp, Gained); }
+		const bool bWanted = URundeLagLagring::Get().IsOn(ERundedel::BigPull);
+		Pull.Update(DeltaSeconds, Gained, FExpProgress::ToNext(Now.GetLevel()), Items->IsPullingAll());
+		View->Pull = Pull.GetNumber();
+		View->PullShown = bWanted ? Pull.GetShown() : 0.f;
+		View->PullPop = Pull.GetPop();
+		View->PullSize = Pull.GetSize();
+		// Det store tallet sier det samme som raden.
+		if (Gained > 0 && View->PullShown <= 0.f) { Pickups.Add(EPlukk::Exp, Gained); }
 	}
 	const float Health = GameMode.GetIldri()->GetHealth();
 	if (LastHealth >= 0.f && Health > LastHealth) { Healed += Health - LastHealth; }

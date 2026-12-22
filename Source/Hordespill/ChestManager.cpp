@@ -10,6 +10,7 @@
 #include "Meny/MenyActor.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "PickupManager.h"
 #include "Upgrades/HordeUpgrades.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogChest, Log, All);
@@ -105,6 +106,8 @@ void AChestManager::Open(int32 Count, const FHordeChest& Chest, const AHordeGame
 	const TArray<FMenyKort> Cards = Upgrades->GrantRandom(Count, ChestRules::GetFourStars(Chest.Round), ChestRules::GetFiveStars(Chest.Round));
 	if (AHordeGameMode* Mode = AHordeGameMode::Get(this)) { Mode->GetCounter().AddChest(); }
 	UE_LOG(LogChest, Display, TEXT("KISTE powerups=%d tid=%.1f"), Cards.Num(), GameMode.GetRunTime());
+	// Foelger med kisten. Krystallene flyr naar kortene er lukket.
+	if (APickupManager* Pickups = GameMode.GetPickups()) { Pickups->PullAll(); }
 	if (AMenyActor* Menu = GameMode.GetMenu()) { Menu->ShowChest(Cards, EnemyText::GetName(Chest.Boss)); }
 }
 

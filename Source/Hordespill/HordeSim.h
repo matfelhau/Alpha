@@ -206,6 +206,9 @@ public:
 	/** Hvor sterke effektene er denne runden: brannskade, skaden fra sjokkboelger og hvor lenge roettene holder. Reset setter 1. */
 	void SetEffectStrength(float Strength) { EffectStrength = FMath::Max(0.f, Strength); }
 	float GetEffectStrength() const { return EffectStrength; }
+	/** Styrken til hver reaksjon denne runden. Reset setter alle til 1. */
+	void SetReactionStrength(EHordeReaction Reaction, float Strength) { ReactionStrength.Set(Reaction, Strength); }
+	float GetReactionStrength(EHordeReaction Reaction) const { return ReactionStrength.Get(Reaction); }
 	/** Gjelder til det settes paa nytt. Reset endrer det ikke. */
 	void SetHitBonus(const FHordeHitBonus& Bonus) { HitBonus = Bonus; }
 	/** Skaden fra angrepene til spilleren ganges med dette naar fienden staar fast. Reset endrer det ikke. */
@@ -326,6 +329,7 @@ private:
 
 	FRandomStream Random;
 	float EffectStrength = 1.f;
+	FReactionStrength ReactionStrength;
 	FHordeHitBonus HitBonus;
 	float RootedDamage = 1.f;
 	EHordeEffect SecondEffect = EHordeEffect::None;
