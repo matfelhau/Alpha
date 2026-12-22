@@ -20,3 +20,5 @@ Plugins/meshy/
 Content/MeshyImports/
 # Skogpakken fra Fab (StyleHex), lisensen tillater ikke deling
 Content/StyleHex_Studio/
+# Portrettene av figurene, til replikkene i runden
+Content/Meny/Portrett/

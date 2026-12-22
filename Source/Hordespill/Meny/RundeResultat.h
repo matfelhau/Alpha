@@ -1,6 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "RundeBygg.h"
+#include "RundeLogg.h"
+#include "RundeTreff.h"
 #include "RundeVisning.h"
 
 class AHordeGameMode;
@@ -14,17 +17,22 @@ struct FRundeAndel
 	double Amount = 0.0;
 };
 
-/** Det runden endte med. Leses en gang, saa det staar stille mens skjermen vises. */
+/** Runden saa langt. Leses en gang, naar den pauses og naar den er over, saa det staar stille mens skjermen vises. */
 struct FRundeResultat
 {
 	float Time = 0.f;
 	int32 Level = 1;
 	int32 Kills = 0;
+	/** Flest drap uten pause. */
+	int32 BestStreak = 0;
 	EHordeElement Element = EHordeElement::Fire;
 	/** Bossene som ble slaatt. Den samme flere ganger staar en gang, med antall. */
 	TArray<FString> Bosses;
 	TArray<FRundePowerup> Powerups;
 	TArray<FRundeAndel> Damage;
+	FRundeDoed Death;
+	TArray<FRundeByggrad> Build;
+	FRundeLogg Log;
 };
 
 namespace RundeResultat

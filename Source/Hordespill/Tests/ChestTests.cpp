@@ -8,6 +8,28 @@ namespace ChestTest
 	constexpr EAutomationTestFlags Flags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FChestManyTest, "Hordespill.Kister.FemKisterSynesOgAapnes", ChestTest::Flags)
+bool FChestManyTest::RunTest(const FString& Parameters)
+{
+	FChestSim Sim(4);
+	int32 Room = 0;
+	for (int32 Index = 0; Index < 5; ++Index)
+	{
+		Sim.Drop(FVector2f(-2000.f + 1000.f * Index, 0.f), Index == 4 ? EHordeKind::MotherLantern : EHordeKind::Bellwether);
+		Room = ChestRules::GetDrawRoom(Room, Sim.GetChests().Num());
+		TestTrue(TEXT("Tegneplass til alle"), Room >= Sim.GetChests().Num());
+	}
+	Sim.Step(ChestRules::LandTime + 0.01f);
+	int32 Count = 0;
+	EHordeKind Boss = EHordeKind::Count;
+	TestTrue(TEXT("Den femte foerst"), Sim.TryOpen(FVector2f(2000.f, 0.f), Count, Boss));
+	TestTrue(TEXT("Det var den femte"), Boss == EHordeKind::MotherLantern);
+	for (int32 Index = 0; Index < 4; ++Index) { TestTrue(TEXT("Ingen premier er tapt"), Sim.TryOpen(FVector2f(-2000.f + 1000.f * Index, 0.f), Count, Boss)); }
+	TestEqual(TEXT("Alle er aapnet"), Sim.GetChests().Num(), 0);
+	TestEqual(TEXT("Plassen blir staaende"), ChestRules::GetDrawRoom(Room, 0), Room);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FChestOpenTest, "Hordespill.Kister.AapnesEnGang", ChestTest::Flags)
 bool FChestOpenTest::RunTest(const FString& Parameters)
 {

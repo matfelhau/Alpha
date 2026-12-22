@@ -242,6 +242,7 @@ void FMonsterSim::StepLampwisp(float Dt, FHordeEnemyState& State, const FView& V
 		Shot.Radius = OrbRadius;
 		Shot.Damage = OrbDamage;
 		Shot.Life = OrbLife;
+		Shot.Kind = EHordeKind::Lampwisp;
 		Shots.Add(Shot);
 	}
 

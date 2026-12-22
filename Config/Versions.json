@@ -1,5 +1,29 @@
 [
 	{
+		"version": "v9",
+		"date": "2026-12-22",
+		"title": "A clearer run",
+		"changes": [
+			"Kill streaks, a minimap, a pickup feed and character callouts during a run",
+			"A short countdown after pausing and picking a card",
+			"Arrows point to the nearest boss chest"
+		]
+	},
+	{
+		"version": "v8",
+		"date": "2026-12-22",
+		"title": "Abilities for everyone, and sound",
+		"changes": [
+			"Lyric's Drop and Encore, Juniper's Overgrowth and Harvest",
+			"Four new fighters to try: Tamsin, Isolde, Sable and Clementine",
+			"Every weapon has its own effect in a run",
+			"New looks for the horde",
+			"Sounds for attacks, pickups, bosses and menus",
+			"Damage numbers, danger warnings and arrows to bosses",
+			"See what defeated you, your build and your run"
+		]
+	},
+	{
 		"version": "v7",
 		"date": "2026-12-22",
 		"title": "Trail, Burst and boss chests",
