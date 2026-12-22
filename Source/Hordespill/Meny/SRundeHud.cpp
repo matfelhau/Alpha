@@ -36,6 +36,18 @@ namespace RundeHudPriv
 			if (Border.Num() > 1) { Stroke(Pen, Border, Tint.CopyWithNewOpacity(Pen.Fade), 4.4f); }
 			Put(Pen, FString::FromInt(Ability.GetSeconds()), Body(26.f, EWeight::SemiBold), Center.X, Center.Y, EAlign::Center, Cream());
 		}
+		if (Ability.Pulse >= 0.f)
+		{
+			// Trekker seg sammen og treffer kanten paa slaget.
+			DrawDiamondLine(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, Radius + 34.f * (1.f - Ability.Pulse), Cream((0.2f + 0.8f * Ability.Pulse) * Pen.Fade), 2.f);
+		}
+		if (!Ability.Badge.IsEmpty())
+		{
+			const FVector2f Badge = Center + FVector2f(42.f, -42.f);
+			DrawDiamond(Pen.Out, Pen.Layer + 3, Pen.Geometry, Badge, 27.f, Ink(Pen.Fade));
+			DrawDiamondLine(Pen.Out, Pen.Layer + 3, Pen.Geometry, Badge, 27.f, Tint.CopyWithNewOpacity(Pen.Fade), 2.f);
+			Put(Pen, Ability.Badge, Body(16.f, EWeight::SemiBold), Badge.X, Badge.Y, EAlign::Center, Cream());
+		}
 		const FVector2f Key(Center.X, Center.Y + 72.f);
 		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Key - FVector2f(15.f, 13.f), FVector2f(30.f, 26.f), Gold(0.75f * Pen.Fade));
 		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Key - FVector2f(13.5f, 11.5f), FVector2f(27.f, 23.f), Ink(Pen.Fade));

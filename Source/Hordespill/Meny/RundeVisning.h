@@ -6,12 +6,16 @@
 /** En evne med egen tast. Den som eier evnen, setter tallene hver rute. */
 struct FRundeEvne
 {
-	/** Trail eller Burst. Andre faar en ruter. */
+	/** Navnet paa evnen, se RundeTegning::DrawIcon. Ukjente faar en ruter. */
 	FName Icon;
 	FString Key;
 	/** Ventetiden i sekunder, og hvor mye som er igjen av den. */
 	float Cooldown = 0.f;
 	float Left = 0.f;
+	/** Kort tekst i hjoernet: kjeden til Drop, eller hvor mange blomster Harvest har. Tom vises ikke. */
+	FString Badge;
+	/** Paa vei mot slaget, 0..1, der 1 er naa. Under null for evner uten takt. */
+	float Pulse = -1.f;
 
 	bool IsReady() const { return Left <= 0.f; }
 	/** Hvor mye av ventetiden som er gaatt, 0..1. */
