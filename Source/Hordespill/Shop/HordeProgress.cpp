@@ -1,5 +1,6 @@
 #include "HordeProgress.h"
 
+#include "../HordeRoster.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Misc/CommandLine.h"
@@ -27,66 +28,88 @@ void UHordeProgress::Initialize(FSubsystemCollectionBase& Collection)
 void UHordeProgress::Deinitialize()
 {
 	// Siste sjanse for en rundepremie som ikke ble lagret.
-	if (bSaveFailed) { Save(Wallet); }
+	if (bSaveFailed) { Save(Progress); }
 	Super::Deinitialize();
 }
 
 void UHordeProgress::Open(const FProgressStore& InStore)
 {
 	Store = InStore;
-	Wallet = Store->Read();
+	Progress = Store->Read();
 	bSaveFailed = false;
 }
 
-bool UHordeProgress::Save(const FWallet& Next)
+bool UHordeProgress::Save(const FProgress& Next)
 {
 	bSaveFailed = Store.IsSet() && !Store->Write(Next);
 	return !bSaveFailed;
 }
 
-bool UHordeProgress::Commit(const FWallet& Next)
+bool UHordeProgress::Commit(const FProgress& Next)
 {
 	if (!Save(Next)) { return false; }
-	Wallet = Next;
+	Progress = Next;
 	return true;
 }
 
 bool UHordeProgress::Buy(EShopItem Item)
 {
-	FWallet Next = Wallet;
-	return Next.Buy(Item) && Commit(Next);
+	FProgress Next = Progress;
+	return Next.Wallet.Buy(Item) && Commit(Next);
 }
 
 bool UHordeProgress::Exchange(int32 Amount)
 {
-	FWallet Next = Wallet;
-	return Next.Exchange(Amount) && Commit(Next);
+	FProgress Next = Progress;
+	return Next.Wallet.Exchange(Amount) && Commit(Next);
+}
+
+TArray<FSummonResult> UHordeProgress::Summon(ESummonBanner Banner, int32 Count)
+{
+	FProgress Next = Progress;
+	FRandomStream Random(FMath::Rand32());
+	TArray<FSummonResult> Results = Next.Summons.Summon(Next.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()), Banner, Count, Random);
+	if (Results.Num() > 0 && !Commit(Next)) { Results.Reset(); }
+	return Results;
+}
+
+bool UHordeProgress::SetSummonTarget(ESummonBanner Banner, FName Target)
+{
+	FProgress Next = Progress;
+	return Next.Summons.SetTarget(FSummonPool::FromRoster(UHordeRoster::Get()), Banner, Target) && Commit(Next);
+}
+
+bool UHordeProgress::BuyFourStar(FName Weapon)
+{
+	FProgress Next = Progress;
+	return Next.Summons.BuyFourStar(Next.Wallet, FSummonPool::FromRoster(UHordeRoster::Get()), Weapon) && Commit(Next);
 }
 
 const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 {
 	// En premie fra forrige runde kan vente paa aa bli lagret.
-	if (bSaveFailed) { Save(Wallet); }
-	RunBoons = Wallet.GetBoons();
+	if (bSaveFailed) { Save(Progress); }
+	RunBoons = Progress.Wallet.GetBoons();
 	return RunBoons;
 }
 
 void UHordeProgress::EndRun(float Seconds)
 {
 	LastReward = FWallet::GetReward(Seconds);
-	Wallet.Earn(LastReward);
+	Progress.Wallet.Earn(LastReward);
+	if (LastReward > 0) { Progress.Summons.Welcome(); }
 	const bool bSpend = Seconds >= ShopRules::BoonSeconds && RunBoons.Num() > 0;
-	if (bSpend) { Wallet.SpendBoons(RunBoons); }
+	if (bSpend) { Progress.Wallet.SpendBoons(RunBoons); }
 	RunBoons.Reset();
-	if (LastReward > 0 || bSpend) { Save(Wallet); }
+	if (LastReward > 0 || bSpend) { Save(Progress); }
 }
 
 void UHordeProgress::ShowSample()
 {
 	Store.Reset();
 	bSaveFailed = false;
-	Wallet = FWallet();
-	Wallet.Starlight = 1240;
-	Wallet.Moonglass = 300;
-	Wallet.VitalityBoons = 1;
+	Progress = FProgress();
+	Progress.Wallet.Starlight = 1240;
+	Progress.Wallet.Moonglass = 300;
+	Progress.Wallet.VitalityBoons = 1;
 }

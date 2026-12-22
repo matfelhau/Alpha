@@ -19,10 +19,15 @@ public:
 	/** Leser framgangen herfra, og lagrer den her etterpaa. */
 	void Open(const FProgressStore& InStore);
 
-	const FWallet& GetWallet() const { return Wallet; }
+	const FWallet& GetWallet() const { return Progress.Wallet; }
 	/** Gjelder foerst naar det er lagret. false uten aa endre noe hvis det ikke gaar. */
 	bool Buy(EShopItem Item);
 	bool Exchange(int32 Amount);
+	const FSummonBook& GetSummons() const { return Progress.Summons; }
+	/** Tom uten aa betale noe hvis det ikke gaar, eller ikke kan lagres. */
+	TArray<FSummonResult> Summon(ESummonBanner Banner, int32 Count);
+	bool SetSummonTarget(ESummonBanner Banner, FName Target);
+	bool BuyFourStar(FName Weapon);
 	/** Siste forsoek paa aa lagre gikk ikke. Spilleren skal faa vite det. */
 	bool HasSaveFailed() const { return bSaveFailed; }
 
@@ -38,11 +43,11 @@ public:
 
 private:
 	/** Lagrer Next, og lar den gjelde bare hvis det gikk. */
-	bool Commit(const FWallet& Next);
-	bool Save(const FWallet& Next);
+	bool Commit(const FProgress& Next);
+	bool Save(const FProgress& Next);
 
 	TOptional<FProgressStore> Store;
-	FWallet Wallet;
+	FProgress Progress;
 	TArray<EHordeUpgrade> RunBoons;
 	int32 LastReward = 0;
 	bool bSaveFailed = false;

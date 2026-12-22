@@ -53,6 +53,8 @@ namespace MenyFigurer
 	HORDESPILL_API int32 GetCover();
 
 	HORDESPILL_API FString GetElementName(EHordeElement Element);
+	/** Vaapentypen slik den heter i menyene. */
+	HORDESPILL_API FString GetWeaponKind(EHordeHold Hold);
 	HORDESPILL_API FLinearColor GetTint(EHordeElement Element);
 
 	// Elementet og vaapenet til hver figur. Uten Selection vises det figurlisten sier, og ingenting kan byttes. Siden viser et valg naar det er mer enn ett aa velge i.

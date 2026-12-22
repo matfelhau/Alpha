@@ -131,7 +131,7 @@ bool FShopSaveTest::RunTest(const FString&)
 	using namespace ShopTest;
 	Clean();
 	FProgressStore Store{ FString(Slot) };
-	TestEqual(TEXT("Uten fil er lommeboken tom"), Store.Read().Starlight, 0);
+	TestEqual(TEXT("Uten fil er lommeboken tom"), Store.Read().Wallet.Starlight, 0);
 
 	FWallet Wallet;
 	Wallet.Starlight = 1240;
@@ -140,25 +140,25 @@ bool FShopSaveTest::RunTest(const FString&)
 	Wallet.Shards = 6;
 	Wallet.PowerBoons = 7;
 	Wallet.VitalityBoons = 8;
-	TestTrue(TEXT("Lagres"), Store.Write(Wallet));
-	FWallet Read = Store.Read();
+	TestTrue(TEXT("Lagres"), Store.Write({ Wallet }));
+	FWallet Read = Store.Read().Wallet;
 	TestTrue(TEXT("Alt er likt etter en ny start"), Read.Starlight == 1240 && Read.Moonglass == 300 && Read.Embers == 5 && Read.Shards == 6 && Read.PowerBoons == 7 && Read.VitalityBoons == 8);
 
 	AddExpectedMessage(TEXT("kan ikke leses"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
 	Break(Slot);
-	TestEqual(TEXT("En halv fil gir kopien"), Store.Read().Starlight, 1240);
+	TestEqual(TEXT("En halv fil gir kopien"), Store.Read().Wallet.Starlight, 1240);
 	TestTrue(TEXT("og den halve er tatt vare paa"), UGameplayStatics::DoesSaveGameExist(UProgressSaveGame::GetUnreadable(Slot), 0));
 	Break(UProgressSaveGame::GetBackup(Slot));
-	TestEqual(TEXT("Er begge oedelagt, er lommeboken tom"), Store.Read().Starlight, 0);
+	TestEqual(TEXT("Er begge oedelagt, er lommeboken tom"), Store.Read().Wallet.Starlight, 0);
 
 	Wallet.Starlight = -50;
 	Wallet.Moonglass = MAX_int32;
-	Store.Write(Wallet);
-	Read = Store.Read();
+	Store.Write({ Wallet });
+	Read = Store.Read().Wallet;
 	TestTrue(TEXT("Umulige tall holdes paa plass"), Read.Starlight == 0 && Read.Moonglass == ShopRules::MaxAmount);
 
 	// Gaa tilbake.bat kan legge inn et eldre spill enn det som lagret sist.
-	Store.Write(Wallet, 7);
+	Store.Write({ Wallet }, 7);
 	Store.Read();
 	TestTrue(TEXT("Framgang fra en nyere utgave tas vare paa"), UGameplayStatics::DoesSaveGameExist(UProgressSaveGame::GetNewer(Slot, 7), 0));
 
@@ -184,20 +184,20 @@ bool FShopFailedCopyTest::RunTest(const FString&)
 	const FString Newer = UProgressSaveGame::GetNewer(Main, 7);
 	FWallet Wallet;
 	Wallet.Starlight = 500;
-	FProgressStore(Main, Disk).Write(Wallet, 7);
+	FProgressStore(Main, Disk).Write({ Wallet }, 7);
 	const TArray<uint8> Original = Disk->Files[Main];
 
 	AddExpectedMessage(TEXT("ikke tatt vare paa"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	Disk->Refused = Newer;
 	FProgressStore Store(Main, Disk);
-	TestEqual(TEXT("Den nyere filen kan leses"), Store.Read().Starlight, 500);
+	TestEqual(TEXT("Den nyere filen kan leses"), Store.Read().Wallet.Starlight, 500);
 	Wallet.Starlight = 600;
-	TestFalse(TEXT("Uten kopi skrives ingenting"), Store.Write(Wallet));
+	TestFalse(TEXT("Uten kopi skrives ingenting"), Store.Write({ Wallet }));
 	TestTrue(TEXT("Originalen og reserven er uroert"), Disk->Files[Main] == Original && Disk->Files[UProgressSaveGame::GetBackup(Main)] == Original);
 	Disk->Refused.Reset();
-	TestTrue(TEXT("Naar kopien gaar, lagres det igjen"), Store.Write(Wallet));
+	TestTrue(TEXT("Naar kopien gaar, lagres det igjen"), Store.Write({ Wallet }));
 	TestTrue(TEXT("og originalen er tatt vare paa"), Disk->Files[Newer] == Original);
-	TestEqual(TEXT("Den nye saldoen gjelder"), FProgressStore(Main, Disk).Read().Starlight, 600);
+	TestEqual(TEXT("Den nye saldoen gjelder"), FProgressStore(Main, Disk).Read().Wallet.Starlight, 600);
 	return true;
 }
 
@@ -210,10 +210,10 @@ bool FShopFailedSaveTest::RunTest(const FString&)
 	FWallet Start;
 	Start.Starlight = 100;
 	Start.Moonglass = 50;
-	FProgressStore(Main, Disk).Write(Start);
+	FProgressStore(Main, Disk).Write({ Start });
 	UHordeProgress* Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
 	Progress->Open(FProgressStore(Main, Disk));
-	auto OnDisk = [&Disk, &Main] { return FProgressStore(Main, Disk).Read(); };
+	auto OnDisk = [&Disk, &Main] { return FProgressStore(Main, Disk).Read().Wallet; };
 
 	AddExpectedMessage(TEXT("kunne ikke lagres"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
 	Disk->Refused = Main;
