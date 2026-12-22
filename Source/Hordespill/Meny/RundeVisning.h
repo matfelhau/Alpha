@@ -26,6 +26,21 @@ struct FRundeEvne
 	int32 GetSeconds() const { return IsReady() ? 0 : FMath::Max(1, FMath::CeilToInt32(Left)); }
 };
 
+/** En hjelper paa laget, vist med bilde. */
+struct FRundeHjelper
+{
+	/** Id i figurlisten, til bildet. */
+	FName Id;
+	EHordeElement Element = EHordeElement::Fire;
+	/** Evnen hun hjelper med, slik den staar paa skjermen. */
+	FString AbilityName;
+	FRundeEvne Ability;
+	/** 1 idet hun kommer, og ned til 0 naar hun er borte igjen. */
+	float Helping = 0.f;
+
+	FString GetStatus() const;
+};
+
 struct FRundePowerup
 {
 	FName Icon;

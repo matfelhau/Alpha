@@ -17,7 +17,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	void ResetForRun();
 
-	void Overgrow(const FVector2f& Center);
+	void Overgrow(const FVector2f& Center, EHordeDamage Source = EHordeDamage::Trail);
 	/** false naar ingen blomster staar. */
 	bool Harvest(const FVector2f& Player);
 	/** Blomster som staar naa. */
@@ -54,5 +54,6 @@ private:
 	/** Reach gjoer alt stoerre. */
 	float AreaScale = 1.f;
 	float Clock = 0.f;
+	EHordeDamage VineSource = EHordeDamage::Trail;
 	bool bLinked = false;
 };
