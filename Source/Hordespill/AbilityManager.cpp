@@ -18,6 +18,7 @@
 #include "HordeRoster.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Meadow/MeadowManager.h"
 #include "Meny/RundeVisning.h"
 #include "Upgrades/UpgradeSim.h"
 
@@ -188,6 +189,7 @@ void AAbilityManager::Tick(float DeltaSeconds)
 		if (!bFighting) { return; }
 		const FTrailSettings& Settings = Trail.GetSettings();
 		Horde->HitTrail(Start, End, Settings.Radius * Factors.Area, Settings.Damage * Factors.Damage, Settings.Interval, TrailEffect);
+		if (AMeadowManager* Meadow = GameMode->GetMeadow()) { Meadow->Strike(End, Settings.Radius * Factors.Area, TrailEffect, AMeadowManager::AbilityHeat); }
 	});
 
 	for (int32 Index = 0; Index < NumSlots; ++Index)
@@ -274,6 +276,8 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 void AAbilityManager::UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, float Crit)
 {
 	const int32 Hits = Horde.HitBurst(Position, Burst.Radius * Factors.Area, Burst.Damage * Factors.Damage * Crit, Burst.Bonus * Factors.Damage * Crit, Burst.Knockback, Effect, Source);
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (AMeadowManager* Meadow = GameMode ? GameMode->GetMeadow() : nullptr) { Meadow->Strike(Position, Burst.Radius * Factors.Area, Effect, AMeadowManager::AbilityHeat); }
 	if (Bursts.Num() >= AbilityLook::MaxBursts) { Bursts.RemoveAt(0, EAllowShrinking::No); }
 	Bursts.Add({ Position, Effect, Burst.Radius * Factors.Area, 0.f });
 	Ildri.AddCameraKick(Hits > 0 ? 0.45f : 0.2f);

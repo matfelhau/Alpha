@@ -17,6 +17,12 @@ namespace GameText
 	inline FString LevelNumber(int32 Number) { return FString::Printf(TEXT("Level %d"), Number); }
 	/** Kjeden til Drop. */
 	inline const TCHAR* const HelperReady = TEXT("Ready");
+	/** Team Harmony paa Characters. */
+	inline const TCHAR* const Team = TEXT("Team");
+	inline const TCHAR* const HarmonyEmpty = TEXT("Empty");
+	inline const TCHAR* const HarmonyNone = TEXT("No harmony yet");
+	inline const TCHAR* const HarmonyTry = TEXT("Try pairing Fire with Bloom");
+	inline const TCHAR* const HarmonyAdd = TEXT("Add helpers to build a team");
 	inline FString HelperWait(int32 Seconds) { return FString::Printf(TEXT("%d s"), Seconds); }
 	/** Kort nok til merket paa en evne. */
 	inline FString Short(int32 Number) { return Number < 1000 ? FString::FromInt(Number) : Number < 10000 ? FString::Printf(TEXT("%.1fK"), Number / 1000.f) : FString::Printf(TEXT("%dK"), Number / 1000); }

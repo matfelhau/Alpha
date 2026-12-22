@@ -24,6 +24,7 @@
   - Magnetism, Magnetized: fiender som dør, etterlater skrap, og levende magnetiserte fiender trekker til seg skrapet og prosjektilene til spilleren. Tallene, og at Aurora kan velge Magnetism, er valgt av Claude
   - Ink, Inked: merkede fiender deler smerten. En del av skaden én av dem tar, treffer også de andre, men går aldri videre derfra. Hører til Odette Quill. Tallene, og taket på hvor mye som deles, er valgt av Claude
 - Spilleren kan få et element til senere i runden, som et kort ved nytt nivå, og elementene reagerer med hverandre. Første reaksjon: Burning og Rooted får hagen til å brenne. At kortet kommer på det femte valget, at det gir Fire, Sound eller Bloom, og tallene for brannen, er valgt av Claude
+- Living Meadow: gresset svarer på elementet. Fire kommer først: gresset tar fyr, brannen sprer seg og gir fiender Burning, og brent gress er borte en stund. Tallene ligger i Meadow/MeadowSim.h
 - Angrepene kommer fra kroppen, aldri fra våpenet. Våpen er passive og vises bare på Weapon-fanen
 - Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
 - Ved nytt nivå stopper runden, og spilleren velger ett av tre kort. Hvert kort kan tas flere ganger og blir sterkere
