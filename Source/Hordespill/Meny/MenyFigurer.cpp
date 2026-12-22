@@ -52,8 +52,10 @@ namespace
 				{ TEXT("Nightfall"), TEXT("Nightfall"), TEXT("Dark petals spread in front of her. Part of the damage echoes two seconds later."), true },
 				{ TEXT("BorrowedTime"), TEXT("Borrowed Time"), TEXT("For five seconds, her damage is saved instead of dealt, and doubles."), true },
 				{ TEXT("Midnight"), TEXT("Midnight"), TEXT("All saved damage lands at once."), true } } },
-			// Teksten er et forslag. Evnene kommer med #116.
-			{ TEXT("odette"), TEXT("Every line leaves a mark."), {} },
+			{ TEXT("odette"), TEXT("Every line leaves a mark."), {
+				{ TEXT("LongStroke"), TEXT("Long Stroke"), TEXT("Paints a wide stroke of ink in front of her. Enemies it touches become Inked."), true },
+				{ TEXT("SecondDraft"), TEXT("Second Draft"), TEXT("An ink double lures the horde, then bursts and marks everyone nearby."), true },
+				{ TEXT("FinalPage"), TEXT("Final Page"), TEXT("Every Inked enemy freezes into a drawing. One red line strikes them all out."), true } } },
 			// Tekstene er forslag. Evnene er ikke bestemt, og angrepet er laant.
 			{ TEXT("luna"), TEXT("Never stands still."), { Borrowed } },
 			{ TEXT("vesper"), TEXT("Everything falls, given time."), { Borrowed } },

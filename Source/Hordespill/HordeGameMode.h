@@ -18,6 +18,7 @@ class ABlazeManager;
 class APetalManager;
 class ARainManager;
 class ANightManager;
+class AInkManager;
 class APickupManager;
 class ASlashManager;
 class ATeamManager;
@@ -51,6 +52,7 @@ public:
 	APetalManager* GetPetals() const { return Petals; }
 	ARainManager* GetRain() const { return Rain; }
 	ANightManager* GetNight() const { return Night; }
+	AInkManager* GetInk() const { return Ink; }
 	ATeamManager* GetTeam() const { return Team; }
 	/** Alt som hoerer til runden, bortsett fra spilleren. Menyene skjuler og stopper det. */
 	TArray<AActor*> GetRunActors() const;
@@ -103,6 +105,7 @@ private:
 	UPROPERTY() TObjectPtr<APetalManager> Petals;
 	UPROPERTY() TObjectPtr<ARainManager> Rain;
 	UPROPERTY() TObjectPtr<ANightManager> Night;
+	UPROPERTY() TObjectPtr<AInkManager> Ink;
 	UPROPERTY() TObjectPtr<ATeamManager> Team;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;

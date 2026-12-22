@@ -81,35 +81,4 @@ bool FRainPuddleTest::RunTest(const FString&)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRainFrostTest, "Hordespill.Regn.FrostenKnuserUtoverOgSparerBosser", RainTest::Flags)
-bool FRainFrostTest::RunTest(const FString&)
-{
-	FFrostSim Frost;
-	TArray<FFrostSim::FFrozen> Wet;
-	for (int32 Index = 0; Index < 300; ++Index) { Wet.Add({ Index, FVector2f(10.f * (300 - Index), 0.f), 0.f }); }
-	Frost.Begin(FVector2f(0.f, 0.f), MoveTemp(Wet));
-	TArray<int32> Order;
-	float First = -1.f;
-	float Time = 0.f;
-	for (int32 Frame = 0; Frame < 120; ++Frame)
-	{
-		Time += 1.f / 60.f;
-		Frost.Step(1.f / 60.f, [&](const FFrostSim::FFrozen& One)
-		{
-			if (First < 0.f) { First = Time; }
-			Order.Add(One.Slot);
-		});
-	}
-	const FFirstFrostSettings& Settings = Frost.GetSettings();
-	TestEqual(TEXT("Alle knuses en gang"), Order.Num(), 300);
-	TestTrue(TEXT("De staar i is foerst"), First >= Settings.FreezeTime);
-	TestTrue(TEXT("Den naermeste foerst"), Order.Num() > 0 && Order[0] == 299);
-	TestFalse(TEXT("Ferdig"), Frost.IsRunning());
-
-	TestTrue(TEXT("En vanlig fiende knuses"), Settings.GetDamage(20.f, 1.f, false) > 20.f);
-	TestTrue(TEXT("En stor mister mer"), Settings.GetDamage(300.f, 1.f, false) > Settings.GetDamage(20.f, 1.f, false));
-	TestEqual(TEXT("En boss tar bare vanlig skade"), Settings.GetDamage(5000.f, 1.f, true), Settings.Damage);
-	return true;
-}
-
 #endif

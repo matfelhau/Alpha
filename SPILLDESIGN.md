@@ -49,7 +49,7 @@
 - Tamsin er Fire: Flare Kick, Wildfire Dash (Q) og Flashpoint (E). Maya (id clementine) er Bloom: Petal Ring, Safe Garden (Q) og Golden Hour (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
 - Cinderella (id isolde) er Water: Drizzle, Stillwater (Q) og First Frost (E). Sable er Time: Nightfall, Borrowed Time (Q) og Midnight (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
 - Signaturvåpnene Winter's Vow (Cinderella), Ember Waltz (Tamsin), Nightshade (Sable), Sunday Best (Maya) og Last Word (Odette): utseendet er godkjent, men navnene og virkningene er forslag, og de gir ingen virkning ennå
-- Odette (arbeidsnavn) vises på Characters til evnene er bygget (#116)
+- Odette er Ink: Long Stroke, Second Draft (Q) og Final Page (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
 - Luna og Vesper kan prøves med Fireball fra Aurora. Navnet Luna er valgt av Mathias, Vesper er et arbeidsnavn. Element, våpen og evner er ikke bestemt
 - Tallene for Bond (BondRules i Meny/Figursider/BondSim.h), når hver positur åpnes, og historiene i Meny/Figursider/FigurHistorie.cpp. Historiene er skrevet av Claude og ikke lest av Mathias ennå
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser

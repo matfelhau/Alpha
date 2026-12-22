@@ -191,6 +191,27 @@ void RundeTegning::DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center
 		Path({ P(-0.16f, -0.45f), P(0.f, -0.72f), P(0.16f, -0.45f) });
 		for (const float Hour : { 0.25f, 0.5f, 0.75f }) { Arc(P(0.f, 0.f), 0.78f, Hour - 0.012f, Hour + 0.012f); }
 	}
+	else if (Icon == TEXT("LongStroke"))
+	{
+		// Et penselstroek.
+		Path({ P(-0.95f, 0.45f), P(-0.45f, -0.2f), P(0.1f, 0.05f), P(0.95f, -0.65f), P(0.35f, 0.4f), P(-0.3f, 0.3f), P(-0.95f, 0.45f) });
+		Path({ P(-0.7f, 0.85f), P(0.f, 0.65f), P(0.75f, 0.2f) });
+	}
+	else if (Icon == TEXT("SecondDraft"))
+	{
+		// Hun og kopien bak.
+		Arc(P(-0.3f, -0.5f), 0.32f, 0.f, 1.f);
+		Path({ P(-0.85f, 0.9f), P(-0.7f, 0.1f), P(-0.3f, -0.1f), P(0.1f, 0.1f), P(0.25f, 0.9f), P(-0.85f, 0.9f) });
+		Arc(P(0.4f, -0.5f), 0.32f, -0.1f, 0.6f);
+		Path({ P(0.45f, -0.1f), P(0.8f, 0.1f), P(0.95f, 0.9f), P(0.5f, 0.9f) });
+	}
+	else if (Icon == TEXT("FinalPage"))
+	{
+		// En side med en strek over.
+		Path({ P(-0.65f, -0.95f), P(0.3f, -0.95f), P(0.65f, -0.6f), P(0.65f, 0.95f), P(-0.65f, 0.95f), P(-0.65f, -0.95f) });
+		for (const float Y : { -0.4f, 0.45f }) { Path({ P(-0.35f, Y), P(0.35f, Y) }); }
+		Path({ P(-1.f, 0.35f), P(1.f, -0.3f) });
+	}
 	else if (Icon == TEXT("Skull"))
 	{
 		Arc(P(0.f, -0.15f), 0.85f, -0.36f, 0.36f);
