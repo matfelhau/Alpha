@@ -8,6 +8,9 @@ class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UPostProcessComponent;
 class UProceduralMeshComponent;
+class UExponentialHeightFogComponent;
+class USkyAtmosphereComponent;
+class USkyLightComponent;
 
 /** Formen paa bakken og stien. Ren matematikk, saa gress, traer og bakke er enige. */
 namespace Landskap
@@ -29,6 +32,8 @@ public:
 	/** false uten skogpakken. Da brukes AArenaActor. */
 	static bool IsAvailable();
 	virtual void Tick(float DeltaSeconds) override;
+	/** 1 = lys himmel bak menyene, der kameraet ser mot horisonten. 0 = som i runden. */
+	void SetMenuSky(float Amount);
 
 protected:
 	virtual void BeginPlay() override;
@@ -46,5 +51,9 @@ private:
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UPostProcessComponent> PostProcess;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GrassPaint;
+	UPROPERTY() TObjectPtr<USkyAtmosphereComponent> Sky;
+	UPROPERTY() TObjectPtr<USkyLightComponent> Ambient;
+	UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Fog;
 	float MarkTime = 0.f;
+	float MenuSky = 0.f;
 };

@@ -102,7 +102,7 @@ namespace
 			// Det meste av vridningen tas i underarmen, saa haandleddet ikke snurper seg sammen.
 			const FQuat Arm = ComponentRotation(Output, Lower);
 			const FVector Along = Output.Pose[Wrist].GetTranslation().GetSafeNormal();
-			const FQuat Relaxed = Output.GetPose().GetBoneContainer().GetRefPoseTransform(Wrist).GetRotation();
+			const FQuat Relaxed = Output.Pose.GetBoneContainer().GetRefPoseTransform(Wrist).GetRotation();
 			FQuat Swing;
 			FQuat Twist;
 			(Arm.Inverse() * Wanted * Relaxed.Inverse()).GetNormalized().ToSwingTwist(Along, Swing, Twist);

@@ -54,7 +54,7 @@ UHordeSelection* UHordeSelection::Get(const UObject* WorldContext)
 
 const FHordeCharacter& UHordeSelection::GetSelected() const
 {
-	const UHordeRoster& Roster = UHordeRoster::Get();
+	const UHordeRoster& Roster = GetRoster();
 	// -HordeFigur=lyric proever en figur som ikke er ferdig.
 	FString Forced;
 	if (FParse::Value(FCommandLine::Get(), TEXT("HordeFigur="), Forced))
@@ -69,7 +69,7 @@ const FHordeCharacter& UHordeSelection::GetSelected() const
 
 bool UHordeSelection::SelectCharacter(FName Id)
 {
-	const FHordeCharacter* Character = UHordeRoster::Get().Find(Id);
+	const FHordeCharacter* Character = GetRoster().Find(Id);
 	if (!Character || !UHordeRoster::IsPlayable(*Character)) { return false; }
 	if (SelectedId != Id)
 	{
@@ -81,7 +81,7 @@ bool UHordeSelection::SelectCharacter(FName Id)
 
 const FHordeWeapon* UHordeSelection::GetWeapon(FName CharacterId) const
 {
-	const UHordeRoster& Roster = UHordeRoster::Get();
+	const UHordeRoster& Roster = GetRoster();
 	const FHordeCharacter* Character = Roster.Find(CharacterId);
 	if (!Character) { return nullptr; }
 	const FName* Chosen = Equipped.Find(CharacterId);
@@ -92,36 +92,59 @@ const FHordeWeapon* UHordeSelection::GetWeapon(FName CharacterId) const
 TArray<const FHordeWeapon*> UHordeSelection::GetWeaponsFor(FName CharacterId) const
 {
 	TArray<const FHordeWeapon*> Usable;
-	const UHordeRoster& Roster = UHordeRoster::Get();
-	if (Roster.Find(CharacterId))
+	const UHordeRoster& Roster = GetRoster();
+	if (const FHordeCharacter* Character = Roster.Find(CharacterId))
 	{
-		for (const FHordeWeapon& Weapon : Roster.GetWeapons()) { Usable.Add(&Weapon); }
+		for (const FHordeWeapon& Weapon : Roster.GetWeapons())
+		{
+			if (!Roster.bWeaponsByType || Weapon.Hold == Character->WeaponType) { Usable.Add(&Weapon); }
+		}
 	}
 	return Usable;
 }
 
 bool UHordeSelection::EquipWeapon(FName CharacterId, FName WeaponId)
 {
-	if (!UHordeRoster::Get().Find(CharacterId)) { return false; }
+	if (!GetRoster().Find(CharacterId)) { return false; }
 	const bool bUsable = GetWeaponsFor(CharacterId).ContainsByPredicate([WeaponId](const FHordeWeapon* Weapon) { return Weapon->Id == WeaponId; });
 	const FHordeWeapon* Before = GetWeapon(CharacterId);
 	if (bUsable) { Equipped.Add(CharacterId, WeaponId); }
+	else if (GetRoster().FindWeapon(WeaponId)) { return false; }
 	else { Equipped.Remove(CharacterId); }
 	const FHordeWeapon* Now = GetWeapon(CharacterId);
 	if (Now != Before) { OnWeaponChanged.Broadcast(CharacterId, Now ? Now->Id : FName()); }
 	return bUsable;
 }
 
+bool UHordeSelection::IsSignature(FName CharacterId, FName WeaponId) const
+{
+	const FHordeWeapon* Weapon = GetRoster().FindWeapon(WeaponId);
+	return Weapon && !CharacterId.IsNone() && Weapon->SignatureOf == CharacterId;
+}
+
+FHordeWeaponStats UHordeSelection::GetWeaponStats(FName CharacterId, FName WeaponId) const
+{
+	const FHordeWeapon* Weapon = GetRoster().FindWeapon(WeaponId);
+	if (!Weapon) { return FHordeWeaponStats(); }
+	return IsSignature(CharacterId, WeaponId) ? Weapon->Stats * Weapon->SignatureBonus : Weapon->Stats;
+}
+
+FHordeWeaponStats UHordeSelection::GetWeaponStats(FName CharacterId) const
+{
+	const FHordeWeapon* Weapon = GetWeapon(CharacterId);
+	return Weapon ? GetWeaponStats(CharacterId, Weapon->Id) : FHordeWeaponStats();
+}
+
 EHordeElement UHordeSelection::GetElement(FName CharacterId) const
 {
 	if (const EHordeElement* Chosen = ChosenElements.Find(CharacterId)) { return *Chosen; }
-	const FHordeCharacter* Character = UHordeRoster::Get().Find(CharacterId);
+	const FHordeCharacter* Character = GetRoster().Find(CharacterId);
 	return Character ? Character->Element : EHordeElement::Fire;
 }
 
 TArray<EHordeElement> UHordeSelection::GetElementsFor(FName CharacterId) const
 {
-	const FHordeCharacter* Character = UHordeRoster::Get().Find(CharacterId);
+	const FHordeCharacter* Character = GetRoster().Find(CharacterId);
 	if (!Character) { return {}; }
 	TArray<EHordeElement> Usable = Character->Elements;
 	if (!Usable.Contains(Character->Element)) { Usable.Insert(Character->Element, 0); }

@@ -11,6 +11,7 @@ class AChordManager;
 class AFireballManager;
 class APickupManager;
 class ASlashManager;
+class AMenyActor;
 
 /** Setter sammen arena, spiller, horde og ildkuler, og styrer en runde. */
 UCLASS()
@@ -27,6 +28,7 @@ public:
 
 	/** Kan vaere null de foerste rutene. */
 	AIldriPawn* GetIldri() const;
+	AActor* GetArena() const { return Arena; }
 	AHordeManager* GetHorde() const { return Horde; }
 	AFireballManager* GetFireballs() const { return Fireballs; }
 	APickupManager* GetPickups() const { return Pickups; }
@@ -36,6 +38,10 @@ public:
 	/** Sekunder i denne runden, stopper ved doed. */
 	float GetRunTime() const { return RunTime; }
 	bool IsRunOver() const { return bRunOver; }
+	/** Null i automatiske kjoeringer. */
+	AMenyActor* GetMenu() const { return Menu; }
+	/** Esc under runden. */
+	void OpenPauseMenu();
 	/** Kalles av AIldriPawn naar livet naar 0. */
 	void NotifyPlayerDied();
 	/** Umiddelbar omstart uten aa laste kartet paa nytt. */
@@ -53,6 +59,7 @@ private:
 	UPROPERTY() TObjectPtr<AChordManager> Chords;
 	UPROPERTY() TObjectPtr<ASlashManager> Slashes;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
+	UPROPERTY() TObjectPtr<AMenyActor> Menu;
 
 	FBeatClock Beat;
 	float RunTime = 0.f;

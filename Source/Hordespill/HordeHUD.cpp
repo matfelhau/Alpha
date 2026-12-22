@@ -10,6 +10,7 @@
 #include "HordeManager.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Meny/MenyActor.h"
 #include "Misc/App.h"
 #include "PickupManager.h"
 
@@ -36,6 +37,8 @@ void AHordeHUD::DrawHUD()
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	if (!Canvas || !Ildri) { return; }
+	const AMenyActor* Menu = GameMode->GetMenu();
+	if (Menu && Menu->IsHidingMeters()) { return; }
 
 	if (!HudFont)
 	{
@@ -67,7 +70,8 @@ void AHordeHUD::DrawHUD()
 	if (GameMode->IsRunOver())
 	{
 		DeathTime += DeltaSeconds;
-		DrawDeathScreen(*GameMode);
+		// Menyen har sin egen resultatskjerm.
+		if (!Menu) { DrawDeathScreen(*GameMode); }
 	}
 	else
 	{
@@ -77,7 +81,7 @@ void AHordeHUD::DrawHUD()
 		DrawExp(*GameMode, DeltaSeconds);
 		DrawHint(GameMode->GetRunTime());
 	}
-	if (GetWorld()->IsPaused())
+	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()))
 	{
 		DrawRect(FLinearColor(0.02f, 0.01f, 0.03f, 0.6f), 0.f, 0.f, ScreenW, ScreenH);
 		PutText(GameText::Paused, ScreenW * 0.5f, ScreenH * 0.44f, 54.f, HordeHUDPriv::Tinted(Hordespill::Cream, 1.f), true, true);

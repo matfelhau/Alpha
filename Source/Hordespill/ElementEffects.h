@@ -36,13 +36,15 @@ namespace ElementEffects
 	inline constexpr float RootGuard = 1.5f;
 }
 
-/** Det som ligger paa en fiende. Effektene er uavhengige, saa flere kan ligge der samtidig. Alt er sekunder igjen, unntatt Charges. */
+/** Det som ligger paa en fiende. Effektene er uavhengige, saa flere kan ligge der samtidig. Sekunder igjen der ikke annet staar. */
 struct FHordeEffects
 {
 	float Burn = 0.f;
 	float ChargeLeft = 0.f;
 	float WaveGuard = 0.f;
 	float Root = 0.f;
+	/** Hvor lenge den har vaert holdt fast denne gangen. */
+	float RootAge = 0.f;
 	float RootGuard = 0.f;
 	int32 Charges = 0;
 };

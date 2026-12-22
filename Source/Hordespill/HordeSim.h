@@ -94,8 +94,11 @@ public:
 	const TArray<FHordeDeath>& GetDeaths() const { return Deaths; }
 	void ClearDeaths() { Deaths.Reset(); }
 	/** Sjokkboelgene som har slaatt siden forrige ClearWaves. Bare til tegning, skaden er alt gjort. */
-	const TArray<FHordeWave>& GetWaves() const { return Waves; }
-	void ClearWaves() { Waves.Reset(); }
+	const TArray<FHordeWave>& GetWaves() const { return StruckWaves; }
+	void ClearWaves() { StruckWaves.Reset(); }
+	/** Hvor sterke effektene er denne runden: brannskade, skaden fra sjokkboelger og hvor lenge roettene holder. Reset setter 1. */
+	void SetEffectStrength(float Strength) { EffectStrength = FMath::Max(0.f, Strength); }
+	float GetEffectStrength() const { return EffectStrength; }
 	/** Som et treff uten skade. */
 	void ApplyEffect(int32 Index, EHordeEffect Effect);
 
@@ -142,7 +145,7 @@ private:
 	TArray<FHordeEffects> Effects;
 	TArray<FHordeDying> Dying;
 	TArray<FHordeDeath> Deaths;
-	TArray<FHordeWave> Waves;
+	TArray<FHordeWave> StruckWaves;
 	/** Slaar i neste steg, saa et angrep er ferdig med aa telle treff foerst. */
 	TArray<FHordeWave> PendingWaves;
 	TArray<int32> FreeSlots;
@@ -157,6 +160,7 @@ private:
 	mutable bool bGridDirty = true;
 
 	FRandomStream Random;
+	float EffectStrength = 1.f;
 	int32 AliveCount = 0;
 	int32 KillCount = 0;
 	int32 SpawnedTotal = 0;

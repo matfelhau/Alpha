@@ -11,9 +11,11 @@
 #include "HordeManager.h"
 #include "IldriPawn.h"
 #include "LandskapActor.h"
+#include "Meny/MenyActor.h"
 #include "PickupManager.h"
 #include "SlashManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -49,6 +51,7 @@ void AHordeGameMode::StartPlay()
 	Slashes = World->SpawnActor<ASlashManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
+	if (AMenyActor::IsWanted()) { Menu = World->SpawnActor<AMenyActor>(); }
 
 	// -HordeBench=100,500,1000 maaler bildetid med fast bestand og avslutter.
 	// -HordeShots=3,10,30 tar skjermbilder etter saa mange sekunder. -HordeQuit avslutter etterpaa.
@@ -72,7 +75,7 @@ void AHordeGameMode::StartPlay()
 	bQuitAfterShots = FParse::Param(FCommandLine::Get(), TEXT("HordeQuit"));
 	// -HordeLogg skriver spillerens posisjon to ganger i sekundet. Automatiske kjoeringer skal ikke stoppe uten fokus.
 	bLogMovement = FParse::Param(FCommandLine::Get(), TEXT("HordeLogg"));
-	bPauseWithoutFocus = BenchCounts.Num() == 0 && ShotTimes.Num() == 0 && !FParse::Param(FCommandLine::Get(), TEXT("HordeAuto")) && FApp::CanEverRender();
+	bPauseWithoutFocus = BenchCounts.Num() == 0 && ShotTimes.Num() == 0 && !AMenyActor::IsPhotographing() && !FParse::Param(FCommandLine::Get(), TEXT("HordeAuto")) && FApp::CanEverRender();
 	if (bPauseWithoutFocus && GEngine && GEngine->GameViewport)
 	{
 		if (const TSharedPtr<SWindow> Window = GEngine->GameViewport->GetWindow()) { Window->HACK_ForceToFront(); }
@@ -94,7 +97,7 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (bPauseWithoutFocus) { TickFocus(); }
-	if (GetWorld()->IsPaused()) { return; }
+	if (GetWorld()->IsPaused() || (Menu && Menu->IsBeforeRun())) { return; }
 	AIldriPawn* Ildri = GetIldri();
 	if (!Ildri) { return; }
 
@@ -122,6 +125,13 @@ void AHordeGameMode::NotifyPlayerDied()
 	if (bRunOver) { return; }
 	bRunOver = true;
 	UE_LOG(LogHordespill, Display, TEXT("RUNDE SLUTT tid=%.1f drept=%d levende=%d"), RunTime, Horde->GetKillCount(), Horde->GetAliveCount());
+	if (Menu) { Menu->NotifyPlayerDied(); }
+}
+
+void AHordeGameMode::OpenPauseMenu()
+{
+	if (Menu) { Menu->Back(); }
+	else { UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false); }
 }
 
 void AHordeGameMode::RestartRun()
@@ -188,7 +198,9 @@ void AHordeGameMode::TickScreenshots()
 
 void AHordeGameMode::TickFocus()
 {
-	const bool bShouldPause = !FApp::HasFocus();
+	// I menyene staar runden stille uansett, og pausemenyen eier sin egen pause.
+	if (Menu && Menu->IsBeforeRun()) { return; }
+	const bool bShouldPause = !FApp::HasFocus() || (Menu && Menu->IsPaused());
 	if (bShouldPause == GetWorld()->IsPaused()) { return; }
 	UGameplayStatics::SetGamePaused(this, bShouldPause);
 	UE_LOG(LogHordespill, Display, TEXT("%s"), bShouldPause ? TEXT("PAUSE uten fokus") : TEXT("FORTSETTER med fokus"));

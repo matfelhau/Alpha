@@ -1,0 +1,30 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Fonts/SlateFontInfo.h"
+#include "Layout/Geometry.h"
+#include "Rendering/DrawElements.h"
+
+/** Farger, skrift og smaa tegninger som alle menyskjermene deler. Alle maal er ved 1920 x 1080. */
+namespace MenyStil
+{
+	FLinearColor Ink(float Alpha = 1.f);
+	FLinearColor Cream(float Alpha = 1.f);
+	FLinearColor Gold(float Alpha = 1.f);
+
+	/** Marcellus til overskrifter. Spacing er 1/1000 av skriftstoerrelsen. */
+	FSlateFontInfo Heading(float Size, int32 Spacing = 40);
+	enum class EWeight : uint8 { Regular, Medium, SemiBold };
+	FSlateFontInfo Body(float Size, EWeight Weight = EWeight::Regular, int32 Spacing = 0);
+
+	/** Fargeovergang mellom to kanter av en rute. bAcross = fra venstre til hoeyre. */
+	void DrawGradient(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Offset, const FVector2f& Size, const FLinearColor& From, const FLinearColor& To, bool bAcross);
+	void DrawBox(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Offset, const FVector2f& Size, const FLinearColor& Tint);
+	/** Fylt ruter med midtpunkt i Center. Radius er fra midten til spissen. */
+	void DrawDiamond(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Tint);
+	void DrawDiamondLine(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness);
+	/** Tegnet for et element (Fire, Sound, Bloom), i en ruter. */
+	void DrawElement(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, const FString& Element, const FLinearColor& Tint);
+	/** Tegnet for en oppgradering, i en ruter. Ukjente navn faar en liten ruter. */
+	void DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, FName Icon, const FLinearColor& Tint);
+}

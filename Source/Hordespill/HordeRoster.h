@@ -24,6 +24,26 @@ enum class EHordeHold : uint8
 	Guitar,
 };
 
+/** Faktorer paa angrepet. 1 = uendret. */
+USTRUCT()
+struct FHordeWeaponStats
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Config) float Damage = 1.f;
+	UPROPERTY(Config) float AttackSpeed = 1.f;
+	UPROPERTY(Config) float Area = 1.f;
+
+	FHordeWeaponStats operator*(const FHordeWeaponStats& Other) const
+	{
+		FHordeWeaponStats Result;
+		Result.Damage = Damage * Other.Damage;
+		Result.AttackSpeed = AttackSpeed * Other.AttackSpeed;
+		Result.Area = Area * Other.Area;
+		return Result;
+	}
+};
+
 /** Et vaapen alle figurer kan holde. Aksene er forklart i Vaapengrep.h: +Z langs skaftet, +X ut av haanden. */
 USTRUCT()
 struct FHordeWeapon
@@ -45,6 +65,14 @@ struct FHordeWeapon
 	UPROPERTY(Config) bool bGripAtOrigin = false;
 	/** Fra modellens akser til de felles. */
 	UPROPERTY(Config) FRotator Rotation = FRotator::ZeroRotator;
+
+	/** Stjerner, 3 til 5. */
+	UPROPERTY(Config) int32 Rarity = 3;
+	UPROPERTY(Config) FHordeWeaponStats Stats;
+	/** Figuren dette er signaturvaapenet til. Tom for vanlige vaapen. */
+	UPROPERTY(Config) FName SignatureOf;
+	/** Kommer i tillegg til Stats, bare naar SignatureOf holder det. */
+	UPROPERTY(Config) FHordeWeaponStats SignatureBonus;
 };
 
 /** Der figuren holder vaapen. Likt for alle vaapen. */
@@ -77,6 +105,8 @@ struct FHordeCharacter
 	UPROPERTY(Config) EHordeElement Element = EHordeElement::Fire;
 	/** Det figuren kan velge mellom. Tom = bare Element. */
 	UPROPERTY(Config) TArray<EHordeElement> Elements;
+	/** Vaapentypen figuren bruker. */
+	UPROPERTY(Config) EHordeHold WeaponType = EHordeHold::OneHand;
 	/** Id i vaapenlisten. Tom = ikke noe vaapen fra start. */
 	UPROPERTY(Config) FName DefaultWeapon;
 	UPROPERTY(Config) FHordeHandMount Hand;
@@ -136,7 +166,13 @@ public:
 	/** Kan velges naa: evnene er ferdige, og det finnes en figur aa vise. */
 	static bool IsPlayable(const FHordeCharacter& Character);
 
+	/** true: figurene bruker bare vaapen av egen type. false: alle bruker alt. */
+	UPROPERTY(Config) bool bWeaponsByType = true;
+	/** false: vaapnene gir bare virkninger og vises ikke i haanden. */
+	UPROPERTY(Config) bool bShowWeapons = false;
+
 private:
+	friend struct FRosterTestAccess;
 	UPROPERTY(Config) TArray<FHordeCharacter> Characters;
 	UPROPERTY(Config) TArray<FHordeWeapon> Weapons;
 };
@@ -166,10 +202,15 @@ public:
 
 	/** Valgt vaapen, ellers figurens eget. null naar figuren ikke har noe. */
 	const FHordeWeapon* GetWeapon(FName CharacterId) const;
-	/** Regelen for hvem som kan bruke hva. Alle kan bruke alt forelopig. */
+	/** Regelen for hvem som kan bruke hva staar bare her. Se UHordeRoster::bWeaponsByType. */
 	TArray<const FHordeWeapon*> GetWeaponsFor(FName CharacterId) const;
-	/** Ukjent vaapen gir figurens eget og false. */
+	/** Ukjent vaapen gir figurens eget og false. Et vaapen figuren ikke kan bruke, gir false uten aa endre noe. */
 	bool EquipWeapon(FName CharacterId, FName WeaponId);
+	bool IsSignature(FName CharacterId, FName WeaponId) const;
+	/** Samlet for figur og vaapen, med signaturbonus. Uten vaapen er alt 1. */
+	FHordeWeaponStats GetWeaponStats(FName CharacterId, FName WeaponId) const;
+	/** For vaapenet figuren holder. Alle angrep leser verdiene herfra. */
+	FHordeWeaponStats GetWeaponStats(FName CharacterId) const;
 
 	FOnHordeSelectionChanged OnSelectionChanged;
 	FOnHordeWeaponChanged OnWeaponChanged;
@@ -183,6 +224,11 @@ public:
 	FOnHordeElementChanged OnElementChanged;
 
 private:
+	friend struct FRosterTestAccess;
+	const UHordeRoster& GetRoster() const { return TestRoster ? *TestRoster : UHordeRoster::Get(); }
+
+	/** Bare testene setter denne. */
+	UPROPERTY() TObjectPtr<const UHordeRoster> TestRoster;
 	FName SelectedId;
 	/** Bare det som er byttet. */
 	TMap<FName, FName> Equipped;
