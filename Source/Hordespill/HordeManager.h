@@ -58,6 +58,7 @@ public:
 	/** Effekter og blomster paa slagfeltet. */
 	AEffectManager* GetEffects() const { return Effects; }
 	ABossManager* GetBosses() const { return Bosses; }
+	AChestManager* GetChests() const { return Chests; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	/** Tar med effektene og blomstene, saa de ikke staar igjen bak menyene. */
