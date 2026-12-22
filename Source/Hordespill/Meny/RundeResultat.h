@@ -23,6 +23,8 @@ struct FRundeResultat
 	float Time = 0.f;
 	int32 Level = 1;
 	int32 Kills = 0;
+	/** Flest drap uten pause. */
+	int32 BestStreak = 0;
 	EHordeElement Element = EHordeElement::Fire;
 	/** Bossene som ble slaatt. Den samme flere ganger staar en gang, med antall. */
 	TArray<FString> Bosses;
