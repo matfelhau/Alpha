@@ -1,5 +1,5 @@
 #include "../HordeSim.h"
-#include "../Meny/Lag/RundeLag.h"
+#include "../Meny/Lag/LagRegler.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS

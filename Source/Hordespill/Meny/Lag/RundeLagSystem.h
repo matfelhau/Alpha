@@ -1,16 +1,15 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "RundeLag.h"
+#include "LagRegler.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "RundeLagSystem.generated.h"
 
 class AHordeGameMode;
-class SRundeLag;
 class UTexture2D;
 struct FRundeLagVisning;
 
-/** Fyller og viser laget oppaa SRundeHud. Leser runden, og endrer ingenting i den bortsett fra pausen under nedtellingen. */
+/** Regner ut det som vises av delene i LagTegning.cpp. Leser runden, og endrer ingenting i den bortsett fra pausen under nedtellingen. */
 UCLASS()
 class HORDESPILL_API URundeLagSystem : public UTickableWorldSubsystem
 {
@@ -23,13 +22,14 @@ public:
 	bool IsCountingDown() const { return Countdown.IsRunning(); }
 	/** Den lengste rekken i runden. */
 	int32 GetBestStreak() const { return Streak.GetBest(); }
-	/** Noe er plukket opp, f.eks. en kiste. EXP og liv leses av laget selv. */
+	/** null de foerste rutene. */
+	TSharedPtr<const FRundeLagVisning> GetView() const { return View; }
+	/** Noe er plukket opp. EXP, liv og kister leses her fra foer. */
 	void NotifyPickup(EPlukk Kind, int32 Amount) { Pickups.Add(Kind, Amount); }
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual bool IsTickableWhenPaused() const override { return true; }
 	virtual TStatId GetStatId() const override;
-	virtual void Deinitialize() override;
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
@@ -48,17 +48,16 @@ private:
 	FName PortraitOf;
 
 	TSharedPtr<FRundeLagVisning> View;
-	TSharedPtr<SRundeLag> Widget;
 	FDrapsrekke Streak;
 	FNedtelling Countdown;
 	FPlukkliste Pickups;
 	FReplikkstyring Voice;
 
-	bool bReady = false;
 	float LastRunTime = 0.f;
 	int32 LastLevel = 1;
 	int32 LastExp = 0;
 	float LastHealth = -1.f;
+	int32 LastChests = 0;
 	/** Liv under ett helt poeng, til neste rute. */
 	float Healed = 0.f;
 	float MapAge = 1000.f;
