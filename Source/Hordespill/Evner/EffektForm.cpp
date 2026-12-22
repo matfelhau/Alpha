@@ -23,10 +23,18 @@ namespace EffektFormPriv
 	const FColor PetalRoot = FEffektMesh::Paint(FColor(0xFF, 0xF6, 0xC9));
 	const FColor Pollen = FEffektMesh::Paint(FColor(0xFF, 0xD2, 0x3C));
 	const FColor PollenLight = FEffektMesh::Paint(FColor(0xFF, 0xFB, 0xE0));
-	const FColor Sound[] = { FEffektMesh::Paint(FColor(0x5A, 0x10, 0x96)), FEffektMesh::Paint(FColor(0xFF, 0x2A, 0xA6)), FEffektMesh::Paint(FColor(0xFF, 0xD3, 0xEE)), FEffektMesh::Paint(FColor(0xFF, 0xE2, 0x3A)) };
-	const FColor SoundLow = FEffektMesh::Paint(FColor(0xC3, 0x13, 0xB4));
-	const FColor SoundHigh = FEffektMesh::Paint(FColor(0xFF, 0x58, 0xBD));
-	const FColor SoundShine = FEffektMesh::Paint(FColor(0xFF, 0xF2, 0xFB));
+	/** Strek, magenta og nesten hvit kjerne. */
+	const FColor Sound[] = { FEffektMesh::Paint(FColor(0x3D, 0x0A, 0x45)), FEffektMesh::Paint(FColor(0xF0, 0x16, 0xB6)), FEffektMesh::Paint(FColor(0xFF, 0xF3, 0xFD)) };
+	const FColor SoundLow = FEffektMesh::Paint(FColor(0xC4, 0x0A, 0x9F));
+	const FColor SoundHigh = FEffektMesh::Paint(FColor(0xFF, 0x3F, 0xD9));
+	const FColor Shock[] = { FEffektMesh::Paint(FColor(0x3B, 0x0D, 0x78)), FEffektMesh::Paint(FColor(0xFF, 0x2A, 0xA6)), FEffektMesh::Paint(FColor(0xFF, 0xE3, 0xF5)), FEffektMesh::Paint(FColor(0xFF, 0x62, 0xBF)) };
+	const FColor White = FEffektMesh::Paint(FColor(0xFF, 0xFF, 0xFF));
+	/** Gress som er svidd, og gloer fra varm til kald. */
+	const FColor Scorched = FEffektMesh::Paint(FColor(0x55, 0x4E, 0x22));
+	const FColor EmberEdge = FEffektMesh::Paint(FColor(0x4A, 0x14, 0x14));
+	const FColor EmberWarm = FEffektMesh::Paint(FColor(0xD8, 0x34, 0x0F));
+	const FColor EmberCold = FEffektMesh::Paint(FColor(0x9C, 0x24, 0x12));
+	const FColor EmberLight = FEffektMesh::Paint(FColor(0xFF, 0x6A, 0x1A));
 
 	double Mix(double From, double To, double Share) { return From + (To - From) * Share; }
 	double Unit(double Value) { return FMath::Clamp(Value, 0.0, 1.0); }
@@ -277,18 +285,83 @@ namespace EffektFormPriv
 		Mesh.Ribbon(Path, Thin, Count, Vine[2], 2.0 * Step);
 	}
 
+	struct FPetal
+	{
+		FVector Foot = FVector::ZeroVector;
+		/** Enhetsvektor paa bakken. */
+		FVector Out = FVector(0.0, 1.0, 0.0);
+		double Long = 100.0;
+		double HalfWide = 40.0;
+		double Tall = 40.0;
+		/** Hvor mye den boeyer til siden, delt paa lengden. */
+		double Bend = 0.0;
+		bool bRoot = true;
+	};
+
+	/** Et stort, mykt kronblad med hakk i tuppen: en lys og en moerk halvdel, en lys kant og en gul rot. */
+	void DrawPetal(FEffektMesh& Mesh, const FPetal& Shape)
+	{
+		if (Shape.HalfWide < 1.0) { return; }
+		constexpr int32 MaxCount = 12;
+		const int32 Count = Shape.bRoot ? MaxCount : 7;
+		const FVector Side(-Shape.Out.Y, Shape.Out.X, 0.0);
+		FVector Left[MaxCount];
+		FVector Right[MaxCount];
+		FVector Middle[MaxCount];
+		auto Spine = [&](double T) { return Shape.Foot + Shape.Out * (Shape.Long * (T - 0.12 * T * T)) + Side * (Shape.Bend * Shape.Long * T * T) + Up(Shape.Tall * FMath::Sin(UE_DOUBLE_PI * 0.62 * T)); };
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			// Tettest mot tuppen, der den er rundest.
+			const double Even = static_cast<double>(Index) / (Count - 1);
+			const double T = 1.0 - FMath::Pow(1.0 - Even, 1.5);
+			const double Half = Shape.HalfWide * FMath::Pow(FMath::Max(0.0, FMath::Sin(UE_DOUBLE_PI * FMath::Pow(Mix(0.05, 0.985, T), 1.28))), 0.72);
+			const FVector Edge = Spine(T) + Up(0.16 * Half);
+			Left[Index] = Edge + Side * Half;
+			Right[Index] = Edge - Side * Half;
+			Middle[Index] = Spine(0.88 * T);
+		}
+		Mesh.Sheet(Left, Middle, Count, Petal[0], 0.0, FEffektMesh::Outline);
+		Mesh.Sheet(Middle, Right, Count, Petal[0], 0.0, FEffektMesh::Outline);
+		Mesh.Sheet(Left, Middle, Count, Petal[2], Step);
+		Mesh.Sheet(Middle, Right, Count, Petal[2], Step);
+		// Lyset kommer fra venstre paa skjermen.
+		const bool bLeftLit = Left[Count / 2].Y < Right[Count / 2].Y;
+		const FVector* Lit = bLeftLit ? Left : Right;
+		const FVector* Dark = bLeftLit ? Right : Left;
+		FVector Inner[MaxCount];
+		for (int32 Index = 0; Index < Count; ++Index) { Inner[Index] = Middle[Index] + (Dark[Index] - Middle[Index]) * 0.18; }
+		Mesh.Sheet(Dark, Inner, Count, Petal[1], 2.0 * Step);
+		const int32 First = Count / 3;
+		const int32 Shine = Count - First - 1;
+		for (int32 Index = 0; Index < Shine; ++Index) { Inner[Index] = Lit[First + Index] + (Middle[First + Index] - Lit[First + Index]) * (0.26 * FMath::Sin(UE_DOUBLE_PI * Index / (Shine - 1))); }
+		Mesh.Sheet(Lit + First, Inner, Shine, Petal[3], 2.0 * Step);
+		if (!Shape.bRoot) { return; }
+		constexpr int32 Root = 6;
+		FVector From[Root];
+		FVector To[Root];
+		for (int32 Index = 0; Index < Root; ++Index)
+		{
+			const double Share = 0.5 * (1.0 - static_cast<double>(Index) / (Root - 1));
+			From[Index] = Middle[Index] + (Left[Index] - Middle[Index]) * Share;
+			To[Index] = Middle[Index] + (Right[Index] - Middle[Index]) * Share;
+		}
+		Mesh.Sheet(From, To, Root, PetalRoot, 3.0 * Step);
+	}
+
 	void DrawBloomBurst(FEffektMesh& Mesh, const FVector& Center, double Radius, double Rise, double Fall, double Age)
 	{
-		constexpr int32 Slots = 10;
-		constexpr double Sizes[] = { 1.05, 0.72, 0.98, 0.66, 0.9 };
+		constexpr int32 Slots = 11;
+		constexpr double Sizes[Slots] = { 1.12, 0.80, 1.0, 0.72, 1.08, 0.86, 0.95, 0.70, 1.05, 0.78, 0.98 };
+		constexpr double Nudge[] = { 0.05, -0.06, 0.02, 0.07, -0.04 };
+		constexpr double Bends[] = { 0.22, -0.18, 0.30, -0.26 };
 		FRandomStream Random(4242);
 		const double Scale = Radius / DrawnRadius;
-		// Rankene ligger litt innenfor rekkevidden, og kronbladene dekker resten.
-		const double R = 0.9 * Radius * Mix(0.35, 1.0, Rise);
+		// Rankene ligger 12 prosent innenfor rekkevidden, og kronbladene naar ut til den.
+		const double R = 0.88 * Radius * Mix(0.35, 1.0, Rise);
 		const double Size = Scale * Rise * Fall;
 		const FVector Floor = Center + Up(Ground);
 
-		constexpr int32 RingCount = 141;
+		constexpr int32 RingCount = 133;
 		FVector Path[RingCount];
 		double Widths[RingCount];
 		for (const double Strand : { 1.0, -1.0 })
@@ -296,133 +369,163 @@ namespace EffektFormPriv
 			for (int32 Index = 0; Index < RingCount; ++Index)
 			{
 				const double Angle = UE_DOUBLE_TWO_PI * Index / (RingCount - 1);
-				Path[Index] = Floor + Around(Angle) * (R + Strand * 15.0 * Scale * FMath::Sin(Angle * 14.0)) + Up(6.0 * Strand * FMath::Cos(Angle * 14.0));
-				Widths[Index] = 7.5 * Scale * Fall;
+				Path[Index] = Floor + Around(Angle) * (R + Strand * 12.5 * Scale * FMath::Sin(Angle * 11.0)) + Up(5.5 * Strand * FMath::Cos(Angle * 11.0));
+				Widths[Index] = 6.4 * Scale * Fall;
 			}
 			DrawVine(Mesh, Path, Widths, RingCount);
 		}
-		// Fire skudd inn mot midten, med gress imellom.
+		// Fire tynne skudd inn mot midten, hvert med et blad.
 		for (int32 Shoot = 0; Shoot < 4; ++Shoot)
 		{
 			constexpr int32 Count = 16;
-			const double Start = UE_DOUBLE_TWO_PI * Shoot / 4.0 + 0.5;
+			const double Start = UE_DOUBLE_TWO_PI * Shoot / 4.0 + 0.75;
 			for (int32 Index = 0; Index < Count; ++Index)
 			{
 				const double T = static_cast<double>(Index) / (Count - 1);
-				Path[Index] = Floor + Around(Start + 0.75 * T * Rise) * (R * (1.0 - 0.42 * T * Rise));
-				Widths[Index] = 7.0 * Scale * Fall * FMath::Pow(1.0 - T, 0.6);
+				Path[Index] = Floor + Around(Start + 0.85 * (1.0 - T) * Rise) * (R * Mix(0.6, 1.0, 1.0 - FMath::Pow(T, 1.6)));
+				Widths[Index] = 6.4 * Scale * Fall * FMath::Min(1.0, 4.0 * (1.0 - T)) * Mix(1.0, 0.4, T);
 			}
 			DrawVine(Mesh, Path, Widths, Count);
 			FBlade Blade;
-			Blade.Foot = Path[7];
-			Blade.Out = Around(Start + 1.9);
-			Blade.HalfWide = 15.0 * Size;
-			Blade.Reach = 58.0 * Size;
-			Blade.Tall = 22.0 * Size;
+			Blade.Foot = Path[10];
+			Blade.Out = Around(Start + 0.3 - 1.0);
+			Blade.HalfWide = 14.0 * Size;
+			Blade.Reach = 52.0 * Size;
+			Blade.Tall = 18.0 * Size;
 			Blade.Cup = 0.15;
 			Blade.bLeaf = true;
 			DrawBlade(Mesh, Blade);
 		}
 		for (int32 Slot = 0; Slot < Slots; ++Slot)
 		{
-			const double Angle = UE_DOUBLE_TWO_PI * Slot / Slots + 0.18 + Random.FRandRange(-0.07f, 0.07f);
-			const double Near = Unit((0.12 - FMath::Sin(Angle)) / 0.75);
-			const double Big = Sizes[Slot % UE_ARRAY_COUNT(Sizes)] * Size;
-			FBlade Blade;
-			Blade.Foot = Floor + Around(Angle) * R;
-			Blade.Out = Around(Angle);
-			Blade.HalfWide = 52.0 * Big;
-			// Knoppene staar rett opp og faller utover naar de aapner seg. De naermeste legger seg flatt.
-			Blade.Reach = Mix(120.0, 112.0, Near) * Big * Mix(0.3, 1.0, Rise);
-			Blade.Tall = Mix(112.0, 26.0, Near) * Big * Mix(1.5, 1.0, Rise);
-			Blade.Cup = Mix(0.4, 0.05, Near);
-			Blade.Skew = 20.0 * Big;
-			Blade.Base = 0.16;
-			Blade.bRoot = true;
-			DrawBlade(Mesh, Blade);
-
-			const double Between = Angle + UE_DOUBLE_PI / Slots;
-			for (const double Turn : { -0.7, 0.6 })
+			const double Kind = Sizes[Slot];
+			const double Angle = UE_DOUBLE_TWO_PI * (Slot + 0.35) / Slots + Nudge[Slot % 5];
+			const double Near = Unit(-FMath::Sin(Angle));
+			const double Big = Kind * Size;
+			FPetal Shape;
+			Shape.Foot = Floor + Around(Angle) * R;
+			// Knoppene staar rett opp og faller utover naar de aapner seg.
+			const double Opening = Mix(0.35, 1.0, Rise);
+			if (Kind > 0.94 && Near < 0.8)
 			{
-				FBlade Green;
-				Green.Foot = Floor + Around(Between) * R;
-				Green.Out = Around(Between + Turn);
-				Green.HalfWide = 21.0 * Size;
-				Green.Reach = 84.0 * Size;
-				Green.Tall = Mix(46.0, 12.0, Near) * Size;
-				Green.Cup = 0.2;
-				Green.Skew = 14.0 * Size;
-				Green.bLeaf = true;
-				DrawBlade(Mesh, Green);
+				FPetal Behind = Shape;
+				Behind.Foot = Shape.Foot - Mesh.Toward(Shape.Foot, 4.0);
+				Behind.Out = Around(Angle + (Slot % 2 ? 0.42 : -0.42));
+				Behind.Long = 100.0 * Big * Mix(1.0, 0.72, Near) * Opening;
+				Behind.HalfWide = 36.0 * Big;
+				Behind.Tall = 41.0 * Big * Mix(1.0, 0.5, Near) / Opening;
+				Behind.Bend = Slot % 2 ? -0.2 : 0.2;
+				DrawPetal(Mesh, Behind);
 			}
-			if (Slot % 2 == 0) { DrawFlower(Mesh, Floor + Around(Between) * R + Up(18.0 * Size), Random.FRandRange(40.f, 52.f) * Size, Random.FRandRange(0.f, UE_TWO_PI), Mix(0.3, 1.0, Rise)); }
+			Shape.Foot = Shape.Foot + Mesh.Toward(Shape.Foot, 4.0);
+			Shape.Out = Around(Angle);
+			Shape.Long = 137.0 * Big * Mix(1.0, 0.8, Near) * Opening;
+			Shape.HalfWide = 49.0 * Big;
+			Shape.Tall = Mix(74.0, 22.0, Near) * Big / Opening;
+			Shape.Bend = Bends[Slot % 4];
+			DrawPetal(Mesh, Shape);
+
+			// Et par blader, en liten blomst eller en knopp i mellomrommet, paa tur.
+			const double Between = UE_DOUBLE_TWO_PI * (Slot + 0.86) / Slots;
+			const FVector Place = Floor + Around(Between) * R;
+			auto Green = [&](double Turn, double Share)
+			{
+				FBlade Blade;
+				Blade.Foot = Place;
+				Blade.Out = Around(Between + Turn);
+				Blade.HalfWide = 21.0 * Share * Size;
+				Blade.Reach = 81.0 * Share * Size * Mix(1.0, 0.8, Unit(-FMath::Sin(Between)));
+				Blade.Tall = 22.0 * Size;
+				Blade.Cup = 0.12;
+				Blade.Skew = (Turn > 0.0 ? 18.0 : -18.0) * Size;
+				Blade.bLeaf = true;
+				DrawBlade(Mesh, Blade);
+			};
+			if (Slot % 3 == 0)
+			{
+				Green(0.55, 1.0);
+				Green(-0.55, 0.8);
+				continue;
+			}
+			Green(Slot % 3 == 1 ? 0.5 : -0.45, Slot % 3 == 1 ? 0.8 : 0.95);
+			DrawFlower(Mesh, Place + Up(18.0 * Size), (Slot % 3 == 1 ? 45.0 : 30.0) * Size, 0.9 * Slot, Mix(0.3, Slot % 3 == 1 ? 0.95 : 0.8, Rise));
 		}
 		// Loese kronblader som driver ut og ned.
-		for (int32 Index = 0; Index < 12; ++Index)
+		for (int32 Index = 0; Index < 13; ++Index)
 		{
-			const double Angle = Random.FRandRange(0.f, UE_TWO_PI);
-			FBlade Blade;
-			Blade.Foot = Floor + Around(Angle) * (R + (Random.FRandRange(110.f, 190.f) + 150.0 * Age) * Scale * Rise) + Up(Random.FRandRange(50.f, 160.f) * (1.0 - 0.6 * Age) * Rise);
-			Blade.Out = Around(Random.FRandRange(0.f, UE_TWO_PI) + 2.5 * Age);
-			Blade.Reach = Random.FRandRange(26.f, 36.f) * Size;
-			Blade.HalfWide = 0.45 * Blade.Reach;
-			Blade.Tall = 0.5 * Blade.Reach;
-			Blade.Cup = 0.2;
-			DrawBlade(Mesh, Blade);
+			const double Angle = UE_DOUBLE_TWO_PI * Index / 13.0 + Random.FRandRange(-0.2f, 0.2f);
+			const double Place = Random.FRandRange(145.f, 220.f);
+			const double High = Random.FRandRange(28.f, 95.f);
+			const double Turn = Random.FRandRange(0.f, UE_TWO_PI);
+			const double Long = Random.FRandRange(32.f, 44.f) * Size;
+			FPetal Loose;
+			Loose.Foot = Floor + Around(Angle) * (R + (Place + 120.0 * Age) * Scale * Rise) + Up(High * (1.0 - 0.6 * Age) * Rise);
+			Loose.Out = Around(Turn + 2.5 * Age);
+			Loose.Long = Long;
+			Loose.HalfWide = 0.42 * Long;
+			Loose.Tall = 0.3 * Long;
+			Loose.Bend = 0.3;
+			Loose.bRoot = false;
+			DrawPetal(Mesh, Loose);
 		}
 	}
 
 	// --- Lyd ---
 
+	/** En soeyle som staar i bakken: strek, magenta og en lys kjerne. */
 	void DrawBar(FEffektMesh& Mesh, const FVector& Foot, double HalfWide, double Tall)
 	{
-		if (Tall < 2.2 * HalfWide) { return; }
-		const FVector Top = Foot + Up(Tall);
-		Mesh.Pill(Foot, Top, HalfWide, Sound[0], Sound[0], 0.0, FEffektMesh::Outline);
-		Mesh.Pill(Foot, Top, HalfWide, SoundLow, SoundHigh, Step);
-		if (Tall > 4.0 * HalfWide) { Mesh.Pill(Foot + Up(0.34 * Tall), Foot + Up(Tall - 0.9 * HalfWide), 0.34 * HalfWide, SoundShine, SoundShine, 2.0 * Step); }
-		if (Tall < 50.0) { return; }
-		// Den gule haken som spretter over soeylen.
-		const FVector Cap = Top + Up(1.6 * HalfWide);
-		const FVector Half(0.0, 1.05 * HalfWide, 0.0);
-		Mesh.Pill(Cap - Half, Cap + Half, 0.36 * HalfWide, Sound[0], Sound[0], 0.0, FEffektMesh::Outline);
-		Mesh.Pill(Cap - Half, Cap + Half, 0.36 * HalfWide, Sound[3], Sound[3], Step);
+		if (HalfWide < 1.0) { return; }
+		const FVector Low = Foot - Up(HalfWide);
+		const FVector Top = Foot + Up(Tall + HalfWide);
+		Mesh.Pill(Low, Top, HalfWide, Sound[0], Sound[0], 0.0, FEffektMesh::Outline);
+		Mesh.Pill(Low, Top, HalfWide, SoundLow, SoundHigh, Step);
+		Mesh.Pill(Foot + Up(0.26 * Tall - 0.4 * HalfWide), Foot + Up(Tall + 0.4 * HalfWide), 0.4 * HalfWide, Sound[2], Sound[2], 2.0 * Step);
 	}
 
-	void DrawSoundRing(FEffektMesh& Mesh, const FVector& Center, double Radius, double HalfWide, int32 Pieces, double Share, double Turn, bool bCore, TFunctionRef<double(double)> Off)
+	/** Vinkler med omtrent like langt mellom paa skjermen, der ringen er flatere enn den er bred. Den foerste er lengst bak. */
+	template <int32 Count>
+	void SpreadOnScreen(double (&Out)[Count])
 	{
-		constexpr double Sizes[] = { 1.0, 1.0, 0.36 };
-		for (int32 Layer = 0; Layer < (bCore ? 3 : 2); ++Layer)
+		constexpr int32 Steps = 720;
+		double Length = 0.0;
+		auto Piece = [](int32 Index)
 		{
-			for (int32 Piece = 0; Piece < Pieces; ++Piece)
-			{
-				DrawRing(Mesh, Center, Radius, UE_DOUBLE_TWO_PI * Piece / Pieces + Turn, UE_DOUBLE_TWO_PI / Pieces * Share, Share >= 1.0 ? 192 : 96, Sound[Layer], Layer * Step, 0.0,
-					[&](double At) { return (HalfWide * Sizes[Layer] + (Layer == 0 ? FEffektMesh::Outline : 0.0)) * (Share >= 1.0 ? 1.0 : Leafy(At, 0.28)); }, Off);
-			}
+			const double Angle = UE_DOUBLE_HALF_PI + UE_DOUBLE_TWO_PI * (Index + 0.5) / Steps;
+			return FMath::Sqrt(FMath::Square(FMath::Sin(Angle)) + FMath::Square(0.44 * FMath::Cos(Angle)));
+		};
+		for (int32 Index = 0; Index < Steps; ++Index) { Length += Piece(Index); }
+		double At = 0.0;
+		int32 Next = 0;
+		for (int32 Index = 0; Index < Steps && Next < Count; ++Index)
+		{
+			if (At >= Length * Next / Count) { Out[Next++] = UE_DOUBLE_HALF_PI + UE_DOUBLE_TWO_PI * Index / Steps; }
+			At += Piece(Index);
 		}
+		for (; Next < Count; ++Next) { Out[Next] = UE_DOUBLE_HALF_PI + UE_DOUBLE_TWO_PI * Next / Count; }
 	}
 
-	void DrawSoundBurst(FEffektMesh& Mesh, const FVector& Center, double Radius, double Rise, double Fall, double Age, double Clock)
+	void DrawSoundBurst(FEffektMesh& Mesh, const FVector& Center, double Radius, double Rise, double Fall, double Clock)
 	{
-		constexpr int32 Bars = 64;
-		constexpr double Beat[] = { 0.16, 0.36, 0.7, 1.0, 0.74, 0.46, 0.24, 0.1 };
-		constexpr double Group[] = { 1.0, 0.62, 0.86, 0.55, 1.0, 0.7, 0.9, 0.6 };
+		constexpr int32 Bars = 44;
+		constexpr double Beat[] = { 1.0, 0.62, 0.30, 0.62 };
 		const double Scale = Radius / DrawnRadius;
 		const double R = Radius * Mix(0.35, 1.0, Rise);
 		const FVector Floor = Center + Up(Ground);
 		auto Still = [](double) { return 0.0; };
-		DrawSoundRing(Mesh, Floor, R, 10.0 * Scale * Fall, 8, 0.93, 0.02, true, Still);
-		DrawSoundRing(Mesh, Floor, R - 64.0 * Scale, 5.6 * Scale * Fall, 8, 0.7, 0.42 + 0.8 * Age, true, Still);
-		DrawSoundRing(Mesh, Floor, R - 124.0 * Scale, 4.6 * Scale * Fall, 1, 1.0, 0.0, true,
-			[&](double Angle) { return 17.0 * Scale * FMath::Sin(Angle * 28.0) * FMath::Square(FMath::Sin(Angle * 4.0 + 5.0 * Age)); });
-		DrawSoundRing(Mesh, Floor, R - 188.0 * Scale, 3.8 * Scale * Fall, 16, 0.45, -0.8 * Age, false, Still);
+		constexpr double Bands[] = { 11.5, 11.5, 3.9 };
+		for (int32 Layer = 0; Layer < 3; ++Layer)
+		{
+			DrawRing(Mesh, Floor, R, 0.0, UE_DOUBLE_TWO_PI, 144, Sound[Layer], (Layer - 3) * Step, Layer == 0 ? FEffektMesh::Outline : 0.0, [&](double) { return Bands[Layer] * Scale * Fall; }, Still);
+		}
+		double Angles[Bars];
+		SpreadOnScreen(Angles);
 		for (int32 Index = 0; Index < Bars; ++Index)
 		{
-			const double Angle = UE_DOUBLE_TWO_PI * (Index + 0.5) / Bars;
 			// Paa sidene staar de bak hverandre, saa der er de lavere.
-			const double Low = Mix(1.0, 0.62, FMath::Pow(FMath::Abs(FMath::Cos(Angle)), 3.0));
-			const double Pulse = 0.72 + 0.28 * FMath::Sin(Clock * 22.0 + Index / 8 * 1.3);
-			DrawBar(Mesh, Floor + Around(Angle) * R, 13.0 * Scale * Mix(0.6, 1.0, Fall), (26.0 + 215.0 * Beat[Index % 8] * Group[Index / 8] * Low * Pulse) * Scale * Rise * Fall);
+			const double Low = 1.0 - 0.74 * FMath::Pow(FMath::Abs(FMath::Cos(Angles[Index])), 2.6);
+			const double Pulse = 0.88 + 0.12 * FMath::Sin(Clock * 22.0 + Index * 0.8);
+			DrawBar(Mesh, Floor + Around(Angles[Index]) * R, 12.0 * Scale * Mix(0.4, 1.0, Fall), (11.0 + 140.0 * Beat[Index % 4] * Low * Pulse) * Scale * Rise * Fall);
 		}
 	}
 
@@ -438,11 +541,19 @@ namespace EffektFormPriv
 		/** Fort opp, og ned den siste biten, saa man ser hvor det snart er trygt. */
 		double Strength = 0.0;
 		double Old = 0.0;
+		/** Svidd gress: vokser der flammene er lave, og krymper mens gloerne slukner. */
+		double Burnt = 0.0;
+		/** 0 til skaden er over, saa mot 1 mens gloerne slukner. */
+		double Cold = 0.0;
+		/** 1 naermest henne, og mot 0 der flammene er lave. */
+		double Lively = 1.0;
+		/** Bredden paa baandet under flammene. */
+		double Band = 0.0;
 		int32 Number = 0;
 	};
 
 	/** Fra From og til sporet slutter. Gir plassen etter det siste punktet. */
-	int32 ReadTrail(const TArray<FTrailPoint>& Points, int32 From, float Life, TArray<FStop>& Out)
+	int32 ReadTrail(const TArray<FTrailPoint>& Points, int32 From, float Life, double FadeTime, TArray<FStop>& Out)
 	{
 		Out.Reset();
 		int32 Last = From;
@@ -455,8 +566,13 @@ namespace EffektFormPriv
 			Stop.Place = FVector(Point.Position.X, Point.Position.Y, Ground);
 			Stop.Way = FVector(Along.X, Along.Y, 0.0).GetSafeNormal();
 			Stop.Side = FVector(-Stop.Way.Y, Stop.Way.X, 0.0);
-			Stop.Strength = Unit(Point.Age / 0.12) * Unit((Life - Point.Age) / 0.6);
+			Stop.Strength = Unit(Point.Age / 0.12) * Unit((Life - Point.Age) / FadeTime);
 			Stop.Old = Unit(Point.Age / FMath::Max(Life, 0.01f));
+			Stop.Cold = Unit((Point.Age - Life) / FTrailSim::EmberTime);
+			Stop.Burnt = Unit((Stop.Old - 0.55) / 0.25) * FMath::Sqrt(Unit((1.0 - Stop.Cold) / 0.5));
+			const double Low = Unit((Stop.Old - 0.2) / 0.7);
+			Stop.Lively = 1.0 - Low * Low * (3.0 - 2.0 * Low);
+			Stop.Band = Stop.Strength * Mix(0.3, 1.0, Stop.Lively);
 			Stop.Number = Point.Number;
 		}
 		return Last + 1;
@@ -466,7 +582,7 @@ namespace EffektFormPriv
 	constexpr int32 MaxPath = 160;
 
 	/** En myk linje langs sporet, delt i biter paa hoeyst MaxPath punkter. Off er avviket til siden og Wide halve bredden, begge av nummeret paa stedet. */
-	void AlongTrail(const TArray<FStop>& Stops, TFunctionRef<double(double)> Off, TFunctionRef<double(double)> Wide, TFunctionRef<void(const FVector*, const double*, int32)> Paint)
+	void AlongTrail(const TArray<FStop>& Stops, TFunctionRef<double(double)> Off, TFunctionRef<double(double)> Wide, TFunctionRef<void(const FVector*, const double*, int32)> Paint, double FStop::* Fade = &FStop::Strength)
 	{
 		FVector Path[MaxPath];
 		double Widths[MaxPath];
@@ -484,58 +600,98 @@ namespace EffektFormPriv
 				const double At = A.Number + T;
 				const FVector Side = A.Side + (B.Side - A.Side) * T;
 				Path[Count] = A.Place * (2.0 * T3 - 3.0 * T2 + 1.0) + A.Way * (Length * (T3 - 2.0 * T2 + T)) + B.Place * (3.0 * T2 - 2.0 * T3) + B.Way * (Length * (T3 - T2)) + Side * Off(At);
-				Widths[Count] = Wide(At) * Mix(A.Strength, B.Strength, T);
+				Widths[Count] = Wide(At) * Mix(A.*Fade, B.*Fade, T);
 				++Count;
 			}
 			if (Index + 2 == Stops.Num() || Count + PerStop >= MaxPath)
 			{
 				Path[Count] = B.Place + B.Side * Off(B.Number);
-				Widths[Count] = Wide(B.Number) * B.Strength;
+				Widths[Count] = Wide(B.Number) * B.*Fade;
 				Paint(Path, Widths, Count + 1);
 				Count = 0;
 			}
 		}
 	}
 
+	/** En gloed paa bakken: en kantete bit, fra lys gul til moerk roed. Heat er 1 for den varmeste. */
+	void DrawEmber(FEffektMesh& Mesh, const FVector& Place, double Radius, double Turn, double Heat)
+	{
+		if (Radius < 1.0) { return; }
+		constexpr double Edges[] = { 1.0, 0.78, 0.95, 0.7, 1.05, 0.82 };
+		auto Piece = [&](double Size, const FColor& Color, double Lift, double Grow)
+		{
+			auto Corner = [&](int32 Index) { return Place + Around(Turn + UE_DOUBLE_TWO_PI * Index / 6.0) * (Size * Radius * Edges[Index] + Grow); };
+			const FVector Left[] = { Corner(0), Corner(1), Corner(2), Corner(3) };
+			const FVector Right[] = { Corner(0), Corner(5), Corner(4), Corner(3) };
+			Mesh.Sheet(Left, Right, 4, Color, Lift);
+		};
+		Piece(1.0, EmberEdge, 0.0, 1.5);
+		Piece(0.92, Heat > 0.55 ? Fire[1] : Heat > 0.25 ? EmberWarm : EmberCold, Step, 0.0);
+		if (Heat > 0.3) { Piece(0.55, Heat > 0.6 ? Fire[2] : EmberLight, 2.0 * Step, 0.0); }
+		if (Heat > 0.75) { Piece(0.26, Fire[3], 3.0 * Step, 0.0); }
+	}
+
 	void DrawFireTrail(FEffektMesh& Mesh, const TArray<FStop>& Stops, double Scale, double Clock)
 	{
+		AlongTrail(Stops, [&](double At) { return 5.0 * Scale * FMath::Sin(At * 1.3); }, [&](double At) { return (24.0 + 5.0 * FMath::Sin(At * 2.3) + 3.0 * FMath::Sin(At * 5.1)) * Scale; },
+			[&](const FVector* Path, const double* Widths, int32 Count) { Mesh.Ribbon(Path, Widths, Count, Scorched, -2.0 * Step); }, &FStop::Burnt);
 		constexpr double Bands[] = { 13.5, 11.0, 5.0 };
 		for (int32 Layer = 0; Layer < 3; ++Layer)
 		{
 			AlongTrail(Stops, [&](double At) { return 9.0 * Scale * FMath::Sin(At * 1.9); },
 				[&](double At) { return Bands[Layer] * Scale * (0.62 + 0.38 * FMath::Sin(At * 2.7)); },
-				[&](const FVector* Path, const double* Widths, int32 Count) { Mesh.Ribbon(Path, Widths, Count, Fire[Layer], Layer * Step, Layer == 0 ? FEffektMesh::Outline : 0.0); });
+				[&](const FVector* Path, const double* Widths, int32 Count) { Mesh.Ribbon(Path, Widths, Count, Fire[Layer], Layer * Step, Layer == 0 ? FEffektMesh::Outline : 0.0); }, &FStop::Band);
 		}
 		// De nyeste foerst, saa det er de eldste som mangler om det skulle bli fullt.
 		for (int32 Index = Stops.Num() - 1; Index >= 0; --Index)
 		{
 			const FStop& Stop = Stops[Index];
-			if (Stop.Strength <= 0.0) { continue; }
 			// Fast tilfeldighet per sted, saa ingenting hopper.
 			FRandomStream Random(Stop.Number * 7919 + 13);
-			const double Size = Mix(1.0, 0.62, Stop.Old) * Stop.Strength;
+			if (Stop.Old > 0.8)
+			{
+				// Gloer under de siste, lave flammene. De ligger igjen naar flammene og skaden er borte.
+				const double Shown = Unit((Stop.Old - 0.8) / 0.2) * Unit((1.0 - Stop.Cold) / 0.3);
+				for (int32 Part = 0; Part < 4; ++Part)
+				{
+					const double Ahead = (Part - 1.5) * 15.0 + Random.FRandRange(-5.f, 5.f);
+					const double Flank = Random.FRandRange(-1.f, 1.f) * Mix(20.0, 34.0, Stop.Cold) * Scale;
+					const double Big = Random.FRandRange(9.f, 16.f);
+					const double Turn = Random.FRandRange(0.f, UE_TWO_PI);
+					const double Heat = 1.05 - 0.95 * Stop.Cold + Random.FRandRange(-0.14f, 0.14f);
+					DrawEmber(Mesh, Stop.Place + Stop.Way * Ahead + Stop.Side * Flank, Big * Shown, Turn, Heat);
+				}
+				const double Rising = FMath::Fmod(Clock * 0.8 + Random.FRand(), 1.0);
+				const double Drift = Random.FRandRange(-30.f, 30.f) * Scale;
+				if (Stop.Number % 2 == 0) { DrawSpark(Mesh, Stop.Place + Stop.Side * Drift + Up(15.0 + 75.0 * Rising), Stop.Way * -9.0 + Up(17.0), 5.0 * Shown * (1.0 - Rising)); }
+			}
+			if (Stop.Strength <= 0.0) { continue; }
+			// Fulle flammer naermest henne og lave bakover. De er helt nede i det skaden slutter.
+			const double Tame = 1.0 - Stop.Lively;
 			const double Flank = (Stop.Number % 2 ? 1.0 : -1.0) * Random.FRandRange(10.f, 30.f) * Scale;
 			FFlame Flame;
 			Flame.Foot = Stop.Place + Stop.Side * Flank;
-			Flame.HalfWide = 23.0 * Size;
-			Flame.Tall = Random.FRandRange(104.f, 128.f) * Size * (Stop.Number % 3 == 1 ? 1.3 : 0.86);
+			Flame.HalfWide = 24.0 * Mix(1.0, 0.58, Tame) * Stop.Strength;
+			Flame.Tall = Random.FRandRange(112.f, 138.f) * Mix(1.0, 0.24, Tame) * Stop.Strength * (Stop.Number % 3 == 1 ? 1.32 : 0.92);
 			Flame.Lean = Stop.Way * -0.28;
 			Flame.Sway = Random.FRandRange(0.5f, 1.f) * (Stop.Number % 2 ? 1.0 : -1.0);
 			Flame.Phase = Random.FRandRange(0.f, UE_TWO_PI);
+			Flame.bSmall = Tame > 0.8;
 			DrawFlame(Mesh, Flame, Clock);
 			for (const double Ahead : { 1.0, -1.0 })
 			{
 				FFlame Small = Flame;
 				Small.Foot = Flame.Foot + Stop.Way * (26.0 * Ahead) - Stop.Side * (0.8 * Flank);
-				Small.HalfWide = 15.5 * Size;
-				Small.Tall = Flame.Tall * (Ahead > 0.0 ? 0.5 : 0.4);
+				Small.HalfWide = 0.66 * Flame.HalfWide;
+				Small.Tall = Flame.Tall * (Ahead > 0.0 ? 0.52 : 0.4);
 				Small.Phase += Ahead;
 				Small.bSmall = true;
 				DrawFlame(Mesh, Small, Clock);
 			}
-			if (Stop.Number % 2) { continue; }
+			if (Stop.Number % 2 || Tame > 0.8) { continue; }
 			// Gnisten stiger og starter paa nytt.
 			const double Lift = FMath::Fmod(Clock * 0.9 + Random.FRand(), 1.0);
+			const double Size = Mix(1.0, 0.6, Tame) * Stop.Strength;
 			DrawSpark(Mesh, Flame.Foot + Flame.Lean * (Flame.Tall * 1.2) + Up(Flame.Tall * (0.8 + 0.7 * Lift)), (Stop.Way * -0.5 + Up(0.8)) * (28.0 * Size * (1.0 - Lift)), 5.5 * Size * (1.0 - Lift));
 		}
 	}
@@ -585,6 +741,189 @@ namespace EffektFormPriv
 			DrawFlower(Mesh, Stop.Place + Stop.Side * (Flank * Sway * 0.9) + Up(26.0 * Stop.Strength), Radius, Random.FRandRange(0.f, UE_TWO_PI), Open);
 		}
 	}
+
+	// --- Former som brukes som instanser ---
+
+	/** Tegnes i planet, med X framover. Lokkene er delt paa radien: startside, lengde, bredde og sving. */
+	void DrawComet(FEffektMesh& Mesh, double Phase)
+	{
+		constexpr double R = EffektForm::CometRadius;
+		constexpr int32 Count = 14;
+		constexpr double Locks[][4] = { { -0.02, 3.15, 0.60, 0.30 }, { -0.62, 2.25, 0.36, -0.42 }, { 0.60, 2.45, 0.38, 0.52 }, { -0.30, 2.7, 0.40, -0.16 }, { 0.34, 1.75, 0.40, 0.10 } };
+		// Hodet, lengden, bredden og hvor langt fram laget ligger.
+		constexpr double Layers[][4] = { { 1.0, 1.0, 1.0, 0.0 }, { 0.90, 0.94, 0.84, 0.0 }, { 0.66, 0.66, 0.56, 0.10 }, { 0.42, 0.34, 0.30, 0.20 } };
+		auto At = [](double Along, double Aside) { return FVector(Along * R, Aside * R, 0.0); };
+		for (int32 Layer = 0; Layer < 4; ++Layer)
+		{
+			const double Ahead = Layers[Layer][3];
+			for (int32 Lock = 0; Lock < 5; ++Lock)
+			{
+				const double* Shape = Locks[Lock];
+				if (Layer == 3 && FMath::Abs(Shape[0]) > 0.4) { continue; }
+				const double Long = Shape[1] * Layers[Layer][1] * (1.0 + 0.08 * FMath::Sin(Phase + 2.1 * Lock));
+				FVector Path[Count];
+				double Widths[Count];
+				for (int32 Index = 0; Index < Count; ++Index)
+				{
+					const double T = static_cast<double>(Index) / (Count - 1);
+					const double Wave = 0.13 * FMath::Sin(T * 6.0 - Phase + 1.3 * Lock) * T;
+					Path[Index] = At(0.15 + Ahead - Long * T, Shape[0] * Mix(1.0, 0.75, Layer / 3.0) * (1.0 - 0.35 * T) + Shape[3] * FMath::Sin(T * 3.0) * T * 0.75 + Wave);
+					Widths[Index] = R * Shape[2] * Layers[Layer][2] * FMath::Min(1.0, 0.45 + 4.0 * T) * FMath::Pow(1.0 - T, 0.8) * (1.0 + 0.22 * FMath::Sin(8.0 * T + 3.0 * Shape[1] - Phase) * (1.0 - T));
+				}
+				Mesh.Ribbon(Path, Widths, Count, Fire[Layer], Layer * Step);
+			}
+			Mesh.Disc(At(Ahead, 0.0), Layers[Layer][0] * R, Fire[Layer], Layer * Step, 15);
+		}
+		Mesh.Disc(At(0.24, 0.0), 0.27 * R, White, 4.0 * Step, 11);
+		// To striper som gaar rundt kjernen.
+		for (const double Start : { 0.5, 3.5 })
+		{
+			FVector Path[Count];
+			double Widths[Count];
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				const double T = static_cast<double>(Index) / (Count - 1);
+				const double Angle = Start + 1.85 * T;
+				Path[Index] = At(0.05 + 0.8 * FMath::Cos(Angle), 0.8 * FMath::Sin(Angle));
+				Widths[Index] = 0.055 * R * FMath::Sin(UE_DOUBLE_PI * T);
+			}
+			Mesh.Ribbon(Path, Widths, Count, Fire[2], 2.0 * Step);
+		}
+		constexpr double Drops[][3] = { { -2.75, -0.75, 0.17 }, { -3.55, 0.42, 0.14 }, { -2.1, 1.12, 0.12 }, { -1.55, -1.12, 0.13 } };
+		for (const double* Drop : Drops)
+		{
+			const double Slip = 0.16 * FMath::Sin(Phase + 3.0 * Drop[0]);
+			DrawSpark(Mesh, At(Drop[0] + Slip, Drop[1]), FVector(-5.2 * Drop[2] * R, 0.0, 0.0), Drop[2] * R);
+		}
+	}
+
+	void DrawRoots(FEffektMesh& Mesh, bool bLarge)
+	{
+		constexpr int32 MaxCount = 36;
+		const double R = 1.3 * (bLarge ? EffektForm::LargeRootRadius : EffektForm::SmallRootRadius);
+		const double Tall = bLarge ? 125.0 : 80.0;
+		const double Big = bLarge ? 1.45 : 1.0;
+		const double Thick = 4.4 * Big;
+		// Over gresset.
+		const double Low = 20.0;
+		FVector Path[MaxCount];
+		double Widths[MaxCount];
+		auto Leafs = [&](const FVector& Foot, double Angle, double Long)
+		{
+			FBlade Blade;
+			Blade.Foot = Foot;
+			Blade.Out = Around(Angle);
+			Blade.HalfWide = 0.3 * Long;
+			Blade.Reach = Long;
+			Blade.Tall = 0.45 * Long;
+			Blade.Cup = 0.14;
+			Blade.bLeaf = true;
+			DrawBlade(Mesh, Blade, 2.0);
+		};
+		// Vinklene er som paa bakken i skissen: 0 mot hoeyre, en kvart runde er bort fra kameraet.
+		auto Ring = [&](double Strand, double T)
+		{
+			const double Angle = UE_DOUBLE_TWO_PI * T;
+			return Around(Angle) * (R * (1.0 + 0.085 * Strand * FMath::Sin(5.0 * Angle))) + Up(Low + (0.045 + 0.03 * Strand * FMath::Cos(5.0 * Angle)) * Tall);
+		};
+		for (const double Strand : { 1.0, -1.0 })
+		{
+			for (int32 Index = 0; Index < MaxCount; ++Index)
+			{
+				Path[Index] = Ring(Strand, static_cast<double>(Index) / (MaxCount - 1));
+				Widths[Index] = Thick;
+			}
+			DrawVine(Mesh, Path, Widths, MaxCount);
+		}
+		// Spisse skudd som griper bakken utenfor.
+		constexpr double Claws[][2] = { { 0.6, 0.42 }, { 2.8, 0.42 }, { 3.85, 0.36 }, { 5.35, 0.36 } };
+		for (const double* Claw : Claws)
+		{
+			constexpr int32 Count = 8;
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				const double T = static_cast<double>(Index) / (Count - 1);
+				Path[Index] = Around(Claw[0] + 0.45 * T) * (R * (1.0 + Claw[1] * T)) + Up(Low + 0.03 * Tall * FMath::Sin(UE_DOUBLE_PI * T));
+				Widths[Index] = 1.05 * Thick * (1.0 - T);
+			}
+			DrawVine(Mesh, Path, Widths, Count);
+		}
+		// En ranke opp og over kroppen paa forsiden, fra den ene siden til den andre.
+		auto Arm = [&](double Side, double High, double From, double To, double Width)
+		{
+			constexpr int32 Count = 20;
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				const double T = static_cast<double>(Index) / (Count - 1);
+				const double Angle = UE_DOUBLE_PI * Mix(From, To, T);
+				const FVector Out(FMath::Sin(Angle), Side * FMath::Cos(Angle), 0.0);
+				Path[Index] = Out * (R * Mix(1.02, 0.80, FMath::Sin(UE_DOUBLE_PI * T))) + Up(Low + Tall * High * FMath::Pow(FMath::Max(0.0, FMath::Sin(UE_DOUBLE_PI * FMath::Pow(T, 0.72))), 0.8));
+				Widths[Index] = Width;
+			}
+			DrawVine(Mesh, Path, Widths, Count);
+		};
+		if (bLarge)
+		{
+			Arm(-1.0, 0.50, 1.0, 1.88, 0.9 * Thick);
+			Leafs(Path[7], 0.2, 32.0 * Big);
+			Arm(1.0, 0.86, 0.98, 1.95, 1.05 * Thick);
+			Leafs(Path[5], 3.4, 28.0 * Big);
+			Leafs(Path[15], -0.5, 38.0 * Big);
+			DrawFlower(Mesh, Path[10] + Mesh.Toward(Path[10], 6.0), 25.0 * Big, 0.0, 0.95);
+			Leafs(Ring(1.0, 0.94), 5.7, 36.0 * Big);
+		}
+		else
+		{
+			Arm(1.0, 0.62, 0.98, 1.98, 0.95 * Thick);
+			Leafs(Path[14], -0.5, 32.0);
+		}
+		Leafs(Ring(1.0, 0.56), 3.7, 36.0 * Big);
+		const FVector Bloom = Ring(1.0, 0.875);
+		DrawFlower(Mesh, Bloom + Up(4.0) + Mesh.Toward(Bloom, 6.0), 24.0 * Big, 0.3, 0.95);
+	}
+
+	void DrawShockwave(FEffektMesh& Mesh, double R, double Thin)
+	{
+		constexpr int32 Bars = 36;
+		constexpr double Beat[] = { 0.14, 0.40, 0.72, 1.0, 0.72, 0.40 };
+		constexpr int32 Round = 4;
+		constexpr double Lift = 0.5;
+		const double Band = 18.0 * Thin;
+		const double Wide = 8.5 * Thin;
+		const double Edge = 2.6;
+		// Ytterkanten er der skaden slutter.
+		const double Middle = R - 18.0;
+		auto Still = [](double) { return 0.0; };
+		auto Ring = [&](double Radius, double Half, const FColor& Color, double Layer) { DrawRing(Mesh, FVector::ZeroVector, Radius, 0.0, UE_DOUBLE_TWO_PI, 72, Color, Layer * Lift, 0.0, [&](double) { return Half; }, Still); };
+		Ring(0.52 * R, 9.5 * Thin + Edge, Shock[0], 0.0);
+		Ring(0.52 * R, 9.5 * Thin, Shock[3], 1.0);
+		Ring(Middle, Band + Edge, Shock[0], 0.0);
+		for (int32 Layer = 0; Layer < 2; ++Layer)
+		{
+			const double Grow = Layer == 0 ? Edge : 0.0;
+			for (int32 Bar = 0; Bar < Bars; ++Bar)
+			{
+				// Lyd som stolper fra ringen og inn mot midten, med runde ender.
+				const FVector Out = Around(UE_DOUBLE_TWO_PI * (Bar + 0.5) / Bars + UE_DOUBLE_HALF_PI);
+				const FVector Side(-Out.Y, Out.X, 0.0);
+				const double Inner = Middle - 72.0 * Beat[Bar % 6] * Mix(0.3, 1.0, Thin);
+				FVector Left[Round + 1];
+				FVector Right[Round + 1];
+				for (int32 Index = 0; Index < Round; ++Index)
+				{
+					const double Angle = UE_DOUBLE_HALF_PI * Index / (Round - 1);
+					const FVector Place = Out * (Inner - (Wide + Grow) * 0.9 * FMath::Cos(Angle));
+					Left[Index] = Place + Side * ((Wide + Grow) * FMath::Sin(Angle));
+					Right[Index] = Place - Side * ((Wide + Grow) * FMath::Sin(Angle));
+				}
+				Left[Round] = Out * Middle + Side * (Wide + Grow);
+				Right[Round] = Out * Middle - Side * (Wide + Grow);
+				Mesh.Sheet(Left, Right, Round + 1, Shock[Layer], Layer * Lift);
+			}
+		}
+		Ring(Middle, Band, Shock[1], 1.0);
+		Ring(Middle + 0.4 * Band, 0.26 * Band, Shock[2], 2.0);
+	}
 }
 
 bool EffektForm::HasTrail(EHordeEffect Effect)
@@ -597,15 +936,26 @@ bool EffektForm::HasBurst(EHordeEffect Effect)
 	return HasTrail(Effect) || Effect == EHordeEffect::Resonance;
 }
 
-void EffektForm::DrawTrail(FEffektMesh& Mesh, EHordeEffect Effect, const TArray<FTrailPoint>& Points, float Life, float Scale, float Clock)
+void EffektForm::DrawTrail(FEffektMesh& Mesh, EHordeEffect Effect, const TArray<FTrailPoint>& Points, const TArray<FTrailPoint>& Embers, float Life, float Scale, float Clock)
 {
 	if (!HasTrail(Effect)) { return; }
 	TArray<EffektFormPriv::FStop> Stops;
+	if (Effect != EHordeEffect::Rooted)
+	{
+		// Gloerne og flammene er samme spor, bare av ulik alder.
+		TArray<FTrailPoint> All = Embers;
+		for (const FTrailPoint& Point : Points) { All.Add(Point); }
+		for (int32 Index = 0; Index < All.Num();)
+		{
+			Index = EffektFormPriv::ReadTrail(All, Index, Life, 0.15, Stops);
+			EffektFormPriv::DrawFireTrail(Mesh, Stops, Scale, Clock);
+		}
+		return;
+	}
 	for (int32 Index = 0; Index < Points.Num();)
 	{
-		Index = EffektFormPriv::ReadTrail(Points, Index, Life, Stops);
-		if (Effect == EHordeEffect::Rooted) { EffektFormPriv::DrawBloomTrail(Mesh, Stops, Scale); }
-		else { EffektFormPriv::DrawFireTrail(Mesh, Stops, Scale, Clock); }
+		Index = EffektFormPriv::ReadTrail(Points, Index, Life, 0.6, Stops);
+		EffektFormPriv::DrawBloomTrail(Mesh, Stops, Scale);
 	}
 }
 
@@ -620,7 +970,7 @@ void EffektForm::DrawBurst(FEffektMesh& Mesh, EHordeEffect Effect, const FVector
 	switch (Effect)
 	{
 	case EHordeEffect::Rooted: EffektFormPriv::DrawBloomBurst(Mesh, Middle, Radius, Rise, Fall, Age); break;
-	case EHordeEffect::Resonance: EffektFormPriv::DrawSoundBurst(Mesh, Middle, Radius, Rise, Fall, Age, Clock); break;
+	case EHordeEffect::Resonance: EffektFormPriv::DrawSoundBurst(Mesh, Middle, Radius, Rise, Fall, Clock); break;
 	default: EffektFormPriv::DrawFireBurst(Mesh, Middle, Radius, Rise, Fall, Age, Clock); break;
 	}
 }
@@ -649,4 +999,20 @@ void EffektForm::DrawFront(FEffektMesh& Mesh, const TArray<FMeadowFlame>& Flames
 		const double Size = Each.Strength * (1.0 - Lift);
 		DrawSpark(Mesh, Flame.Foot + (Flame.Lean + Wind * Lift) * (Flame.Tall * 0.8) + Up(Flame.Tall * (0.9 + 0.8 * Lift)), (Wind * 0.5 + Up(0.8)) * (26.0 * Size), 5.0 * Size);
 	}
+}
+
+void EffektForm::DrawComet(FEffektMesh& Mesh, int32 Frame)
+{
+	EffektFormPriv::DrawComet(Mesh, UE_DOUBLE_TWO_PI * Frame / CometFrames);
+}
+
+void EffektForm::DrawRoots(FEffektMesh& Mesh, bool bLarge)
+{
+	EffektFormPriv::DrawRoots(Mesh, bLarge);
+}
+
+void EffektForm::DrawShockwave(FEffektMesh& Mesh, int32 Frame)
+{
+	constexpr double Thin[WaveFrames] = { 1.0, 0.72, 0.42, 0.16 };
+	EffektFormPriv::DrawShockwave(Mesh, WaveRadius, Thin[FMath::Clamp(Frame, 0, WaveFrames - 1)]);
 }

@@ -602,7 +602,7 @@ void AAbilityManager::DrawForms()
 {
 	const FVector Eye = EffektFlate::GetEye(*GetWorld());
 	TrailForm.Begin(Eye);
-	EffektForm::DrawTrail(TrailForm, TrailEffect, Trail.GetPoints(), Trail.GetSettings().Life, TrailScale, Clock);
+	EffektForm::DrawTrail(TrailForm, TrailEffect, Trail.GetPoints(), Trail.GetEmbers(), Trail.GetSettings().Life, TrailScale, Clock);
 	if (TrailForm.HasShapes() || TrailMesh->IsVisible())
 	{
 		TrailForm.End();

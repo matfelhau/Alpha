@@ -8,3 +8,5 @@
 *.tga filter=lfs diff=lfs merge=lfs -text
 # Musepekeren er noen faa kB, og spillet trenger den ogsaa der LFS ikke er hentet.
 Content/Meny/Peker/*.png -filter -diff -merge -text
+# Det samme gjelder ikonene til valutaene.
+Content/Meny/Ikoner/*.png -filter -diff -merge -text

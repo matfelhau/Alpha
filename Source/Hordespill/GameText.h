@@ -587,6 +587,9 @@ namespace GameText
 	inline const TCHAR* const AboutCallouts = TEXT("Your character comments on what happens.");
 	inline const TCHAR* const AboutRings = TEXT("Rings at your feet fill up as your abilities get ready.");
 	inline const TCHAR* const AboutQuietHud = TEXT("Numbers and bars fade when no enemies are near.");
+	inline const TCHAR* const AboutReactions = TEXT("The name of a reaction jumps out when two elements meet.");
+	inline const TCHAR* const AboutBigPull = TEXT("All the EXP you pull in at once counts up as one big number.");
+	inline const TCHAR* const AboutNearMiss = TEXT("A flash and a rising tone when an enemy just misses you.");
 	inline const TCHAR* const AboutTextSize = TEXT("Text in the menus and on the cards.");
 	inline const TCHAR* const AboutMove = TEXT("Walk in any direction. Your basic attack fires on its own.");
 	inline const TCHAR* const AboutAbility = TEXT("Uses the ability when it is ready.");
@@ -786,7 +789,7 @@ namespace GameText
 	inline const TCHAR* const HarvestMoonText = TEXT("Every third Reap hits three times as hard.");
 	inline const TCHAR* const ChooseOne = TEXT("Choose one. The other is gone for this run.");
 	inline const TCHAR* const ChooseFusion = TEXT("Choose");
-	inline FString PowerupAtLevel(const FString& Powerup, int32 Level) { return FString::Printf(TEXT("%s, level %d"), *Powerup, Level); }
+	inline FString PowerupAtLevel(const FString& Powerup, int32 Reached) { return FString::Printf(TEXT("%s, level %d"), *Powerup, Reached); }
 	inline const TCHAR* const FusionPreview = TEXT("Preview");
 	inline const TCHAR* const PreviewNow = TEXT("Now");
 	inline const TCHAR* const NotNow = TEXT("Not now");
@@ -803,10 +806,10 @@ namespace GameText
 	// Rekkefoelgen og favorittene spilleren velger foer runden
 	// Bunken. Se Upgrades/CardDeck.h.
 	inline const TCHAR* const YourDeck = TEXT("Your Deck");
-	inline FString DeckCount(int32 Cards, int32 All) { return FString::Printf(TEXT("%d / %d"), Cards, All); }
+	inline FString DeckCount(int32 Chosen, int32 All) { return FString::Printf(TEXT("%d / %d"), Chosen, All); }
 	inline const TCHAR* const HintDeck = TEXT("In / out");
 	inline const TCHAR* const KeysAll = TEXT("W A S D");
-	inline FString DeckFull(int32 Least, int32 Powerups) { return FString::Printf(TEXT("Keep at least %d cards, and %d of them powerups with levels"), Least, Powerups); }
+	inline FString DeckFull(int32 Least, int32 LeastPowerups) { return FString::Printf(TEXT("Keep at least %d cards, and %d of them powerups with levels"), Least, LeastPowerups); }
 
 	inline const TCHAR* const CardPlan = TEXT("Card Plan");
 	inline const TCHAR* const AutoPick = TEXT("Auto Pick");
@@ -816,6 +819,15 @@ namespace GameText
 	inline const TCHAR* const PickedForYou = TEXT("Picked for you");
 	inline const TCHAR* const HintFavourite = TEXT("Favourite / switch");
 	inline const TCHAR* const HintReorder = TEXT("Move card up / down");
+
+	// Reglene foer Endless
+	inline const TCHAR* const MakeItHarder = TEXT("Make it harder");
+	inline const TCHAR* const TwiceTheHorde = TEXT("Twice the horde");
+	inline const TCHAR* const NoHealing = TEXT("No healing");
+	inline const TCHAR* const BossesComeEarly = TEXT("Bosses come early");
+	inline const TCHAR* const EveryoneIsFaster = TEXT("Everyone is faster");
+	inline FString BonusPercent(int32 Percent) { return FString::Printf(TEXT("+%d%%"), Percent); }
+	inline FString BonusStarlight(int32 Percent) { return BonusPercent(Percent) + TEXT(" Starlight"); }
 
 	inline const TCHAR* const SkipEntrance = TEXT("Press any key to skip");
 	inline const TCHAR* const Survive = TEXT("Survive the horde");

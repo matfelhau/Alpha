@@ -8,19 +8,46 @@
 #include "../Shop/HordeProgress.h"
 #include "StoryText.h"
 
+namespace StorySourcePriv
+{
+	/** Valgt paa kartet, eller 0. */
+	int32 ChosenNumber = 0;
+
+	FStoryBook GetBook(const UObject* World)
+	{
+		const UHordeProgress* Progress = UHordeProgress::Get(World);
+		return Progress ? Progress->GetStory() : FStoryBook();
+	}
+
+	FStoryChapterView MakeChapter(const FStoryBook& Book, int32 Chapter)
+	{
+		FStoryChapterView View = FStoryChapterView::Make(Book, Chapter);
+		if (const FHordeCharacter* Reward = UHordeRoster::Get().Find(View.RewardId))
+		{
+			View.RewardName = Reward->Name;
+			View.RewardElement = MenyFigurer::GetElementName(Reward->Element);
+			View.RewardTint = MenyFigurer::GetTint(Reward->Element);
+		}
+		return View;
+	}
+}
+
 FStoryChapterView StorySource::GetChapter(const UObject* World)
 {
-	const UHordeProgress* Progress = UHordeProgress::Get(World);
-	const FStoryBook Book = Progress ? Progress->GetStory() : FStoryBook();
-	FStoryChapterView View = FStoryChapterView::Make(Book, Book.GetCurrentChapter());
-	if (const FHordeCharacter* Reward = UHordeRoster::Get().Find(View.RewardId))
-	{
-		View.RewardName = Reward->Name;
-		View.RewardElement = MenyFigurer::GetElementName(Reward->Element);
-		View.RewardTint = MenyFigurer::GetTint(Reward->Element);
-	}
-	return View;
+	const FStoryBook Book = StorySourcePriv::GetBook(World);
+	return StorySourcePriv::MakeChapter(Book, Book.GetCurrentChapter());
 }
+
+FStoryChapterView StorySource::GetChosenChapter(const UObject* World)
+{
+	const FStoryBook Book = StorySourcePriv::GetBook(World);
+	const int32 Chosen = StorySourcePriv::ChosenNumber - 1;
+	return StorySourcePriv::MakeChapter(Book, Book.IsOpen(Chosen, 0) ? Chosen : Book.GetCurrentChapter());
+}
+
+void StorySource::ShowChapter(int32 Number) { StorySourcePriv::ChosenNumber = Number; }
+
+FStoryMapView StorySource::GetMap(const UObject* World) { return FStoryMapView::Make(StorySourcePriv::GetBook(World)); }
 
 FEndlessView StorySource::GetEndless(const UObject* World)
 {

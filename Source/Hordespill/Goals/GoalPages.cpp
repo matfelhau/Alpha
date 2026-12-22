@@ -140,7 +140,7 @@ namespace
 			const AHordeManager* Horde = Source.GameMode.GetHorde();
 			bShown = Keeper && Horde && !Source.Ildri.IsAutopilot() && !Source.GameMode.GetTraining();
 			if (!bShown) { return; }
-			bStory = Source.GameMode.GetStory() != nullptr;
+			bStory = !Source.GameMode.IsEndless();
 			const float Now = Source.GameMode.GetRunTime();
 			if (Now < Time || !bStarted)
 			{

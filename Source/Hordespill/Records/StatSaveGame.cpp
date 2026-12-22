@@ -53,9 +53,22 @@ FRunHistory FStatStore::Read()
 	KeepCopies();
 	if (!Save) { return FRunHistory(); }
 	FRunHistory History{ Save->Records, Save->Stats };
+	Recover(History, Save->Version);
 	History.Records.Limit();
 	History.Stats.Limit();
 	return History;
+}
+
+void FStatStore::Recover(FRunHistory& History, int32 Version) const
+{
+	for (int32 Newer = UStatSaveGame::CurrentVersion; Newer >= UStatSaveGame::FirstRush && Version < UStatSaveGame::FirstRush; --Newer)
+	{
+		const UStatSaveGame* Kept = Load(UStatSaveGame::GetNewer(Slot, Newer));
+		if (!Kept) { continue; }
+		UE_LOG(LogStatSave, Display, TEXT("Boss Rush i %s er hentet fra kopien."), *Slot);
+		History.Records.Rush.Merge(Kept->Records.Rush);
+		return;
+	}
 }
 
 bool FStatStore::Write(const FRunHistory& History, int32 Version)

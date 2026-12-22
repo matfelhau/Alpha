@@ -38,6 +38,12 @@ struct FHordePlan
 	/** Uten de faste bossene: denne kommer en gang, saa mange sekunder ut i runden. Count gir ingen. */
 	EHordeKind Boss = EHordeKind::Count;
 	float BossTime = 5.f;
+	/** false gir bare bossene: ingen horde, moenstre eller Danger Level. */
+	bool bHorde = true;
+	/** Uten de faste bossene: disse kommer etter hverandre i stedet for Boss. Den foerste kommer ved BossTime. */
+	TArray<EHordeKind> Queue;
+	/** Sekunder fra en i koeen faller til den neste er her. */
+	float QueuePause = 9.f;
 };
 
 /** Hvilke trinn horden er kommet til. Ren C++. */

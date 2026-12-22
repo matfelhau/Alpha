@@ -82,7 +82,7 @@ void FBossSim::Reset(int32 Seed)
 	Number = 0;
 	bOnceDone = false;
 	bInvited = false;
-	NextTime = bRepeat ? RepeatTime : FirstTime;
+	NextTime = Queue.Num() > 0 ? QueueFirst : bRepeat ? RepeatTime : FirstTime;
 	AnnounceAge = -1.f;
 	AnnounceKind = EHordeKind::Count;
 }
@@ -92,7 +92,7 @@ void FBossSim::Force(EHordeKind Kind, float Seconds)
 	if (!EnemyKinds::IsBoss(Kind)) { return; }
 	FirstKind = Kind;
 	FirstTime = FMath::Max(0.f, Seconds);
-	if (!bRepeat && Number == 0 && !View.IsActive()) { NextTime = FirstTime; }
+	if (!bRepeat && Queue.Num() == 0 && Number == 0 && !View.IsActive()) { NextTime = FirstTime; }
 }
 
 void FBossSim::Invite(EHordeKind Kind, int32 Round, float RunTime, const FVector2f& Other)
@@ -117,6 +117,7 @@ void FBossSim::Hold(float RunTime)
 
 EHordeKind FBossSim::GetKind(int32 Which) const
 {
+	if (Queue.Num() > 0) { return Queue.IsValidIndex(Which) ? Queue[Which] : EHordeKind::Count; }
 	if (bOnceDone) { return EHordeKind::Count; }
 	if (bRepeat) { return RepeatKind; }
 	return Which % 2 == 0 ? FirstKind : EnemyKinds::OtherBoss(FirstKind);
@@ -205,7 +206,7 @@ void FBossSim::TryArrive(float DeltaSeconds, float RunTime, const FVector2f& Pla
 	View = FBossView();
 	View.Kind = Kind;
 	View.Slot = State.Slot;
-	View.Round = Number / 2;
+	View.Round = Queue.Num() > 0 ? 0 : Number / 2;
 	State.MaxHealth *= BreakRules::BossHealth * (1.f + HealthPerRound * static_cast<float>(View.Round));
 	State.Health = State.MaxHealth;
 	State.Facing = (Player - Point).GetSafeNormal();
@@ -272,7 +273,8 @@ void FBossSim::Step(float DeltaSeconds, float RunTime, const FVector2f& Player, 
 		AnnounceAge = -1.f;
 		++Number;
 		bOnceDone = bOnce;
-		NextTime = bRepeat ? RunTime + RepeatTime + BossTuning::AnnounceTime : FMath::Max(GetPlannedTime(Number), RunTime + BossTuning::Rest);
+		if (Queue.Num() > 0) { NextTime = RunTime + QueuePause; }
+		else { NextTime = bRepeat ? RunTime + RepeatTime + BossTuning::AnnounceTime : FMath::Max(GetPlannedTime(Number), RunTime + BossTuning::Rest); }
 	}
 	if (!View.IsActive())
 	{

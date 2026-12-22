@@ -61,7 +61,7 @@ namespace StoryPagesPriv
 		{
 			if (!Owner.IsValid() || (Mode == 1 && !bOpen)) { return; }
 			Last = Mode;
-			Owner->OpenPage(Mode == 0 ? StoryPages::Chapter : Mode == 1 ? StoryPages::Endless : StoryPages::Training);
+			Owner->OpenPage(Mode == 0 ? StoryPages::Map : Mode == 1 ? StoryPages::Endless : StoryPages::Training);
 		};
 		return SNew(SHomeSide)
 			.Keys([Marked, Open](const FKeyEvent& Event)
@@ -105,7 +105,7 @@ namespace StoryPagesPriv
 	{
 		const FOwner Owner(&Menu);
 		const TSharedRef<FChapterPage> Page = MakeShared<FChapterPage>();
-		Page->View = StorySource::GetChapter(&Menu);
+		Page->View = StorySource::GetChosenChapter(&Menu);
 		Page->Marked = Page->View.GetNext();
 		Page->Opened = FPlatformTime::Seconds();
 		// En gang for hvert kapittel, og bare foer den foerste runden er klart.
@@ -216,7 +216,13 @@ namespace StoryPagesPriv
 		const TSharedRef<FSlateBrush> Starlight = GoalDrawing::MakeStarlight();
 		const TSharedRef<int32> Marked = MakeShared<int32>(0);
 		const double Opened = FPlatformTime::Seconds();
-		auto Leave = [Owner](int32 Choice) { if (Owner.IsValid()) { Owner->LeaveRun(Choice == 0 ? StoryPages::Chapter : FName()); } };
+		auto Leave = [Owner](int32 Choice)
+		{
+			if (!Owner.IsValid()) { return; }
+			// Var kapitlet ferdig, gaar Continue til det neste.
+			StorySource::ShowChapter(0);
+			Owner->LeaveRun(Choice == 0 ? StoryPages::Chapter : FName());
+		};
 		return SNew(SHomeSide)
 			.Keys([Marked, Leave](const FKeyEvent& Event)
 			{

@@ -35,7 +35,7 @@ public:
 	bool IsAlive() const { return Health > 0.f; }
 	float GetHealth() const { return Health; }
 	float GetMaxHealth() const;
-	/** Fyller paa liv, aldri over fullt og aldri etter doeden. */
+	/** Fyller paa liv, aldri over fullt og aldri etter doeden. Gjoer ingenting i Boss Rush. */
 	void Heal(float Amount);
 	/** Flytter kameraet uten aa gli, ogsaa mens runden staar stille. */
 	void SnapCamera() { TickCamera(0.f, true); }
