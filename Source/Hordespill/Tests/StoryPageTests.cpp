@@ -99,7 +99,10 @@ bool FStoryPageMouseTest::RunTest(const FString&)
 	using namespace StoryDrawing;
 	TestEqual(TEXT("Story"), FindPlay(FVector2f(400.f, 500.f)), 0);
 	TestEqual(TEXT("Endless"), FindPlay(FVector2f(1200.f, 100.f)), 1);
-	TestEqual(TEXT("Under Endless er det tomt"), FindPlay(FVector2f(1200.f, 500.f)), static_cast<int32>(INDEX_NONE));
+	TestEqual(TEXT("Training Ground"), FindPlay(FVector2f(1200.f, 400.f)), 2);
+	TestEqual(TEXT("Under er det tomt"), FindPlay(FVector2f(1200.f, 600.f)), static_cast<int32>(INDEX_NONE));
+	TestTrue(TEXT("Opp og ned gaar gjennom alle tre"), MovePlay(0, 0, 1) == 1 && MovePlay(1, 0, 1) == 2 && MovePlay(2, 0, 1) == 2 && MovePlay(0, 0, -1) == 0);
+	TestTrue(TEXT("Til siden"), MovePlay(0, 1, 0) == 1 && MovePlay(2, 1, 0) == 2 && MovePlay(2, -1, 0) == 0);
 	TestEqual(TEXT("Andre runde"), FindChapter(FVector2f(500.f, 580.f), 4), 1);
 	TestEqual(TEXT("Start"), FindChapter(FVector2f(300.f, 980.f), 4), StartPart);
 	TestEqual(TEXT("Mellom rundene"), FindChapter(FVector2f(500.f, 514.f), 4), static_cast<int32>(INDEX_NONE));

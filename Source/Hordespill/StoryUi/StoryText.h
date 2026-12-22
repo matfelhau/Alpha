@@ -8,6 +8,8 @@ namespace StoryText
 	inline const TCHAR* const Story = TEXT("Story");
 	inline const TCHAR* const Endless = TEXT("Endless");
 	inline const TCHAR* const EndlessLine = TEXT("No end. How long can you last?");
+	inline const TCHAR* const Training = TEXT("Training Ground");
+	inline const TCHAR* const TrainingLine = TEXT("Try characters and abilities");
 	inline const TCHAR* const FinishFirst = TEXT("Finish Chapter 1");
 	inline const TCHAR* const NoBest = TEXT("No runs yet");
 	inline const TCHAR* const YourBest = TEXT("Your best");

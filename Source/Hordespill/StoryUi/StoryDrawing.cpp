@@ -102,6 +102,25 @@ namespace StoryDrawingPriv
 		return { Title.Left(Cut), Title.Mid(Cut + 1) };
 	}
 
+	constexpr float ModeLeft = StoryDrawing::StoryWidth + 40.f;
+	constexpr float ModeHeight = 230.f;
+	constexpr float TrainingTop = ModeHeight + 40.f;
+
+	/** Et av de smaa feltene til hoeyre paa Play. */
+	void DrawMode(const FPen& Pen, float Top, const FString& Name, const FString& Line, bool bOpen, bool bMarked, const FSlateBrush* Picture)
+	{
+		const FVector2f Corner(ModeLeft, Top);
+		const FVector2f Size(StoryDrawing::PlayWidth - ModeLeft, ModeHeight);
+		DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, Corner, Size, Ink(0.9f * Pen.Fade));
+		DrawPicture(Above(Pen, 1), Picture, Corner, Size, bOpen ? 1.f : 0.3f);
+		Shade(Above(Pen, 2), Corner.X, Corner.Y, Size.X * 0.7f, Size.Y, 0.95f, 0.f, true);
+		DrawFrame(Above(Pen, 3), Corner, Size, bMarked ? 4.f : 1.5f, Gold(bMarked ? 1.f : 0.5f));
+		const FPen Over = Above(Pen, 4);
+		Put(Over, Name, Heading(47.f, 10), Corner.X + 42.f, Corner.Y + 88.f, EAlign::Left, bMarked ? Gold() : Cream(bOpen ? 1.f : 0.75f));
+		Put(Over, Line, Body(22.5f, EWeight::Medium), Corner.X + 43.f, Corner.Y + 160.f, EAlign::Left, bOpen ? Gold() : Cream(0.75f));
+		if (!bOpen) { GoalDrawing::DrawBadge(Over, TEXT("Lock"), FVector2f(Corner.X + Size.X - 100.f, Corner.Y + Size.Y * 0.5f), 60.f, Gold(), false); }
+	}
+
 	/** Portrettet er kvadratisk, saa det vises i en ramme. Uten bilde staar bare navnet der. */
 	void DrawJoins(const FPen& Pen, const FStoryChapterView& View, const FSlateBrush* Portrait)
 	{
@@ -123,7 +142,7 @@ namespace StoryDrawingPriv
 
 using namespace StoryDrawingPriv;
 
-void StoryDrawing::DrawPlay(const FPen& Pen, const FPlayView& View, const FSlateBrush* StoryPicture, const FSlateBrush* EndlessPicture)
+void StoryDrawing::DrawPlay(const FPen& Pen, const FPlayView& View, const FSlateBrush* StoryPicture, const FSlateBrush* EndlessPicture, const FSlateBrush* TrainingPicture)
 {
 	// Story
 	const FVector2f Big(StoryWidth, PlayHeight);
@@ -139,24 +158,22 @@ void StoryDrawing::DrawPlay(const FPen& Pen, const FPlayView& View, const FSlate
 	Put(Over, Chapter, GoalDrawing::Fit(Chapter, Body(28.f, EWeight::Medium), Big.X - 96.f), 49.f, 616.f, EAlign::Left, Cream());
 	GoalDrawing::DrawProgress(Over, FVector2f(48.f, 662.f), FVector2f(Big.X - 96.f, 12.f), View.Chapter.GetProgress(), Gold());
 
-	// Endless
-	const float Left = StoryWidth + 40.f;
-	const FVector2f Small(PlayWidth - Left, EndlessHeight);
-	const bool bEndless = View.Marked == 1;
-	DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Left, 0.f), Small, Ink(0.9f * Pen.Fade));
-	DrawPicture(Above(Pen, 1), EndlessPicture, FVector2f(Left, 0.f), Small, View.bEndlessOpen ? 1.f : 0.3f);
-	Shade(Above(Pen, 2), Left, 0.f, Small.X * 0.7f, Small.Y, 0.95f, 0.f, true);
-	DrawFrame(Above(Pen, 3), FVector2f(Left, 0.f), Small, bEndless ? 4.f : 1.5f, Gold(bEndless ? 1.f : 0.5f));
-	Put(Over, StoryText::Endless, Heading(47.f, 10), Left + 42.f, 88.f, EAlign::Left, bEndless ? Gold() : Cream(View.bEndlessOpen ? 1.f : 0.75f));
 	const FString Best = !View.bEndlessOpen ? FString(StoryText::FinishFirst) : View.Best > 0.f ? StoryText::Best(View.Best) : FString(StoryText::NoBest);
-	Put(Over, Best, Body(22.5f, EWeight::Medium), Left + 43.f, 160.f, EAlign::Left, View.bEndlessOpen ? Gold() : Cream(0.75f));
-	if (!View.bEndlessOpen) { GoalDrawing::DrawBadge(Over, TEXT("Lock"), FVector2f(PlayWidth - 100.f, Small.Y * 0.5f), 60.f, Gold(), false); }
+	DrawMode(Pen, 0.f, StoryText::Endless, Best, View.bEndlessOpen, View.Marked == 1, EndlessPicture);
+	DrawMode(Pen, TrainingTop, StoryText::Training, StoryText::TrainingLine, true, View.Marked == 2, TrainingPicture);
 }
 
 int32 StoryDrawing::FindPlay(const FVector2f& Place)
 {
 	if (IsInside(Place, 0.f, 0.f, StoryWidth, PlayHeight)) { return 0; }
-	return IsInside(Place, StoryWidth + 40.f, 0.f, PlayWidth - StoryWidth - 40.f, EndlessHeight) ? 1 : INDEX_NONE;
+	if (IsInside(Place, ModeLeft, 0.f, PlayWidth - ModeLeft, ModeHeight)) { return 1; }
+	return IsInside(Place, ModeLeft, TrainingTop, PlayWidth - ModeLeft, ModeHeight) ? 2 : INDEX_NONE;
+}
+
+int32 StoryDrawing::MovePlay(int32 From, int32 Across, int32 Down)
+{
+	if (Across != 0) { return Across < 0 ? 0 : FMath::Max(From, 1); }
+	return FMath::Clamp(From + Down, 0, 2);
 }
 
 void StoryDrawing::DrawChapter(const FPen& Pen, const FStoryChapterView& View, int32 Marked, const FSlateBrush* Picture, const FSlateBrush* Portrait)

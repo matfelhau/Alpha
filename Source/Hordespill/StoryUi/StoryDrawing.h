@@ -14,16 +14,17 @@ namespace StoryDrawing
 		FStoryChapterView Chapter;
 		float Best = 0.f;
 		bool bEndlessOpen = false;
-		/** 0 er Story, 1 er Endless. */
+		/** 0 er Story, 1 er Endless og 2 er Training Ground. */
 		int32 Marked = 0;
 	};
 	inline constexpr float PlayWidth = 1660.f;
 	inline constexpr float PlayHeight = 720.f;
 	inline constexpr float StoryWidth = 840.f;
-	inline constexpr float EndlessHeight = 230.f;
-	void DrawPlay(const RundeTegning::FPen& Pen, const FPlayView& View, const FSlateBrush* StoryPicture, const FSlateBrush* EndlessPicture);
-	/** 0, 1 eller INDEX_NONE. */
+	void DrawPlay(const RundeTegning::FPen& Pen, const FPlayView& View, const FSlateBrush* StoryPicture, const FSlateBrush* EndlessPicture, const FSlateBrush* TrainingPicture);
+	/** 0 til 2, eller INDEX_NONE. */
 	int32 FindPlay(const FVector2f& Place);
+	/** Story staar til venstre, og de to andre under hverandre til hoeyre. */
+	int32 MovePlay(int32 From, int32 Across, int32 Down);
 
 	/** Hele skjermen, med Start under rundene. */
 	void DrawChapter(const RundeTegning::FPen& Pen, const FStoryChapterView& View, int32 Marked, const FSlateBrush* Picture, const FSlateBrush* Portrait);

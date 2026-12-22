@@ -55,20 +55,21 @@ namespace StoryPagesPriv
 		View.bEndlessOpen = StorySource::IsEndlessOpen(&Menu);
 		// Huskes til neste gang siden aapnes.
 		static int32 Last = 0;
-		if (!View.bEndlessOpen) { Last = 0; }
+		if (!View.bEndlessOpen && Last == 1) { Last = 0; }
 		const TSharedRef<int32> Marked = MakeShared<int32>(Last);
 		auto Open = [Owner, bOpen = View.bEndlessOpen](int32 Mode)
 		{
 			if (!Owner.IsValid() || (Mode == 1 && !bOpen)) { return; }
 			Last = Mode;
-			Owner->OpenPage(Mode == 1 ? StoryPages::Endless : StoryPages::Chapter);
+			Owner->OpenPage(Mode == 0 ? StoryPages::Chapter : Mode == 1 ? StoryPages::Endless : StoryPages::Training);
 		};
 		return SNew(SHomeSide)
 			.Keys([Marked, Open](const FKeyEvent& Event)
 			{
 				const FKey Key = Event.GetKey();
-				if (HomeKeys::IsLeft(Key) || HomeKeys::IsUp(Key)) { *Marked = 0; return true; }
-				if (HomeKeys::IsRight(Key) || HomeKeys::IsDown(Key)) { *Marked = 1; return true; }
+				const int32 Across = HomeKeys::IsRight(Key) ? 1 : HomeKeys::IsLeft(Key) ? -1 : 0;
+				const int32 Down = HomeKeys::IsDown(Key) ? 1 : HomeKeys::IsUp(Key) ? -1 : 0;
+				if (Across != 0 || Down != 0) { *Marked = StoryDrawing::MovePlay(*Marked, Across, Down); return true; }
 				if (!HomeKeys::IsConfirm(Key)) { return false; }
 				if (!Event.IsRepeat()) { Open(*Marked); }
 				return true;
@@ -80,7 +81,7 @@ namespace StoryPagesPriv
 						{
 							StoryDrawing::FPlayView Now = View;
 							Now.Marked = *Marked;
-							StoryDrawing::DrawPlay(Pen, Now, HomePictures::FindStory(TEXT("play_story")), HomePictures::FindStory(TEXT("play_endless")));
+							StoryDrawing::DrawPlay(Pen, Now, HomePictures::FindStory(TEXT("play_story")), HomePictures::FindStory(TEXT("play_endless")), HomePictures::FindStory(TEXT("play_training")));
 						})
 						.Find(&StoryDrawing::FindPlay)
 						.Press([Marked, Open](int32 Mode) { *Marked = Mode; Open(Mode); }),
@@ -333,5 +334,6 @@ namespace StoryPagesPriv
 	const TMeldt<FMenyBilde> PhotoPlayModes(MakePhoto(TEXT("40_play"), StoryPages::Play));
 	const TMeldt<FMenyBilde> PhotoChapterTitle(MakePhoto(TEXT("41_chapter_title"), StoryPages::Chapter));
 	const TMeldt<FMenyBilde> PhotoEndlessPage(MakePhoto(TEXT("42_endless"), StoryPages::Endless));
+	const TMeldt<FMenyBilde> PhotoTraining(MakePhoto(TEXT("44_training"), StoryPages::Training));
 	const TMeldt<FMenyBilde> PhotoChapterPage(MakePhoto(TEXT("43_chapter"), StoryPages::Chapter));
 }
