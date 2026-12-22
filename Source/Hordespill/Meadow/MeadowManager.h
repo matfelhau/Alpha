@@ -41,12 +41,25 @@ protected:
 private:
 	/** Fiender som staar i ilden, faar Burning. */
 	void BurnEnemies(AHordeManager& Horde) const;
+	/** Varslene fra fiendene skal synes over ilden. Leses en gang per rute. */
+	void FindWarnings(const AHordeManager& Horde);
+	/** Hvor mye ilden her skal synes, 0..1. Lav der en Lancer sikter, og dempet under bosskamper. */
+	float GetShown(const FVector2f& Position) const;
 	void DrawFlames(const FVector2f& Player);
 	/** Sender rutene til materialene og blomstene. Roed er brent gress, groenn er gloed. */
 	void SendTexture();
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ConeMesh;
 	UPROPERTY() TObjectPtr<UTexture2D> Texture;
+
+	/** Strekket en fiende sikter langs. */
+	struct FLane
+	{
+		FVector2f Start = FVector2f(0.f, 0.f);
+		FVector2f Way = FVector2f(0.f, 0.f);
+	};
+	TArray<FLane> Lanes;
+	float Calm = 1.f;
 
 	FInstancePool Cones;
 	FMeadowSim Sim;

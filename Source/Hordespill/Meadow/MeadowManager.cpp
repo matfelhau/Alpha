@@ -3,6 +3,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/Texture2D.h"
+#include "Fiender/MonsterSim.h"
 #include "HordeGameMode.h"
 #include "HordeManager.h"
 #include "HordespillTypes.h"
@@ -21,6 +22,9 @@ namespace MeadowLook
 	/** Flammene er lavere enn en vanlig fiende, og helt lave ved spilleren. */
 	constexpr double FlameHeight = 44.0;
 	constexpr double PlayerClear = 170.0;
+	/** Saa bredt felt rundt et varsel holdes fritt for flammer. */
+	constexpr float LaneClear = 130.f;
+	constexpr float BossCalm = 0.5f;
 }
 
 AMeadowManager::AMeadowManager()
@@ -93,6 +97,7 @@ void AMeadowManager::Tick(float DeltaSeconds)
 		BurnClock = 0.f;
 		if (!GameMode->IsRunOver()) { BurnEnemies(*Horde); }
 	}
+	FindWarnings(*Horde);
 	DrawFlames(FVector2f(FVector2D(Ildri->GetActorLocation())));
 
 	TextureClock += DeltaSeconds;
@@ -109,6 +114,33 @@ void AMeadowManager::BurnEnemies(AHordeManager& Horde) const
 	}
 }
 
+void AMeadowManager::FindWarnings(const AHordeManager& Horde)
+{
+	Lanes.Reset();
+	Calm = 1.f;
+	if (Sim.GetBurningCount() == 0) { return; }
+	const FHordeSim& Enemies = Horde.GetSim();
+	for (const EHordeKind Boss : { EHordeKind::Bellwether, EHordeKind::MotherLantern })
+	{
+		if (Enemies.GetAliveCount(Boss) > 0) { Calm = MeadowLook::BossCalm; }
+	}
+	if (Enemies.GetAliveCount(EHordeKind::Lancer) == 0) { return; }
+	for (int32 Index = 0; Index < Enemies.Num(); ++Index)
+	{
+		const FHordeEnemyState& State = Enemies.GetState(Index);
+		if (State.Kind == EHordeKind::Lancer && Enemies.IsAlive(Index) && FMonsterSim::IsAiming(State)) { Lanes.Add({ Enemies.GetPosition(Index), State.Aim }); }
+	}
+}
+
+float AMeadowManager::GetShown(const FVector2f& Position) const
+{
+	for (const FLane& Lane : Lanes)
+	{
+		if (FMeadowSim::DistanceToLane(Position, Lane.Start, Lane.Way) < MeadowLook::LaneClear) { return 0.f; }
+	}
+	return Calm;
+}
+
 void AMeadowManager::DrawFlames(const FVector2f& Player)
 {
 	// Gyllen og svakere enn Trail og Burning, saa evnene og fiendene er det som lyser mest.
@@ -117,9 +149,10 @@ void AMeadowManager::DrawFlames(const FVector2f& Player)
 	Cones.Begin();
 	for (const int32 Cell : Sim.GetActive())
 	{
-		const float Flame = Sim.GetFlame(Cell);
-		if (Flame <= 0.02f) { continue; }
+		if (Sim.GetFlame(Cell) <= 0.02f) { continue; }
 		const FVector2f Center = FMeadowSim::CellCenter(Cell);
+		const float Flame = Sim.GetFlame(Cell) * GetShown(Center);
+		if (Flame <= 0.02f) { continue; }
 		const double Near = FMath::Clamp(FVector2f::Distance(Center, Player) / MeadowLook::PlayerClear, 0.3, 1.0);
 		for (int32 Part = 0; Part < MeadowLook::ConesPerCell; ++Part)
 		{
@@ -130,7 +163,7 @@ void AMeadowManager::DrawFlames(const FVector2f& Player)
 			const double Tall = MeadowLook::FlameHeight * (0.65 + 0.5 * Seed) * Flame * Near * Flicker;
 			const double Wide = 28.0 * FMath::Sqrt(Flame) * (0.7 + 0.5 * Seed);
 			const bool bInner = Part == 0;
-			const FVector Foot = FVector(Center.X, Center.Y, 0.0) + ElementLook::Around(Angle, 36.0, 0.0);
+			const FVector Foot = FVector(Center.X, Center.Y, 0.0) + ElementLook::Around(Angle, 12.0 + 48.0 * FMath::Frac(Seed * 7.31), 0.0);
 			Cones.Push(Foot + FVector(0.0, 0.0, Tall * 0.5), FVector(Wide, Wide, Tall), ElementLook::LeanOut(0.64, 0.22 + 0.1 * FMath::Sin(Clock * 4.0 + Cell)), bInner ? Inner : Outer, bInner ? 0.8f : 0.5f);
 		}
 	}
@@ -151,7 +184,7 @@ void AMeadowManager::SendTexture()
 		for (const int32 Cell : Sim.GetActive())
 		{
 			Pixels[Cell].R = static_cast<uint8>(FMath::RoundToInt32(Sim.GetBurnt(Cell) * 255.f));
-			Pixels[Cell].G = static_cast<uint8>(FMath::RoundToInt32(Sim.GetFlame(Cell) * 255.f));
+			Pixels[Cell].G = static_cast<uint8>(FMath::RoundToInt32(Sim.GetFlame(Cell) * GetShown(FMeadowSim::CellCenter(Cell)) * 255.f));
 		}
 	}
 	if (const AHordeGameMode* GameMode = AHordeGameMode::Get(this))

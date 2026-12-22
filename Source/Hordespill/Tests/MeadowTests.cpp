@@ -100,6 +100,30 @@ bool FMeadowBareTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMeadowWideTest, "Hordespill.Eng.EnStorSirkelBrennerUtover", MeadowTest::Flags)
+bool FMeadowWideTest::RunTest(const FString& Parameters)
+{
+	using namespace MeadowTest;
+	FMeadowSim Sim = MakeMeadow();
+	const int32 Lit = Sim.Ignite(Middle, 420.f, 0);
+	TestTrue(TEXT("det meste tar fyr, men ikke alt"), Lit > 25 && Lit < 54);
+	Run(Sim, 0.3f);
+	float Inside = 0.f;
+	float Outside = 0.f;
+	for (const int32 Cell : Sim.GetActive())
+	{
+		const float Distance = FMath::Sqrt(FVector2f::DistSquared(FMeadowSim::CellCenter(Cell), Middle));
+		if (Distance < 150.f) { Inside = FMath::Max(Inside, Sim.GetFlame(Cell)); }
+		if (Distance > 380.f) { Outside = FMath::Max(Outside, Sim.GetFlame(Cell)); }
+		TestTrue(TEXT("aldri negativ foer flammene kommer"), Sim.GetBurnt(Cell) >= 0.f && Sim.GetFlame(Cell) >= 0.f);
+	}
+	TestTrue(TEXT("innerst brenner foerst"), Inside > Outside);
+
+	TestEqual(TEXT("midt paa strekket"), FMeadowSim::DistanceToLane(FVector2f(50.f, 30.f), FVector2f(0.f, 0.f), FVector2f(100.f, 0.f)), 30.f);
+	TestEqual(TEXT("forbi enden"), FMeadowSim::DistanceToLane(FVector2f(140.f, 0.f), FVector2f(0.f, 0.f), FVector2f(100.f, 0.f)), 40.f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMeadowLimitTest, "Hordespill.Eng.TaketHolder", MeadowTest::Flags)
 bool FMeadowLimitTest::RunTest(const FString& Parameters)
 {

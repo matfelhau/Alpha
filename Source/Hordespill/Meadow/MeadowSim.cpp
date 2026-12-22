@@ -48,6 +48,14 @@ FVector2f FMeadowSim::CellCenter(int32 Cell)
 	return FVector2f((Cell % GridSize + 0.5f) * CellSize - HalfSize, (Cell / GridSize + 0.5f) * CellSize - HalfSize);
 }
 
+float FMeadowSim::DistanceToLane(const FVector2f& Position, const FVector2f& Start, const FVector2f& Way)
+{
+	const FVector2f Offset = Position - Start;
+	const float LengthSquared = FMath::Max(Way.X * Way.X + Way.Y * Way.Y, 1.f);
+	const float Along = FMath::Clamp((Offset.X * Way.X + Offset.Y * Way.Y) / LengthSquared, 0.f, 1.f);
+	return FMath::Sqrt(FVector2f::DistSquared(Offset, FVector2f(Way.X * Along, Way.Y * Along)));
+}
+
 bool FMeadowSim::IsBurning(const FVector2f& Position) const
 {
 	const int32 Cell = CellAt(Position);
@@ -73,13 +81,13 @@ float FMeadowSim::GetFlame(int32 Cell) const
 	return FMath::Clamp(FMath::Min(At.Time / 0.25f, (Meadow::BurnTime - At.Time) / 0.7f), 0.f, 1.f);
 }
 
-bool FMeadowSim::Light(int32 Cell, int32 Heat, int32 Limit)
+bool FMeadowSim::Light(int32 Cell, int32 Heat, int32 Limit, float Delay)
 {
 	FCell& At = Cells[Cell];
 	if (At.Stage != EStage::Grass || BurningCount >= Limit) { return false; }
 	At.Stage = EStage::Burning;
 	// Litt ulik start, saa ruter som tennes sammen, ikke brenner i takt.
-	At.Time = Random.FRandRange(0.f, 0.2f);
+	At.Time = Random.FRandRange(0.f, 0.2f) - Delay;
 	At.Heat = static_cast<uint8>(FMath::Clamp(Heat, 0, 255));
 	At.bSpread = false;
 	++BurningCount;
@@ -103,7 +111,9 @@ int32 FMeadowSim::Ignite(const FVector2f& Center, float Radius, int32 Heat)
 		for (int32 X = MinX; X <= MaxX; ++X)
 		{
 			const int32 Cell = Y * GridSize + X;
-			if (FVector2f::DistSquared(CellCenter(Cell), Center) <= Radius * Radius && Light(Cell, Heat, MaxBurning)) { ++Lit; }
+			const float Distance = FMath::Sqrt(FVector2f::DistSquared(CellCenter(Cell), Center));
+			if (Distance > Radius || (Radius > WideRadius && Random.FRand() > WideShare)) { continue; }
+			if (Light(Cell, Heat, MaxBurning, Distance / RollSpeed)) { ++Lit; }
 		}
 	}
 	return Lit;

@@ -14,10 +14,14 @@ namespace Meadow
 
 	/** Saa lenge brenner en rute, og saa lenge er gresset borte foer det vokser fram igjen. */
 	inline constexpr float BurnTime = 2.0f;
-	inline constexpr float AshTime = 14.f;
+	inline constexpr float AshTime = 10.f;
 	inline constexpr float GrowTime = 4.f;
 	/** Fra en rute tar fyr til naboene kan ta fyr. */
 	inline constexpr float SpreadDelay = 0.45f;
+	/** Store sirkler tar fyr innenfra og utover, cm per sekund, og noen ruter hoppes over saa kanten ikke blir en sirkel. */
+	inline constexpr float RollSpeed = 900.f;
+	inline constexpr float WideRadius = 200.f;
+	inline constexpr float WideShare = 0.72f;
 	/** Sjansen for hver nabo rett i vinden. Mot vinden er den mindre. */
 	inline constexpr float SpreadChance = 0.85f;
 	inline constexpr float SpreadAgainstWind = 0.3f;
@@ -65,6 +69,8 @@ public:
 	/** INDEX_NONE utenfor rutenettet. */
 	static int32 CellAt(const FVector2f& Position);
 	static FVector2f CellCenter(int32 Cell);
+	/** Avstand til strekket fra Start til Start + Way. */
+	static float DistanceToLane(const FVector2f& Position, const FVector2f& Start, const FVector2f& Way);
 
 private:
 	struct FCell
@@ -75,7 +81,8 @@ private:
 		bool bSpread = false;
 	};
 
-	bool Light(int32 Cell, int32 Heat, int32 Limit);
+	/** Delay er sekunder til flammene kommer. */
+	bool Light(int32 Cell, int32 Heat, int32 Limit, float Delay = 0.f);
 	void Spread(int32 Cell);
 
 	TArray<FCell> Cells;
