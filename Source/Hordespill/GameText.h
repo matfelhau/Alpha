@@ -306,7 +306,7 @@ namespace GameText
 	inline const TCHAR* const LanternDustText = TEXT("Soft light drifts around you and hurts enemies that come close");
 	inline FString DrySummerText(int32 Percent) { return FString::Printf(TEXT("Wildfire catches flowers %d%% further away"), Percent); }
 	inline FString CardOnlyFor(const TCHAR* Character) { return FString::Printf(TEXT("%s only"), Character); }
-	inline FString CardFrom(const TCHAR* Boss) { return FString::Printf(TEXT("From %s"), Boss); }
+	inline FString CardFrom(const TCHAR* Giver) { return FString::Printf(TEXT("From %s"), Giver); }
 	inline const TCHAR* const HelperCard = TEXT("Helper card");
 	inline const TCHAR* const ReactionCard = TEXT("Reaction card");
 

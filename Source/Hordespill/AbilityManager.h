@@ -4,6 +4,7 @@
 #include "AbilitySim.h"
 #include "ElementEffects.h"
 #include "Evner/AbilityMoments.h"
+#include "Evner/AbilityRepeats.h"
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
 #include "AbilityManager.generated.h"
@@ -45,6 +46,8 @@ public:
 	void UseAssist(FName Ability, const FVector2f& Position, EHordeElement Element, EHordeDamage Source);
 	/** Talentet til grunnangrepet i denne runden. */
 	int32 GetBasicLevel() const { return BasicLevel; }
+	/** Det samme en gang til om litt, fra et Helper-kort. */
+	void RepeatAssist(FName Ability, const FVector2f& Position, EHordeElement Element, EHordeDamage Source);
 	const FSlot& GetSlot(int32 Slot) const { return Slots[Slot]; }
 	/** Navnet paa evnen som ble brukt, og naerbildet. Farten i spillet styres av ABossManager, som leser den herfra. */
 	const FAbilityMoments& GetMoments() const { return Moments; }
@@ -71,9 +74,23 @@ private:
 		float Left = 0.f;
 	};
 
+	/** En evne som gaar av en gang til. */
+	struct FRepeat
+	{
+		FName Ability;
+		FVector2f Position = FVector2f(0.f, 0.f);
+		EHordeElement Element;
+		EHordeDamage Source;
+		/** Fra en hjelper, og da med full styrke. */
+		bool bAssist = false;
+	};
+
 	void SetUpSlots();
 	/** Gir evnene tallene fra talentene. */
 	void SetUpTalents();
+	/** Kortene som gjelder en bestemt evne, se Upgrades/SpecialCards.h. */
+	void ApplyCards(FSlot& Slot, const AIldriPawn& Ildri, const FUpgradeFactors& Factors);
+	void StepRepeats(float DeltaSeconds, bool bFighting, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
 	/** Bruker evnen i plassen og viser det paa skjermen. */
 	void UseSlot(int32 Slot, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
 	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors);
@@ -94,6 +111,9 @@ private:
 	FInstancePool Cones;
 	FSlot Slots[NumSlots];
 	FAbilityMoments Moments;
+	TAbilityRepeats<FRepeat> Repeats;
+	FUseCounter TwiceUses;
+	FUseCounter SoonerUses;
 	FTrailSim Trail;
 	FBurstSettings Burst;
 	TArray<FBurstLook> Bursts;
