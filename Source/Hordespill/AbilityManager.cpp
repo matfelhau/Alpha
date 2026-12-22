@@ -200,7 +200,7 @@ void AAbilityManager::PushGrowth(const FVector& Ground, double Tall, double Seed
 	}
 	case EHordeEffect::Rooted:
 		Cones.Push(Ground + FVector(0.0, 0.0, Tall * 0.4), FVector(17.0, 17.0, Tall * 0.8), LeanOut(Seed * 2.4, 0.3 + 0.08 * FMath::Sin(Clock * 3.0 + Seed)), Outer, 0.7f);
-		Balls.Push(Ground + Around(Seed * 2.4, Tall * 0.24, Tall * 0.78), FVector(17.0), FQuat::Identity, Inner, 0.9f);
+		Balls.Push(Ground + Around(Seed * 2.4, Tall * 0.24, Tall * 0.78), FVector(26.0), FQuat::Identity, Inner, 1.1f);
 		break;
 	default:
 	{
@@ -220,6 +220,8 @@ void AAbilityManager::DrawTrail()
 	FLinearColor Outer;
 	FLinearColor Inner;
 	AbilityLook::GetColors(TrailEffect, Outer, Inner);
+	// Groent forsvinner mot gresset, saa Bloom faar et teppe av lyse kronblader.
+	const FLinearColor Carpet = TrailEffect == EHordeEffect::Rooted ? FMath::Lerp(FLinearColor(ElementLook::Coral), FLinearColor(Hordespill::Cream), 0.55f) : FMath::Lerp(Outer, Inner, 0.25f);
 	for (const FTrailPoint& Point : Points)
 	{
 		// Vokser fort opp, og synker den siste biten saa man ser hvor det snart er trygt.
@@ -229,7 +231,7 @@ void AAbilityManager::DrawTrail()
 		const double Seed = FMath::Frac(Point.Position.X * 0.0137f + Point.Position.Y * 0.0213f) * UE_DOUBLE_TWO_PI;
 		const double Width = Settings.Radius * TrailScale * 2.0 * (0.55 + 0.45 * Strength);
 		// Flat glo paa bakken viser hvor bredt sporet er.
-		Balls.Push(Ground + FVector(0.0, 0.0, 1.0), FVector(Width, Width, 7.0 * Strength), FQuat::Identity, FMath::Lerp(Outer, Inner, 0.25f), 0.5f);
+		Balls.Push(Ground + FVector(0.0, 0.0, 1.0), FVector(Width, Width, 7.0 * Strength), FQuat::Identity, Carpet, 0.5f);
 		for (int32 Part = 0; Part < 3; ++Part)
 		{
 			const double Angle = Seed + UE_DOUBLE_TWO_PI * Part / 3.0;
