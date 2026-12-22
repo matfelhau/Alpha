@@ -67,6 +67,43 @@ bool FMagnetScrapTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMagnetLandingTest, "Hordespill.Magnetized.LandingenErLikForAlleSteg", MagnetTest::Flags)
+bool FMagnetLandingTest::RunTest(const FString& Parameters)
+{
+	auto Fly = [](bool bMagnet, const TArray<float>& Steps)
+	{
+		FHordeSim Sim(1);
+		Sim.AddEnemy(FVector2f(600.f, 0.f));
+		if (bMagnet) { Sim.ApplyEffect(0, EHordeEffect::Magnetized); }
+		FScrapSim Scrap;
+		Scrap.Drop(FVector2f(0.f, 0.f));
+		// Fienden staar stille, saa bare skrapet avgjoer.
+		for (const float Step : Steps) { Scrap.Step(Step, Sim, true); }
+		return Scrap.GetPieces();
+	};
+	TArray<float> Small;
+	for (int32 Index = 0; Index < 180; ++Index) { Small.Add(0.0025f); }
+	for (const bool bMagnet : { true, false })
+	{
+		const TArray<FScrap> Wanted = Fly(bMagnet, Small);
+		for (const TArray<float>& Steps : { TArray<float>{ 0.1f, 0.1f, 0.1f, 0.15f }, TArray<float>{ 0.3f, 0.05f, 0.1f }, TArray<float>{ 0.45f } })
+		{
+			const TArray<FScrap> Got = Fly(bMagnet, Steps);
+			if (!TestEqual(TEXT("Alt er i lufta ennaa"), Got.Num(), Wanted.Num())) { return false; }
+			for (int32 Index = 0; Index < Got.Num(); ++Index)
+			{
+				TestTrue(FString::Printf(TEXT("Samme sted med %d steg"), Steps.Num()), FVector2f::DistSquared(Got[Index].Position, Wanted[Index].Position) < 0.25f);
+				TestEqual(TEXT("Samme fart"), Got[Index].Speed, Wanted[Index].Speed, 1.f);
+			}
+		}
+	}
+	// Akkurat ved landingen har den bare hoppet.
+	const TArray<FScrap> Landed = Fly(true, { 0.1f, 0.1f, 0.1f, 0.05f });
+	const TArray<FScrap> Alone = Fly(false, { 0.1f, 0.1f, 0.1f, 0.05f });
+	for (int32 Index = 0; Index < Landed.Num(); ++Index) { TestTrue(TEXT("Ikke dratt foer den lander"), FVector2f::DistSquared(Landed[Index].Position, Alone[Index].Position) < 0.25f); }
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMagnetRestTest, "Hordespill.Magnetized.SkrapetLiggerOgForsvinnerUtenMaal", MagnetTest::Flags)
 bool FMagnetRestTest::RunTest(const FString& Parameters)
 {

@@ -1,6 +1,7 @@
 #include "../ChordSim.h"
 #include "../HordeRoster.h"
 #include "../Meny/MenyActor.h"
+#include "../Meny/RundeLogg.h"
 #include "../Upgrades/FusionRules.h"
 #include "../Upgrades/HordeUpgrades.h"
 #include "../Weapons/WaveSim.h"
@@ -166,6 +167,23 @@ bool FFusionCardTest::RunTest(const FString&)
 		const FMenyKort Card = UHordeUpgrades::MakeFusionCard(Recipe);
 		TestTrue(TEXT("Kortet har navn, tekst og fem stjerner"), !Card.Name.IsEmpty() && !Card.Text.IsEmpty() && Card.Stars == 5);
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFusionLogTest, "Hordespill.Fusion.TidslinjaViserKorteneSomTilbudt", FusionTest::Flags)
+bool FFusionLogTest::RunTest(const FString&)
+{
+	FMenyKort Element = UHordeUpgrades::MakeElementCard(EHordeElement::Bloom);
+	Element.Stars = 4;
+	const FMenyKort Fusion = UHordeUpgrades::MakeFusionCard(FusionRules::GetRecipes()[0]);
+	FMenyKort Potency = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Fire, 0);
+	Potency.Stars = 3;
+	FRundeLogg Log;
+	for (const FMenyKort* Card : { &Element, &Fusion, &Potency }) { UHordeUpgrades::LogPick(Log, *Card); }
+	if (!TestEqual(TEXT("Hvert valg en gang"), Log.GetPicks().Num(), 3)) { return false; }
+	TestTrue(TEXT("Elementet"), Log.GetPicks()[0].Icon == Element.Icon && Log.GetPicks()[0].Stars == 4);
+	TestTrue(TEXT("Fusion har sitt eget tegn, ikke grunnkortets"), Log.GetPicks()[1].Icon == TEXT("Fusion") && Log.GetPicks()[1].Stars == Fusion.Stars);
+	TestTrue(TEXT("Bare Potency faar fargen til elementet"), Log.GetPicks()[2].bElement && !Log.GetPicks()[0].bElement && !Log.GetPicks()[1].bElement);
 	return true;
 }
 
