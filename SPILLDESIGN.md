@@ -23,6 +23,8 @@
 - Ved nytt nivå stopper runden, og spilleren velger ett av tre kort. Hvert kort kan tas flere ganger og blir sterkere
 - Kortene har 3, 4 eller 5 stjerner, som gir ett, to eller tre nivåer. Sjansen for 5 øker til den kommer, senest på det tiende valget
 - Talents: hver av de tre evnene til en figur går fra nivå 1 til 5 og betales med Embers. Nivå 2 og 4 gir 15 % mer skade hver, nivå 3 og 5 endrer evnen
+- Resultatet viser hva som drepte spilleren, med de siste treffene. Under 25 % liv varsler runden med røde kanter, og en bue viser hvor treff kom fra
+- Skadetall over fiendene (alle, bare store eller av), piler mot boss og kiste utenfor skjermen, og beskjed når rekorden slås midt i runden
 
 ## Forkastet
 - Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk

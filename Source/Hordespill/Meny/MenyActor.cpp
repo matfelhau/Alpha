@@ -132,6 +132,15 @@ namespace MenyActorPriv
 					SetExampleAbilities(Menu, TArray<FRundeEvne>{ FRundeEvne{ TEXT("Trail"), TEXT("Q"), 8.f, 0.f }, FRundeEvne{ TEXT("Burst"), TEXT("E"), 9.f, 3.6f } });
 					return true;
 				}, true },
+			// Rett etter et treff, med lite liv.
+			{ TEXT("08_low_health"), 0.35f, [](AMenyActor& Menu)
+				{
+					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
+					const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
+					AIldriPawn* Player = GameMode ? GameMode->GetIldri() : nullptr;
+					if (Player && !Player->IsAlive()) { return true; }
+					return Player && Player->TakeHit(FMath::Max(1.f, Player->GetHealth() - 0.18f * Player->GetMaxHealth()), Player->GetActorLocation() + FVector(-80.0, 100.0, 0.0), EHordeKind::Gloamling);
+				}, true },
 			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu)
 				{
 					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
@@ -150,6 +159,7 @@ namespace MenyActorPriv
 					// Rett etter et treff taaler hun alt en liten stund.
 					return Player && !Player->IsAlive();
 				} },
+			{ TEXT("09_result_hits"), 1.f, [](AMenyActor& Menu) { Menu.ShowExampleDeath(); return true; } },
 			{ TEXT("10_back_in_main"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::MainMenu); return true; } },
 			{ TEXT("11_settings"), 2.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Settings); return Menu.GetFlow().GetSide() == EMenyside::Settings; } },
 			{ TEXT("12_updates"), 2.f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Updates); return true; } },
@@ -635,6 +645,21 @@ void AMenyActor::TickResult()
 	}
 	*Result = RundeResultat::Read(*GameMode);
 	bResultReady = true;
+}
+
+void AMenyActor::ShowExampleDeath()
+{
+	const float Lives[] = { 64.f, 48.f, 36.f, 22.f, 0.f };
+	Result->Death = FRundeDoed();
+	Result->Death.bSurrounded = true;
+	for (int32 Index = 0; Index < 4; ++Index)
+	{
+		FRundeTreff& Hit = Result->Death.Hits.AddDefaulted_GetRef();
+		Hit.Time = static_cast<float>(Index);
+		Hit.Before = Lives[Index];
+		Hit.After = Lives[Index + 1];
+		Hit.Kind = EHordeKind::Gloamling;
+	}
 }
 
 void AMenyActor::TickCamera(float DeltaSeconds)

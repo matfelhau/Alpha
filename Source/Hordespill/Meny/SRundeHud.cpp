@@ -5,6 +5,7 @@
 #include "MenyStil.h"
 #include "Rendering/DrawElements.h"
 #include "RundeTegning.h"
+#include "RundeTreff.h"
 #include "RundeVisning.h"
 
 namespace RundeHudPriv
@@ -42,6 +43,33 @@ namespace RundeHudPriv
 		Put(Pen, Ability.Key, Body(13.f, EWeight::SemiBold), Key.X, Key.Y, EAlign::Center, Gold());
 	}
 
+	const FLinearColor Alarm(FColor(0xFF, 0x5A, 0x5F));
+
+	/** Buer rundt spilleren mot dem som traff, og tapet over hodet. */
+	void DrawHits(const FPen& Pen, const FRundeVisning& View)
+	{
+		constexpr float Radius = 150.f;
+		const FVector2f Center(View.Player.X * Pen.W, View.Player.Y * Pen.H);
+		for (const FRundeMerke& Mark : View.Marks)
+		{
+			const float Wide = FMath::Lerp(0.5f, 0.85f, Mark.Weight);
+			TArray<FVector2f> Points;
+			for (int32 Step = 0; Step <= 16; ++Step)
+			{
+				const float Angle = Mark.Angle + Wide * (Step / 16.f - 0.5f);
+				Points.Add(Center + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle) * RundeFare::Flat) * Radius);
+			}
+			const float Thick = FMath::Lerp(7.f, 13.f, Mark.Weight);
+			Stroke(Pen, Points, Ink(0.5f * Mark.Shown * Pen.Fade), Thick + 5.f);
+			Stroke(Pen, Points, Alarm.CopyWithNewOpacity(Mark.Shown * Pen.Fade), Thick);
+		}
+		if (View.LostShown <= 0.f || View.Lost <= 0) { return; }
+		FSlateFontInfo Font = Body(30.f, EWeight::SemiBold);
+		Font.OutlineSettings = FFontOutlineSettings(3, Ink(0.9f * View.LostShown * Pen.Fade));
+		// Stiger mens det toner ut.
+		Put(Pen, GameText::Lost(View.Lost), Font, Center.X - 55.f, Center.Y - 100.f - 24.f * (1.f - View.LostShown), EAlign::Center, FLinearColor(FColor(0xFF, 0x7A, 0x78)).CopyWithNewOpacity(View.LostShown), false);
+	}
+
 	/** Liv, nivaa, EXP, element og evner, nederst i midten. */
 	void DrawCluster(const FPen& Pen, const FRundeVisning& View)
 	{
@@ -69,6 +97,18 @@ namespace RundeHudPriv
 		const FVector2f Bar(Left, Y - 6.f);
 		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Bar, FVector2f(Width, 22.f), Gold(0.8f * Pen.Fade));
 		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Bar + FVector2f(1.5f, 1.5f), FVector2f(Width - 3.f, 19.f), Ink(Pen.Fade));
+		if (View.Low > 0.f)
+		{
+			// Den ytterste er svakest, saa rammen ser ut til aa gloede.
+			for (int32 Ring = 0; Ring < 3; ++Ring)
+			{
+				const float Out = 5.f + 2.f * Ring;
+				const FVector2f A = Bar - FVector2f(Out, Out);
+				const FVector2f B = Bar + FVector2f(Width + Out, 22.f + Out);
+				Stroke(Pen, { A, FVector2f(B.X, A.Y), B, FVector2f(A.X, B.Y), A }, Alarm.CopyWithNewOpacity(View.Low * Pen.Fade / (1.f + 1.6f * Ring)), 2.5f);
+			}
+			Put(Pen, GameText::LowHealth, Heading(25.5f, 30), X, Y - 112.f, EAlign::Center, FLinearColor(FColor(0xFF, 0xB3, 0xAE)).CopyWithNewOpacity(View.Low));
+		}
 		const FVector2f Inner = Bar + FVector2f(4.f, 4.f);
 		constexpr float InnerWidth = Width - 8.f;
 		const float Filled = InnerWidth * FMath::Clamp(View.Health / Whole, 0.f, 1.f);
@@ -182,6 +222,7 @@ int32 SRundeHud::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 	const FPen Pen{ Out, Layer, Page, Size.X / Scale, Size.Y / Scale, View->Shown };
 
 	DrawVeils(Pen);
+	DrawHits(Pen, *View);
 	DrawCluster(Pen, *View);
 	DrawPowerups(Pen, *View);
 	Put(Pen, RundeTekst::Clock(View->RunTime), Body(40.5f, EWeight::Medium, 30), Pen.W * 0.5f, 47.f, EAlign::Center, Cream());

@@ -29,6 +29,15 @@ struct FRundePowerup
 	bool bElement = false;
 };
 
+/** Et treff spilleren nettopp tok, som en bue mot den som traff. */
+struct FRundeMerke
+{
+	float Angle = 0.f;
+	/** Hvor synlig, og hvor haardt treffet var, begge 0..1. */
+	float Shown = 0.f;
+	float Weight = 0.f;
+};
+
 struct FRundeBoss
 {
 	FString Name;
@@ -69,6 +78,14 @@ struct FRundeVisning
 	/** Etterslepet i livslinja, og blinket etter et treff. */
 	float TrailHealth = 0.f;
 	float Flash = 0.f;
+	/** 0 naar livet er greit, ellers styrken paa varselet, 0..1. */
+	float Low = 0.f;
+	/** Spilleren paa skjermen, 0..1 i begge retninger. */
+	FVector2f Player = FVector2f(0.5f, 0.5f);
+	TArray<FRundeMerke> Marks;
+	/** Tapet i det siste treffet, og hvor synlig tallet er. */
+	int32 Lost = 0;
+	float LostShown = 0.f;
 	int32 Level = 1;
 	float Exp = 0.f;
 	/** 1 rett etter et nytt nivaa. */

@@ -14,6 +14,7 @@
 #include "IldriPawn.h"
 #include "Meny/MenyActor.h"
 #include "Meny/RundeResultat.h"
+#include "Meny/RundeTreff.h"
 #include "Meny/RundeVisning.h"
 #include "Meny/SRundeHud.h"
 #include "Misc/App.h"
@@ -23,7 +24,6 @@
 namespace HordeHUDPriv
 {
 	constexpr float HintSeconds = 8.f;
-	constexpr float LowHealth = 0.35f;
 
 	FLinearColor Tinted(const FColor& Base, float Alpha)
 	{
@@ -86,12 +86,13 @@ void AHordeHUD::DrawHUD()
 	HurtFlash *= FMath::Exp(-4.f * DeltaSeconds);
 
 	float Edge = HurtFlash * 0.55f;
-	const float Fraction = Health / FMath::Max(1.f, Ildri->GetMaxHealth());
-	if (Fraction < HordeHUDPriv::LowHealth && Ildri->IsAlive())
+	const float Danger = RundeFare::GetDanger(Health, Ildri->GetMaxHealth());
+	View->Low = 0.f;
+	if (Danger > 0.f)
 	{
-		const float Danger = 1.f - Fraction / HordeHUDPriv::LowHealth;
 		const float Pulse = 0.75f + 0.25f * FMath::Sin(static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds(), 1000.0)) * 5.f);
 		Edge = FMath::Max(Edge, (0.18f + 0.27f * Danger) * Pulse);
+		View->Low = Pulse;
 	}
 	if (Edge > 0.01f) { DrawEdges(FLinearColor(Hordespill::Red), Edge); }
 
@@ -105,6 +106,7 @@ void AHordeHUD::DrawHUD()
 	{
 		DeathTime = 0.f;
 		ReadPlayer(*GameMode, *Ildri, DeltaSeconds);
+		ReadHits(*Ildri, GameMode->GetRunTime());
 		ReadPowerups(*GameMode);
 		ReadBoss(*GameMode, DeltaSeconds);
 		DrawLevelUp(*GameMode);
@@ -161,6 +163,31 @@ void AHordeHUD::ReadPlayer(const AHordeGameMode& GameMode, const AIldriPawn& Ild
 		View->Exp = Target < View->Exp ? Target : FMath::Lerp(View->Exp, Target, 1.f - FMath::Exp(-14.f * DeltaSeconds));
 		View->Level = Progress.GetLevel();
 		View->LevelFlash = FMath::Clamp(1.f - Pickups->GetTimeSinceLevelUp() / 0.8f, 0.f, 1.f);
+	}
+}
+
+void AHordeHUD::ReadHits(const AIldriPawn& Ildri, float RunTime)
+{
+	View->Marks.Reset();
+	View->LostShown = 0.f;
+	const FVector Place = Ildri.GetActorLocation();
+	const FVector Middle = Project(Place);
+	if (Middle.Z <= 0.0 || ScreenW < 1.f || ScreenH < 1.f) { return; }
+	View->Player = FVector2f(static_cast<float>(Middle.X) / ScreenW, static_cast<float>(Middle.Y) / ScreenH);
+	for (const FRundeTreff& Hit : Ildri.GetHits().GetHits())
+	{
+		const float Shown = RundeFare::GetMark(RunTime - Hit.Time);
+		if (Shown <= 0.f) { continue; }
+		View->Lost = Hit.GetDamage();
+		View->LostShown = Shown;
+		// En meter mot den som traff, sett paa skjermen. Den kan alt vaere bak kameraet.
+		const FVector Toward = (FVector(Hit.From.X, Hit.From.Y, Place.Z) - Place).GetSafeNormal2D();
+		if (Toward.IsNearlyZero()) { continue; }
+		const FVector Side = Project(Place + Toward * 100.0) - Middle;
+		FRundeMerke& Mark = View->Marks.AddDefaulted_GetRef();
+		Mark.Angle = RundeFare::GetAngle(FVector2f(static_cast<float>(Side.X), static_cast<float>(Side.Y)));
+		Mark.Shown = Shown;
+		Mark.Weight = FMath::Clamp(4.f * (Hit.Before - Hit.After) / View->MaxHealth, 0.f, 1.f);
 	}
 }
 

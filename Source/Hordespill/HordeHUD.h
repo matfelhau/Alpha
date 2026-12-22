@@ -32,6 +32,8 @@ private:
 	/** Y er midten av linja. Size er punktstoerrelse ved 1080p. */
 	void PutText(const FString& Line, float X, float Y, float Size, const FLinearColor& Tint, bool bCentre, bool bBold);
 	void ReadPlayer(const AHordeGameMode& GameMode, const AIldriPawn& Ildri, float DeltaSeconds);
+	/** Buene og tallet for de siste treffene. */
+	void ReadHits(const AIldriPawn& Ildri, float RunTime);
 	void ReadPowerups(const AHordeGameMode& GameMode);
 	void ReadBoss(const AHordeGameMode& GameMode, float DeltaSeconds);
 	void CountFps();

@@ -81,7 +81,11 @@ FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
 {
 	FRundeResultat Result;
 	Result.Time = GameMode.GetRunTime();
-	if (const AIldriPawn* Player = GameMode.GetIldri()) { Result.Element = Player->GetElement(); }
+	if (const AIldriPawn* Player = GameMode.GetIldri()) 
+	{
+		Result.Element = Player->GetElement();
+		Result.Death = Player->GetHits().GetDeath();
+	}
 	if (const APickupManager* Pickups = GameMode.GetPickups()) { Result.Level = Pickups->GetProgress().GetLevel(); }
 	Result.Powerups = GetPowerups(GameMode.GetUpgrades(), Result.Element);
 	const AHordeManager* Horde = GameMode.GetHorde();

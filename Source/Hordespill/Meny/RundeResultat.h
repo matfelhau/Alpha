@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "RundeTreff.h"
 #include "RundeVisning.h"
 
 class AHordeGameMode;
@@ -25,6 +26,7 @@ struct FRundeResultat
 	TArray<FString> Bosses;
 	TArray<FRundePowerup> Powerups;
 	TArray<FRundeAndel> Damage;
+	FRundeDoed Death;
 };
 
 namespace RundeResultat

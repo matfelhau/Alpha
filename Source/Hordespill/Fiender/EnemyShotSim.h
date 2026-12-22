@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "EnemyKinds.h"
 #include "Templates/Function.h"
 
 /** En kule fra en fiende. XY i cm. Langsom og synlig, saa den kan gaas unna. */
@@ -13,6 +14,8 @@ struct FEnemyShot
 	/** Sekunder igjen. */
 	float Life = 6.f;
 	float Age = 0.f;
+	/** Den som skjoet. */
+	EHordeKind Kind = EHordeKind::Count;
 };
 
 /** Alle fiendekulene, felles for monstre og bosser. Ren C++. */

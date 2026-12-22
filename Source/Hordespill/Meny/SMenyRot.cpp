@@ -94,6 +94,53 @@ namespace
 		}
 	}
 
+	/** Den som slo til sist, og livet gjennom de siste treffene. Y er midten av overskriften. */
+	void DrawDeath(const RundeTegning::FPen& Pen, const FRundeDoed& Death, float Left, float Y)
+	{
+		using namespace RundeTegning;
+		const FLinearColor Red(FColor(0xF0, 0x70, 0x5F));
+		const FVector2f Sign(Left + 58.f, Y + 92.f);
+		DrawDiamond(Pen.Out, Pen.Layer + 1, Pen.Geometry, Sign, 46.f, Ink(0.75f * Pen.Fade));
+		DrawDiamondLine(Pen.Out, Pen.Layer + 2, Pen.Geometry, Sign, 46.f, Red.CopyWithNewOpacity(Pen.Fade), 2.f);
+		DrawIcon(Pen, TEXT("Skull"), Sign, 19.f, Red.CopyWithNewOpacity(Pen.Fade), 2.8f);
+
+		float Line = Y + 62.f;
+		const FString Name = Death.GetName();
+		if (!Name.IsEmpty())
+		{
+			Put(Pen, Name, Heading(23.f, 10), Left + 124.f, Line, EAlign::Left, Cream());
+			Line += 36.f;
+		}
+		Put(Pen, Death.GetSummary(), Body(15.75f), Left + 125.f, Line, EAlign::Left, Cream(0.8f));
+		const FString Reason = Death.GetReason();
+		if (!Reason.IsEmpty()) { Put(Pen, Reason, Body(15.75f), Left + 125.f, Line + 28.f, EAlign::Left, Cream(0.8f)); }
+
+		const float From = Left + 366.f;
+		constexpr float Width = 214.f;
+		const float Floor = Y + 136.f;
+		float Most = 1.f;
+		for (const FRundeTreff& Hit : Death.Hits) { Most = FMath::Max(Most, Hit.Before); }
+		auto Height = [&](float Health) { return Floor - 78.f * Health / Most; };
+		const float Step = FMath::Min(54.f, (Width - 8.f) / Death.Hits.Num());
+		TArray<FVector2f> Points;
+		float X = From;
+		for (int32 Index = 0; Index < Death.Hits.Num(); ++Index)
+		{
+			const FRundeTreff& Hit = Death.Hits[Index];
+			const float Next = From + 8.f + Step * (Index + 1);
+			// Livet hun fikk tilbake mellom to treff, blir en skraa strek opp.
+			if (Index == 0) { Points.Add(FVector2f(From, Height(Hit.Before))); }
+			Points.Add(FVector2f(Next, Height(Hit.Before)));
+			Points.Add(FVector2f(Next, Height(Hit.After)));
+			DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X, Height(Hit.Before)), FVector2f(Next - X, Floor - Height(Hit.Before)), Red.CopyWithNewOpacity(0.22f * Pen.Fade));
+			Put(Pen, GameText::Lost(Hit.GetDamage()), Body(13.5f, EWeight::SemiBold), Next, Height(Hit.Before) - 11.f, EAlign::Center, FLinearColor(FColor(0xFF, 0xB3, 0xAE)));
+			X = Next;
+		}
+		Stroke(Pen, Points, Red.CopyWithNewOpacity(Pen.Fade), 3.f);
+		Put(Pen, GameText::HealthLeft(RundeTekst::Health(Death.Hits[0].Before, Death.Hits[0].Before)), Body(13.5f), From, Floor + 18.f, EAlign::Left, Cream(0.75f));
+		Put(Pen, TEXT("0"), Body(13.5f), X, Floor + 18.f, EAlign::Center, Cream(0.75f));
+	}
+
 	void DrawResult(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade, const FRundeResultat& Result)
 	{
 		using namespace RundeTegning;
@@ -151,35 +198,45 @@ namespace
 		}
 
 		constexpr float Top = 452.f;
-		auto Header = [&](const TCHAR* Title, float At, float Width)
+		auto Header = [&](const TCHAR* Title, float At, float Y, float Width)
 		{
-			Put(Pen, Title, Heading(21.f, 30), At, Top, EAlign::Left, Gold());
-			DrawGradient(Out, Layer + 2, Geometry, FVector2f(At, Top + 28.f), FVector2f(Width, 1.5f), Gold(0.45f * Fade), Gold(0.08f * Fade), true);
+			Put(Pen, Title, Heading(21.f, 30), At, Y, EAlign::Left, Gold());
+			DrawGradient(Out, Layer + 2, Geometry, FVector2f(At, Y + 28.f), FVector2f(Width, 1.5f), Gold(0.45f * Fade), Gold(0.08f * Fade), true);
 		};
 		const FLinearColor Tint = MenyFigurer::GetTint(Result.Element);
+		const bool bKnown = Result.Death.Hits.Num() > 0;
+		if (bKnown)
+		{
+			Header(GameText::WhatGotYou, Left, Top, 588.f);
+			DrawDeath(Pen, Result.Death, Left, Top);
+		}
+		const float Low = bKnown ? Top + 206.f : Top;
 		if (Result.Powerups.Num() > 0)
 		{
 			// Sju powerups er flest, og de skal ha luft til skaden ved siden av.
-			Header(GameText::Powerups, Left, 588.f);
+			Header(GameText::Powerups, Left, Low, 588.f);
 			for (int32 Index = 0; Index < Result.Powerups.Num(); ++Index)
 			{
 				const FRundePowerup& Powerup = Result.Powerups[Index];
 				const float At = Left + 36.f + 86.f * Index;
-				DrawUpgrade(Out, Layer + 2, Geometry, FVector2f(At, Top + 88.f), 36.f, Powerup.Icon, (Powerup.bElement ? Tint : Gold()).CopyWithNewOpacity(Fade));
-				Put(Pen, Powerup.Name, Body(13.5f), At, Top + 150.f, EAlign::Center, Cream());
-				Put(Pen, FString::FromInt(Powerup.Level), Body(19.5f, EWeight::SemiBold), At, Top + 180.f, EAlign::Center, Gold());
+				DrawUpgrade(Out, Layer + 2, Geometry, FVector2f(At, Low + 80.f), 36.f, Powerup.Icon, (Powerup.bElement ? Tint : Gold()).CopyWithNewOpacity(Fade));
+				Put(Pen, Powerup.Name, Body(13.5f), At, Low + 138.f, EAlign::Center, Cream());
+				Put(Pen, FString::FromInt(Powerup.Level), Body(19.5f, EWeight::SemiBold), At, Low + 166.f, EAlign::Center, Gold());
 			}
 		}
 		if (Result.Damage.Num() > 0)
 		{
-			// Uten powerups rykker skaden inn til venstre.
-			const float At = Result.Powerups.Num() > 0 ? 764.f : Left;
+			// Er det ingenting til venstre, rykker skaden dit.
+			const float At = bKnown || Result.Powerups.Num() > 0 ? 764.f : Left;
 			constexpr float Width = 388.f;
-			Header(GameText::Damage, At, Width);
+			Header(GameText::Damage, At, Top, Width);
+			double Total = 0.0;
+			for (const FRundeAndel& Share : Result.Damage) { Total += Share.Amount; }
+			Put(Pen, RundeTekst::Grouped(FMath::RoundToInt32(Total)), Body(16.5f, EWeight::SemiBold), At + Width, Top + 3.f, EAlign::Right, Cream());
 			for (int32 Index = 0; Index < Result.Damage.Num(); ++Index)
 			{
 				const FRundeAndel& Share = Result.Damage[Index];
-				const float Y = Top + 56.f + 47.f * Index;
+				const float Y = Top + 60.f + 56.f * Index;
 				Put(Pen, Share.Name, Body(15.f), At, Y, EAlign::Left, Cream());
 				Put(Pen, RundeTekst::Grouped(FMath::RoundToInt32(Share.Amount)), Body(15.f, EWeight::SemiBold), At + Width - 68.f, Y, EAlign::Right, Cream());
 				Put(Pen, GameText::Percent(Share.Percent), Body(15.f), At + Width, Y, EAlign::Right, Cream(0.78f));

@@ -66,6 +66,8 @@ public:
 	/** Resultatet er lest, og skjermen kan vises. */
 	bool IsResultReady() const { return bResultReady; }
 	const FRundeResultat& GetResult() const { return *Result; }
+	/** Et eksempel paa de siste treffene. Bare til bilder. */
+	void ShowExampleDeath();
 
 	// Fra tastatur, mus og kontroller.
 	void Move(int32 Step);
