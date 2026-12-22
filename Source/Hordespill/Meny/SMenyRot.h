@@ -68,6 +68,11 @@ private:
 	TSharedRef<SWidget> BuildVersionNumber();
 	TSharedRef<SWidget> BuildUpgrade();
 	TSharedRef<SWidget> BuildCards();
+	TSharedRef<SWidget> BuildChest();
+	/** Kortene fra kisten. De kommer ett og ett, og det beste sist. */
+	TSharedRef<SWidget> BuildChestCards();
+	/** 0..1 for kortet paa denne plassen. */
+	float GetChestCardShown(int32 Place, int32 Num) const;
 	TSharedRef<SWidget> BuildList(EMenyside Side, float Width);
 	TSharedRef<SWidget> BuildNumber(const TCHAR* Label, TFunction<FString(const AMenyActor&)> Value);
 	TSharedRef<SWidget> BuildHint(const TCHAR* Key, const TCHAR* Meaning);
@@ -80,6 +85,8 @@ private:
 	EMenyside RefreshedSide = EMenyside::Title;
 	TSharedPtr<SBox> Cards;
 	int32 CardsNumber = INDEX_NONE;
+	TSharedPtr<SBox> ChestCards;
+	int32 ChestNumber = 0;
 	TSharedPtr<SBox> Details;
 	int32 DetailsFigure = INDEX_NONE;
 	float DetailsShown = 0.f;

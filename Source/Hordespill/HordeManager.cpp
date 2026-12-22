@@ -1,6 +1,7 @@
 #include "HordeManager.h"
 
 #include "BossManager.h"
+#include "ChestManager.h"
 #include "Async/ParallelFor.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
@@ -122,6 +123,7 @@ void AHordeManager::BeginPlay()
 	bEffectOnAll = FParse::Param(FCommandLine::Get(), TEXT("HordeEffektAlle"));
 	Effects = GetWorld()->SpawnActor<AEffectManager>();
 	Bosses = GetWorld()->SpawnActor<ABossManager>();
+	Chests = GetWorld()->SpawnActor<AChestManager>();
 
 	RunSeed = static_cast<int32>(FPlatformTime::Cycles() & 0x7fffffff);
 	Sim.Reset(RunSeed);
@@ -223,6 +225,7 @@ void AHordeManager::ResetForRun()
 	Shots.Reset();
 	if (Effects) { Effects->ResetForRun(); }
 	if (Bosses) { Bosses->ResetForRun(); }
+	if (Chests) { Chests->ResetForRun(); }
 }
 
 bool AHordeManager::FindNearest(const FVector& From, float Range, FVector& OutLocation, FVector& OutVelocity) const
@@ -274,6 +277,7 @@ void AHordeManager::HandleDeaths()
 	for (const FHordeDeath& Death : Sim.GetDeaths())
 	{
 		if (Death.bFlower && Effects) { Effects->AddFlower(Death.Position); }
+		if (Chests && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
 	}
 	Sim.ClearDeaths();
 }
@@ -297,6 +301,7 @@ void AHordeManager::SetActorHiddenInGame(bool bNewHidden)
 	Super::SetActorHiddenInGame(bNewHidden);
 	if (Effects) { Effects->SetActorHiddenInGame(bNewHidden); }
 	if (Bosses) { Bosses->SetActorHiddenInGame(bNewHidden); }
+	if (Chests) { Chests->SetActorHiddenInGame(bNewHidden); }
 }
 
 // --- Per rute ---
@@ -362,6 +367,8 @@ void AHordeManager::Tick(float DeltaSeconds)
 	}
 	Sim.ClearWaves();
 	if (Bosses) { Bosses->Update(DeltaSeconds, Sim); }
+	// Sist, for kisten kan stoppe runden.
+	if (Chests && GameMode) { Chests->Update(DeltaSeconds, PlayerPosition, bChase && FixedPopulation < 0, *GameMode); }
 }
 
 void AHordeManager::Draw()

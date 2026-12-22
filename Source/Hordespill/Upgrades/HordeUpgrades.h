@@ -29,7 +29,7 @@ public:
 	int32 GetTaken(EHordeUpgrade Card) const { return Sim.GetTaken(Card); }
 	int32 GetTotalTaken() const;
 
-	/** Deler ut Count tilfeldige powerups med en gang, ett nivaa hver, f.eks. fra en kiste. Svaret er kortene i rekkefoelge, klare til aa vises. */
+	/** Deler ut Count tilfeldige powerups med en gang, med stjerner som i valgene, f.eks. fra en kiste. Svaret er kortene i rekkefoelge, klare til aa vises. */
 	TArray<FMenyKort> GrantRandom(int32 Count);
 
 	/** Navn, tekst og nivaa slik kortet skal vises. Level er nivaaet spilleren har fra foer, og Gain hvor mange kortet gir. */

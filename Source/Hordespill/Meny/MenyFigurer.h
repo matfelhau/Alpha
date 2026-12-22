@@ -47,6 +47,8 @@ namespace MenyFigurer
 	/** Aldri tom. Bygges av figurlisten foerste gang. */
 	HORDESPILL_API const TArray<FMenyFigur>& All();
 	HORDESPILL_API int32 GetSelected(const UObject* WorldContext);
+	/** Figuren paa forsiden. INDEX_NONE naar ingen er satt, eller modellen mangler. */
+	HORDESPILL_API int32 GetCover();
 
 	HORDESPILL_API FString GetElementName(EHordeElement Element);
 	HORDESPILL_API FLinearColor GetTint(EHordeElement Element);

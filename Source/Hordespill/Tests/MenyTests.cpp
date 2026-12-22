@@ -154,6 +154,34 @@ bool FMenyKortTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyKisteTest, "Hordespill.Meny.Kiste", MenyTest::Flags)
+bool FMenyKisteTest::RunTest(const FString&)
+{
+	FMenyFlyt Flow;
+	TestFalse(TEXT("Ikke utenfor runden"), Flow.OpenChest());
+	Flow.Confirm();
+	Flow.Confirm();
+	Flow.FinishEntering();
+	TestTrue(TEXT("Aapnes i runden"), Flow.OpenChest());
+	TestTrue(TEXT("Runden staar stille"), Flow.IsHoldingRun() && !Flow.IsBeforeRun());
+	TestFalse(TEXT("Ikke to samtidig"), Flow.OpenChest());
+	Flow.CloseChest();
+	TestTrue(TEXT("Tilbake i runden"), Flow.GetSide() == EMenyside::Playing && !Flow.IsHoldingRun());
+
+	Flow.OpenChest();
+	Flow.OfferUpgrade(3);
+	TestTrue(TEXT("Kortene venter"), Flow.GetSide() == EMenyside::Chest);
+	Flow.CloseChest();
+	TestTrue(TEXT("Saa kommer de"), Flow.GetSide() == EMenyside::Upgrade && Flow.IsHoldingRun());
+	TestFalse(TEXT("Kisten venter paa kortene"), Flow.OpenChest());
+	Flow.EndUpgrade();
+	Flow.OpenChest();
+	Flow.PlayerDied();
+	Flow.CloseChest();
+	TestTrue(TEXT("Doeden vinner"), Flow.GetSide() == EMenyside::Result);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyUtstyrTest, "Hordespill.Meny.ElementOgVaapen", MenyTest::Flags)
 bool FMenyUtstyrTest::RunTest(const FString&)
 {

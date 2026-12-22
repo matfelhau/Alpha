@@ -1,5 +1,6 @@
 #include "SMenyRot.h"
 
+#include "../ChestSim.h"
 #include "../GameText.h"
 #include "InputCoreTypes.h"
 #include "MenyActor.h"
@@ -14,6 +15,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SDPIScaler.h"
+#include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
@@ -112,6 +114,7 @@ void SMenyRot::Construct(const FArguments& Args, AMenyActor* InOwner)
 	AddPage(Stack, EMenyside::Paused, BuildPaused());
 	AddPage(Stack, EMenyside::Result, BuildResult());
 	AddPage(Stack, EMenyside::Upgrade, BuildUpgrade());
+	AddPage(Stack, EMenyside::Chest, BuildChest());
 	AddPage(Stack, EMenyside::Settings, BuildSettings());
 	AddPage(Stack, EMenyside::Updates, BuildUpdates());
 	Stack->AddSlot()
@@ -193,6 +196,11 @@ void SMenyRot::Refresh()
 	{
 		CardsNumber = Owner->GetOfferNumber();
 		Cards->SetContent(BuildCards());
+	}
+	if (ChestNumber != Owner->GetChestNumber())
+	{
+		ChestNumber = Owner->GetChestNumber();
+		ChestCards->SetContent(BuildChestCards());
 	}
 	const int32 Figure = Owner->GetShownFigure();
 	const EMenyfane Tab = Owner->GetFlow().GetTab();
@@ -807,6 +815,92 @@ TSharedRef<SWidget> SMenyRot::BuildCards()
 			.Marked_Lambda([this, Index] { return Owner.IsValid() && Owner->GetFlow().GetMarked() == Index; })
 			.OnMark_Lambda([this, Index] { if (Owner.IsValid()) { Owner->Mark(Index); } })
 			.OnPress_Lambda([this, Index] { if (Owner.IsValid()) { Owner->PickCard(Index); } })
+		];
+	}
+	return Row;
+}
+
+float SMenyRot::GetChestCardShown(int32 Place, int32 Num) const
+{
+	// Etter at kisten er lukket, blir kortene staaende mens siden toner ut.
+	if (!Owner.IsValid() || GetSide() != EMenyside::Chest) { return 1.f; }
+	return FMath::Clamp((Owner->GetSideTime() - FChestSim::GetCardTime(Place, Num)) / ChestRules::CardTime, 0.f, 1.f);
+}
+
+TSharedRef<SWidget> SMenyRot::BuildChest()
+{
+	return SNew(SOverlay)
+		+ SOverlay::Slot() [ Veil(0.f, 0.f, 0.4f, 0.72f, 0.4f) ]
+		+ SOverlay::Slot()
+		[
+			SNew(SMenyTegning).Draw([this](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+			{
+				if (!Owner.IsValid() || Owner->GetChest().Num() == 0) { return; }
+				const FVector2f Size = Geometry.GetLocalSize();
+				const FVector2f Center(Size.X * 0.5f, Size.Y * 0.5f);
+				const int32 Num = Owner->GetChest().Num();
+				const float Best = GetChestCardShown(Num / 2, Num);
+				const float Time = Owner->GetSideTime();
+				// Svakt lys fra kisten foerst, og full styrke i fargen til det beste kortet naar det kommer.
+				const float Strength = (0.1f + 0.2f * FMath::InterpEaseOut(0.f, 1.f, Best, 2.f)) * Fade;
+				const FLinearColor Tint = FMath::Lerp(Gold(), Rarity(Owner->GetChest()[Num / 2].Stars), Best);
+				DrawRays(Out, Layer, Geometry, Center, 980.f * FMath::Clamp(Time / 0.6f, 0.f, 1.f), Time * 0.06f, Tint.CopyWithNewOpacity(Strength));
+			})
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+			[
+				SNew(STextBlock).Text_Lambda([this] { return Owner.IsValid() ? T(GameText::BossDefeated(Owner->GetChestBoss())) : FText::GetEmpty(); }).Font(Body(25.f, EWeight::Medium)).ColorAndOpacity(Gold())
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::BossChest, Heading(76.f, 40), Cream()) ]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 40.f) [ Rule(560.f, true) ]
+			// Like hoey uansett antall kort, saa overskriften staar stille.
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ SAssignNew(ChestCards, SBox).HeightOverride(570.f).VAlign(VAlign_Center) ]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 44.f, 0.f, 0.f)
+			[
+				SNew(SBox).WidthOverride(340.f).HeightOverride(62.f)
+				.RenderOpacity_Lambda([this] { return Owner.IsValid() ? GetChestCardShown(Owner->GetChest().Num() / 2, Owner->GetChest().Num()) : 1.f; })
+				[
+					SNew(SMenyKnapp)
+					.Text(T(GameText::Continue))
+					.Centered(true)
+					.Marked(true)
+					.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->Confirm(); } })
+				]
+			]
+		];
+}
+
+TSharedRef<SWidget> SMenyRot::BuildChestCards()
+{
+	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+	const TArray<FMenyKort>& Shown = Owner->GetChest();
+	const int32 Num = Shown.Num();
+	for (int32 Place = 0; Place < Num; ++Place)
+	{
+		// Det beste er stoerst, og kortene blir mindre utover.
+		const int32 Out = FMath::Abs(Place - Num / 2);
+		const float Scale = Out == 0 ? 1.1f : Out == 1 ? 0.92f : 0.82f;
+		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(14.f, 0.f)
+		[
+			SNew(SBox)
+			.RenderTransformPivot(FVector2D(0.5, 0.5))
+			.RenderOpacity_Lambda([this, Place, Num] { return FMath::InterpEaseOut(0.f, 1.f, GetChestCardShown(Place, Num), 2.f); })
+			.RenderTransform_Lambda([this, Place, Num]() -> TOptional<FSlateRenderTransform>
+			{
+				const float In = FMath::InterpEaseOut(0.f, 1.f, GetChestCardShown(Place, Num), 3.f);
+				return FSlateRenderTransform(FScale2f(0.75f + 0.25f * In), FVector2f(0.f, 60.f * (1.f - In)));
+			})
+			[
+				SNew(SScaleBox).Stretch(EStretch::UserSpecified).UserSpecifiedScale(Scale)
+				[
+					SNew(SMenyKort, Shown[Place])
+					.Number(0)
+					.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->Confirm(); } })
+				]
+			]
 		];
 	}
 	return Row;

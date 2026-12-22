@@ -51,8 +51,7 @@ public:
 	const FMenyFlyt& GetFlow() const { return Flow; }
 	/** Tittel, hovedmeny, figurer eller paa vei inn: runden staar stille. */
 	bool IsBeforeRun() const;
-	/** Maalerne og hintene fra runden skal ikke skinne gjennom kortene og innstillingene. */
-	bool IsHidingMeters() const { return IsBeforeRun() || (Flow.IsHoldingRun() && Flow.GetSide() != EMenyside::Paused); }
+	bool IsHidingMeters() const { return Flow.IsHidingMeters() || bLeavePending; }
 	/** Pausemenyen eller oppgraderingskortene er oppe: runden er i gang, men staar stille. */
 	bool IsPaused() const { return Flow.IsHoldingRun(); }
 	/** Sekunder paa denne skjermen. */
@@ -96,6 +95,15 @@ public:
 	 */
 	void SetOffer(const TArray<FMenyKort>& Cards);
 	const TArray<FMenyKort>& GetOffer() const { return Offer; }
+	/** Viser det en kiste ga, og stopper runden til spilleren gaar videre. Powerupene skal alt vaere delt ut. */
+	void ShowChest(const TArray<FMenyKort>& Cards, const FString& Boss);
+	/** Fra venstre, med det beste i midten. */
+	const TArray<FMenyKort>& GetChest() const { return Chest; }
+	const FString& GetChestBoss() const { return ChestBoss; }
+	/** Oeker for hver kiste. */
+	int32 GetChestNumber() const { return ChestNumber; }
+	/** Foerste trykk viser alt med en gang, det neste lukker. */
+	void SkipOrCloseChest();
 	/** Oeker hver gang tilbudet er nytt. */
 	int32 GetOfferNumber() const { return OfferNumber; }
 	/** Kortet med denne plassen i tilbudet er valgt. */
@@ -119,6 +127,8 @@ private:
 	void TickPodium(float DeltaSeconds);
 	void BuildPodium(const FString& WeaponModel);
 	void ClearPodium();
+	/** Figuren paa forsiden, eller INDEX_NONE naar den valgte skal staa der. Blir med de foerste rutene inn i runden. */
+	int32 GetCoverNow() const;
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
 	void OpenSettings();
@@ -146,6 +156,9 @@ private:
 	bool bVolumeChanged = false;
 	TArray<FMenyKort> Offer;
 	int32 OfferNumber = 0;
+	TArray<FMenyKort> Chest;
+	FString ChestBoss;
+	int32 ChestNumber = 0;
 	int32 PodiumFigure = INDEX_NONE;
 	/** None naar det er figuren som staar der. */
 	FName PodiumWeapon;

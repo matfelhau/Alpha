@@ -10,6 +10,7 @@
 #include "HordeManager.generated.h"
 
 class ABossManager;
+class AChestManager;
 class AEffectManager;
 class UInstancedStaticMeshComponent;
 
@@ -139,6 +140,7 @@ private:
 
 	UPROPERTY() TObjectPtr<AEffectManager> Effects;
 	UPROPERTY() TObjectPtr<ABossManager> Bosses;
+	UPROPERTY() TObjectPtr<AChestManager> Chests;
 	EHordeEffect ForcedEffect = EHordeEffect::None;
 	bool bEffectOnAll = false;
 
