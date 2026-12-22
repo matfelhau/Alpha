@@ -126,7 +126,12 @@ void APetalManager::Tick(float DeltaSeconds)
 		Horde->HitInCircle(FVector(Center.X, Center.Y, 0.0), Garden.GetRadius() + Settings.Edge * 0.5f, Settings.Damage * Factors.Damage, 0.f, EHordeEffect::Rooted, Struck,
 			[this](const FVector2f& Offset, float EnemyRadius) { return Garden.IsAtEdge(Offset, EnemyRadius); }, [](const FHordeHit&) {}, GardenSource);
 	});
-	if (Healed > 0.f) { Ildri->Heal(Healed); }
+	if (Healed > 0.f)
+	{
+		const float Before = Ildri->GetHealth();
+		Ildri->Heal(Healed);
+		GameMode->GetCounter().AddHealing(GardenSource == EHordeDamage::AssistOne ? 1 : GardenSource == EHordeDamage::AssistTwo ? 2 : 0, Ildri->GetHealth() - Before);
+	}
 
 	if (Storm.IsActive())
 	{

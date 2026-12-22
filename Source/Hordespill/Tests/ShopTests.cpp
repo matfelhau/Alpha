@@ -1,3 +1,4 @@
+#include "../Fiender/DangerSim.h"
 #include "../Meny/MenyFlyt.h"
 #include "../Meny/MenyMelding.h"
 #include "../Shop/HordeProgress.h"
@@ -116,7 +117,19 @@ bool FShopExchangeTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShopRunTest, "Hordespill.Shop.RundeOgBoon", ShopTest::Flags)
 bool FShopRunTest::RunTest(const FString&)
 {
-	TestEqual(TEXT("Ti minutter gir 200"), FWallet::GetReward(600.f), 200);
+	TestEqual(TEXT("Ti minutter uten fare gir 150"), FWallet::GetReward(600.f), 150);
+	TestEqual(TEXT("Med Danger Level gir de omtrent to trekk"), FWallet::GetReward(DangerRules::GetPaidSeconds(600.f)), 201);
+	auto Pay = [](int32 Level, bool bClimbs, TArray<float> Steps)
+	{
+		FDangerSim Danger;
+		Danger.SetStart(Level, bClimbs);
+		Danger.Reset();
+		for (const float Time : Steps) { Danger.Step(Time); }
+		return FWallet::GetReward(Steps.Last() * Danger.GetAverageReward());
+	};
+	TestTrue(TEXT("Bildene endrer ikke premien"), Pay(1, true, { 120.f, 140.f }) == 36 && Pay(1, true, { 120.125f, 140.f }) == 36 && Pay(1, true, { 140.f }) == 36);
+	TestTrue(TEXT("heller ikke fra et hoeyere nivaa"), Pay(3, true, { 120.f, 140.f }) == 50 && Pay(3, true, { 120.125f, 140.f }) == 50);
+	TestTrue(TEXT("eller paa et laast"), Pay(2, false, { 120.f, 140.f }) == 42 && Pay(2, false, { 120.125f, 140.f }) == 42);
 	TestEqual(TEXT("Ingen runde gir ingenting"), FWallet::GetReward(0.f), 0);
 	TestEqual(TEXT("Minus gir ingenting"), FWallet::GetReward(-9.f), 0);
 
@@ -270,14 +283,29 @@ bool FShopFailedSaveTest::RunTest(const FString&)
 	FRunRecord Run;
 	Run.Seconds = 600.f;
 	Progress->EndRun(Run);
-	TestTrue(TEXT("Premien beholdes til den kan lagres"), Progress->GetWallet().Starlight == 300 && Progress->HasSaveFailed() && OnDisk().Starlight == 100);
+	TestTrue(TEXT("Premien beholdes til den kan lagres"), Progress->GetWallet().Starlight == 250 && Progress->HasSaveFailed() && OnDisk().Starlight == 100);
 
 	Disk->Refused.Reset();
 	TestTrue(TEXT("Neste forsoek gaar"), Progress->Buy(EShopItem::BoonPower));
 	TestFalse(TEXT("og beskjeden er borte"), Progress->HasSaveFailed());
 	const FWallet Saved = OnDisk();
-	TestTrue(TEXT("Premien er med, og kjoepet er trukket en gang"), Saved.Starlight == 300 - ShopRules::BoonPrice && Saved.PowerBoons == 1 && Saved.Moonglass == 50);
+	TestTrue(TEXT("Premien er med, og kjoepet er trukket en gang"), Saved.Starlight == 250 - ShopRules::BoonPrice && Saved.PowerBoons == 1 && Saved.Moonglass == 50);
 	TestEqual(TEXT("Det samme vises"), Progress->GetWallet().Starlight, Saved.Starlight);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDangerPayTest, "Hordespill.Shop.FarligereRunderGirMer", ShopTest::Flags)
+bool FDangerPayTest::RunTest(const FString&)
+{
+	using namespace ShopTest;
+	UHordeProgress* Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
+	Progress->Open(FProgressStore(FString(Slot), MakeShared<FBadDisk>()));
+	FRunRecord Run;
+	Run.Seconds = 600.f;
+	Progress->EndRun(Run, 1.5f);
+	TestEqual(TEXT("Halvannen gang saa mye"), Progress->GetLastReward(), 225);
+	Progress->EndRun(Run);
+	TestEqual(TEXT("Uten fare som foer"), Progress->GetLastReward(), 150);
 	return true;
 }
 

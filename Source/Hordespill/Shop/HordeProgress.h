@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "../Records/StatSaveGame.h"
+#include "../Records/Unlocks.h"
 #include "../Story/StoryResult.h"
 #include "ProgressSaveGame.h"
 #include "Subsystems/GameInstanceSubsystem.h"
@@ -27,8 +28,12 @@ public:
 	const FRecordBook& GetRecords() const { return History.Records; }
 	/** Den detaljerte statistikken: kortene, summene, rekordene per runde og de siste rundene. */
 	const FStatBook& GetStats() const { return History.Stats; }
+	/** Plassen til runden som nettopp var over, i GetStats().Past. INDEX_NONE naar den ikke talte, eller en ny er i gang. */
+	int32 GetLastRun() const { return bLastCounted ? History.Stats.Past.Num() - 1 : INDEX_NONE; }
 	/** Lengste runde i sekunder da denne runden startet. 0 = ingen rekord. EndRun endrer den ikke. */
 	float GetBestBeforeRun() const { return BestBeforeRun; }
+	/** Det den siste runden ga for foerste gang. */
+	const TArray<FUnlock>& GetLastUnlocks() const { return LastUnlocks; }
 	/** Gjelder foerst naar det er lagret. false uten aa endre noe hvis det ikke gaar. */
 	bool Buy(EShopItem Item);
 	bool Exchange(int32 Amount);
@@ -55,8 +60,8 @@ public:
 
 	/** Kortene runden skal starte med. */
 	const TArray<EHordeUpgrade>& BeginRun();
-	/** Foerer runden inn i statistikken, gir Starlight for den og bruker opp det den startet med. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
-	void EndRun(const FRunRecord& Run);
+	/** Factor er det Danger Level ganger premien med. Foerer runden inn i statistikken, gir Starlight for den og bruker opp det den startet med. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
+	void EndRun(const FRunRecord& Run, float Factor = 1.f);
 	/** Starlight fra den siste runden. */
 	int32 GetLastReward() const { return LastReward; }
 
@@ -82,6 +87,8 @@ private:
 	float BestBeforeRun = 0.f;
 	TArray<EHordeUpgrade> RunBoons;
 	int32 LastReward = 0;
+	TArray<FUnlock> LastUnlocks;
+	bool bLastCounted = false;
 	bool bSaveFailed = false;
 	bool bHistoryFailed = false;
 };

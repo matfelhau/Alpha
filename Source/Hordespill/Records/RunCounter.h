@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "../Fiender/EnemyKinds.h"
+#include "TeamShare.h"
 
 /** Det som legges sammen gjennom alle rundene. Nye tall: legg til her og i RunStats::GetKey. */
 enum class ERunSum : uint8
@@ -83,6 +84,31 @@ namespace RunStats
 	inline constexpr bool IsLowestBest(ERunPeak Peak) { return Peak == ERunPeak::LowestHealth || Peak == ERunPeak::ShortestRun; }
 }
 
+/** Et oeyeblikk i runden. 0 = har ikke skjedd. */
+struct FRunMark
+{
+	double Value = 0.0;
+	/** Sekunder ut i runden. */
+	float Time = 0.f;
+};
+
+/** Veien gjennom runden, med like lang tid mellom punktene. Blir den lang, tynnes den ut, saa den aldri tar mer plass. */
+struct HORDESPILL_API FRunPath
+{
+	static constexpr int32 MaxPoints = 128;
+
+	float Step = 2.f;
+	/** cm fra midten av verdenen, som FRunMoment::Place. */
+	TArray<FVector2f> Points;
+	/** Drapene fra punktet foer og hit. Like lang som Points. */
+	TArray<int32> Kills;
+
+	void Update(float Time, const FVector2f& Place, int32 TotalKills);
+
+private:
+	int32 Counted = 0;
+};
+
 /** Et kort i en runde. */
 struct FRunCard
 {
@@ -108,6 +134,17 @@ struct FRunTally
 	TMap<FName, FRunCard> Cards;
 	/** Skade etter det som gjorde den. */
 	TMap<FName, double> Damage;
+	/** Oeyeblikkene. Closest er livet spilleren kom seg tilbake fra, i hele liv. */
+	FRunMark BiggestHit;
+	FRunMark Streak;
+	FRunMark Closest;
+	FRunPath Path;
+	/** Tidspunktene kistene ble aapnet. */
+	TArray<float> Chests;
+	/** Skaden hvert kort sto for, se FCardWorth. */
+	TMap<FName, double> CardDamage;
+	/** Spilleren foerst, og saa hjelperne. */
+	TArray<FRunMate> Team;
 
 	double Get(ERunSum Sum) const { return Sums[static_cast<int32>(Sum)]; }
 	double Get(ERunPeak Peak) const { return Peaks[static_cast<int32>(Peak)]; }
@@ -130,6 +167,9 @@ struct FRunMoment
 	float Health = 1.f;
 	float MaxHealth = 1.f;
 	bool bBoss = false;
+	/** Det beste til naa i runden. */
+	float BiggestHit = 0.f;
+	int32 BestStreak = 0;
 };
 
 /** Teller det som skjer i en runde. Ren C++, saa den kan testes alene. */
@@ -144,6 +184,10 @@ public:
 	/** Slot er plassen i tilbudet fra venstre, og Seconds hvor lenge spilleren tenkte. Slot er INDEX_NONE naar Auto Pick valgte. */
 	void AddPick(FName Key, int32 Slot, int32 Stars, double Seconds);
 	void AddGranted(FName Key, int32 Stars);
+	void AddChest() { Tally.Chests.Add(Last.Time); }
+	/** Liv spilleren fikk av en paa laget. 0 er spilleren selv, og 1 og 2 er hjelperne. */
+	void AddHealing(int32 Mate, float Amount) { Healed[FMath::Clamp(Mate, 0, 2)] += FMath::Max(0.f, Amount); }
+	double GetHealing(int32 Mate) const { return Healed[FMath::Clamp(Mate, 0, 2)]; }
 
 	/** Tallene til naa. Levels er nivaaet paa hvert kort. */
 	FRunTally Finish(const TMap<FName, int32>& Levels, bool bDied) const;
@@ -155,11 +199,14 @@ private:
 	bool bStarted = false;
 	/** Lavest siden livet sist var trygt. 0 = har ikke vaert lavt. */
 	float Lowest = 0.f;
+	/** Livet og tiden da det var lavest. */
+	FRunMark Low;
 	float StillSince = 0.f;
 	float UnhurtSince = 0.f;
 	/** Drap ved hvert hele sekund, saa det beste minuttet kan finnes. */
 	TArray<int32> KillsAt;
 	double DamageAt = 0.0;
+	double Healed[3] = {};
 	/** Kortene som er vist i valget som er aapent. */
 	TArray<FName> Open;
 };

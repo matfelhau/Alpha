@@ -13,6 +13,7 @@
 #include "RekordSide.h"
 #include "RundeTegning.h"
 #include "SMenyTegning.h"
+#include "SRundeDetaljer.h"
 #include "StatistikkSide.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -45,9 +46,11 @@ void SRekordSide::Construct(const FArguments& Args, AMenyActor* InOwner)
 	{
 		Records = FRekordVisning::Read(Progress->GetRecords());
 		Statistics = FStatVisning::Read(Progress->GetStats(), Progress->GetRecords());
+		History = RundeHistorie::Read(Progress->GetStats(), FDateTime::Now());
 	}
 	else { Records = FRekordVisning::Read(FRecordBook()); }
 	Choice.NumFigures = Records.Figures.Num();
+	Choice.NumRuns = History.Num();
 
 	ChildSlot
 	[
@@ -62,6 +65,7 @@ void SRekordSide::Construct(const FArguments& Args, AMenyActor* InOwner)
 				{
 				case ERekordfane::Records: RekordSide::DrawRecords(Pen, Records, Choice.GetMarked()); break;
 				case ERekordfane::Statistics: StatistikkSide::Draw(Pen, Statistics, Choice.GetMarked()); break;
+				case ERekordfane::History: RundeHistorie::Draw(Pen, History, Choice.GetMarked()); break;
 				default: RekordSide::DrawFieldGuide(Pen, Records, Choice.GetMarked()); break;
 				}
 			})
@@ -71,13 +75,16 @@ void SRekordSide::Construct(const FArguments& Args, AMenyActor* InOwner)
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f) [ BuildTab(GameText::Records, ERekordfane::Records) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f) [ BuildTab(GameText::Statistics, ERekordfane::Statistics) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 34.f, 0.f) [ BuildTab(GameText::Run::History, ERekordfane::History) ]
 			+ SHorizontalBox::Slot().AutoWidth() [ BuildTab(GameText::FieldGuide, ERekordfane::FieldGuide) ]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(RekordSide::Left, RekordSide::RowTop, 0.f, 0.f) [ BuildAreas(ERekordfane::Records) ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(StatistikkSide::Left, StatistikkSide::Top, 0.f, 0.f) [ BuildAreas(ERekordfane::Statistics) ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(RundeHistorie::Left, RundeHistorie::Top, 0.f, 0.f) [ BuildAreas(ERekordfane::History) ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(RekordSide::Left, RekordSide::CardTop, 0.f, 0.f) [ BuildAreas(ERekordfane::FieldGuide) ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(RekordSide::Left, 0.f, 0.f, 48.f) [ BuildHints(ERekordfane::Records) ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(RekordSide::Left, 0.f, 0.f, 48.f) [ BuildHints(ERekordfane::Statistics) ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(RekordSide::Left, 0.f, 0.f, 48.f) [ BuildHints(ERekordfane::History) ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(RekordSide::Left, 0.f, 0.f, 48.f) [ BuildHints(ERekordfane::FieldGuide) ]
 	];
 }
@@ -94,23 +101,7 @@ TAttribute<EVisibility> SRekordSide::ShownOn(ERekordfane Tab, EVisibility Visibl
 
 TSharedRef<SWidget> SRekordSide::BuildTab(const TCHAR* Name, ERekordfane Tab)
 {
-	const TSharedRef<STextBlock> Label = MenyDeler::Text(Name, Body(19.f, EWeight::Medium), Cream());
-	Label->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([this, Tab] { return FSlateColor(Choice.GetTab() == Tab ? Gold() : Cream(0.7f)); }));
-	return MenyDeler::Clickable(
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f) [ Label ]
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			SNew(SMenyTegning).Size(FVector2D(1.0, 14.0)).Draw([this, Tab](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
-			{
-				if (Choice.GetTab() != Tab) { return; }
-				const FVector2f Middle = FVector2f(Geometry.GetLocalSize()) * 0.5f;
-				DrawGradient(Out, Layer, Geometry, FVector2f(0.f, Middle.Y - 0.75f), FVector2f(Middle.X, 1.5f), Gold(0.f), Gold(0.9f * Fade), true);
-				DrawGradient(Out, Layer, Geometry, FVector2f(Middle.X, Middle.Y - 0.75f), FVector2f(Middle.X, 1.5f), Gold(0.9f * Fade), Gold(0.f), true);
-				DrawDiamond(Out, Layer + 1, Geometry, Middle, 5.f, Gold(Fade));
-			})
-		],
-		[this, Tab] { ShowTab(Tab); });
+	return MenyDeler::TabLabel(Name, [this, Tab] { return Choice.GetTab() == Tab; }, [this, Tab] { ShowTab(Tab); });
 }
 
 TSharedRef<SWidget> SRekordSide::BuildAreas(ERekordfane Tab)
@@ -128,6 +119,21 @@ TSharedRef<SWidget> SRekordSide::BuildAreas(ERekordfane Tab)
 					// Foerste klikk markerer, og det neste aapner figuren.
 					const int32 Index = RekordSide::GetFirstRow(Choice.GetMarked(), Records.Figures.Num()) + Row;
 					if (Choice.GetMarked() == Index) { ViewCharacter(); }
+					else { Mark(Index); }
+				})
+			];
+		}
+	}
+	else if (Tab == ERekordfane::History)
+	{
+		for (int32 Row = 0; Row < RekordSide::NumRows; ++Row)
+		{
+			Rows->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, RundeHistorie::RowGap)
+			[
+				Area(RundeHistorie::RowWidth, RundeHistorie::RowHeight, [this, Row]
+				{
+					const int32 Index = RekordSide::GetFirstRow(Choice.GetMarked(), History.Num()) + Row;
+					if (Choice.GetMarked() == Index) { ViewRun(); }
 					else { Mark(Index); }
 				})
 			];
@@ -159,6 +165,7 @@ TSharedRef<SWidget> SRekordSide::BuildHints(ERekordfane Tab)
 	else { Row->AddSlot().AutoWidth() [ MenyDeler::Hint(GameText::KeysUpDown, Tab == ERekordfane::Statistics ? GameText::Stat::Group : GameText::HintMove) ]; }
 	Row->AddSlot().AutoWidth() [ MenyDeler::Hint(GameText::KeysOption, GameText::HintTabs) ];
 	if (Tab == ERekordfane::Records && Records.Figures.Num() > 0) { Row->AddSlot().AutoWidth() [ MenyDeler::Hint(GameText::KeyEnter, GameText::ViewCharacter) ]; }
+	if (Tab == ERekordfane::History && History.Num() > 0) { Row->AddSlot().AutoWidth() [ MenyDeler::Hint(GameText::KeyEnter, GameText::Run::Details) ]; }
 	Row->AddSlot().AutoWidth() [ MenyDeler::Clickable(MenyDeler::Hint(GameText::KeyEscape, GameText::Back), [this] { if (Owner.IsValid()) { Owner->Back(); } }) ];
 	return SNew(SBox).Visibility(ShownOn(Tab, EVisibility::SelfHitTestInvisible)) [ Row ];
 }
@@ -214,6 +221,11 @@ void SRekordSide::ViewCharacter()
 	Menu->ShowFigure(Figure);
 }
 
+void SRekordSide::ViewRun()
+{
+	if (Owner.IsValid() && Choice.GetTab() == ERekordfane::History && History.IsValidIndex(Choice.GetMarked())) { SRundeDetaljer::Open(*Owner, History[Choice.GetMarked()].Index); }
+}
+
 FReply SRekordSide::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
 	const FKey Key = Event.GetKey();
@@ -230,7 +242,9 @@ FReply SRekordSide::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 	}
 	else if (IsAny(Key, { EKeys::Enter, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom }))
 	{
-		if (!Event.IsRepeat()) { ViewCharacter(); }
+		if (Event.IsRepeat()) { return FReply::Handled(); }
+		if (Choice.GetTab() == ERekordfane::History) { ViewRun(); }
+		else { ViewCharacter(); }
 		return FReply::Handled();
 	}
 	else { return FReply::Unhandled(); }
@@ -268,7 +282,8 @@ namespace
 	const TMeldt<FMenyBilde> Photo5(MakePhoto(TEXT("22_statistics_4_cards"), TEXT("22_statistics_3_survival"), ERekordfane::Statistics, 3));
 	const TMeldt<FMenyBilde> Photo6(MakePhoto(TEXT("22_statistics_5_characters"), TEXT("22_statistics_4_cards"), ERekordfane::Statistics, 4));
 	const TMeldt<FMenyBilde> Photo7(MakePhoto(TEXT("22_statistics_6_curiosities"), TEXT("22_statistics_5_characters"), ERekordfane::Statistics, 5));
-	const TMeldt<FMenyBilde> Photo8(MakePhoto(TEXT("22_guide_gloamling"), TEXT("22_statistics_6_curiosities"), ERekordfane::FieldGuide, static_cast<int32>(EHordeKind::Gloamling)));
+	const TMeldt<FMenyBilde> PhotoHistory(MakePhoto(TEXT("22_history"), TEXT("22_statistics_6_curiosities"), ERekordfane::History, 1));
+	const TMeldt<FMenyBilde> Photo8(MakePhoto(TEXT("22_guide_gloamling"), TEXT("22_history"), ERekordfane::FieldGuide, static_cast<int32>(EHordeKind::Gloamling)));
 	const TMeldt<FMenyBilde> Photo9(MakePhoto(TEXT("22_guide_unknown"), TEXT("22_guide_gloamling"), ERekordfane::FieldGuide, static_cast<int32>(EHordeKind::Lampwisp)));
 	const TMeldt<FMenyBilde> Photo10(MakePhoto(TEXT("22_guide_bellwether"), TEXT("22_guide_unknown"), ERekordfane::FieldGuide, static_cast<int32>(EHordeKind::Bellwether)));
 }

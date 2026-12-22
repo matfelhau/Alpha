@@ -7,8 +7,8 @@
 /** Prisene og det en runde gir. Tallene er forslag og kan endres fritt. */
 namespace ShopRules
 {
-	/** En runde paa ti minutter gir 200. */
-	inline constexpr int32 StarlightPerMinute = 20;
+	/** Uten Danger Level. Med den gir ti minutter 201, omtrent to trekk. */
+	inline constexpr int32 StarlightPerMinute = 15;
 	inline constexpr int32 BoonPrice = 40;
 	inline constexpr int32 EmbersPrice = 100;
 	inline constexpr int32 EmbersAmount = 100;

@@ -86,6 +86,8 @@ void FHordeSim::Reset(int32 Seed)
 	Marks.Reset();
 	EffectStrength = 1.f;
 	ReactionStrength.Reset();
+	Strength = FHordeStrength();
+	Pace = 1.f;
 	PendingWaves.Reset();
 	Dying.Reset();
 	Deaths.Reset();
@@ -100,6 +102,7 @@ void FHordeSim::Reset(int32 Seed)
 	AliveCount = 0;
 	KillCount = 0;
 	for (double& Done : DamageDone) { Done = 0.0; }
+	BiggestHit = 0.f;
 	SpawnCurveRead = 0;
 	SpawnDue = 0.f;
 	SpawnScale = 1.f;
@@ -131,8 +134,8 @@ bool FHordeSim::AddEnemy(const FVector2f& Position, EHordeKind Kind)
 
 	FHordeEnemyState State;
 	State.Kind = Kind;
-	State.Health = Stats.Health;
-	State.MaxHealth = Stats.Health;
+	State.MaxHealth = Stats.Health * (EnemyKinds::IsBoss(Kind) ? 1.f : Strength.Health);
+	State.Health = State.MaxHealth;
 	State.Variation = Random.FRand();
 	State.SpeedScale = static_cast<float>(Random.FRandRange(0.85, 1.15));
 	State.Phase = Random.FRand();
@@ -657,7 +660,8 @@ int32 FHordeSim::Trample(const FVector2f& Center, float Radius, float Damage, fl
 	const int32 Before = KillCount;
 	ForEachInCircle(Center, Radius, [&](int32 Index)
 	{
-		if (States[Index].Slot == IgnoreSlot) { return; }
+		// En boss tramper ikke ned den andre.
+		if (States[Index].Slot == IgnoreSlot || (IgnoreSlot != INDEX_NONE && EnemyKinds::IsBoss(States[Index].Kind))) { return; }
 		FVector2f Direction;
 		SimSplitLength(Positions[Index] - Center, States[Index].Facing * -1.f, Direction);
 		Hurt(Index, Direction, Damage, Knockback, EHordeEffect::None, EHordeDamage::Other);
@@ -726,7 +730,9 @@ void FHordeSim::React(int32 Index)
 
 void FHordeSim::LoseHealth(FHordeEnemyState& State, float Damage, EHordeDamage Source)
 {
-	DamageDone[static_cast<int32>(Source)] += FMath::Clamp(Damage, 0.f, FMath::Max(0.f, State.Health));
+	const float Lost = FMath::Clamp(Damage, 0.f, FMath::Max(0.f, State.Health));
+	DamageDone[static_cast<int32>(Source)] += Lost;
+	if (Lost > BiggestHit && Source != EHordeDamage::Other) { BiggestHit = Lost; }
 	State.Health -= Damage;
 }
 
@@ -762,6 +768,7 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 		Effects[Index].InkGiven += Given;
 		InkPool += Given;
 	}
+	State.LastHit = Taken;
 	LoseHealth(State, Taken, Source);
 	AddMark(Index, Taken, Source, false);
 	if (Gives(EHordeEffect::Echo)) { Effects[Index].EchoDamage += EchoRules::GetDamage(Taken, EffectStrength); }
@@ -796,7 +803,7 @@ void FHordeSim::Die(int32 Index, bool bFlower)
 	++KillCount;
 	if (Awakening.bKindredFlame && Effects[Index].Burn > 0.f && PendingFlames.Num() < AwakeningRules::MaxFlames) { PendingFlames.Add(Positions[Index]); }
 	if (Awakening.bBurstBloom && Effects[Index].Root > 0.f) { PendingBursts.Add(Positions[Index]); }
-	Deaths.Add({ Positions[Index], bFlower, State.Kind, Effects[Index].Magnet > 0.f });
+	Deaths.Add({ Positions[Index], bFlower, State.Kind, Effects[Index].Magnet > 0.f, State.LastHit });
 	if (Dying.Num() >= MaxDying)
 	{
 		ReleaseSlot(Dying[0].Slot, Dying[0].Kind);
@@ -1034,7 +1041,7 @@ void FHordeSim::SubStep(float H, const FVector2f& PlayerPosition, bool bChase)
 		FHordeEnemyState& State = States[Index];
 		const FVector2f Position = OldPositions[Index];
 		const float Radius = Radii[Index];
-		const float KindSpeed = EnemyKinds::Get(State.Kind).Speed;
+		const float KindSpeed = EnemyKinds::Get(State.Kind).Speed * (EnemyKinds::IsBoss(State.Kind) ? 1.f : Pace);
 
 		const bool bDriven = bChase && State.bDriven;
 		FVector2f DriveDirection;

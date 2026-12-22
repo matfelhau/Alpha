@@ -2,10 +2,12 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Fiender/DangerSim.h"
 #include "Fiender/EnemyShotSim.h"
 #include "Fiender/MonsterLook.h"
 #include "Fiender/MonsterSim.h"
 #include "Fiender/PatternSim.h"
+#include "Fiender/StageSim.h"
 #include "Fiender/TrainingSim.h"
 #include "HordeSim.h"
 #include "ScrapSim.h"
@@ -59,6 +61,7 @@ public:
 	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Burst);
 	/** Skaden i denne runden, fordelt paa hva som gjorde den. Se FHordeSim::GetDamageDone. */
 	double GetDamageDone(EHordeDamage Source) const { return Sim.GetDamageDone(Source); }
+	float GetBiggestHit() const { return Sim.GetBiggestHit(); }
 	const FHordeHendelser& GetEvents() const { return Events; }
 	/** Blomstene i hagen som brenner naa. */
 	int32 GetBurningFlowers() const { return Wildfire.GetBurning().Num(); }
@@ -101,6 +104,14 @@ public:
 	const TArray<FReaksjonsnavn>& GetReactionNames() const { return ReactionNames.GetNames(); }
 	/** Skaden per sekund paa Training Ground. */
 	float GetDamagePerSecond() const { return Training.GetDamagePerSecond(); }
+	/** Hvor farlig horden er naa. */
+	const FDangerSim& GetDanger() const { return Danger; }
+	/** Nivaaet neste runde starter paa, 1 til 5, og om det stiger underveis. Til vanskeligere runder. Gjelder til det settes paa nytt. */
+	void SetDangerStart(int32 Level, bool bClimbs = true) { Danger.SetStart(Level, bClimbs); }
+	/** Trinnene i Endless. */
+	const FStageSim& GetStages() const { return Stages; }
+	/** Hva neste runde skal ha med. Gjelder til det settes paa nytt, saa sett FHordePlan() etterpaa for den vanlige runden. */
+	void SetPlan(const FHordePlan& Wanted) { Plan = Wanted; }
 	ABossManager* GetBosses() const { return Bosses; }
 	AChestManager* GetChests() const { return Chests; }
 	/** Om det er noen av typen ute naa. Alltid nei i maalinger med fast bestand. */
@@ -191,6 +202,8 @@ private:
 
 	UPROPERTY() TObjectPtr<AEffectManager> Effects;
 	UPROPERTY() TObjectPtr<ABossManager> Bosses;
+	/** Den andre bossen i kampene med to. Styres av Bosses. */
+	UPROPERTY() TObjectPtr<ABossManager> SecondBoss;
 	UPROPERTY() TObjectPtr<AChestManager> Chests;
 	EHordeEffect ForcedEffect = EHordeEffect::None;
 	bool bEffectOnAll = false;
@@ -212,6 +225,9 @@ private:
 	FReaksjonsliste ReactionNames;
 	FMonsterSim Brain;
 	FPatternSim Patterns;
+	FDangerSim Danger;
+	FStageSim Stages;
+	FHordePlan Plan;
 	FTrainingSim Training;
 	FEnemyShotSim Shots;
 	FScrapSim Scrap;

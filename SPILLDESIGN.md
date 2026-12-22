@@ -37,14 +37,12 @@
 - Spilleren kan merke opptil tre favoritter og la spillet velge kort etter en liste (Auto Pick). Det endrer ikke sjansene
 - Våpen vises ikke på figurene. Hvert våpen gir én passiv effekt: Heartbreaker, hvert fjerde angrep treffer dobbelt så bredt. Dawnless, hvert femte går hele veien rundt. Wayside, litt liv når ett sveip dreper mange. First Light, første treff på hver fiende gjør dobbel skade. Last Harvest, dreper fiender under 15 % liv, men ikke bosser. Garage Days, lydringene dytter fiender bort. 5★-våpen gir også litt ekstra til sin egen figur. Hva det er, er valgt av Claude og ikke bekreftet: med Aurora sender First Light ut en bølge hvert tredje sveip. Med Lyric når annenhver ring dobbelt så langt når kjeden til Drop er full. Med Juniper når hver blomst i Harvest 25 % lenger
 - Talents: hver av de tre evnene til en figur går fra nivå 1 til 5 og betales med Embers. Nivå 2 og 4 gir 15 % mer skade hver, nivå 3 og 5 endrer evnen
-<<<<<<< HEAD
 - Awakening: fullførte runder med et element vekker en ekstra virkning for figuren, høyst tre per figur. Aurora først. Fire, Kindred Flame: flammen hopper videre når en brennende fiende dør. Sound, Fourth Beat: sjokkbølgen kommer på det fjerde treffet. Bloom, Burst Bloom: en rotfestet fiende sprekker når den dør. Virkningene, ti runder per element og resten av tallene er valgt av Claude
-||||||| b87196c
-=======
 - Musikk: rolig og drømmende i menyene, energisk i runden og hos bossen, med samme melodi. Runden får en tettere utgave når det er mange fiender. Når den bytter, er valgt av Claude. Se docs/MUSIKK.md
->>>>>>> origin/claude/versjon-11
 - Summon: et trekk koster 100 Starlight, og 5 stjerner gir alltid den spilleren går for. Karakterer 3 %, senest på trekk 40. Våpen 4 %, senest på trekk 30. 4 stjerner eller bedre senest på trekk 10. Ti gratis trekk etter første runde
 - Resultatet viser hva som drepte spilleren, med de siste treffene. Under 25 % liv varsler runden med røde kanter, og en bue viser hvor treff kom fra
+- Resultatet viser også karakter, ny rekord, Starlight som telles opp og det som er låst opp. Ett trykk hopper over alt. Resten ligger på Run details: høydepunkter, kortet i runden, laget, sammenligning og kart. Runden kan avsluttes fra pausen uten å miste noe
+- Pausen har Quick settings ved siden av listen: musikk, lyder, risting og skadetall
 - Skadetall over fiendene (alle, bare store eller av), piler mot boss og kiste utenfor skjermen, og beskjed når rekorden slås midt i runden
 - Skjermen under runden viser rekken av drap uten pause, det spilleren plukker opp, et lite kart over horden, og korte setninger fra figuren. Etter pause og kortvalg telles det ned fra tre før runden går videre. Alle fem kan slås av
 - Valutaer: Starlight tjenes i runder. Moonglass er premium og veksles én til én til Starlight, bare den veien. Trekk og Shards tar bare Starlight som er tjent i runder. Embers er til Talents og Shards til våpen
@@ -56,6 +54,9 @@
 - Records i hovedmenyen: rekordene, en detaljert statistikk med nisjetall, og Field Guide over fiendene
 - Cards i hovedmenyen: alle kortene, med hvor mange ganger de er valgt og hva de gir. Kort som ikke er funnet, er skjult
 - Figurene har egne tall for liv, fart og krit. De vises på Stats-fanen og side om side på Compare.
+- Danger Level: horden blir sterkere i fem nivåer utover i runden, og hvert nivå gir mer Starlight for tiden man overlever der. Break the Boss: skade tett på bossen fyller en linje, og da velter den og tar mer skade i noen sekunder. Linjen tømmes når spilleren trekker seg unna. Final Hit: det siste treffet på bossen vises i sakte film, tett på. Tallene er valgt av Claude, og bossene har fått 20 % mer liv så brudd ikke gjør kampen lettere
+- Endless er den vanlige runden, uten slutt. Hvert femte minutt lærer horden noe som varer: flere fiender (5:00), to bosser samtidig (10:00) og raskere fiender (15:00). Trinnene på 20:00 og 25:00 er ikke bestemt. Danger Level øker liv og skade, og trinnene rører aldri det. Runder i historien kan slå trinnene og de faste bossene av. Tallene er forslag og står i Source/Hordespill/Fiender/StageSim.h
+- Story: korte runder med mål og slutt, i kapitler. Solen går ikke ned, for klokken som ringer inn kvelden er stjålet. Kapittel 1 er The Stolen Bell med fire runder: hold ut, følg klokken, klipp de røde trådene og slå The Bellwether. Hver runde har tre stjerner: klart, ingen falt, og tid (drap i runden med fast lengde). Juniper blir spillerens etter kapittel 1, Lyric etter 2 og Ronja etter 3. At spilleren reiser seg én gang i en historierunde, og alle tider, tall, steder og replikker, er forslag og står i Source/Hordespill/Story/StoryData
 - Play går innom Prepare før runden. Der velger spilleren figur, element og to hjelpere, og ser bossene som kommer og beste tid
 - Fra Characters åpnes egne sider for hver figur: snu henne og velge positur (Pose), se evnene i bruk (Watch), historien (Story), båndet (Bond) og elementet (Element), og samlingen av alle våpen og figurer (Weapons, Collection)
 - Bond øker når figuren spilles, og åpner bare historier og positurer. Det gjør aldri angrepene sterkere

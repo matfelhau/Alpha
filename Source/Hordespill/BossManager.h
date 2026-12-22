@@ -4,6 +4,7 @@
 #include "ElementEffects.h"
 #include "Fiender/BossMoments.h"
 #include "Fiender/BossSim.h"
+#include "Fiender/StageSim.h"
 #include "GameFramework/Actor.h"
 #include "BossManager.generated.h"
 
@@ -23,32 +24,44 @@ public:
 	ABossManager();
 
 	/** Training er tomt i vanlige runder. */
-	void ResetForRun(const FTrainingSetup* Training = nullptr);
+	void ResetForRun(const FHordePlan& Plan, const FTrainingSetup* Training = nullptr);
+	/** Den andre bossen, til kampene med to. Denne styrer og tegner den. Settes en gang. */
+	void SetPartner(ABossManager* InPartner);
+	/** Fra neste ankomst kommer begge bossene samtidig. */
+	void SetPair(bool bWanted) { bPair = bWanted; }
 	/** Hjernen, en gang per rute foer FHordeSim::Step. Ringene treffer gjennom Ildri. */
 	void BeforeStep(float DeltaSeconds, float RunTime, const FVector2f& Player, bool bChase, FHordeSim& Sim, FEnemyShotSim& Shots, AIldriPawn* Ildri);
 	/** Tegningen, etter FHordeSim::Step. */
 	void Update(float DeltaSeconds, const FHordeSim& Sim);
 
 	/** Hvor mye av den vanlige horden som skal komme inn naa, 0..1. */
-	float GetSpawnScale() const { return Brain.GetSpawnScale(); }
+	float GetSpawnScale() const { return Partner ? FMath::Min(Brain.GetSpawnScale(), Partner->Brain.GetSpawnScale()) : Brain.GetSpawnScale(); }
+	/** Den andre bossen mens begge lever, ellers null. Alt annet her gjelder den foerste av dem som lever. */
+	const ABossManager* GetSecond() const { return bAlive && Partner && Partner->bAlive ? Partner.Get() : nullptr; }
 	/** false naar ingen boss lever. */
 	bool GetBossBar(FString& OutName, float& OutFraction) const;
 	/** Under disse andelene av livet begynner neste fase. */
 	static TConstArrayView<float> GetPhaseMarks();
 	/** Navnet og tegnet til angrepet som varsles, og et sted paa bakken til hoeyre for bossen. 0 naar det ikke er noe aa vise. */
 	float GetAttackNotice(FString& OutName, FName& OutIcon, FVector& OutPlace) const;
-	/** Ankomsten og seieren. */
+	/** Skaden i treffet som felte bossen. Kalles foer Update. Uten den vises ikke det siste treffet. */
+	void NoteFinalHit(float Damage) { FinalDamage = Damage; }
+	/** Linjen som velter bossen. */
+	const FBossBreak& GetBreak() const { return GetLead().Brain.GetBreak(); }
+	/** Ankomsten, det siste treffet og seieren. */
 	const FBossMoments& GetMoments() const { return Moments; }
 	/** Det som ligger paa bossen naa. Tomt naar ingen lever. */
-	const FHordeEffects& GetBossEffects() const { return BossEffects; }
+	const FHordeEffects& GetBossEffects() const { return GetLead().BossEffects; }
 	/** Hvem som lever, og hvor. false naar ingen boss lever. */
 	bool GetBossPlace(EHordeKind& OutKind, FVector2f& OutPosition) const;
+	/** Midt paa kroppen til den som lever, eller den som nettopp falt. */
+	FVector GetLastPlace() const { const FVector2f At = GetLead().Shown.Position; return FVector(At.X, At.Y, 150.0); }
 	/** Styrken paa varselet, 0..1. */
 	float GetAnnouncement(FString& OutText) const;
 	/** Navnet paa neste boss og naar i runden den kommer. false mens en boss lever. */
 	bool GetNextBoss(FString& OutName, float& OutRunTime) const;
 	/** Bare tiden, uten tekst, saa den kan leses hver rute. */
-	bool GetNextBossTime(float& OutRunTime) const { EHordeKind Kind; return Brain.GetNext(Kind, OutRunTime); }
+	bool GetNextBossTime(float& OutRunTime) const { EHordeKind Kind; return !(Partner && Partner->bAlive) && Brain.GetNext(Kind, OutRunTime); }
 	/** Navnene paa bossene som er slaatt i runden, i rekkefoelge. */
 	TArray<FString> GetDefeatedNames() const;
 
@@ -95,8 +108,11 @@ private:
 	/** En del av kroppen. Place og Diameter er i cm foer strekk. */
 	static void Part(FPool& Pool, const FPose& Stance, const FVector& Place, const FVector& Diameter, const FQuat& Rotation, const FLinearColor& Color, float Glow);
 
-	/** Teller i ekte tid og styrer farten i spillet mens en boss kommer. */
-	void StepMoments(bool bWasAlive);
+	/** Teller i ekte tid og styrer farten i spillet mens en boss kommer. Med to bosser vises seieren naar den siste faller. */
+	void StepMoments(bool bFellNow);
+	/** Den som lever, eller den som falt sist. */
+	const ABossManager& GetLead() const;
+	static FString GetBossName(EHordeKind Kind);
 	/** Eneste sted farten i spillet settes. Tregest vinner av bossen og naerbildet av en evne. */
 	void SetTimeScale(float Scale);
 	void Animate(float DeltaSeconds, const FHordeSim& Sim);
@@ -110,6 +126,8 @@ private:
 	void DrawStake(const FVector& Place, const FLinearColor& Color, float Glow);
 	void DrawRings();
 	void DrawCasting();
+	/** Stjerner rundt hodet mens den ligger nede. */
+	void DrawBroken();
 	/** En bue langs bakken med de samme aapningene som ringen. */
 	void DrawArc(const FBossRing& Ring, float Radius, float Width, float Tall, const FColor& Color, float Glow, int32 Skip);
 	void DrawCircle(const FVector2f& Center, float Radius, float Width, int32 Parts, const FColor& Color, float Glow);
@@ -121,6 +139,14 @@ private:
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> OrbMesh;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BellwetherMesh;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> LanternMesh;
+
+	UPROPERTY() TObjectPtr<ABossManager> Partner;
+	/** Denne er den andre bossen, og kommer bare naar den foerste ber om det. */
+	bool bIsPartner = false;
+	bool bPair = false;
+	/** Noen av de to levde forrige rute. */
+	bool bAnyAlive = false;
+	bool bPartnerLast = false;
 
 	FPool Balls;
 	FPool Cones;
@@ -135,6 +161,7 @@ private:
 	FBossMoments Moments;
 	FHordeEffects BossEffects;
 	float RunTimeNow = 0.f;
+	float FinalDamage = 0.f;
 	/** Farten som sist ble satt. */
 	float TimeScale = 1.f;
 	/** Den som tegnes, ogsaa mens den faller. */

@@ -1,4 +1,4 @@
-// Lagene om bosser og fiender: ankomst og seier, effekter paa bossen, nye fiender, livlinjer paa de toeffe, og sjansene i en kiste.
+// Lagene om bosser og fiender: ankomst, siste treff og seier, linjen som velter bossen, effekter paa bossen, nye fiender, livlinjer paa de toeffe, og sjansene i en kiste.
 #include "../BossManager.h"
 #include "../ChestManager.h"
 #include "../Fiender/BossMoments.h"
@@ -75,7 +75,7 @@ namespace BossLagPriv
 		FSlateDrawElement::MakeBox(Pen.Out, Pen.Layer + Layer, Pen.Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Center - Size * 0.5f)), &Picture, ESlateDrawEffect::None, Tint);
 	}
 
-	void DrawArrival(const FPen& Pen, EHordeKind Boss, float In, float Clock, const FSlateBrush& Picture)
+	void DrawArrival(const FPen& Pen, EHordeKind Boss, bool bPair, float In, float Clock, const FSlateBrush& Picture)
 	{
 		const float Bar = 130.f * In;
 		const FVector2f Middle(Pen.W * 0.73f, Pen.H * 0.52f);
@@ -89,9 +89,10 @@ namespace BossLagPriv
 		const float Slide = 60.f * (1.f - In);
 		DrawPicture(Pen, 4, Picture, Middle + FVector2f(Slide, 0.f), 840.f, FLinearColor(1.f, 1.f, 1.f, In));
 		const FPen Text{ Pen.Out, Pen.Layer + 5, Pen.Geometry, Pen.W, Pen.H, In };
-		Put(Text, GameText::Boss, Body(24.f, EWeight::SemiBold, 60), 118.f - Slide, Y + 48.f, EAlign::Left, Gold());
+		Put(Text, bPair ? GameText::TwoBosses : GameText::Boss, Body(24.f, EWeight::SemiBold, 60), 118.f - Slide, Y + 48.f, EAlign::Left, Gold());
 		Put(Text, EnemyText::GetName(Boss), Heading(92.f, 20), 114.f - Slide, Y + 142.f, EAlign::Left, Cream());
-		Put(Text, EnemyText::GetHint(Boss, 0), Body(27.f), 118.f - Slide, Y + 240.f, EAlign::Left, Cream());
+		if (bPair) { Put(Text, GameText::BossPartner(EnemyText::GetName(EnemyKinds::OtherBoss(Boss))), Heading(46.f, 20), 118.f - Slide, Y + 240.f, EAlign::Left, Gold()); }
+		else { Put(Text, EnemyText::GetHint(Boss, 0), Body(27.f), 118.f - Slide, Y + 240.f, EAlign::Left, Cream()); }
 	}
 
 	void DrawDefeat(const FPen& Pen, EHordeKind Boss, float In, float FightTime, float Clock, const FSlateBrush& Picture)
@@ -108,6 +109,70 @@ namespace BossLagPriv
 		DrawDiamond(Pen.Out, Pen.Layer + 4, Pen.Geometry, FVector2f(X, Y + 140.f), 8.f, Gold(In));
 		Put(Text, GameText::BossTime(EnemyText::GetName(Boss), RundeTekst::Countdown(FMath::RoundToInt32(FightTime))), Body(30.f, EWeight::Medium), X, Y + 182.f, EAlign::Center, Cream());
 		Put(Text, GameText::BossReward(EnemyKinds::Get(Boss).Exp), Body(23.f), X, Y + 226.f, EAlign::Center, Gold());
+	}
+
+	/** Et sveip av lys tvers over skjermen. Reach 0..1 er hvor langt det er kommet. */
+	void DrawBlade(const FPen& Pen, float Reach, float In)
+	{
+		const FVector2f Start(Pen.W * 0.05f, Pen.H * 0.83f);
+		const FVector2f End(Pen.W * 0.94f, Pen.H * 0.09f);
+		const FVector2f Middle = (Start + End) * 0.5f;
+		// Streker side om side mellom overkanten og eggen fyller bladet.
+		constexpr int32 Strips = 9;
+		constexpr int32 Steps = 28;
+		for (int32 Strip = 0; Strip < Strips; ++Strip)
+		{
+			const bool bEdge = Strip == Strips - 1;
+			const FVector2f Bend = Middle + FVector2f(0.42f, 0.9f) * (40.f + 30.f * static_cast<float>(Strip));
+			TArray<FVector2f> Points;
+			Points.Reserve(Steps + 1);
+			for (int32 Step = 0; Step <= Steps; ++Step)
+			{
+				const float T = Reach * static_cast<float>(Step) / static_cast<float>(Steps);
+				Points.Add(Start * ((1.f - T) * (1.f - T)) + Bend * (2.f * T * (1.f - T)) + End * (T * T));
+			}
+			Stroke(Pen, Points, bEdge ? Gold(In) : Cream(0.3f * In), bEdge ? 5.f : 17.f);
+		}
+	}
+
+	/** Place er bossen, som andel av skjermen. */
+	void DrawFinal(const FPen& Pen, float In, float Reach, int32 Damage, const FVector2f& Place)
+	{
+		const float Bar = 90.f * In;
+		DrawRays(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Place.X * Pen.W, Place.Y * Pen.H), 1100.f, 0.2f, Cream(0.3f * In));
+		DrawBlade(Pen, Reach, In);
+		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, FVector2f(0.f, 0.f), FVector2f(Pen.W, Bar), Ink(In));
+		DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, FVector2f(0.f, Pen.H - Bar), FVector2f(Pen.W, Bar), Ink(In));
+		const FPen Text{ Pen.Out, Pen.Layer, Pen.Geometry, Pen.W, Pen.H, In };
+		Put(Text, RundeTekst::Grouped(Damage), Body(150.f, EWeight::SemiBold), Pen.W * 0.22f, Pen.H * 0.31f, EAlign::Center, Gold());
+	}
+
+	/** Linjen under livet, mellom fasen og prosenten. */
+	void DrawBreak(const FPen& Pen, const FBossBreak& Break, const FVector2f* Place, float Clock)
+	{
+		constexpr float Width = 440.f;
+		constexpr float Tall = 8.f;
+		constexpr float Top = 116.f;
+		const float Left = (Pen.W - Width) * 0.5f;
+		const bool bLoud = Break.IsBroken() || Break.IsAlmost();
+		const float Pulse = bLoud ? 0.75f + 0.25f * FMath::Sin(Clock * 9.f) : 0.f;
+		const FLinearColor Ice(FColor(0x9F, 0xDC, 0xFF));
+		if (bLoud) { DrawBox(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Left - 7.f, Top - 7.f), FVector2f(Width + 14.f, Tall + 14.f), Ice.CopyWithNewOpacity(0.3f * Pulse * Pen.Fade)); }
+		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(Left - 2.f, Top - 2.f), FVector2f(Width + 4.f, Tall + 4.f), Ice.CopyWithNewOpacity(0.6f * Pen.Fade));
+		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left, Top), FVector2f(Width, Tall), Ink(Pen.Fade));
+		DrawGradient(Pen.Out, Pen.Layer + 3, Pen.Geometry, FVector2f(Left, Top), FVector2f(Width * FMath::Clamp(Break.GetShown(), 0.f, 1.f), Tall), Ice.CopyWithNewOpacity(Pen.Fade), Cream(Pen.Fade), true);
+		if (!bLoud) { return; }
+		Put(Pen, Break.IsBroken() ? GameText::Broken : GameText::AboutToBreak, Heading(30.f, 20), Pen.W * 0.5f, 228.f, EAlign::Center, Ice);
+		if (!Place) { return; }
+		// Sprekker paa bossen.
+		const FVector2f Middle(Place->X * Pen.W, Place->Y * Pen.H);
+		const FVector2f Crack[] = { FVector2f(-22.f, -62.f), FVector2f(14.f, -20.f), FVector2f(-16.f, 10.f), FVector2f(20.f, 58.f) };
+		for (const FVector2f& Aside : { FVector2f(-120.f, 20.f), FVector2f(5.f, -45.f), FVector2f(115.f, 15.f) })
+		{
+			TArray<FVector2f> Points;
+			for (const FVector2f& Corner : Crack) { Points.Add(Middle + Aside + FVector2f(Aside.X > 50.f ? -Corner.X : Corner.X, Corner.Y)); }
+			Stroke(Pen, Points, FLinearColor(1.f, 1.f, 1.f, Pulse * Pen.Fade), 5.f);
+		}
 	}
 
 	/** En ruter med tegn, navnet og tallet. */
@@ -223,22 +288,41 @@ namespace BossLagPriv
 			Arrival = Moments ? Moments->GetArrival() : 0.f;
 			// Paa Training Ground er det ingen premie aa vise.
 			Defeat = Moments && !Source.GameMode.GetTraining() ? Moments->GetDefeat() : 0.f;
+			Final = Moments ? Moments->GetFinal() : 0.f;
 			if (!Moments) { return; }
+			if (Final > 0.f)
+			{
+				Reach = FMath::Max(Moments->GetCloseUp(), Reach);
+				Damage = FMath::Max(1, FMath::RoundToInt32(Moments->GetFinalDamage()));
+				// Kameraet staar rett paa den naar det er helt inne.
+				BossPlace = FVector2f(0.5f, 0.5f);
+				const AHordeManager* Horde = Source.GameMode.GetHorde();
+				FVector2f Place;
+				if (Horde && Horde->GetBosses() && Source.GetPlace(Horde->GetBosses()->GetLastPlace(), Place)) { BossPlace = Place; }
+			}
+			else { Reach = 0.f; }
 			Boss = Moments->GetKind();
+			bPair = Moments->IsPair();
 			FightTime = Moments->GetFightTime();
 		}
 
 		virtual void Draw(const FPen& Pen, const FRundeVisning& View) const override
 		{
+			if (Final > 0.f) { DrawFinal(Pen, Final * Pen.Fade, Reach, Damage, BossPlace); }
 			if (Defeat > 0.f) { DrawDefeat(Pen, Boss, Defeat * Pen.Fade, FightTime, Clock, Pictures.Get(Boss)); }
-			if (Arrival > 0.f) { DrawArrival(Pen, Boss, Arrival * Pen.Fade, Clock, Pictures.Get(Boss)); }
+			if (Arrival > 0.f) { DrawArrival(Pen, Boss, bPair, Arrival * Pen.Fade, Clock, Pictures.Get(Boss)); }
 		}
 
 	private:
 		FFiendeBilder Pictures;
 		EHordeKind Boss = EHordeKind::Count;
+		bool bPair = false;
 		float Arrival = 0.f;
 		float Defeat = 0.f;
+		float Final = 0.f;
+		float Reach = 0.f;
+		int32 Damage = 0;
+		FVector2f BossPlace = FVector2f(0.5f, 0.5f);
 		float FightTime = 0.f;
 		float Clock = 0.f;
 	};
@@ -272,6 +356,77 @@ namespace BossLagPriv
 	private:
 		FHordeEffects On;
 		int32 MaxCharges = ElementEffects::MaxCharges;
+		float Shown = 0.f;
+	};
+
+	/** Linjen som velter bossen. */
+	class FBruddLag : public IRundeLag
+	{
+	public:
+		virtual void Read(const FRundeLagKilde& Source) override
+		{
+			Clock = FMath::Fmod(Clock + GetReal(Source), 1000.f);
+			const AHordeManager* Horde = Source.GameMode.GetHorde();
+			const ABossManager* Bosses = Horde ? Horde->GetBosses() : nullptr;
+			EHordeKind Kind = EHordeKind::Count;
+			FVector2f Position;
+			Shown = Bosses && Bosses->GetBossPlace(Kind, Position) ? 1.f - Bosses->GetMoments().GetArrival() : 0.f;
+			if (Shown <= 0.f) { return; }
+			Break = Bosses->GetBreak();
+			bPlaced = Source.GetPlace(Bosses->GetLastPlace(), Place);
+		}
+
+		virtual void Draw(const FPen& Pen, const FRundeVisning& View) const override
+		{
+			if (Shown <= 0.f) { return; }
+			FPen Faded = Pen;
+			Faded.Fade *= Shown;
+			DrawBreak(Faded, Break, bPlaced ? &Place : nullptr, Clock);
+		}
+
+	private:
+		FBossBreak Break;
+		FVector2f Place = FVector2f(0.5f, 0.5f);
+		bool bPlaced = false;
+		float Shown = 0.f;
+		float Clock = 0.f;
+	};
+
+	/** Livet og bruddlinjen til den andre bossen, under den foerste. */
+	class FAndreBossLag : public IRundeLag
+	{
+	public:
+		virtual void Read(const FRundeLagKilde& Source) override
+		{
+			const AHordeManager* Horde = Source.GameMode.GetHorde();
+			const ABossManager* Bosses = Horde ? Horde->GetBosses() : nullptr;
+			const ABossManager* Second = Bosses ? Bosses->GetSecond() : nullptr;
+			Shown = Second && Second->GetBossBar(Name, Health) ? 1.f - Bosses->GetMoments().GetArrival() : 0.f;
+			if (Shown > 0.f) { Break = Second->GetBreak(); }
+		}
+
+		virtual void Draw(const FPen& Pen, const FRundeVisning& View) const override
+		{
+			if (Shown <= 0.f) { return; }
+			FPen Faded = Pen;
+			Faded.Fade *= Shown;
+			constexpr float Width = 340.f;
+			constexpr float Top = 292.f;
+			const float Left = (Pen.W - Width) * 0.5f;
+			Put(Faded, Name, Heading(22.f, 20), Pen.W * 0.5f, Top - 19.f, EAlign::Center, Cream());
+			DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(Left - 2.f, Top - 2.f), FVector2f(Width + 4.f, 13.f), Gold(0.7f * Faded.Fade));
+			DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left, Top), FVector2f(Width, 9.f), Ink(Faded.Fade));
+			DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, FVector2f(Left, Top), FVector2f(Width * FMath::Clamp(Health, 0.f, 1.f), 9.f), Gold(Faded.Fade));
+			const FLinearColor Ice = FLinearColor(FColor(0x9F, 0xDC, 0xFF)).CopyWithNewOpacity(Faded.Fade);
+			DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left, Top + 16.f), FVector2f(Width, 5.f), Ink(0.9f * Faded.Fade));
+			DrawBox(Pen.Out, Pen.Layer + 3, Pen.Geometry, FVector2f(Left, Top + 16.f), FVector2f(Width * FMath::Clamp(Break.GetShown(), 0.f, 1.f), 5.f), Ice);
+			if (Break.IsBroken()) { Put(Faded, GameText::Broken, Heading(20.f, 20), Left + Width + 16.f, Top + 5.f, EAlign::Left, Ice); }
+		}
+
+	private:
+		FString Name;
+		float Health = 0.f;
+		FBossBreak Break;
 		float Shown = 0.f;
 	};
 
@@ -319,7 +474,7 @@ namespace BossLagPriv
 			const AHordeManager* Horde = Source.GameMode.GetHorde();
 			const FBossMoments* Moments = GetMoments(Source);
 			if (!Horde || !Moments) { return; }
-			Quiet = 1.f - Moments->GetArrival();
+			Quiet = 1.f - Moments->GetTakeover();
 			const FVector2f Player{ FVector2D(Source.Ildri.GetActorLocation()) };
 			const FHordeSim& Sim = Horde->GetSim();
 			for (const int32 Index : Horde->GetTough())
@@ -394,6 +549,8 @@ namespace BossLagPriv
 
 	static const TMeldt<FRundeLag> ToughPart(MakePart<FToeffLag>(TEXT("tough"), 10, true));
 	static const TMeldt<FRundeLag> EffectsPart(MakePart<FBossEffektLag>(TEXT("boss-effects"), 30));
+	static const TMeldt<FRundeLag> BreakPart(MakePart<FBruddLag>(TEXT("boss-break"), 35));
+	static const TMeldt<FRundeLag> SecondPart(MakePart<FAndreBossLag>(TEXT("boss-second"), 36));
 	static const TMeldt<FRundeLag> OddsPart(MakePart<FKistesjanseLag>(TEXT("chest-odds"), 40));
 	static const TMeldt<FRundeLag> NewEnemyPart(MakePart<FNyFiendeLag>(TEXT("new-enemy"), 50));
 	// Oeverst, for ankomsten fyller hele skjermen.

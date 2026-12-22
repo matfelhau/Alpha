@@ -5,6 +5,7 @@
 #include "Meny/Figursider/Elementside.h"
 #include "Meny/Figursider/Evnefilm.h"
 #include "Meny/Figursider/FigurHistorie.h"
+#include "Meny/Figursider/FigurListe.h"
 #include "Meny/Figursider/FigurVending.h"
 #include "Meny/Figursider/Filmside.h"
 #include "Meny/Figursider/Forside.h"
@@ -558,6 +559,27 @@ bool FPrepareTest::RunTest(const FString&)
 		const float Second = FPrepareside::GetShare(Game->View, 2.f * BossTuning::Period);
 		TestTrue(TEXT("Bossene og rekorden er alltid paa linja"), First > 0.f && First < Second && Second < 1.f && FPrepareside::GetShare(Game->View, Best) <= 1.f);
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFigurlisteTest, "Hordespill.Figursider.Figurliste", FigursideTest::Flags)
+bool FFigurlisteTest::RunTest(const FString&)
+{
+	for (int32 Count = 1; Count <= 10; ++Count)
+	{
+		const FigurListe::FRow Row = FigurListe::GetRow(Count);
+		TestTrue(TEXT("Alle radene slutter over tastene"), FigurListe::ListTop + Count * (Row.Height + Row.Gap) <= FigurListe::ListEnd + 0.5f);
+		TestTrue(TEXT("Tegnet faar plass i raden"), 2.f * Row.Sign <= Row.Height);
+	}
+	TestTrue(TEXT("Faa figurer faar stoerre navn"), FigurListe::GetRow(3).Name > FigurListe::GetRow(10).Name);
+	for (int32 Count = 2; Count <= 8; ++Count)
+	{
+		const FigurListe::FCell Cell = FigurListe::GetCell(Count);
+		TestTrue(TEXT("Elementene faar plass i feltet"), Count * Cell.Width + (Cell.bLabelBeside ? FigurListe::LabelWidth : 0.f) <= FigurListe::Width + 0.5f);
+		TestTrue(TEXT("Rammen rundt det valgte gaar ikke over naboens tegn"), (1.2f + 0.88f) * Cell.Sign <= Cell.Width);
+	}
+	TestEqual(TEXT("Et kort navn er stort"), FigurListe::GetNameSize(TEXT("Mia")), 74.f);
+	TestTrue(TEXT("Et langt navn blir mindre"), FigurListe::GetNameSize(TEXT("Et veldig langt navn paa en figur")) < 40.f);
 	return true;
 }
 

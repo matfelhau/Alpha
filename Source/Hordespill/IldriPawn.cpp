@@ -45,6 +45,9 @@ namespace IldriPawnPriv
 
 	constexpr float CameraPitch = -45.f;
 	constexpr float CameraDistance = 2150.f;
+	/** Ved det siste treffet paa en boss. Bossen er opptil fire meter hoey. */
+	constexpr float CloseUpDistance = 1050.f;
+	constexpr float CloseUpHeight = 150.f;
 	constexpr float CameraFov = 50.f;
 	constexpr float CameraSharpness = 10.f;
 	constexpr float ShakeAmplitude = 16.f;
@@ -713,7 +716,8 @@ void AIldriPawn::TickCamera(float DeltaSeconds, bool bSnap)
 	const float Wanted = NearCamera > 0.f ? NearCamera : CameraDistance * (Settings ? Settings->GetCameraScale() : 1.f);
 	const FVector Shake = Axes.GetUnitAxis(EAxis::Y) * (Amount * FMath::PerlinNoise1D(ShakeTime * 19.f))
 		+ Axes.GetUnitAxis(EAxis::Z) * (Amount * FMath::PerlinNoise1D(ShakeTime * 19.f + 71.3f));
-	Camera->SetWorldLocationAndRotation(CameraFocus - Rotation.Vector() * Wanted + Shake, Rotation);
+	const FVector Focus = FMath::Lerp(CameraFocus, FVector(CloseUpPlace.X, CloseUpPlace.Y, CloseUpHeight), static_cast<double>(CloseUp));
+	Camera->SetWorldLocationAndRotation(Focus - Rotation.Vector() * FMath::Lerp(Wanted, CloseUpDistance, CloseUp) + Shake, Rotation);
 }
 
 // --- Plassholderfigur ---

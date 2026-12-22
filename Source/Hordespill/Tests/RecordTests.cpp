@@ -292,6 +292,12 @@ bool FRecordFlowTest::RunTest(const FString&)
 	Choice.Move(-1);
 	TestTrue(TEXT("Statistics har sine egne grupper"), Choice.GetTab() == ERekordfane::Statistics && Choice.GetMarked() == FStatVisning::NumGroups - 1);
 	Choice.MoveTab(1);
+	TestTrue(TEXT("Uten runder er historikken tom"), Choice.GetTab() == ERekordfane::History && Choice.GetNumRows() == 0);
+	Choice.Move(1);
+	Choice.NumRuns = 12;
+	Choice.Move(-1);
+	TestEqual(TEXT("Rundt til den eldste runden"), Choice.GetMarked(), 11);
+	Choice.MoveTab(1);
 	Choice.MoveTab(1);
 	TestTrue(TEXT("Den siste er Field Guide"), Choice.GetTab() == ERekordfane::FieldGuide && Choice.GetMarked() == 0);
 	Choice.Move(-1);

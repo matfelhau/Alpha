@@ -413,6 +413,13 @@ void AMenyActor::StartRun()
 	SyncSide();
 }
 
+void AMenyActor::LeaveRun(FName ThenPage)
+{
+	if (IsLocked()) { return; }
+	Handle(Flow.LeaveRun(ThenPage));
+	SyncSide();
+}
+
 void AMenyActor::ShowFigure(int32 Index)
 {
 	if (MenyFigurer::All().IsValidIndex(Index)) { ShownFigure = Index; }

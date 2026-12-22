@@ -419,6 +419,7 @@ const FSlateBrush* SideBilder::FindPortrait(FName Figure, bool bLarge)
 const FSlateBrush* SideBilder::FindCutout(FName Figure) { return FindPicture(FString(TEXT("Forside/")) + Figure.ToString()); }
 const FSlateBrush* SideBilder::FindPlay(FName Ability, const FString& Element) { return FindPicture(FString::Printf(TEXT("Spillestil/%s_%s"), *Ability.ToString(), *Element)); }
 const FSlateBrush* SideBilder::FindWeapon(FName Weapon) { return FindPicture(FString(TEXT("Vaapen/")) + Weapon.ToString()); }
+const FSlateBrush* SideBilder::FindEnemy(FName Enemy) { return FindPicture(FString(TEXT("Fiende/")) + Enemy.ToString()); }
 const FSlateBrush* SideBilder::FindPose(FName Figure, int32 Pose) { return FindPicture(FString::Printf(TEXT("Positur/%s_%d"), *Figure.ToString(), Pose)); }
 const FSlateBrush* SideBilder::FindTrophy(FName Boss) { return FindPicture(FString(TEXT("Trofe/")) + Boss.ToString()); }
 const FSlateBrush* SideBilder::FindFilm(FName Ability, const FString& Element) { return FindPicture(FString::Printf(TEXT("Film/%s_%s"), *Ability.ToString(), *Element)); }

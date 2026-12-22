@@ -71,8 +71,8 @@ FProgress FProgressStore::Read()
 void FProgressStore::Recover(FProgress& Progress, int32 Version) const
 {
 	constexpr int32 FirstStory = 3;
-	if (Version >= FirstStory) { return; }
-	const UProgressSaveGame* Kept = Load(UProgressSaveGame::GetNewer(Slot, FirstStory));
+	const UProgressSaveGame* Kept = nullptr;
+	for (int32 Newer = UProgressSaveGame::CurrentVersion; !Kept && Newer >= FirstStory && Version < FirstStory; --Newer) { Kept = Load(UProgressSaveGame::GetNewer(Slot, Newer)); }
 	if (!Kept) { return; }
 	UE_LOG(LogProgress, Display, TEXT("Historien i %s er hentet fra kopien."), *Slot);
 	Progress.Story = Kept->Story;
