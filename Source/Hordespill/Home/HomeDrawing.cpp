@@ -32,7 +32,7 @@ namespace HomeDrawingPriv
 		const FVector2f Corner = Center - FVector2f(Size, Size) * 0.5f;
 		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Corner, FVector2f(Size, Size), Gold(0.9f * Pen.Fade));
 		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Corner + FVector2f(1.5f, 1.5f), FVector2f(Size - 3.f, Size - 3.f), Ink(Pen.Fade));
-		Put(Pen, Key, Body(Size * 0.36f, EWeight::SemiBold), Center.X, Center.Y, EAlign::Center, Gold());
+		Put(Pen, Key, GoalDrawing::Fit(Key, Body(Size * 0.36f, EWeight::SemiBold), Size - 10.f), Center.X, Center.Y, EAlign::Center, Gold());
 	}
 
 	/** Krystallen med EXP, i samme blaafarge som i runden. */
@@ -123,7 +123,7 @@ int32 HomeDrawing::FindScene(const FVector2f& Place)
 	return Index >= 0 && Index < MenuScene::Num && Place.X - SceneStep * Index <= SceneSize && Place.Y >= 0.f && Place.Y <= SceneHeight ? Index : INDEX_NONE;
 }
 
-void HomeDrawing::DrawStep(const FPen& Screen, const FFirstSteps& Steps, const FString& AbilityKey)
+void HomeDrawing::DrawStep(const FPen& Screen, const FFirstSteps& Steps, const FStepKeys& Keys)
 {
 	if (Steps.GetStep() == EFirstStep::Count || Steps.GetShown() <= 0.f) { return; }
 	const FPen Pen{ Screen.Out, Screen.Layer, Screen.Geometry, Screen.W, Screen.H, Screen.Fade * Steps.GetShown() };
@@ -143,14 +143,14 @@ void HomeDrawing::DrawStep(const FPen& Screen, const FFirstSteps& Steps, const F
 	switch (Steps.GetStep())
 	{
 	case EFirstStep::Move:
-		DrawKey(Over, TEXT("W"), FVector2f(Middle, SignY - 27.f), 48.f);
-		DrawKey(Over, TEXT("A"), FVector2f(Middle - 54.f, SignY + 27.f), 48.f);
-		DrawKey(Over, TEXT("S"), FVector2f(Middle, SignY + 27.f), 48.f);
-		DrawKey(Over, TEXT("D"), FVector2f(Middle + 54.f, SignY + 27.f), 48.f);
+		DrawKey(Over, Keys.Up, FVector2f(Middle, SignY - 27.f), 48.f);
+		DrawKey(Over, Keys.Left, FVector2f(Middle - 54.f, SignY + 27.f), 48.f);
+		DrawKey(Over, Keys.Down, FVector2f(Middle, SignY + 27.f), 48.f);
+		DrawKey(Over, Keys.Right, FVector2f(Middle + 54.f, SignY + 27.f), 48.f);
 		break;
 	case EFirstStep::Collect: DrawCrystal(Over, FVector2f(Middle, SignY)); break;
 	case EFirstStep::PickCard: DrawCards(Over, FVector2f(Middle, SignY)); break;
-	default: DrawKey(Over, AbilityKey, FVector2f(Middle, SignY), 72.f); break;
+	default: DrawKey(Over, Keys.Ability, FVector2f(Middle, SignY), 72.f); break;
 	}
 	Put(Over, HomeText::GetDetail(Steps.GetStep()), Body(15.75f), Middle, StepHeight - 38.f, EAlign::Center, Cream(0.85f));
 }

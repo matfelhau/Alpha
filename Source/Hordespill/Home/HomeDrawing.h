@@ -33,8 +33,18 @@ namespace HomeDrawing
 
 	inline constexpr float StepWidth = 440.f;
 	inline constexpr float StepHeight = 300.f;
-	/** Hintet med tasten eller tegnet det gjelder. AbilityKey er tasten til den foerste evnen. */
-	void DrawStep(const RundeTegning::FPen& Pen, const FFirstSteps& Steps, const FString& AbilityKey);
+	/** Tastene spilleren bruker, slik de er valgt i Settings. */
+	struct FStepKeys
+	{
+		FString Up = TEXT("W");
+		FString Left = TEXT("A");
+		FString Down = TEXT("S");
+		FString Right = TEXT("D");
+		/** Den foerste evnen figuren har. */
+		FString Ability = TEXT("Q");
+	};
+	/** Hintet med tasten eller tegnet det gjelder. */
+	void DrawStep(const RundeTegning::FPen& Pen, const FFirstSteps& Steps, const FStepKeys& Keys);
 
 	struct FLoading
 	{

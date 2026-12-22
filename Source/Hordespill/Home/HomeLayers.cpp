@@ -2,6 +2,7 @@
 #include "../HordeGameMode.h"
 #include "../IldriPawn.h"
 #include "../Meny/HudLag.h"
+#include "../Meny/InnstillingLagring.h"
 #include "../Meny/MenyActor.h"
 #include "../Meny/MenyMelding.h"
 #include "../PickupManager.h"
@@ -42,6 +43,9 @@ namespace
 			Input.Exp = Exp.GetExp() + Exp.GetLevel() - 1;
 			Input.Cards = Upgrades->GetTotalTaken() - CardsBefore;
 			Input.bHasAbility = false;
+			const FMenyTaster& Chosen = UInnstillingLagring::GetCurrentKeys();
+			Keys = { Chosen.GetName(EMenytast::Up, false), Chosen.GetName(EMenytast::Left, false), Chosen.GetName(EMenytast::Down, false), Chosen.GetName(EMenytast::Right, false),
+				Chosen.GetName(Abilities->GetSlot(0).IsUsed() ? EMenytast::Ability1 : EMenytast::Ability2, false) };
 			for (int32 Slot = 0; Slot < AAbilityManager::NumSlots; ++Slot)
 			{
 				const AAbilityManager::FSlot& Each = Abilities->GetSlot(Slot);
@@ -49,7 +53,6 @@ namespace
 				if (Each.IsUsed()) { Input.bHasAbility = true; }
 				if (Each.IsUsed() && bWasReady[Slot] && !bReady) { ++Input.Abilities; }
 				bWasReady[Slot] = bReady;
-				if (Slot == 0) { AbilityKey = Each.IsUsed() ? TEXT("Q") : TEXT("E"); }
 			}
 			if (Steps.Update(Source.DeltaSeconds, Input))
 			{
@@ -63,13 +66,13 @@ namespace
 		{
 			// Rett til hoeyre for spilleren, der blikket alt er.
 			const RundeTegning::FPen Part{ Pen.Out, Pen.Layer, Pen.Geometry.MakeChild(FVector2f(HomeDrawing::StepWidth, HomeDrawing::StepHeight), FSlateLayoutTransform(FVector2f(Pen.W * 0.5f + 150.f, Pen.H * 0.5f - 300.f))), HomeDrawing::StepWidth, HomeDrawing::StepHeight, Pen.Fade };
-			HomeDrawing::DrawStep(Part, Steps, AbilityKey);
+			HomeDrawing::DrawStep(Part, Steps, Keys);
 		}
 
 	private:
 		FFirstSteps Steps;
 		FFirstStepsInput Input;
-		FString AbilityKey;
+		HomeDrawing::FStepKeys Keys;
 		FVector LastPlace = FVector::ZeroVector;
 		float Time = 0.f;
 		int32 CardsBefore = 0;
