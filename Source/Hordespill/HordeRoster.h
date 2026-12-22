@@ -16,6 +16,7 @@ enum class EHordeElement : uint8
 	Time,
 	Gravity,
 	Magnetism,
+	Ink,
 };
 
 /** Hvordan vaapenet holdes. Armens og vaapenets stilling for hver type staar i Vaapengrep.h. */

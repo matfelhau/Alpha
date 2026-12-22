@@ -161,6 +161,8 @@ bool FUpgradeCardTest::RunTest(const FString&)
 	const FString Time = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Time, 0).Text;
 	const FString Gravity = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Gravity, 0).Text;
 	const FString Magnetism = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Magnetism, 0).Text;
+	const FString Ink = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Ink, 0).Text;
+	TestTrue(TEXT("Ink har sin tekst"), Ink.Contains(TEXT("Inked")));
 	TestTrue(TEXT("Hvert element har sin tekst"), Fire.Contains(TEXT("Burning")) && Sound.Contains(TEXT("Resonance")) && Bloom.Contains(TEXT("Roots")) && Water.Contains(TEXT("Soaked")) && Time.Contains(TEXT("Echoes")) && Gravity.Contains(TEXT("Crushed")) && Magnetism.Contains(TEXT("Magnetized")));
 	return true;
 }

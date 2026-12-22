@@ -136,6 +136,7 @@ namespace BossLagPriv
 			{ EHordeElement::Time, GameText::Echo, On.Echo },
 			{ EHordeElement::Gravity, GameText::Crushed, On.Crush },
 			{ EHordeElement::Magnetism, GameText::Magnetized, On.Magnet },
+			{ EHordeElement::Ink, GameText::Inked, On.Ink },
 		};
 		int32 Num = On.Charges > 0 ? 1 : 0;
 		for (const FTimed& Each : Timed) { Num += Each.Left > 0.f ? 1 : 0; }

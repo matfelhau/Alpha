@@ -5,6 +5,7 @@
 #include "../ElementEffects.h"
 #include "../GameText.h"
 #include "../HordespillTypes.h"
+#include "../InkedRules.h"
 #include "../PickupSim.h"
 #include "../ScrapSim.h"
 #include "../SoakedRules.h"
@@ -50,6 +51,7 @@ TArray<FRundeByggrad> RundeBygg::GetRows(const FUpgradeFactors& Factors, TFuncti
 		break;
 	case EHordeElement::Time: Measure(Potency, 100.f * EchoRules::Share, 0, GameText::UnitPercent); break;
 	case EHordeElement::Gravity: Measure(Potency, 100.f * CrushedRules::BonusPerNeighbour, 0, GameText::UnitPercent); break;
+	case EHordeElement::Ink: Measure(Potency, 100.f * InkedRules::Share, 0, GameText::UnitPercent); break;
 	case EHordeElement::Magnetism: Measure(Potency, MagnetRules::ScrapDamage, 0, TEXT("")); break;
 	default: Measure(Potency, ElementEffects::BurnPerSecond, 1, GameText::UnitPerSecond); break;
 	}

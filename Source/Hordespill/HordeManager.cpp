@@ -114,7 +114,7 @@ void AHordeManager::BeginPlay()
 	// -HordeBlanding: den faste bestanden fra -HordeBench faar med alle monstrene.
 	bMixedPopulation = FParse::Param(FCommandLine::Get(), TEXT("HordeBlanding"));
 
-	// -HordeEffekt=Burning, Resonance, Rooted, Soaked, Echo, Crushed eller Magnetized gir alle treff den effekten. -HordeEffektAlle legger den paa hele horden, til ytelsestest.
+	// -HordeEffekt=Burning, Resonance, Rooted, Soaked, Echo, Crushed, Magnetized eller Inked gir alle treff den effekten. -HordeEffektAlle legger den paa hele horden, til ytelsestest.
 	FString Forced;
 	if (FParse::Value(FCommandLine::Get(), TEXT("HordeEffekt="), Forced))
 	{
@@ -125,6 +125,7 @@ void AHordeManager::BeginPlay()
 		else if (Forced == TEXT("Echo")) { ForcedEffect = EHordeEffect::Echo; }
 		else if (Forced == TEXT("Crushed")) { ForcedEffect = EHordeEffect::Crushed; }
 		else if (Forced == TEXT("Magnetized")) { ForcedEffect = EHordeEffect::Magnetized; }
+		else if (Forced == TEXT("Inked")) { ForcedEffect = EHordeEffect::Inked; }
 	}
 	bEffectOnAll = FParse::Param(FCommandLine::Get(), TEXT("HordeEffektAlle"));
 	Effects = GetWorld()->SpawnActor<AEffectManager>();
@@ -575,7 +576,7 @@ void AHordeManager::SetTint(EHordeKind Kind, int32 Slot, const FHordeEffects& On
 {
 	const int32 Charged = FMath::RoundToInt(Charge * 15.f);
 	const FShownEffects Shown(On);
-	const uint16 Tint = static_cast<uint16>(Shown.GetKey() | Charged << 9);
+	const uint16 Tint = static_cast<uint16>(Shown.GetKey() | Charged << FShownEffects::KeyBits);
 	if (SentTint[Slot] == Tint) { return; }
 	SentTint[Slot] = Tint;
 

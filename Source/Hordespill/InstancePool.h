@@ -52,6 +52,8 @@ namespace ElementLook
 	inline const FColor Rim(0xE6, 0xD8, 0xFF);
 	inline const FColor Steel(0xB9, 0xC6, 0xD2);
 	inline const FColor Spark(0x1F, 0xE0, 0xC4);
+	inline const FColor Ink(0x1C, 0x1A, 0x20);
+	inline const FColor Crimson(0xD0, 0x1A, 0x2A);
 
 	inline FVector Around(double Angle, double Radius, double Z) { return FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, Z); }
 	/** En kjegle som peker oppover, med toppen Lean radianer bort fra midten i retningen Angle. */

@@ -168,6 +168,7 @@ bool FRundeByggTest::RunTest(const FString&)
 	TestEqual(TEXT("Water har et tak"), Potency(EHordeElement::Water, 3.f).Now, FString(TEXT("65%")));
 	TestEqual(TEXT("Time"), Potency(EHordeElement::Time, 2.f).Now, FString(TEXT("140%")));
 	TestEqual(TEXT("Gravity"), Potency(EHordeElement::Gravity, 2.f).Now, FString(TEXT("30%")));
+	TestEqual(TEXT("Ink"), Potency(EHordeElement::Ink, 1.5f).Now, FString(TEXT("30%")));
 	TestEqual(TEXT("Magnetism"), Potency(EHordeElement::Magnetism, 2.f).Now, FString(TEXT("12")));
 	TestEqual(TEXT("Smaa tall faar en desimal"), RundeBygg::PerSecond(25.0, 10.f), FString(TEXT("2.5")));
 	TestEqual(TEXT("Store er hele"), RundeBygg::PerSecond(12344.0, 10.f), FString(TEXT("1,234")));
