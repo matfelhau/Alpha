@@ -15,7 +15,9 @@
 
 namespace MeadowLook
 {
-	constexpr int32 ConesPerCell = 2;
+	/** Gresset selv er det meste av ilden (M_Gress). Kjeglene er bare enkelte tunger som stikker opp. */
+	constexpr int32 ConesPerCell = 1;
+	constexpr double TongueShare = 0.45;
 	/** Teksturen glattes mellom rutene, saa dette er nok. */
 	constexpr float TextureInterval = 1.f / 20.f;
 	constexpr float BurnInterval = 0.2f;
@@ -157,12 +159,13 @@ void AMeadowManager::DrawFlames(const FVector2f& Player)
 		for (int32 Part = 0; Part < MeadowLook::ConesPerCell; ++Part)
 		{
 			// Fast tilfeldig plass per rute, saa flammene ikke hopper.
-			const double Seed = FMath::Frac(FMath::Sin(Cell * 12.9898 + Part * 78.233) * 43758.5453);
+			const double Seed = FMath::Abs(FMath::Frac(FMath::Sin(Cell * 12.9898 + Part * 78.233) * 43758.5453));
+			if (FMath::Frac(Seed * 5.17) > MeadowLook::TongueShare) { continue; }
 			const double Angle = UE_DOUBLE_TWO_PI * (Seed + Part / static_cast<double>(MeadowLook::ConesPerCell));
 			const double Flicker = 1.0 + 0.3 * FMath::Sin(Clock * (15.0 + 5.0 * Seed) + Cell * 1.7 + Part);
 			const double Tall = MeadowLook::FlameHeight * (0.65 + 0.5 * Seed) * Flame * Near * Flicker;
 			const double Wide = 28.0 * FMath::Sqrt(Flame) * (0.7 + 0.5 * Seed);
-			const bool bInner = Part == 0;
+			const bool bInner = Seed < 0.5;
 			const FVector Foot = FVector(Center.X, Center.Y, 0.0) + ElementLook::Around(Angle, 12.0 + 48.0 * FMath::Frac(Seed * 7.31), 0.0);
 			Cones.Push(Foot + FVector(0.0, 0.0, Tall * 0.5), FVector(Wide, Wide, Tall), ElementLook::LeanOut(0.64, 0.22 + 0.1 * FMath::Sin(Clock * 4.0 + Cell)), bInner ? Inner : Outer, bInner ? 0.8f : 0.5f);
 		}
