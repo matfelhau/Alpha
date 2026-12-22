@@ -23,6 +23,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "InnstillingLagring.h"
 #include "MenyFigurer.h"
+#include "MenyPeker.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -31,6 +32,7 @@
 #include "RundeVisning.h"
 #include "SMenyRot.h"
 #include "UnrealClient.h"
+#include "Widgets/SViewport.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMeny, Log, All);
 
@@ -518,10 +520,27 @@ void AMenyActor::ApplyInput()
 	// Runden eier tastene bare mens den spilles, saa WASD ikke flytter figuren bak en meny.
 	const bool bPlaying = Flow.GetSide() == EMenyside::Playing;
 	Player->FlushPressedKeys();
-	Player->SetShowMouseCursor(!bPlaying);
+	Player->SetShowMouseCursor(true);
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (Viewport)
+	{
+		if (!bPointerLoaded)
+		{
+			bPointerLoaded = true;
+			if (!MenyPeker::Load(*Viewport)) { UE_LOG(LogMeny, Warning, TEXT("MENY fant ikke musepekeren i Content/Meny/Peker")); }
+		}
+		MenyPeker::Refresh(*Viewport);
+	}
+	// Den lyse pekeren er lettest aa finne igjen i horden.
+	Player->CurrentMouseCursor = bPlaying ? EMouseCursor::Hand : EMouseCursor::Default;
 	if (bPlaying)
 	{
-		Player->SetInputMode(FInputModeGameOnly());
+		// Musa styrer ingenting i runden, men skal synes. Klikk skal verken skjule den eller ta tastene fra spillet.
+		FInputModeGameAndUI Run;
+		if (Viewport) { Run.SetWidgetToFocus(Viewport->GetGameViewportWidget()); }
+		Run.SetLockMouseToViewportBehavior(EMouseLockMode::LockInFullscreen);
+		Run.SetHideCursorDuringCapture(false);
+		Player->SetInputMode(Run);
 		return;
 	}
 	FInputModeUIOnly Mode;
