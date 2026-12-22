@@ -89,7 +89,7 @@ namespace GameText
 	// Vaapeneffektene. Se Weapons/WeaponSim.h.
 	inline const TCHAR* const WeaponWideFourth = TEXT("Every fourth basic attack hits twice as wide.");
 	inline const TCHAR* const WeaponFullCircleFifth = TEXT("Every fifth basic attack hits all the way around you.");
-	inline FString WeaponSweepHeal(int32 Kills) { return FString::Printf(TEXT("Heal a little when one sweep defeats %d or more enemies."), Kills); }
+	inline FString WeaponSweepHeal(int32 Enemies) { return FString::Printf(TEXT("Heal a little when one sweep defeats %d or more enemies."), Enemies); }
 	inline const TCHAR* const NoWeapon = TEXT("No weapon yet");
 	inline const TCHAR* const TalentsSoon = TEXT("Upgrading talents is coming soon.");
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");
