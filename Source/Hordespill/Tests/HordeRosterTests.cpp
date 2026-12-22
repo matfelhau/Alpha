@@ -3,6 +3,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "HordeRoster.h"
+#include "IldriFigure.h"
 #include "IldriPawn.h"
 #include "Misc/AutomationTest.h"
 
@@ -271,8 +272,11 @@ bool FRosterMenuChoiceTest::RunTest(const FString&)
 		}
 		for (const EHordeElement Element : { EHordeElement::Bloom, EHordeElement::Fire })
 		{
+			const USceneComponent* Before = Pawn->FindComponentByClass<UIldriFigure>();
 			TestTrue(TEXT("elementet kan velges"), Selection->SetElement(TEXT("aurora"), Element));
-			TestTrue(TEXT("elementet som vises"), Pawn->GetElement() == Element);
+			TestTrue(TEXT("figuren bygges ikke paa nytt for et nytt element"), Pawn->FindComponentByClass<UIldriFigure>() == Before);
+			Pawn->ResetForRun();
+			TestTrue(TEXT("elementet gjelder fra neste runde"), Pawn->GetElement() == Element);
 		}
 		TestEqual(TEXT("livet er uendret"), Pawn->GetHealth(), Health);
 	}

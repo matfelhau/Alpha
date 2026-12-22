@@ -115,11 +115,8 @@ void AIldriPawn::BeginPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("HordeVinkel="), NearPitch);
 	FParse::Value(FCommandLine::Get(), TEXT("HordeRundt="), NearYaw);
 	ResetForRun();
-	if (UHordeSelection* Selection = UHordeSelection::Get(this))
-	{
-		Selection->OnSelectionChanged.AddWeakLambda(this, [this](const FHordeCharacter&) { ShowChoice(); });
-		Selection->OnElementChanged.AddWeakLambda(this, [this](FName, EHordeElement) { ShowChoice(); });
-	}
+	// Et nytt element venter til runden starter. Aa bygge figuren paa nytt for det gir bare et rykk i menyen.
+	if (UHordeSelection* Selection = UHordeSelection::Get(this)) { Selection->OnSelectionChanged.AddWeakLambda(this, [this](const FHordeCharacter&) { ShowChoice(); }); }
 }
 
 float AIldriPawn::GetMaxHealth() const
@@ -156,7 +153,12 @@ void AIldriPawn::ShowSelected()
 	Figure->SetupAttachment(Capsule);
 	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
 	Figure->RegisterComponent();
-	if (!FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")) && Figure->Build(Character)) { return; }
+	if (!FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")) && Figure->Build(Character))
+	{
+		// Tegneseriestilen med en gang. Landskapet merker nye deler bare to ganger i sekundet, og til da er hun moerk.
+		ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part) { Part->SetRenderCustomDepth(true); });
+		return;
+	}
 	Figure->DestroyComponent();
 	Figure = nullptr;
 	BuildFigure();
