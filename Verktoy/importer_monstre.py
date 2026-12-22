@@ -1,0 +1,124 @@
+"""Importerer monstre og bosser fra Import/monstre/ til /Game/Monstre/<Navn>/SM_<Navn>. Begge mappene ligger utenfor git.
+
+UnrealEditor-Cmd.exe <Hordespill.uproject> -run=pythonscript -script="<mappe>/Verktoy/importer_monstre.py"
+    -unattended -nosplash -AllowCommandletRendering
+Hver modell er <Navn>.fbx og <Navn>.png. Den ser mot +X, står på Z = 0 og er i full størrelse. Sett HORDE_MONSTRE til navn med
+komma imellom for å ta bare noen. Finnes en modell, bruker spillet den i stedet for grunnformene.
+"""
+import os
+
+import unreal
+
+MEL = unreal.MaterialEditingLibrary
+EAL = unreal.EditorAssetLibrary
+MP = unreal.MaterialProperty
+TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
+KILDE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Import", "monstre")
+F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
+F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+# Hvor i teksturen det lyser, 0..1, og hvor sterkt. T er lineær.
+LYSER = {
+    "Skitter": ("saturate((T.r - 0.45) * 4.0) * saturate((T.r - T.g * 2.2) * 3.0)", 2.2),
+    "Thornback": ("saturate((T.r - 0.6) * 4.0) * saturate((T.r - T.b * 3.0) * 3.0)", 2.5),
+    "Lancer": ("saturate((T.r - 0.5) * 4.0) * saturate((T.r - T.g * 2.5) * 3.0)", 2.5),
+    "Lampwisp": ("saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0)", 2.2),
+    "Bellwether": ("saturate((T.r - 0.6) * 5.0) * saturate((T.r - T.b * 8.0) * 3.0)", 3.0),
+    "MotherLantern": ("saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0)", 2.5),
+}
+
+
+def logg(tekst):
+    unreal.log("MONSTRE " + str(tekst))
+
+
+def feil(tekst):
+    unreal.log_error("MONSTRE FEILET: " + tekst)
+    raise RuntimeError(tekst)
+
+
+def importer(fil, mappe, navn, valg=None):
+    oppgave = unreal.AssetImportTask()
+    for felt, verdi in (("filename", fil), ("destination_path", mappe), ("destination_name", navn), ("automated", True),
+                        ("replace_existing", True), ("save", False), ("options", valg)):
+        oppgave.set_editor_property(felt, verdi)
+    TOOLS.import_asset_tasks([oppgave])
+    return [EAL.load_asset(str(s)) for s in oppgave.get_editor_property("imported_object_paths")]
+
+
+def lag_materiale(mappe, navn, tekstur):
+    """Leser de samme fem tallene per instans som M_ToonInstanced. Hvit farge betyr uendret tekstur."""
+    sti = "%s/M_%s" % (mappe, navn)
+    if EAL.does_asset_exist(sti):
+        EAL.delete_asset(sti)
+    mat = TOOLS.create_asset("M_" + navn, mappe, unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    mat.set_editor_property("two_sided", True)
+
+    def custom(kode, utype, innganger, y):
+        n = MEL.create_material_expression(mat, unreal.MaterialExpressionCustom, -350, y)
+        liste = []
+        for felt in innganger:
+            inn = unreal.CustomInput()
+            inn.set_editor_property("input_name", felt)
+            liste.append(inn)
+        n.set_editor_property("output_type", utype)
+        n.set_editor_property("inputs", liste)
+        n.set_editor_property("code", kode)
+        for felt, (fra, utgang) in innganger.items():
+            if not MEL.connect_material_expressions(fra, utgang, n, felt):
+                feil("kobling til %s feilet" % felt)
+        return n
+
+    bilde = MEL.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -1000, 0)
+    bilde.set_editor_property("texture", tekstur)
+    alt = {"T": (bilde, "RGB")}
+    for i, felt in enumerate(("R", "G", "B", "Blink", "Glow")):
+        data = MEL.create_material_expression(mat, unreal.MaterialExpressionPerInstanceCustomData, -1000, 300 + i * 120)
+        data.set_editor_property("data_index", i)
+        data.set_editor_property("const_default_value", 1.0 if i < 3 else 0.0)
+        alt[felt] = (data, "")
+    maske, styrke = LYSER[navn]
+    # Teksturen er malt mørk for et vanlig PBR-lys. Løftes, så formen synes ovenfra.
+    farge = custom("float L = dot(T, float3(0.2126, 0.7152, 0.0722));\n"
+                   "float3 C = saturate(lerp(L.xxx, T, 1.25) * 1.6) * float3(R, G, B);\n"
+                   "return lerp(saturate(C), 1.0.xxx, saturate(Blink));", F3, {k: alt[k] for k in ("T", "R", "G", "B", "Blink")}, 0)
+    lys = custom("float M = %s;\nreturn saturate(max(0.35, max(max(M, Glow * 0.5), saturate(Blink))));" % maske, F1,
+                 {k: alt[k] for k in ("T", "Glow", "Blink")}, 250)
+    ru = custom("float M = %s;\nreturn 1.0 - saturate(max(0.38, max(M * %.1f, Glow)) / 16.0);" % (maske, styrke), F1,
+                {k: alt[k] for k in ("T", "Glow")}, 500)
+    null = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant, -350, 750)
+    for fra, til in ((farge, MP.MP_BASE_COLOR), (lys, MP.MP_METALLIC), (ru, MP.MP_ROUGHNESS), (null, MP.MP_SPECULAR)):
+        if not MEL.connect_material_property(fra, "", til):
+            feil("kobling til %s feilet" % til)
+    feilmeldinger = MEL.recompile_material(mat)
+    if feilmeldinger:
+        feil("M_%s kompilerer ikke: %s" % (navn, feilmeldinger))
+    return mat
+
+
+def importer_monster(navn):
+    mappe = "/Game/Monstre/" + navn
+    valg = unreal.FbxImportUI()
+    for felt, verdi in (("automated_import_should_detect_type", False), ("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH),
+                        ("import_materials", False), ("import_textures", False), ("import_as_skeletal", False)):
+        valg.set_editor_property(felt, verdi)
+    data = valg.get_editor_property("static_mesh_import_data")
+    data.set_editor_property("combine_meshes", True)
+    data.set_editor_property("auto_generate_collision", False)
+    tekstur = importer(os.path.join(KILDE, navn + ".png"), mappe, "T_" + navn)[0]
+    materiale = lag_materiale(mappe, navn, tekstur)
+    mesh = next((a for a in importer(os.path.join(KILDE, navn + ".fbx"), mappe, "SM_" + navn, valg) if isinstance(a, unreal.StaticMesh)), None)
+    if not mesh:
+        feil("fikk ingen modell av " + navn)
+    for plass in range(len(mesh.static_materials)):
+        mesh.set_material(plass, materiale)
+    EAL.save_directory(mappe, False, True)
+    b = mesh.get_bounding_box()
+    logg("%s: %d trekanter, fra (%.0f %.0f %.0f) til (%.0f %.0f %.0f)" % (navn, mesh.get_num_triangles(0), b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z))
+
+
+unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 0")
+valgte = [n for n in os.environ.get("HORDE_MONSTRE", "").split(",") if n] or [n for n in LYSER if os.path.exists(os.path.join(KILDE, n + ".fbx"))]
+for monster in valgte:
+    importer_monster(monster)
+logg("FERDIG: " + ", ".join(valgte))
