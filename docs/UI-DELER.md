@@ -34,6 +34,7 @@ static const TMeldt<FRundeLag> Meldt(FRundeLag{ .Id = TEXT("combo"), .Order = 20
 
 - Tegn med `RundeTegning` og `MenyStil`, og gang gjennomsiktigheten med `Pen.Fade`.
 - `bUnder` legger laget under tallene og linjene, for ting som hører til verden. `Source.GetPlace` finner plassen på skjermen.
+- `bQuiet` toner laget ut sammen med tallene og linjene når ingen fiender er i nærheten. Bruk den på det som står fast.
 - Ingen søk per fiende i `Read`.
 
 `Id` må være unik. To like stopper spillet ved oppstart.

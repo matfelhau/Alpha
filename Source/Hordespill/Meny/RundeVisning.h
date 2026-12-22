@@ -137,10 +137,18 @@ struct FRundeVisning
 {
 	/** Hvor synlig alt er, 0..1. */
 	float Shown = 0.f;
+	/** Hvor synlige tallene og linjene er. 0 naar det er rolig, se FRundeRo. */
+	float Awake = 1.f;
 	/** 1 mens en boss presenteres. Da viker maalerne, men ikke lagene i HudLag.h. */
 	float Quiet = 0.f;
 
 	float Health = 0.f;
+	/** Livet foer den groenne delen, se FRundeHeling. */
+	float SettledHealth = 0.f;
+	/** Det hun nettopp fikk tilbake, hvor synlig tallet er og hvor langt det har steget. */
+	int32 Healed = 0;
+	float HealedShown = 0.f;
+	float HealedRise = 0.f;
 	float MaxHealth = 1.f;
 	/** Etterslepet i livslinja, og blinket etter et treff. */
 	float TrailHealth = 0.f;
@@ -157,6 +165,8 @@ struct FRundeVisning
 	float LostShown = 0.f;
 	int32 Level = 1;
 	float Exp = 0.f;
+	/** EXP som mangler til neste nivaa. */
+	int32 ExpLeft = 0;
 	/** 1 rett etter et nytt nivaa. */
 	float LevelFlash = 0.f;
 	EHordeElement Element = EHordeElement::Fire;

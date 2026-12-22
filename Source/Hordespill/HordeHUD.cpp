@@ -13,6 +13,7 @@
 #include "HordeManager.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Meny/Lag/RundeLagLagring.h"
 #include "Meny/Lag/RundeLagSystem.h"
 #include "Meny/MenyActor.h"
 #include "Meny/MenyStil.h"
@@ -28,6 +29,8 @@
 namespace HordeHUDPriv
 {
 	constexpr float HintSeconds = 8.f;
+	/** Saa ofte det letes etter en fiende i naerheten. */
+	constexpr float NearSeconds = 0.2f;
 
 	FLinearColor Tinted(const FColor& Base, float Alpha)
 	{
@@ -119,6 +122,7 @@ void AHordeHUD::DrawHUD()
 		ReadPowerups(*GameMode);
 		ReadBoss(*GameMode, DeltaSeconds);
 		ReadArrows(*GameMode, *Ildri);
+		ReadCalm(*GameMode, *Ildri, DeltaSeconds);
 		ExtraLayers.Read({ *this, *GameMode, *Ildri, DeltaSeconds, FVector2f(ScreenW, ScreenH) });
 		DrawLevelUp(*GameMode);
 		DrawWarning(*GameMode);
@@ -164,6 +168,11 @@ void AHordeHUD::ReadPlayer(const AHordeGameMode& GameMode, const AIldriPawn& Ild
 	View->Flash = HurtFlash;
 	if (HurtFlash < 0.35f) { View->TrailHealth = FMath::Lerp(View->TrailHealth, View->Health, 1.f - FMath::Exp(-7.f * DeltaSeconds)); }
 	View->TrailHealth = FMath::Clamp(View->TrailHealth, View->Health, View->MaxHealth);
+	Healing.Update(View->Health, View->MaxHealth, DeltaSeconds);
+	View->SettledHealth = Healing.GetSettled();
+	View->Healed = Healing.GetAmount();
+	View->HealedShown = Healing.GetShown();
+	View->HealedRise = Healing.GetRise();
 	View->Element = Ildri.GetElement();
 	View->RunTime = GameMode.GetRunTime();
 	if (const AHordeManager* Horde = GameMode.GetHorde()) { View->Kills = Horde->GetKillCount(); }
@@ -174,8 +183,23 @@ void AHordeHUD::ReadPlayer(const AHordeGameMode& GameMode, const AIldriPawn& Ild
 		// Glir oppover, men hopper til null ved nytt nivaa.
 		View->Exp = Target < View->Exp ? Target : FMath::Lerp(View->Exp, Target, 1.f - FMath::Exp(-14.f * DeltaSeconds));
 		View->Level = Progress.GetLevel();
+		View->ExpLeft = FExpProgress::ToNext(Progress.GetLevel()) - Progress.GetExp();
 		View->LevelFlash = FMath::Clamp(1.f - Pickups->GetTimeSinceLevelUp() / 0.8f, 0.f, 1.f);
 	}
+}
+
+void AHordeHUD::ReadCalm(const AHordeGameMode& GameMode, const AIldriPawn& Ildri, float DeltaSeconds)
+{
+	NearAge += DeltaSeconds;
+	if (NearAge >= HordeHUDPriv::NearSeconds)
+	{
+		NearAge = 0.f;
+		const AHordeManager* Horde = GameMode.GetHorde();
+		bEnemyNear = Horde && Horde->GetSim().FindNearest(FVector2f(FVector2D(Ildri.GetActorLocation())), FRundeRo::Range) != INDEX_NONE;
+	}
+	const bool bFight = bEnemyNear || View->Boss.Shown > 0.f || View->Low > 0.f || HurtFlash > 0.05f || View->HealedShown > 0.f || View->LevelFlash > 0.f;
+	Quiet.Update(bFight, URundeLagLagring::Get().IsOn(ERundedel::QuietHud), DeltaSeconds);
+	View->Awake = Quiet.GetShown();
 }
 
 void AHordeHUD::ReadHits(const AIldriPawn& Ildri, float RunTime)
@@ -346,9 +370,9 @@ void AHordeHUD::DrawHint(float RunTime)
 	const float Alpha = FMath::Clamp(HintSeconds - RunTime, 0.f, 1.f);
 	if (Alpha <= 0.f) { return; }
 	PutText(GameText::MoveHint,
-		ScreenW * 0.5f, ScreenH - 246.f * Unit, 18.f, Tinted(Hordespill::Cream, Alpha), true, true);
+		ScreenW * 0.5f, ScreenH - 282.f * Unit, 18.f, Tinted(Hordespill::Cream, Alpha), true, true);
 	PutText(GameText::KeyHint,
-		ScreenW * 0.5f, ScreenH - 212.f * Unit, 14.f, Tinted(Hordespill::Yellow, Alpha), true, false);
+		ScreenW * 0.5f, ScreenH - 248.f * Unit, 14.f, Tinted(Hordespill::Yellow, Alpha), true, false);
 }
 
 void AHordeHUD::DrawEdges(const FLinearColor& Tint, float Strength)

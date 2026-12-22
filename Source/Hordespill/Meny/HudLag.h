@@ -45,18 +45,25 @@ struct FRundeLag
 	int32 Order = 1000;
 	/** Hoerer til verden og ligger under tallene og linjene. Ellers ligger det over. */
 	bool bUnder = false;
+	/** Toner ut sammen med tallene og linjene naar ingen fiender er i naerheten (Quiet HUD). Ikke for ting som bare viser seg et oeyeblikk. */
+	bool bQuiet = false;
 	TFunction<TSharedRef<IRundeLag>()> Make;
 };
 
 /** Lagene til en skjerm, i rekkefoelgen de tegnes. */
 struct FRundeLagListe
 {
-	TArray<TSharedRef<IRundeLag>> Under;
-	TArray<TSharedRef<IRundeLag>> Over;
+	struct FDel
+	{
+		TSharedRef<IRundeLag> Layer;
+		bool bQuiet;
+	};
+	TArray<FDel> Under;
+	TArray<FDel> Over;
 
 	static FRundeLagListe Make();
 	void Read(const FRundeLagKilde& Source) const;
 	/** Gir foerste ledige lag etter disse. */
-	static int32 Draw(const TArray<TSharedRef<IRundeLag>>& Layers, RundeTegning::FPen Pen, const FRundeVisning& View);
+	static int32 Draw(const TArray<FDel>& Layers, RundeTegning::FPen Pen, const FRundeVisning& View);
 	static constexpr int32 LayersEach = 8;
 };
