@@ -12,6 +12,9 @@ namespace HavenPages
 	inline const FName Library(TEXT("haven-library"));
 	inline const FName Stage(TEXT("haven-stage"));
 
+	/** Det tegnede huset staar bare bak forsiden. De andre sidene har hagen, der de som er hjemme staar selv, og hovedmenyen har sitt eget. */
+	inline FName GetBackdrop(FName Page) { return Page == Hub ? FName(TEXT("haven")) : FName(); }
+
 	/** Ogsaa samtalene som foeres her, se Samtale::FAnswers. */
 	bool IsHaven(FName Page);
 }

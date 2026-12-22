@@ -23,6 +23,8 @@ public:
 		TArray<FHavenPerson> Home;
 		/** Oensker paa tavlen som er klare til aa hentes. */
 		int32 Rewards = 0;
+		/** Huset bak siden. Uten bildet synes hagen. */
+		const FSlateBrush* Picture = nullptr;
 	};
 
 	FHavenHub(const FView& InView, TFunction<void(EHavenPlace)> InPlace, TFunction<void(FName)> InPerson) : View(InView), OnPlace(MoveTemp(InPlace)), OnPerson(MoveTemp(InPerson)) {}

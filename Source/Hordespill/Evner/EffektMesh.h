@@ -28,7 +28,7 @@ public:
 	/** En stolpe med runde ender, fra spiss til spiss. */
 	void Pill(const FVector& Foot, const FVector& Top, double HalfWide, const FColor& Low, const FColor& High, double Lift, double Grow = 0.0);
 	/** En rund skive mot kameraet. */
-	void Disc(const FVector& Center, double Radius, const FColor& Color, double Lift);
+	void Disc(const FVector& Center, double Radius, const FColor& Color, double Lift, int32 Count = 8);
 
 	/** sRGB, slik fargene er skrevet, til punktfargen i M_ToonVertex. */
 	static FColor Paint(const FColor& Color);
@@ -42,6 +42,8 @@ public:
 	const TArray<FColor>& GetColors() const { return Colors; }
 	/** Trekantene for alle radene. Trengs bare en gang. */
 	static void FillTriangles(int32 Rows, TArray<int32>& Out);
+	/** Bare trekantene som synes. Til en form som lages en gang og brukes som instanser, se FFormPool. Gjelder etter End. */
+	void FillShown(TArray<int32>& Out) const;
 
 private:
 	bool HasRoom(int32 Rows) const { return Places.Num() / 2 + Rows + 2 <= MaxRows; }

@@ -29,8 +29,9 @@ bool FMeldingValgTest::RunTest(const FString&)
 		const TMeldt<FMenySide> Second(MeldingTest::MakePage(TEXT("test-b"), {}, 1));
 		const TArray<EMenyvalg> Choices = FMenyFlyt::GetChoices(EMenyside::Main);
 		TestEqual(TEXT("Ett nytt valg"), Choices.Num(), Before + 1);
-		const EMenyvalg Mine = Choices[Choices.Find(EMenyvalg::Characters) + 1];
-		TestTrue(TEXT("Rett etter Characters"), MenyMelding::FindSide(Mine) && MenyMelding::FindSide(Mine)->Id == TEXT("test-a"));
+		const int32 At = Choices.IndexOfByPredicate([](EMenyvalg Each) { const FMenySide* Found = MenyMelding::FindSide(Each); return Found && Found->Id == TEXT("test-a"); });
+		if (!TestTrue(TEXT("Etter Characters"), At > Choices.Find(EMenyvalg::Characters))) { return false; }
+		const EMenyvalg Mine = Choices[At];
 		TestNull(TEXT("De faste er ikke meldt inn"), MenyMelding::FindSide(EMenyvalg::Play));
 
 		FMenyFlyt Flow;

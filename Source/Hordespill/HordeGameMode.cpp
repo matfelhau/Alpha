@@ -471,7 +471,7 @@ void AHordeGameMode::RestartRun()
 	bEndedEarly = false;
 	bRewarded = false;
 	// Foer horden nullstilles, for reglene bestemmer hvordan den starter.
-	const UHordeProgress* Saved = Menu && !bTraining && !GetChosenStory() && bChallengesAllowed ? UHordeProgress::Get(this) : nullptr;
+	const UHordeProgress* Saved = Menu && !bTraining && !GetChosenStory() && !bRushChosen && bChallengesAllowed ? UHordeProgress::Get(this) : nullptr;
 	Challenges = Saved ? Saved->GetChallenges() : FChallenges();
 	// -HordeRegler=1,2,4,8 lagt sammen, til bilder og proeving uten meny.
 	if (!Menu && FParse::Value(FCommandLine::Get(), TEXT("HordeRegler="), Challenges.Chosen)) { Challenges.Limit(); }

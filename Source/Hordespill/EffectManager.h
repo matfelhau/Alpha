@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Evner/FormPool.h"
 #include "FlowerSim.h"
 #include "HordeSim.h"
 #include "ScrapSim.h"
@@ -92,9 +93,14 @@ private:
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BallMesh;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ConeMesh;
+	/** Rankene til Rooted, smaa og store, og ringen til Resonance i flere tykkelser. */
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> RootMeshes;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> WaveMeshes;
 
 	FPool Balls;
 	FPool Cones;
+	TArray<FFormPool> Roots;
+	TArray<FFormPool> WaveForms;
 	FFlowerSim Flowers;
 	TArray<FWaveLook> Waves;
 	TArray<FEchoLook> Echoes;

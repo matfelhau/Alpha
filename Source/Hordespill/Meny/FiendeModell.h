@@ -21,11 +21,14 @@ public:
 
 	/** Count viser ingenting. Bygger bare paa nytt naar fienden er en annen. */
 	void SetKind(EHordeKind Kind);
+	/** Skjult naar denne svarer false. Siden lever videre etter at den er lukket, saa den kan ikke rydde selv. */
+	void SetShownWhile(TFunction<bool()> InIsShown) { IsShown = MoveTemp(InIsShown); }
 
 private:
 	void Show(EHordeKind Kind);
 	void ShowFrame();
 
+	TFunction<bool()> IsShown;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Parts;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Frame;
 	/** Bare paa mens en fiende vises. */

@@ -73,6 +73,8 @@ namespace SideBilder
 	const FSlateBrush* FindPose(FName Figure, int32 Pose);
 	/** Bossen i Trophy Hall, uten bakgrunn. Boss er navnet den er lagret under. */
 	const FSlateBrush* FindTrophy(FName Boss);
+	/** Bildet som fyller hele siden. */
+	const FSlateBrush* FindBackdrop(FName Name);
 	/** Hele figuren uten bakgrunn, til forsiden. */
 	const FSlateBrush* FindCutout(FName Figure);
 	/** Evnen i bruk i spillet, som et kvadrat. */

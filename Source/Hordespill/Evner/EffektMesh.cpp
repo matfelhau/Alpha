@@ -84,11 +84,19 @@ void FEffektMesh::Pill(const FVector& Foot, const FVector& Top, double HalfWide,
 	}
 }
 
-void FEffektMesh::Disc(const FVector& Center, double Radius, const FColor& Color, double Lift)
+void FEffektMesh::Disc(const FVector& Center, double Radius, const FColor& Color, double Lift, int32 Count)
 {
+	if (Count < 3 || !HasRoom(Count)) { return; }
 	const FVector Out = (Camera - Center).GetSafeNormal();
 	const FVector Up = FVector::CrossProduct(Out, FVector(0.0, 1.0, 0.0)).GetSafeNormal();
-	Pill(Center - Up * Radius, Center + Up * Radius, Radius, Color, Color, Lift);
+	const FVector Side = FVector::CrossProduct(Up, Out);
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const double Angle = UE_DOUBLE_PI * Index / (Count - 1);
+		const FVector Middle = Center + Out * Lift - Up * (Radius * FMath::Cos(Angle));
+		const FVector Wide = Side * (Radius * FMath::Sin(Angle));
+		Row(Middle + Wide, Middle - Wide, Color);
+	}
 }
 
 FColor FEffektMesh::Paint(const FColor& Color)
@@ -112,5 +120,20 @@ void FEffektMesh::FillTriangles(int32 Rows, TArray<int32>& Out)
 		Out.Add(At + 2);
 		Out.Add(At + 1);
 		Out.Add(At + 3);
+	}
+}
+
+void FEffektMesh::FillShown(TArray<int32>& Out) const
+{
+	TArray<int32> All;
+	FillTriangles(FMath::Max(1, UsedRows), All);
+	Out.Reset();
+	for (int32 Index = 0; Index < All.Num(); Index += 3)
+	{
+		const FVector& A = Places[All[Index]];
+		const FVector& B = Places[All[Index + 1]];
+		const FVector& C = Places[All[Index + 2]];
+		if (FVector::CrossProduct(B - A, C - A).Size() < 1e-3) { continue; }
+		for (int32 Corner = 0; Corner < 3; ++Corner) { Out.Add(All[Index + Corner]); }
 	}
 }

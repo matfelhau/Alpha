@@ -239,7 +239,7 @@ void APickupManager::Tick(float DeltaSeconds)
 		PullAll();
 		bPulling |= Sim.IsPullingAll();
 		Ildri->AddCameraKick(0.25f);
-		if (URundeLagSystem* Layers = URundeLagSystem::Get(this)) { Layers->NotifyPickup(EPlukk::Lodestone, 0); }
+		if (URundeLagSystem* Hud = URundeLagSystem::Get(this)) { Hud->NotifyPickup(EPlukk::Lodestone, 0); }
 	}
 	const int32 Levels = Exp > 0 ? Progress.Add(Exp) : 0;
 	if (Levels > 0)
