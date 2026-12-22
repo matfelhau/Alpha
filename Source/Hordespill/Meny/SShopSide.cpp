@@ -465,7 +465,7 @@ TSharedRef<SWidget> SShopSide::BuildMoonglass()
 		];
 	}
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f) 
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Bottom) [ Text(GameText::Exchange, Heading(27.f, 30), Gold()) ]
