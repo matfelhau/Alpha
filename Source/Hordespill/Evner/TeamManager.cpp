@@ -6,6 +6,7 @@
 #include "../HordespillTypes.h"
 #include "../IldriFigure.h"
 #include "../IldriPawn.h"
+#include "../Meny/InnstillingLagring.h"
 #include "../Meny/RundeVisning.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SceneComponent.h"
@@ -15,7 +16,6 @@ namespace TeamLook
 	constexpr float PressMemory = 0.15f;
 	constexpr float SideStep = 150.f;
 	constexpr float AimRange = 900.f;
-	const TCHAR* const Keys[TeamRules::NumHelpers] = { TEXT("F"), TEXT("C") };
 	const EHordeDamage Sources[TeamRules::NumHelpers] = { EHordeDamage::AssistOne, EHordeDamage::AssistTwo };
 }
 
@@ -197,7 +197,7 @@ TArray<FRundeHjelper> ATeamManager::GetShown(float Pace) const
 		// Navnene i figurlisten er de som staar i menyene.
 		Card.AbilityName = FName::NameToDisplayString(Helper.Ability.ToString(), false);
 		Card.Ability.Icon = Helper.Ability;
-		Card.Ability.Key = TeamLook::Keys[Index];
+		Card.Ability.Key = UInnstillingLagring::GetCurrentKeys().GetName(static_cast<EMenytast>(static_cast<int32>(EMenytast::Helper1) + Index), false);
 		Card.Ability.Cooldown = Helper.Cooldown.Length / Pace;
 		Card.Ability.Left = Helper.Cooldown.Left / Pace;
 		if (Helper.Age >= 0.f) { Card.Helping = FMath::Clamp(1.f - Helper.Age / TeamRules::StayTime, 0.f, 1.f); }

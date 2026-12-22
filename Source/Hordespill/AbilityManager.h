@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "AbilitySim.h"
 #include "ElementEffects.h"
+#include "Evner/EffektForm.h"
+#include "Evner/EffektMesh.h"
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
 #include "AbilityManager.generated.h"
@@ -13,6 +15,8 @@ enum class EHordeElement : uint8;
 struct FUpgradeFactors;
 class AIldriPawn;
 class UInstancedStaticMeshComponent;
+class UMaterialInterface;
+class UProceduralMeshComponent;
 
 /**
  * Evnene spilleren utloeser, i to plasser: Q er Abilities[1] i figurlisten, og E er Abilities[2].
@@ -42,6 +46,8 @@ public:
 	void Press(int32 Slot);
 	/** Evnen til en hjelper i laget, der hun staar. Hun har sin egen ventetid, i ATeamManager. */
 	void UseAssist(FName Ability, const FVector2f& Position, EHordeElement Element, EHordeDamage Source);
+	/** Talentet til grunnangrepet i denne runden. */
+	int32 GetBasicLevel() const { return BasicLevel; }
 	const FSlot& GetSlot(int32 Slot) const { return Slots[Slot]; }
 
 protected:
@@ -57,27 +63,51 @@ private:
 		float Age = 0.f;
 	};
 
+	/** Smellet nummer to i Burst, der det foerste var. */
+	struct FBurstRepeat
+	{
+		FVector2f Position = FVector2f(0.f, 0.f);
+		EHordeEffect Effect = EHordeEffect::None;
+		EHordeDamage Source;
+		float Left = 0.f;
+		/** Foelger det foerste smellet. */
+		float Crit = 1.f;
+	};
+
 	void SetUpSlots();
+	/** Gir evnene tallene fra talentene. */
+	void SetUpTalents();
 	void Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, float Crit = 1.f);
-	void UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, float Crit = 1.f);
+	void UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, float Crit = 1.f, bool bAgain = false);
 	/** false naar det ikke er noe aa bruke den paa, saa ventetiden ikke kastes bort. */
 	bool CanUse(FName Ability, bool bAuto) const;
 	/** Rutene for Q og E under spillet. Tom naar figuren ikke har noen. */
 	void ShowSlots(float Speed) const;
 	void DrawTrail();
 	void DrawBursts();
+	/** Trail og Burst for Fire, Sound og Bloom, med formene i Evner/EffektForm. */
+	void DrawForms();
+	void ShowForm(UProceduralMeshComponent* Mesh);
 	/** Det som staar opp av bakken i sporet og pulsen: flammer, lydstolper eller spirer. */
 	void PushGrowth(const FVector& Ground, double Tall, double Seed, EHordeEffect Effect);
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BallMesh;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ConeMesh;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> TrailMesh;
+	/** En per puls som kan vare samtidig. */
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> BurstMeshes;
+	UPROPERTY() TObjectPtr<UMaterialInterface> FormMaterial;
 
 	FInstancePool Balls;
 	FInstancePool Cones;
+	FEffektMesh TrailForm = FEffektMesh(EffektForm::TrailRows);
+	FEffektMesh BurstForm = FEffektMesh(EffektForm::BurstRows);
 	FSlot Slots[NumSlots];
 	FTrailSim Trail;
 	FBurstSettings Burst;
 	TArray<FBurstLook> Bursts;
+	TOptional<FBurstRepeat> Repeat;
+	int32 BasicLevel = 1;
 	EHordeEffect TrailEffect = EHordeEffect::None;
 	/** Reach gjoer sporet bredere. */
 	float TrailScale = 1.f;

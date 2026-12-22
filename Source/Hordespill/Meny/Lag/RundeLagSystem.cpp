@@ -6,6 +6,7 @@
 #include "../../HordeManager.h"
 #include "../../IldriPawn.h"
 #include "../../PickupManager.h"
+#include "../InnstillingLagring.h"
 #include "../MenyActor.h"
 #include "../MenyFigurer.h"
 #include "../RundeTreff.h"
@@ -116,7 +117,7 @@ void URundeLagSystem::TickCountdown(const AHordeGameMode& GameMode, float DeltaS
 	const bool bWanted = Menu && !AMenyActor::IsPhotographing() && URundeLagLagring::Get().IsOn(ERundedel::Countdown);
 	const bool bBefore = Countdown.IsRunning();
 	// Uten fokus staar runden stille uansett. Da venter tallene ogsaa.
-	const float Step = FApp::HasFocus() ? DeltaSeconds : 0.f;
+	const float Step = UInnstillingLagring::IsAway() ? 0.f : DeltaSeconds;
 	Countdown.Update(Step, bWanted, Menu && Menu->IsPaused(), Menu && !Menu->IsBeforeRun() && !GameMode.IsRunOver(), GameMode.GetRunTime());
 	View->Countdown = Countdown.GetNumber();
 	View->CountdownLeft = Countdown.GetFraction();
