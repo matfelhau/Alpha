@@ -12,6 +12,7 @@
 #include "IldriPawn.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Meadow/MeadowManager.h"
 #include "ProceduralMeshComponent.h"
 #include "Talents/TalentEffects.h"
 #include "Upgrades/HordeUpgrades.h"
@@ -209,7 +210,8 @@ void ASlashManager::Tick(float DeltaSeconds)
 	{
 		if (!Wave.Step(DeltaSeconds) || !bFighting) { continue; }
 		Horde->HitInCircle(FVector(FVector2D(Wave.GetCenter()), 0.0), Wave.GetRadius(), Wave.GetDamage(), WaveNumbers::Knockback, EffectFor(Ildri->GetElement()), Wave.GetStruck(),
-			[&Wave](const FVector2f& Offset, float EnemyRadius) { return Wave.Reaches(Offset, EnemyRadius); }, [](const FHordeHit&) {});
+			[&Wave](const FVector2f& Offset, float EnemyRadius) { return Wave.Reaches(Offset, EnemyRadius); },
+			[&](const FHordeHit& Hit) { AMeadowManager::HitGrass(*GameMode, Hit.Location, EffectFor(Ildri->GetElement())); });
 	}
 	if (Sim.Advance(DeltaSeconds) && bFighting)
 	{
@@ -219,7 +221,7 @@ void ASlashManager::Tick(float DeltaSeconds)
 		const FSlashSettings& Swing = Sim.GetSwing();
 		Horde->HitInCircle(Body, Swing.Radius, Swing.Damage, Swing.Knockback, EffectFor(Ildri->GetElement()), Sim.GetStruck(),
 			[this](const FVector2f& Offset, float EnemyRadius) { return Sim.IsInArc(Offset, EnemyRadius); },
-			[&](const FHordeHit& Hit) { bHit = true; Kills += Hit.bKilled ? 1 : 0; });
+			[&](const FHordeHit& Hit) { bHit = true; Kills += Hit.bKilled ? 1 : 0; AMeadowManager::HitGrass(*GameMode, Hit.Location, EffectFor(Ildri->GetElement())); });
 		if (bWaveNext)
 		{
 			Waves[NextWave].Launch(FVector2f(FVector2D(Body)), Sim.GetFacing(), bWaveAround ? UE_TWO_PI : Sim.GetArc(), Swing.Radius, Swing.Damage * WaveNumbers::DamageShare);
