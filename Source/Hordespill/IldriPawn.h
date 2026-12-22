@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "HordeRoster.h"
+#include "Meny/RundeTreff.h"
 #include "IldriPawn.generated.h"
 
 class UCameraComponent;
@@ -26,21 +28,40 @@ public:
 	// --- Laast grensesnitt, brukes av andre filer ---
 	void ResetForRun();
 	/** Ett fiendetreff. Usaarbarhetstid etter treff haandteres her. Returnerer true hvis skaden telte. */
-	bool TakeHit(float Damage, const FVector& From);
+	bool TakeHit(float Damage, const FVector& From, EHordeKind Kind = EHordeKind::Count, bool bShot = false);
+	/** De siste treffene i runden. */
+	const FRundeTreffLogg& GetHits() const { return Hits; }
 	bool IsAlive() const { return Health > 0.f; }
 	float GetHealth() const { return Health; }
 	float GetMaxHealth() const;
+	/** Fyller paa liv, aldri over fullt og aldri etter doeden. */
+	void Heal(float Amount);
+	/** Elementet i denne runden. Et bytte i menyen gjelder fra neste. */
+	EHordeElement GetElement() const { return Element; }
 	/** Haandflaten, der ildkulene starter. */
 	FVector GetMuzzleLocation() const;
 	/** Kalles naar en ildkule skytes, retning i XY. */
 	void NotifyCast(const FVector& Direction);
+	/** Alle kast og sveip til naa. Lydene ser paa den. */
+	uint32 GetCastCount() const { return CastCount; }
+	/** Sveiper med armen. Step er plassen i figurens Sweeps, Rate farten paa animasjonen. */
+	void NotifySweep(const FVector& Direction, int32 Step, float Rate);
+	/** Verdenshoeyden buen skal ligge i, der haanden er. */
+	double GetSweepHeight() const;
 	/** Hvor lenge til neste kast, saa armen kan lades opp i tide. */
 	void SetTimeToCast(float Seconds) { TimeToCast = Seconds; }
 	/** Kort kameraristing, Strength 0..1. */
 	void AddCameraKick(float Strength);
 	/** For autotest: styrer bevegelse uten tastatur. */
 	void SetAutopilot(bool bEnabled) { bAutopilot = bEnabled; }
+	bool IsAutopilot() const { return bAutopilot; }
 	void SetInvulnerable(bool bEnabled) { bInvulnerable = bEnabled; }
+	/** Flammen er tegnet for spillkameraet, saa den tennes foerst paa vei inn i runden. */
+	void SetFlameWanted(bool bWanted) { bFlameWanted = bWanted; }
+	/** Egne bevegelser i stedet for bare Idle, til Characters. */
+	void SetLively(bool bWanted) { bLively = bWanted; }
+	/** Figuren som vises naa. */
+	FName GetShownId() const { return ShownId; }
 
 	/** Bytter figuren som vises. bSimple tvinger fram den enkle reservefiguren, som ellers bare brukes naar modellene mangler. */
 	void ShowCharacter(const FHordeCharacter& Character, bool bSimple);
@@ -56,6 +77,8 @@ private:
 	void OnRestartPressed();
 	void OnConfirmPressed();
 	void OnQuitPressed();
+	/** Q og E. Se AAbilityManager. */
+	void OnAbilityPressed(int32 Slot);
 	void TryRestartAfterDeath();
 
 	FVector ReadMoveInput() const;
@@ -69,6 +92,8 @@ private:
 
 	/** Bygger figuren paa nytt hvis en annen er valgt. */
 	void ShowSelected();
+	/** Et nytt valg i menyen vises med en gang. */
+	void ShowChoice();
 	void ClearFigure();
 	void BuildFigure();
 	USceneComponent* AddPivot(USceneComponent* Parent, const FVector& Offset);
@@ -83,9 +108,13 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> RestartAction;
 	UPROPERTY() TObjectPtr<UInputAction> ConfirmAction;
 	UPROPERTY() TObjectPtr<UInputAction> QuitAction;
+	UPROPERTY() TArray<TObjectPtr<UInputAction>> AbilityActions;
 
 	/** Null hvis mannequinen mangler; da brukes den enkle figuren under. */
 	UPROPERTY() TObjectPtr<UIldriFigure> Figure;
+	bool bFlameWanted = true;
+	bool bLively = false;
+	float FlameLit = 1.f;
 
 	// Ledd i den enkle reservefiguren.
 	UPROPERTY() TObjectPtr<USceneComponent> FigureRoot;
@@ -102,7 +131,9 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Paints;
 
 	FName ShownId;
+	EHordeElement Element = EHordeElement::Fire;
 	float Health = 100.f;
+	FRundeTreffLogg Hits;
 	bool bAutopilot = false;
 	bool bInvulnerable = false;
 
@@ -120,6 +151,11 @@ private:
 	float CastPose = 0.f;
 	float TimeSinceCast = 100.f;
 	float TimeToCast = 100.f;
+	int32 Sweep = -1;
+	int32 SweepCount = 0;
+	uint32 CastCount = 0;
+	float SweepTime = 0.f;
+	float SweepRate = 1.f;
 	float NearCamera = 0.f;
 	float NearPitch = 0.f;
 	float NearYaw = 0.f;

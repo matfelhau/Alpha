@@ -1,17 +1,26 @@
 #include "HordeGameMode.h"
 
+#include "AbilityManager.h"
 #include "ArenaActor.h"
+#include "BossManager.h"
+#include "ChordManager.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Evner/GardenManager.h"
 #include "FireballManager.h"
 #include "GameText.h"
 #include "HordeHUD.h"
 #include "HordeManager.h"
 #include "IldriPawn.h"
 #include "LandskapActor.h"
+#include "Meny/Lag/RundeLagSystem.h"
+#include "Meny/MenyActor.h"
 #include "PickupManager.h"
+#include "SlashManager.h"
+#include "Upgrades/HordeUpgrades.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -35,16 +44,37 @@ AHordeGameMode::AHordeGameMode()
 	HUDClass = AHordeHUD::StaticClass();
 }
 
+TArray<AActor*> AHordeGameMode::GetRunActors() const
+{
+	TArray<AActor*> Actors;
+	Actors.Add(Horde.Get());
+	Actors.Add(Fireballs.Get());
+	Actors.Add(Chords.Get());
+	Actors.Add(Slashes.Get());
+	Actors.Add(Abilities.Get());
+	Actors.Add(Garden.Get());
+	Actors.Add(Pickups.Get());
+	return Actors;
+}
+
 void AHordeGameMode::StartPlay()
 {
 	UWorld* World = GetWorld();
+	Upgrades = NewObject<UHordeUpgrades>(this);
 	// Landskapet trenger skogpakken. -HordeArena viser den gamle arenaen.
 	if (ALandskapActor::IsAvailable() && !FParse::Param(FCommandLine::Get(), TEXT("HordeArena"))) { Arena = World->SpawnActor<ALandskapActor>(); }
 	else { Arena = World->SpawnActor<AArenaActor>(); }
 	Horde = World->SpawnActor<AHordeManager>();
 	Fireballs = World->SpawnActor<AFireballManager>();
+	Chords = World->SpawnActor<AChordManager>();
+	Slashes = World->SpawnActor<ASlashManager>();
+	Abilities = World->SpawnActor<AAbilityManager>();
+	Garden = World->SpawnActor<AGardenManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
+	if (AMenyActor::IsWanted()) { Menu = World->SpawnActor<AMenyActor>(); }
+	Upgrades->SetMenu(Menu);
+	Upgrades->ResetForRun();
 
 	// -HordeBench=100,500,1000 maaler bildetid med fast bestand og avslutter.
 	// -HordeShots=3,10,30 tar skjermbilder etter saa mange sekunder. -HordeQuit avslutter etterpaa.
@@ -68,7 +98,7 @@ void AHordeGameMode::StartPlay()
 	bQuitAfterShots = FParse::Param(FCommandLine::Get(), TEXT("HordeQuit"));
 	// -HordeLogg skriver spillerens posisjon to ganger i sekundet. Automatiske kjoeringer skal ikke stoppe uten fokus.
 	bLogMovement = FParse::Param(FCommandLine::Get(), TEXT("HordeLogg"));
-	bPauseWithoutFocus = BenchCounts.Num() == 0 && ShotTimes.Num() == 0 && !FParse::Param(FCommandLine::Get(), TEXT("HordeAuto")) && FApp::CanEverRender();
+	bPauseWithoutFocus = BenchCounts.Num() == 0 && ShotTimes.Num() == 0 && !AMenyActor::IsPhotographing() && !FParse::Param(FCommandLine::Get(), TEXT("HordeAuto")) && FApp::CanEverRender();
 	if (bPauseWithoutFocus && GEngine && GEngine->GameViewport)
 	{
 		if (const TSharedPtr<SWindow> Window = GEngine->GameViewport->GetWindow()) { Window->HACK_ForceToFront(); }
@@ -90,7 +120,7 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (bPauseWithoutFocus) { TickFocus(); }
-	if (GetWorld()->IsPaused()) { return; }
+	if (GetWorld()->IsPaused() || (Menu && Menu->IsBeforeRun())) { return; }
 	AIldriPawn* Ildri = GetIldri();
 	if (!Ildri) { return; }
 
@@ -101,7 +131,15 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 		Ildri->SetAutopilot(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeAuto")));
 		Ildri->SetInvulnerable(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeGod")));
 	}
-	if (!bRunOver) { RunTime += DeltaSeconds; }
+	Beat.Advance(DeltaSeconds);
+	if (!bRunOver)
+	{
+		RunTime += DeltaSeconds;
+		FString Boss;
+		float Left = 0.f;
+		if (const ABossManager* Bosses = Horde->GetBosses()) { Bosses->GetBossBar(Boss, Left); }
+		RunLog.Update(RunTime, Horde->GetKillCount(), FVector2f(FVector2D(Ildri->GetActorLocation())), Boss);
+	}
 	MovementLogTime += DeltaSeconds;
 	if (bLogMovement && MovementLogTime >= 0.5f)
 	{
@@ -116,15 +154,44 @@ void AHordeGameMode::NotifyPlayerDied()
 {
 	if (bRunOver) { return; }
 	bRunOver = true;
+	RunLog.Finish(RunTime, Horde->GetKillCount());
+	Upgrades->NotifyPlayerDied();
 	UE_LOG(LogHordespill, Display, TEXT("RUNDE SLUTT tid=%.1f drept=%d levende=%d"), RunTime, Horde->GetKillCount(), Horde->GetAliveCount());
+	if (Menu) { Menu->NotifyPlayerDied(); }
+}
+
+const FUpgradeFactors& AHordeGameMode::GetFactors() const
+{
+	static const FUpgradeFactors None;
+	return Upgrades ? Upgrades->GetFactors() : None;
+}
+
+void AHordeGameMode::NotifyLevelsGained(int32 Levels)
+{
+	// Ytelsestesten skal maale det samme hver gang.
+	if (BenchCounts.Num() == 0 && !bRunOver) { Upgrades->AddLevels(Levels); }
+}
+
+void AHordeGameMode::OpenPauseMenu()
+{
+	if (Menu) { Menu->Back(); }
+	else { UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false); }
 }
 
 void AHordeGameMode::RestartRun()
 {
 	RunTime = 0.f;
 	bRunOver = false;
+	RunLog.Reset();
+	// Foerst, saa figuren starter med vanlig liv.
+	Upgrades->ResetForRun();
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
+	Chords->ResetForRun();
+	Slashes->ResetForRun();
+	Abilities->ResetForRun();
+	Garden->ResetForRun();
+	Beat.Reset();
 	Pickups->ResetForRun();
 	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
 	UE_LOG(LogHordespill, Display, TEXT("NY RUNDE"));
@@ -167,7 +234,10 @@ void AHordeGameMode::TickScreenshots()
 {
 	ShotClock += FApp::GetDeltaTime();
 	if (ShotClock < ShotTimes[0]) { return; }
-	const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / FString::Printf(TEXT("Skjermbilder/bilde_%03d.png"), FMath::RoundToInt(ShotTimes[0])));
+	// Hele sekunder heter bilde_006, og hundredeler imellom bilde_006_25.
+	const int32 Hundredths = FMath::RoundToInt(ShotTimes[0] * 100.f);
+	const FString Part = Hundredths % 100 == 0 ? FString() : FString::Printf(TEXT("_%02d"), Hundredths % 100);
+	const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / FString::Printf(TEXT("Skjermbilder/bilde_%03d%s.png"), Hundredths / 100, *Part));
 	FScreenshotRequest::RequestScreenshot(File, true, false);
 	UE_LOG(LogHordespill, Display, TEXT("SKJERMBILDE %s levende=%d drept=%d liv=%.0f"), *File, Horde->GetAliveCount(), Horde->GetKillCount(), GetIldri()->GetHealth());
 	ShotTimes.RemoveAt(0);
@@ -180,7 +250,11 @@ void AHordeGameMode::TickScreenshots()
 
 void AHordeGameMode::TickFocus()
 {
-	const bool bShouldPause = !FApp::HasFocus();
+	// I menyene staar runden stille uansett, og pausemenyen eier sin egen pause.
+	if (Menu && Menu->IsBeforeRun()) { return; }
+	const URundeLagSystem* Lag = URundeLagSystem::Get(this);
+	const bool bCountingDown = Lag && Lag->IsCountingDown();
+	const bool bShouldPause = !FApp::HasFocus() || (Menu && Menu->IsPaused()) || bCountingDown;
 	if (bShouldPause == GetWorld()->IsPaused()) { return; }
 	UGameplayStatics::SetGamePaused(this, bShouldPause);
 	UE_LOG(LogHordespill, Display, TEXT("%s"), bShouldPause ? TEXT("PAUSE uten fokus") : TEXT("FORTSETTER med fokus"));

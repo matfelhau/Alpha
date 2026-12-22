@@ -1,25 +1,45 @@
 #include "HordeManager.h"
 
+#include "BossManager.h"
+#include "ChestManager.h"
 #include "Async/ParallelFor.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "EffectManager.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
 #include "HAL/PlatformTime.h"
 #include "HordeGameMode.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Materials/MaterialInterface.h"
+#include "Meny/InnstillingLagring.h"
+#include "Meny/RundeTreff.h"
 #include "Misc/CommandLine.h"
+#include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 #include "PickupManager.h"
 
 namespace
 {
-	enum EHordePart { HordeBody, HordeHorns, HordeEyes };
-
 	// Skala 0 i origo: tegnes ikke, og utvider ikke bounds utenfor arenaen.
 	const FTransform HordeHidden(FQuat(0.0, 0.0, 0.0, 1.0), FVector(0.0, 0.0, 0.0), FVector(0.0, 0.0, 0.0));
+
+	const TCHAR* const HordeSphere = TEXT("/Engine/BasicShapes/Sphere.Sphere");
+	const TCHAR* const HordeCone = TEXT("/Engine/BasicShapes/Cone.Cone");
+	const TCHAR* const HordeCube = TEXT("/Engine/BasicShapes/Cube.Cube");
+	/** Det meste DrawPattern bruker: ringen med moerk kant, og vinklene i aapningen. */
+	constexpr int32 HordePatternMarks = 96;
+	constexpr int32 HordeRingParts = 40;
+	constexpr float HordePatternRadius = 430.f;
+	/** Tre streker per Lancer og tre kuler per skudd. */
+	constexpr int32 HordeMaxWarnings = EnemyKinds::Get(EHordeKind::Lancer).MaxAlive * 3 + HordePatternMarks;
+	constexpr int32 HordeMaxShotBalls = FEnemyShotSim::MaxShots * 3;
+	constexpr float HordeMaxShotFrame = 0.1f;
+
+	/** Nyansen foelger tegneplassen. */
+	float HordeMix(int32 LocalSlot) { return FMath::Frac(LocalSlot * 0.618034f); }
 
 	FVector HordeTo3D(const FVector2f& Value, float Z)
 	{
@@ -32,12 +52,21 @@ AHordeManager::AHordeManager()
 	PrimaryActorTick.bCanEverTick = true;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Rot"));
 
-	Body = MakePart(TEXT("Kropp"), HordeBody, 1, true);
-	Horns = MakePart(TEXT("Horn"), HordeHorns, 2, false);
-	Eyes = MakePart(TEXT("Oyne"), HordeEyes, 2, false);
+	for (int32 Kind = 0; Kind < MonsterLook::NumKinds; ++Kind)
+	{
+		int32 NumParts = 0;
+		const MonsterLook::FPartLook* Looks = MonsterLook::GetParts(static_cast<EHordeKind>(Kind), NumParts);
+		for (int32 Part = 0; Part < MonsterLook::MaxParts; ++Part)
+		{
+			// Bare kroppen kaster skygge, resten synes knapt i den.
+			PartMeshes.Add(Part < NumParts ? MakeMesh(Looks[Part].Name, Part == 0) : nullptr);
+		}
+	}
+	WarningMesh = MakeMesh(TEXT("Varselstreker"), false);
+	ShotMesh = MakeMesh(TEXT("Fiendekuler"), false);
 }
 
-UInstancedStaticMeshComponent* AHordeManager::MakePart(const TCHAR* Name, int32 PartIndex, int32 PerSlot, bool bShadow)
+UInstancedStaticMeshComponent* AHordeManager::MakeMesh(const TCHAR* Name, bool bShadow)
 {
 	UInstancedStaticMeshComponent* Mesh = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
 	Mesh->SetupAttachment(RootComponent);
@@ -48,12 +77,11 @@ UInstancedStaticMeshComponent* AHordeManager::MakePart(const TCHAR* Name, int32 
 	Mesh->SetCanEverAffectNavigation(false);
 	Mesh->bDisableCollision = true;
 	Mesh->bReceivesDecals = false;
-	// Alt flytter seg hver rute. Bare kroppen kaster skygge, horn og oeyne synes knapt i den.
+	// Alt flytter seg hver rute.
 	Mesh->SetCastShadow(bShadow);
 	Mesh->bAffectDynamicIndirectLighting = false;
 	Mesh->bAffectDistanceFieldLighting = false;
 	Mesh->bVisibleInRayTracing = false;
-	Parts[PartIndex].PerSlot = PerSlot;
 	return Mesh;
 }
 
@@ -61,36 +89,103 @@ void AHordeManager::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// Settes her og ikke i konstruktoeren, saa pekerne alltid gjelder denne instansen.
-	Parts[HordeBody].Mesh = Body;
-	Parts[HordeHorns].Mesh = Horns;
-	Parts[HordeEyes].Mesh = Eyes;
-
-	WasVisible.Init(0, FHordeSim::MaxSlots);
-	IsVisible.Init(0, FHordeSim::MaxSlots);
-	SentFlash.Init(0, FHordeSim::MaxSlots);
-
-	const TCHAR* const Sphere = TEXT("/Engine/BasicShapes/Sphere.Sphere");
-	const TCHAR* const Cone = TEXT("/Engine/BasicShapes/Cone.Cone");
-	SetUpPart(Parts[HordeBody], Sphere, FLinearColor(FColor(0x2B, 0x20, 0x31)), FLinearColor(FColor(0x4A, 0x2A, 0x52)), 0.f);
-	SetUpPart(Parts[HordeHorns], Cone, FLinearColor(FColor(0x8A, 0x7E, 0x92)), FLinearColor(FColor(0xB4, 0xA8, 0xB6)), 0.f);
-	SetUpPart(Parts[HordeEyes], Sphere, FLinearColor(FColor(0x2C, 0xF5, 0xC4)), FLinearColor(FColor(0x35, 0xE0, 0xE8)), 2.5f);
+	constexpr int32 NumSlots = EnemyKinds::FirstSlot(EHordeKind::Bellwether);
+	SentFlash.Init(0, NumSlots);
+	SentTint.Init(0, NumSlots);
+	for (int32 Kind = 0; Kind < MonsterLook::NumKinds; ++Kind) { SetUpKind(static_cast<EHordeKind>(Kind)); }
+	// -HordeMoenster=Ring|Stream|Clusters: bare dette, foerste gang etter 8 sekunder, til bilder og proeving.
+	FString PatternName;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeMoenster="), PatternName))
+	{
+		const TCHAR* const Names[] = { TEXT("Ring"), TEXT("Stream"), TEXT("Clusters") };
+		for (int32 Index = 0; Index < static_cast<int32>(EHordePattern::Count); ++Index)
+		{
+			if (PatternName == Names[Index]) { Patterns.Force(static_cast<EHordePattern>(Index), 8.f); }
+		}
+	}
+	SetUpPool(Warnings, WarningMesh, HordeCube, HordeMaxWarnings);
+	SetUpPool(ShotBalls, ShotMesh, HordeSphere, HordeMaxShotBalls);
 
 	// -HordeUtenSkygge: maal hva fiendeskyggene koster.
-	if (FParse::Param(FCommandLine::Get(), TEXT("HordeUtenSkygge"))) { Body->SetCastShadow(false); }
+	if (FParse::Param(FCommandLine::Get(), TEXT("HordeUtenSkygge")))
+	{
+		for (FKindDraw& Kind : Kinds) { Kind.Parts[0].Mesh->SetCastShadow(false); }
+	}
+	// -HordeBlanding: den faste bestanden fra -HordeBench faar med alle monstrene.
+	bMixedPopulation = FParse::Param(FCommandLine::Get(), TEXT("HordeBlanding"));
+
+	// -HordeEffekt=Burning, Resonance, Rooted, Soaked, Echo, Crushed eller Magnetized gir alle treff den effekten. -HordeEffektAlle legger den paa hele horden, til ytelsestest.
+	FString Forced;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeEffekt="), Forced))
+	{
+		if (Forced == TEXT("Burning")) { ForcedEffect = EHordeEffect::Burning; }
+		else if (Forced == TEXT("Resonance")) { ForcedEffect = EHordeEffect::Resonance; }
+		else if (Forced == TEXT("Rooted")) { ForcedEffect = EHordeEffect::Rooted; }
+		else if (Forced == TEXT("Soaked")) { ForcedEffect = EHordeEffect::Soaked; }
+		else if (Forced == TEXT("Echo")) { ForcedEffect = EHordeEffect::Echo; }
+		else if (Forced == TEXT("Crushed")) { ForcedEffect = EHordeEffect::Crushed; }
+		else if (Forced == TEXT("Magnetized")) { ForcedEffect = EHordeEffect::Magnetized; }
+	}
+	bEffectOnAll = FParse::Param(FCommandLine::Get(), TEXT("HordeEffektAlle"));
+	Effects = GetWorld()->SpawnActor<AEffectManager>();
+	Bosses = GetWorld()->SpawnActor<ABossManager>();
+	Chests = GetWorld()->SpawnActor<AChestManager>();
 
 	RunSeed = static_cast<int32>(FPlatformTime::Cycles() & 0x7fffffff);
+	// -HordeFroe=7 gir samme horde hver gang, til maalinger.
+	FParse::Value(FCommandLine::Get(), TEXT("HordeFroe="), RunSeed);
 	Sim.Reset(RunSeed);
 }
 
-void AHordeManager::SetUpPart(FPart& Part, const TCHAR* MeshPath, const FLinearColor& ColorA, const FLinearColor& ColorB, float Glow)
+void AHordeManager::SetUpKind(EHordeKind Kind)
 {
-	UInstancedStaticMeshComponent* Mesh = Part.Mesh;
-	if (UStaticMesh* Shape = LoadObject<UStaticMesh>(nullptr, MeshPath)) { Mesh->SetStaticMesh(Shape); }
-	if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Hordespill::ToonInstancedMaterialPath)) { Mesh->SetMaterial(0, Material); }
+	const int32 Index = static_cast<int32>(Kind);
+	FKindDraw& Look = Kinds[Index];
+	const int32 NumSlots = EnemyKinds::Get(Kind).Slots;
+	Look.FirstSlot = EnemyKinds::FirstSlot(Kind);
+	Look.WasVisible.Init(0, NumSlots);
+	Look.IsVisible.Init(0, NumSlots);
 
+	// Pekerne settes her og ikke i konstruktoeren, saa de alltid gjelder denne instansen.
+	const FString ModelPath = MonsterLook::GetModel(Kind).Path;
+	UStaticMesh* Model = FPackageName::DoesPackageExist(ModelPath) ? LoadObject<UStaticMesh>(nullptr, *ModelPath) : nullptr;
+	if (Model)
+	{
+		Look.bModel = true;
+		Look.NumParts = 1;
+		FPart& Part = Look.Parts[0];
+		Part.Mesh = PartMeshes[Index * MonsterLook::MaxParts];
+		Part.ChargeGlow = 2.5f;
+		Part.bFlash = true;
+		Part.Mesh->SetStaticMesh(Model);
+		SetUpPart(Part, NumSlots, MonsterLook::GetModel(Kind).Tint, MonsterLook::GetModel(Kind).Tint);
+		return;
+	}
+
+	UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, HordeSphere);
+	UStaticMesh* Cone = LoadObject<UStaticMesh>(nullptr, HordeCone);
+	UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Hordespill::ToonInstancedMaterialPath);
+	const MonsterLook::FPartLook* PartLooks = MonsterLook::GetParts(Kind, Look.NumParts);
+	for (int32 PartIndex = 0; PartIndex < Look.NumParts; ++PartIndex)
+	{
+		const MonsterLook::FPartLook& PartLook = PartLooks[PartIndex];
+		FPart& Part = Look.Parts[PartIndex];
+		Part.Mesh = PartMeshes[Index * MonsterLook::MaxParts + PartIndex];
+		Part.PerSlot = PartLook.PerSlot;
+		Part.Glow = PartLook.Glow;
+		Part.ChargeGlow = PartLook.ChargeGlow;
+		Part.bFlash = PartLook.bFlash;
+		if (UStaticMesh* Shape = PartLook.bCone ? Cone : Sphere) { Part.Mesh->SetStaticMesh(Shape); }
+		if (Material) { Part.Mesh->SetMaterial(0, Material); }
+		SetUpPart(Part, NumSlots, FLinearColor(PartLook.ColorA), FLinearColor(PartLook.ColorB));
+	}
+}
+
+void AHordeManager::SetUpPart(FPart& Part, int32 NumSlots, const FLinearColor& ColorA, const FLinearColor& ColorB)
+{
 	// Fast antall hele spillet. Forrige transform gir riktige bevegelsesvektorer, ellers smoerer TSR.
-	const int32 Count = FHordeSim::MaxSlots * Part.PerSlot;
+	UInstancedStaticMeshComponent* Mesh = Part.Mesh;
+	const int32 Count = NumSlots * Part.PerSlot;
 	Mesh->SetNumCustomDataFloats(Hordespill::ToonCustomDataFloats);
 	Mesh->SetHasPerInstancePrevTransforms(true);
 	TArray<FTransform> Hidden;
@@ -100,28 +195,47 @@ void AHordeManager::SetUpPart(FPart& Part, const TCHAR* MeshPath, const FLinearC
 	// Fargen foelger tegneplassen, saa bare treffblinket maa oppdateres senere.
 	TArray<float> Data;
 	Data.Reserve(Count * Hordespill::ToonCustomDataFloats);
-	for (int32 Slot = 0; Slot < FHordeSim::MaxSlots; ++Slot)
+	for (int32 Slot = 0; Slot < NumSlots; ++Slot)
 	{
-		const float Mix = FMath::Frac(Slot * 0.618034f);
-		const FLinearColor Color = ColorA + (ColorB - ColorA) * Mix;
+		const FLinearColor Color = FMath::Lerp(ColorA, ColorB, HordeMix(Slot));
 		for (int32 Copy = 0; Copy < Part.PerSlot; ++Copy)
 		{
 			Data.Add(Color.R);
 			Data.Add(Color.G);
 			Data.Add(Color.B);
 			Data.Add(0.f);
-			Data.Add(Glow);
+			Data.Add(Part.Glow);
 		}
 	}
 	Mesh->SetCustomData(0, Count - 1, TConstArrayView<float>(Data), false);
 	Mesh->MarkRenderStateDirty();
 }
 
+void AHordeManager::SetUpPool(FPool& Pool, UInstancedStaticMeshComponent* Mesh, const TCHAR* MeshPath, int32 Count)
+{
+	if (UStaticMesh* Shape = LoadObject<UStaticMesh>(nullptr, MeshPath)) { Mesh->SetStaticMesh(Shape); }
+	if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, Hordespill::ToonInstancedMaterialPath)) { Mesh->SetMaterial(0, Material); }
+	Pool.Mesh = Mesh;
+	Pool.Transforms.Init(HordeHidden, Count);
+	Pool.Data.Init(0.f, Count * Hordespill::ToonCustomDataFloats);
+	Mesh->SetNumCustomDataFloats(Hordespill::ToonCustomDataFloats);
+	Mesh->AddInstances(Pool.Transforms, false, false, false);
+}
+
 // --- Grensesnitt ---
 
 void AHordeManager::ResetForRun()
 {
+	Numbers.Reset();
 	Sim.Reset(++RunSeed);
+	Brain.Reset();
+	Patterns.Reset(RunSeed);
+	Shots.Reset();
+	Scrap.Reset();
+	Wildfire.Reset();
+	if (Effects) { Effects->ResetForRun(); }
+	if (Bosses) { Bosses->ResetForRun(); }
+	if (Chests) { Chests->ResetForRun(); }
 }
 
 bool AHordeManager::FindNearest(const FVector& From, float Range, FVector& OutLocation, FVector& OutVelocity) const
@@ -133,20 +247,101 @@ bool AHordeManager::FindNearest(const FVector& From, float Range, FVector& OutLo
 	return true;
 }
 
-FHordeHit AHordeManager::HitAlongSegment(const FVector& Start, const FVector& End, float Radius, float Damage, float Knockback)
+bool AHordeManager::FindMagnet(const FVector& From, float Range, FVector& OutLocation) const
 {
-	const FHordeSimHit SimHit = Sim.HitAlongSegment(FVector2f(FVector2D(Start)), FVector2f(FVector2D(End)), Radius, Damage, Knockback);
+	const int32 Index = Sim.FindNearest(FVector2f(FVector2D(From)), Range, EHordeEffect::Magnetized);
+	if (Index == INDEX_NONE) { return false; }
+	OutLocation = HordeTo3D(Sim.GetPosition(Index), 0.f);
+	return true;
+}
+
+FHordeHit AHordeManager::HitAlongSegment(const FVector& Start, const FVector& End, float Radius, float Damage, float Knockback, EHordeEffect Effect, EHordeDamage Source)
+{
+	const FHordeSimHit SimHit = Sim.HitAlongSegment(FVector2f(FVector2D(Start)), FVector2f(FVector2D(End)), Radius, PickDamage(Damage), Knockback, PickEffect(Effect), Source);
 	FHordeHit Hit;
 	Hit.bHit = SimHit.bHit;
 	Hit.bKilled = SimHit.bKilled;
 	// Kulas eget sted i treffoeyeblikket.
 	if (SimHit.bHit) { Hit.Location = FMath::Lerp(Start, End, static_cast<double>(SimHit.Time)); }
-	if (SimHit.bKilled)
-	{
-		const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
-		if (APickupManager* Pickups = GameMode ? GameMode->GetPickups() : nullptr) { Pickups->Drop(EPickupType::Exp, HordeTo3D(SimHit.EnemyPosition, 0.f)); }
-	}
+	HandleDeaths();
 	return Hit;
+}
+
+void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source)
+{
+	HitInCircle(Center, Radius, Damage, Knockback, Effect, Struck, [](const FVector2f&, float) { return true; }, OnHit, Source);
+}
+
+void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, FHordeSim::FReaches Reaches, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source)
+{
+	Sim.HitInCircle(FVector2f(FVector2D(Center)), Radius, PickDamage(Damage), Knockback, PickEffect(Effect), Struck, Reaches, [&OnHit](const FHordeSimHit& SimHit)
+	{
+		FHordeHit Hit;
+		Hit.bHit = true;
+		Hit.bKilled = SimHit.bKilled;
+		Hit.Location = HordeTo3D(SimHit.EnemyPosition, 0.f);
+		OnHit(Hit);
+	}, Source);
+	HandleDeaths();
+}
+
+int32 AHordeManager::HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect)
+{
+	const int32 Hits = Sim.HitTrail(Start, End, Radius, Damage, Interval, PickEffect(Effect));
+	HandleDeaths();
+	return Hits;
+}
+
+int32 AHordeManager::HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect)
+{
+	const int32 Hits = Sim.HitBurst(Center, Radius, Damage, Bonus, Knockback, PickEffect(Effect));
+	HandleDeaths();
+	return Hits;
+}
+
+void AHordeManager::HandleReactions(float DeltaSeconds, bool bActive)
+{
+	if (Effects)
+	{
+		for (const FHordeReactionEvent& Event : Sim.GetReactions())
+		{
+			if (Event.Reaction == EHordeReaction::Wildfire) { Wildfire.Ignite(Event.Position, WildfireRules::IgniteRadius, Effects->GetFlowers()); }
+		}
+		Wildfire.Step(DeltaSeconds, Effects->EditFlowers(), Sim, bActive);
+	}
+	Sim.ClearReactions();
+}
+
+void AHordeManager::HandleDeaths()
+{
+	if (Sim.GetDeaths().Num() == 0) { return; }
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (APickupManager* Pickups = GameMode ? GameMode->GetPickups() : nullptr)
+	{
+		for (const FHordeDeath& Death : Sim.GetDeaths())
+		{
+			const FHordeKindStats& Stats = EnemyKinds::Get(Death.Kind);
+			Pickups->DropSplit(EPickupType::Exp, HordeTo3D(Death.Position, 0.f), Stats.Exp, Stats.Radius * 0.6f);
+		}
+	}
+	for (const FHordeDeath& Death : Sim.GetDeaths())
+	{
+		if (Death.bFlower && Effects) { Effects->AddFlower(Death.Position); }
+		if (Death.bScrap) { Scrap.Drop(Death.Position); }
+		if (Chests && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
+	}
+	Sim.ClearDeaths();
+}
+
+bool AHordeManager::IsSurrounding(const FVector& Place) const
+{
+	const FVector2f Middle{ FVector2D(Place) };
+	TArray<FVector2f> Offsets;
+	for (int32 Index = 0; Index < Sim.Num(); ++Index)
+	{
+		if (Sim.IsAlive(Index)) { Offsets.Add(Sim.GetPosition(Index) - Middle); }
+	}
+	return FRundeTreffLogg::IsSurrounded(Offsets);
 }
 
 int32 AHordeManager::GetAliveCount() const { return Sim.GetAliveCount(); }
@@ -160,7 +355,15 @@ void AHordeManager::SetFixedPopulation(int32 Count)
 	{
 		if (const AIldriPawn* Ildri = GameMode->GetIldri()) { PlayerPosition = FVector2f(FVector2D(Ildri->GetActorLocation())); }
 	}
-	Sim.SetPopulation(Count, PlayerPosition);
+	Sim.SetPopulation(Count, PlayerPosition, bMixedPopulation);
+}
+
+void AHordeManager::SetActorHiddenInGame(bool bNewHidden)
+{
+	Super::SetActorHiddenInGame(bNewHidden);
+	if (Effects) { Effects->SetActorHiddenInGame(bNewHidden); }
+	if (Bosses) { Bosses->SetActorHiddenInGame(bNewHidden); }
+	if (Chests) { Chests->SetActorHiddenInGame(bNewHidden); }
 }
 
 // --- Per rute ---
@@ -183,107 +386,141 @@ void AHordeManager::Tick(float DeltaSeconds)
 	}
 
 	const bool bChase = Ildri && Ildri->IsAlive() && !GameMode->IsRunOver();
+	// Rett etter en seier holder horden avstand.
+	const bool bHunt = bChase && !(Bosses && Bosses->GetMoments().IsCalm());
 	if (FixedPopulation >= 0)
 	{
-		if (Sim.GetAliveCount() != FixedPopulation) { Sim.SetPopulation(FixedPopulation, PlayerPosition); }
+		if (Sim.GetAliveCount() != FixedPopulation) { Sim.SetPopulation(FixedPopulation, PlayerPosition, bMixedPopulation); }
 	}
 	else if (bChase)
 	{
-		Sim.UpdateSpawning(GameMode->GetRunTime(), PlayerPosition);
+		const float RunTime = GameMode->GetRunTime();
+		float BossTime = UE_BIG_NUMBER;
+		const bool bBoss = Bosses && !Bosses->GetNextBossTime(BossTime);
+		Patterns.Step(RunTime, PlayerPosition, bBoss, BossTime, Sim);
+		Sim.SetSpawnScale((Bosses ? Bosses->GetSpawnScale() : 1.f) * Patterns.GetSpawnScale());
+		Sim.UpdateSpawning(RunTime, PlayerPosition);
 	}
 
-	Sim.Step(DeltaSeconds, PlayerPosition, bChase);
+	if (bEffectOnAll && bChase)
+	{
+		for (int32 Index = 0; Index < Sim.Num(); ++Index) { Sim.ApplyEffect(Index, ForcedEffect); }
+	}
+	Brain.Step(DeltaSeconds, PlayerPosition, Sim, Shots, bHunt);
+	// Fast bestand er til maaling og bilder, uten bosser.
+	if (Bosses && FixedPopulation < 0 && GameMode) { Bosses->BeforeStep(DeltaSeconds, GameMode->GetRunTime(), PlayerPosition, bChase, Sim, Shots, Ildri); }
+	Sim.Step(DeltaSeconds, PlayerPosition, bHunt);
+	Scrap.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), Sim, bHunt);
+	HandleReactions(FMath::Min(DeltaSeconds, HordeMaxShotFrame), bHunt);
+	HandleDeaths();
 
-	if (bChase)
+	if (bHunt)
 	{
 		const int32 Toucher = Sim.FindTouching(PlayerPosition);
-		if (Toucher != INDEX_NONE) { Ildri->TakeHit(Hordespill::EnemyTouchDamage, HordeTo3D(Sim.GetPosition(Toucher), 0.f)); }
+		if (Toucher != INDEX_NONE) { Ildri->TakeHit(Sim.GetTouchDamage(Toucher), HordeTo3D(Sim.GetPosition(Toucher), 0.f), Sim.GetState(Toucher).Kind); }
 	}
+	// Kula flyr videre naar hun ikke kunne ta skade. Lange hakk gaar i sakte film, som resten av horden.
+	Shots.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), PlayerPosition, bHunt, [Ildri](const FEnemyShot& Shot)
+	{
+		return Ildri->TakeHit(Shot.Damage, HordeTo3D(Shot.Position - Shot.Velocity * 0.1f, 0.f), Shot.Kind, true);
+	});
+	DrawClock = FMath::Fmod(DrawClock + DeltaSeconds, 60.f);
 	Draw();
+	if (Effects)
+	{
+		for (const FHordeWave& Wave : Sim.GetWaves()) { Effects->AddWave(Wave); }
+		for (const FHordeEcho& Echo : Sim.GetEchoes()) { Effects->AddEcho(Echo); }
+		Effects->Update(DeltaSeconds, Sim, Scrap, Wildfire);
+	}
+	Sim.ClearWaves();
+	Sim.ClearEchoes();
+
+	const UInnstillingLagring* Settings = UInnstillingLagring::Get();
+	const EMenyskadetall Wanted = Settings ? Settings->GetDamageNumbers() : EMenyskadetall::All;
+	Numbers.Step(DeltaSeconds);
+	Numbers.Add(Sim.GetMarks(), Wanted);
+	Sim.ClearMarks();
+	Sim.SetMarking(Wanted != EMenyskadetall::Off);
+	if (Bosses) { Bosses->Update(DeltaSeconds, Sim); }
+	// Sist, for kisten kan stoppe runden.
+	if (Chests && GameMode) { Chests->Update(DeltaSeconds, PlayerPosition, bChase && FixedPopulation < 0, *GameMode); }
 }
 
 void AHordeManager::Draw()
 {
+	DrawEnemies();
+	DrawWarnings();
+	DrawShots();
+}
+
+void AHordeManager::DrawEnemies()
+{
 	const TArray<FHordeDying>& Dying = Sim.GetDying();
 	const int32 NumEnemies = Sim.Num();
 
-	Swap(WasVisible, IsVisible);
-	FMemory::Memzero(IsVisible.GetData(), IsVisible.Num());
-	int32 UsedSlots = 0;
+	// Bossene har egne tegneplasser bakerst, og tegnes ikke her.
+	for (FKindDraw& Kind : Kinds) { Kind.UsedSlots = 0; }
+	Tough.Reset();
+	auto Count = [this](EHordeKind Kind, int32 Slot)
+	{
+		if (EnemyKinds::IsBoss(Kind)) { return; }
+		FKindDraw& Look = Kinds[static_cast<int32>(Kind)];
+		Look.UsedSlots = FMath::Max(Look.UsedSlots, Slot - Look.FirstSlot + 1);
+	};
 	for (int32 Index = 0; Index < NumEnemies; ++Index)
 	{
-		if (Sim.IsAlive(Index)) { UsedSlots = FMath::Max(UsedSlots, Sim.GetState(Index).Slot + 1); }
+		if (!Sim.IsAlive(Index)) { continue; }
+		const EHordeKind Kind = Sim.GetState(Index).Kind;
+		Count(Kind, Sim.GetState(Index).Slot);
+		if (EnemyKinds::IsTough(Kind)) { Tough.Add(Index); }
 	}
-	for (const FHordeDying& Dead : Dying) { UsedSlots = FMath::Max(UsedSlots, Dead.Slot + 1); }
+	for (const FHordeDying& Dead : Dying) { Count(Dead.Kind, Dead.Slot); }
 
-	// Ta med plassene som var i bruk forrige rute, saa de blir skjult.
-	const int32 NumSlots = FMath::Max(UsedSlots, LastUsedSlots);
-	LastUsedSlots = UsedSlots;
-	if (NumSlots == 0) { return; }
-
-	for (FPart& Part : Parts)
+	bool bAny = false;
+	for (FKindDraw& Kind : Kinds)
 	{
-		Swap(Part.Now, Part.Before);
-		Part.Now.SetNum(NumSlots * Part.PerSlot, EAllowShrinking::No);
-		Part.Before.SetNum(NumSlots * Part.PerSlot, EAllowShrinking::No);
+		// Ta med plassene som var i bruk forrige rute, saa de blir skjult.
+		Kind.NumDrawn = FMath::Max(Kind.UsedSlots, Kind.LastUsedSlots);
+		Kind.LastUsedSlots = Kind.UsedSlots;
+		if (Kind.NumDrawn == 0) { continue; }
+		bAny = true;
+		Swap(Kind.WasVisible, Kind.IsVisible);
+		FMemory::Memzero(Kind.IsVisible.GetData(), Kind.IsVisible.Num());
+		for (int32 PartIndex = 0; PartIndex < Kind.NumParts; ++PartIndex)
+		{
+			FPart& Part = Kind.Parts[PartIndex];
+			Swap(Part.Now, Part.Before);
+			Part.Now.SetNum(Kind.NumDrawn * Part.PerSlot, EAllowShrinking::No);
+			Part.Before.SetNum(Kind.NumDrawn * Part.PerSlot, EAllowShrinking::No);
+		}
 	}
+	if (!bAny) { return; }
 
 	// Hver fiende skriver bare til sin egen plass, saa dette er trygt i parallell.
 	ParallelFor(TEXT("HordePose"), NumEnemies, 128, [this](int32 Index)
 	{
-		if (!Sim.IsAlive(Index)) { return; }
-		const FHordeEnemyState& State = Sim.GetState(Index);
-		// Hopp: 70 % av tiden i lufta, resten flatklemt mot bakken.
-		constexpr float AirPart = 0.7f;
-		FPose Pose;
-		Pose.Position = Sim.GetPosition(Index);
-		Pose.Facing = State.Facing;
-		Pose.Radius = Sim.GetRadius(Index);
-		Pose.Phase = State.Phase;
-		Pose.Grow = FMath::Min(1.f, 0.2f + State.Age * 4.f);
-		if (State.Phase < AirPart)
-		{
-			const float Air = State.Phase / AirPart;
-			const float Arc = 4.f * Air * (1.f - Air);
-			const float Effort = 0.35f + 0.65f * FMath::Min(1.f, Sim.GetVelocity(Index).Size() / Hordespill::EnemySpeed);
-			Pose.Lift = Arc * 20.f * Effort;
-			Pose.Squash = 0.14f * Arc;
-		}
-		else
-		{
-			Pose.Lift = 0.f;
-			Pose.Squash = -0.2f * FMath::Sin((State.Phase - AirPart) / (1.f - AirPart) * UE_PI);
-		}
-		Pose.Squash -= 0.3f * State.Flash;
-		WriteSlot(State.Slot, Pose);
+		if (!Sim.IsAlive(Index) || EnemyKinds::IsBoss(Sim.GetState(Index).Kind)) { return; }
+		WriteSlot(Sim.GetState(Index).Kind, Sim.GetState(Index).Slot, MonsterLook::MakePose(Sim, Index));
 	});
-
 	for (const FHordeDying& Dead : Dying)
 	{
-		// Popp opp, og krymp mot slutten.
-		const float Time = FMath::Clamp(Dead.Age / FHordeSim::DeathDuration, 0.f, 1.f);
-		const float Pop = FMath::Sin(FMath::Min(1.f, Time * 2.5f) * UE_HALF_PI);
-		FPose Pose;
-		Pose.Position = Dead.Position;
-		Pose.Facing = Dead.Facing;
-		Pose.Radius = Dead.Radius;
-		Pose.Phase = Dead.Phase;
-		Pose.Grow = (1.f + 0.3f * Pop) * (1.f - Time * Time * Time);
-		Pose.Squash = 0.3f * Pop;
-		Pose.Lift = 45.f * Pop;
-		WriteSlot(Dead.Slot, Pose);
+		if (!EnemyKinds::IsBoss(Dead.Kind)) { WriteSlot(Dead.Kind, Dead.Slot, MonsterLook::MakePose(Dead)); }
 	}
 
-	for (int32 Slot = 0; Slot < NumSlots; ++Slot)
+	for (FKindDraw& Kind : Kinds)
 	{
-		if (IsVisible[Slot] && WasVisible[Slot]) { continue; }
-		for (FPart& Part : Parts)
+		for (int32 Slot = 0; Slot < Kind.NumDrawn; ++Slot)
 		{
-			for (int32 Item = Slot * Part.PerSlot; Item < (Slot + 1) * Part.PerSlot; ++Item)
+			if (Kind.IsVisible[Slot] && Kind.WasVisible[Slot]) { continue; }
+			for (int32 PartIndex = 0; PartIndex < Kind.NumParts; ++PartIndex)
 			{
-				if (!IsVisible[Slot]) { Part.Now[Item] = HordeHidden; }
-				// Ny eller nettopp skjult: ingen bevegelsesvektor.
-				Part.Before[Item] = Part.Now[Item];
+				FPart& Part = Kind.Parts[PartIndex];
+				for (int32 Item = Slot * Part.PerSlot; Item < (Slot + 1) * Part.PerSlot; ++Item)
+				{
+					if (!Kind.IsVisible[Slot]) { Part.Now[Item] = HordeHidden; }
+					// Ny eller nettopp skjult: ingen bevegelsesvektor.
+					Part.Before[Item] = Part.Now[Item];
+				}
 			}
 		}
 	}
@@ -291,58 +528,218 @@ void AHordeManager::Draw()
 	// Treffblink. Egen runde, fordi komponentene ikke taaler parallelle kall.
 	for (int32 Index = 0; Index < NumEnemies; ++Index)
 	{
-		if (Sim.IsAlive(Index)) { SetFlash(Sim.GetState(Index).Slot, Sim.GetState(Index).Flash); }
+		const FHordeEnemyState& State = Sim.GetState(Index);
+		if (!Sim.IsAlive(Index) || EnemyKinds::IsBoss(State.Kind)) { continue; }
+		// Fargen foerst, for den sender ogsaa forrige blink. Doende beholder fargen til plassen brukes igjen.
+		SetTint(State.Kind, State.Slot, Sim.GetEffects(Index), FMonsterSim::GetCharge(State));
+		SetFlash(State.Kind, State.Slot, State.Flash);
 	}
-	for (const FHordeDying& Dead : Dying) { SetFlash(Dead.Slot, FMath::Clamp(1.2f - Dead.Age / FHordeSim::DeathDuration, 0.f, 1.f)); }
-
-	for (FPart& Part : Parts)
+	for (const FHordeDying& Dead : Dying)
 	{
-		if (Part.Mesh->GetStaticMesh()) { Part.Mesh->BatchUpdateInstancesTransforms(0, Part.Now, Part.Before, false, false, true); }
+		if (!EnemyKinds::IsBoss(Dead.Kind)) { SetFlash(Dead.Kind, Dead.Slot, FMath::Clamp(1.2f - Dead.Age / FHordeSim::DeathDuration, 0.f, 1.f)); }
+	}
+
+	for (FKindDraw& Kind : Kinds)
+	{
+		if (Kind.NumDrawn == 0) { continue; }
+		for (int32 PartIndex = 0; PartIndex < Kind.NumParts; ++PartIndex)
+		{
+			FPart& Part = Kind.Parts[PartIndex];
+			if (Part.Mesh->GetStaticMesh()) { Part.Mesh->BatchUpdateInstancesTransforms(0, Part.Now, Part.Before, false, false, true); }
+		}
 	}
 }
 
-void AHordeManager::SetFlash(int32 Slot, float Flash)
+void AHordeManager::WriteSlot(EHordeKind Kind, int32 Slot, const FMonsterPose& Pose)
+{
+	FKindDraw& Look = Kinds[static_cast<int32>(Kind)];
+	const int32 Local = Slot - Look.FirstSlot;
+	Look.IsVisible[Local] = 1;
+	if (Look.bModel)
+	{
+		Look.Parts[0].Now[Local] = MonsterLook::WriteModel(Kind, Pose);
+		return;
+	}
+	FTransform* Out[MonsterLook::MaxParts] = {};
+	for (int32 PartIndex = 0; PartIndex < Look.NumParts; ++PartIndex) { Out[PartIndex] = &Look.Parts[PartIndex].Now[Local * Look.Parts[PartIndex].PerSlot]; }
+	MonsterLook::WriteShapes(Kind, Pose, Out);
+}
+
+void AHordeManager::SetTint(EHordeKind Kind, int32 Slot, const FHordeEffects& On, float Charge)
+{
+	const int32 Charged = FMath::RoundToInt(Charge * 15.f);
+	const FShownEffects Shown(On);
+	const uint16 Tint = static_cast<uint16>(Shown.GetKey() | Charged << 9);
+	if (SentTint[Slot] == Tint) { return; }
+	SentTint[Slot] = Tint;
+
+	FKindDraw& Look = Kinds[static_cast<int32>(Kind)];
+	const int32 Local = Slot - Look.FirstSlot;
+	FLinearColor Base = MonsterLook::GetModel(Kind).Tint;
+	if (!Look.bModel)
+	{
+		int32 NumParts = 0;
+		const MonsterLook::FPartLook& BodyLook = *MonsterLook::GetParts(Kind, NumParts);
+		Base = FMath::Lerp(FLinearColor(BodyLook.ColorA), FLinearColor(BodyLook.ColorB), HordeMix(Local));
+	}
+	float Glow = 0.f;
+	const FLinearColor Color = AEffectManager::TintBody(Base, Shown, Glow);
+	FPart& Body = Look.Parts[0];
+	const float Data[Hordespill::ToonCustomDataFloats] = { Color.R, Color.G, Color.B, SentFlash[Slot] / 255.f, Glow + Body.ChargeGlow * Charged / 15.f };
+	for (int32 Copy = 0; Copy < Body.PerSlot; ++Copy) { Body.Mesh->SetCustomData(Local * Body.PerSlot + Copy, MakeArrayView(Data), false); }
+
+	for (int32 PartIndex = 1; PartIndex < Look.NumParts; ++PartIndex)
+	{
+		FPart& Part = Look.Parts[PartIndex];
+		if (Part.ChargeGlow <= 0.f) { continue; }
+		for (int32 Copy = 0; Copy < Part.PerSlot; ++Copy) { Part.Mesh->SetCustomDataValue(Local * Part.PerSlot + Copy, 4, Part.Glow + Part.ChargeGlow * Charged / 15.f, false); }
+	}
+}
+
+void AHordeManager::SetFlash(EHordeKind Kind, int32 Slot, float Flash)
 {
 	const uint8 Quantized = static_cast<uint8>(FMath::RoundToInt(FMath::Clamp(Flash, 0.f, 1.f) * 255.f));
 	if (SentFlash[Slot] == Quantized) { return; }
 	SentFlash[Slot] = Quantized;
-	// Oeynene blinker ikke, saa blikket holder seg lesbart.
-	for (const int32 PartIndex : { static_cast<int32>(HordeBody), static_cast<int32>(HordeHorns) })
+	FKindDraw& Look = Kinds[static_cast<int32>(Kind)];
+	const int32 Local = Slot - Look.FirstSlot;
+	for (int32 PartIndex = 0; PartIndex < Look.NumParts; ++PartIndex)
 	{
-		FPart& Part = Parts[PartIndex];
-		for (int32 Copy = 0; Copy < Part.PerSlot; ++Copy) { Part.Mesh->SetCustomDataValue(Slot * Part.PerSlot + Copy, 3, Quantized / 255.f, false); }
+		FPart& Part = Look.Parts[PartIndex];
+		if (!Part.bFlash) { continue; }
+		for (int32 Copy = 0; Copy < Part.PerSlot; ++Copy) { Part.Mesh->SetCustomDataValue(Local * Part.PerSlot + Copy, 3, Quantized / 255.f, false); }
 	}
 }
 
-void AHordeManager::WriteSlot(int32 Slot, const FPose& Pose)
+// --- Varsler og kuler ---
+
+void AHordeManager::PushArrow(const FVector& Tip, const FVector& Way, const FLinearColor& Color, float Glow)
 {
-	IsVisible[Slot] = 1;
+	const FVector Aside(-Way.Y, Way.X, 0.0);
+	const double Yaw = FMath::Atan2(Way.Y, Way.X);
+	const FLinearColor Dark(FColor(0x24, 0x10, 0x20));
+	for (const double Side : { -1.0, 1.0 })
+	{
+		const FQuat Slant(FVector::UpVector, Yaw + 2.35 * Side);
+		const FVector Place = Tip - Way * 44.0 + Aside * (44.0 * Side);
+		Push(Warnings, Place + FVector(0.0, 0.0, 10.0), FVector(142.0, 40.0, 12.0), Slant, Dark, 0.f);
+		Push(Warnings, Place + FVector(0.0, 0.0, 18.0), FVector(130.0, 22.0, 12.0), Slant, Color, Glow);
+	}
+}
 
-	// Maalene under gjelder en fiende med radius EnemyRadius. Grunnformene er 100 cm.
-	const double Size = Pose.Radius / Hordespill::EnemyRadius * Pose.Grow;
-	const double Tall = 1.0 + Pose.Squash;
-	const double Wide = 1.0 - Pose.Squash * 0.5;
-	const FVector Stretch(Size * Wide, Size * Wide, Size * Tall);
+void AHordeManager::DrawPattern()
+{
+	const FPatternView& View = Patterns.GetView();
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (!View.IsShown() || !GameMode || GameMode->IsRunOver()) { return; }
+	const FVector Middle = HordeTo3D(PlayerPosition, 0.f);
+	const FLinearColor Danger(FColor(0xFF, 0x4A, 0x1C));
+	const float Glow = 1.4f + 0.8f * FMath::Sin(DrawClock * 12.f);
+	const double Flow = FMath::Frac(DrawClock * 1.6f) * 70.0;
 
-	const double Swing = FMath::Sin(Pose.Phase * UE_TWO_PI);
-	const double Yaw = FMath::Atan2(static_cast<double>(Pose.Facing.Y), static_cast<double>(Pose.Facing.X));
-	const FQuat Turn = FQuat(FVector::UpVector, Yaw) * FQuat(FVector::ForwardVector, Swing * 0.09) * FQuat(FVector::RightVector, Swing * 0.07);
-	const FVector Base = HordeTo3D(Pose.Position, Pose.Lift);
+	if (View.Kind == EHordePattern::Ring)
+	{
+		const FLinearColor Dark(FColor(0x24, 0x10, 0x20));
+		constexpr double Step = UE_DOUBLE_TWO_PI / HordeRingParts;
+		for (int32 Index = 0; Index < HordeRingParts; ++Index)
+		{
+			// Tegnes fra aapningen og rundt, saa den aldri dekkes.
+			const double Angle = Step * (Index + 0.5);
+			if (Angle < PatternTuning::RingOpening * 0.5 || Angle > UE_DOUBLE_TWO_PI - PatternTuning::RingOpening * 0.5) { continue; }
+			if (Angle > UE_DOUBLE_TWO_PI * FMath::Min(1.f, View.Progress * 3.f)) { break; }
+			const double World = Angle + View.Opening;
+			const FVector Place = Middle + FVector(FMath::Cos(World), FMath::Sin(World), 0.0) * HordePatternRadius;
+			const FQuat Turn(FVector::UpVector, World + UE_DOUBLE_HALF_PI);
+			Push(Warnings, Place + FVector(0.0, 0.0, 10.0), FVector(62.0, 36.0, 12.0), Turn, Dark, 0.f);
+			Push(Warnings, Place + FVector(0.0, 0.0, 18.0), FVector(52.0, 20.0, 12.0), Turn, Danger, Glow);
+		}
+		const FVector Out(FMath::Cos(View.Opening), FMath::Sin(View.Opening), 0.0);
+		for (const double Far : { 0.0, 110.0 }) { PushArrow(Middle + Out * (HordePatternRadius + Far + Flow), Out, FLinearColor(Hordespill::Cream), 1.6f); }
+		return;
+	}
+	for (int32 Index = 0; Index < View.NumAngles; ++Index)
+	{
+		// Peker innover, fra der de kommer.
+		const FVector Out(FMath::Cos(View.Angles[Index]), FMath::Sin(View.Angles[Index]), 0.0);
+		const int32 Arrows = View.Kind == EHordePattern::Stream ? 3 : 1;
+		for (int32 Arrow = 0; Arrow < Arrows; ++Arrow) { PushArrow(Middle + Out * (HordePatternRadius + 110.0 * Arrow - Flow), Out * -1.0, Danger, Glow); }
+	}
+}
 
-	// Lav og rund kropp.
-	Parts[HordeBody].Now[Slot] = FTransform(Turn, Base + Turn.RotateVector(FVector(0.0, 0.0, 32.0) * Stretch), FVector(0.92, 0.90, 0.68) * Stretch);
+void AHordeManager::DrawWarnings()
+{
+	Warnings.Used = 0;
+	DrawPattern();
+	const int32 NumEnemies = Sim.GetAliveCount(EHordeKind::Lancer) > 0 ? Sim.Num() : 0;
+	const FLinearColor Aiming(FColor(0xFF, 0x4A, 0x1C));
+	const FLinearColor Locked(FColor(0xFF, 0xC0, 0x70));
+	for (int32 Index = 0; Index < NumEnemies; ++Index)
+	{
+		const FHordeEnemyState& State = Sim.GetState(Index);
+		if (!Sim.IsAlive(Index) || !FMonsterSim::IsAiming(State)) { continue; }
+		const double Length = State.Aim.Size();
+		if (Length < 1.0) { continue; }
+		const bool bLocked = State.ModeTime <= MonsterRules::LancerLockTime;
+		const double Charge = FMonsterSim::GetCharge(State);
+		const FVector Way = HordeTo3D(State.Aim, 0.f) / Length;
+		const FVector Side(-Way.Y, Way.X, 0.0);
+		const FQuat Turn(FVector::UpVector, FMath::Atan2(Way.Y, Way.X));
+		const double Radius = Sim.GetRadius(Index);
+		const FVector Start = HordeTo3D(Sim.GetPosition(Index), 14.f) + Way * Radius;
+		const FLinearColor& Color = bLocked ? Locked : Aiming;
+		// Midtstreken vokser fram mens den lader. Sidestrekene viser hvor bredt den stormer.
+		const double Reach = Length * FMath::Min(1.0, Charge / (1.0 - MonsterRules::LancerLockTime / MonsterRules::LancerAimTime));
+		const double Rail = Length * FMath::Min(1.0, Charge * 5.0);
+		Push(Warnings, Start + Way * (Reach * 0.5), FVector(Reach, bLocked ? 26.0 : 14.0, 5.0), Turn, Color, bLocked ? 3.f : 1.8f);
+		for (const double Edge : { -1.0, 1.0 }) { Push(Warnings, Start + Way * (Rail * 0.5) + Side * (Edge * Radius), FVector(Rail, 6.0, 5.0), Turn, Color, bLocked ? 2.4f : 1.2f); }
+	}
+	Flush(Warnings);
+}
 
-	// Skjeve horn: det venstre er langt og bakoverboeyd, det hoeyre kort og stikker mer ut.
-	static const FQuat LongHorn = FQuat(FVector::RightVector, -0.45) * FQuat(FVector::ForwardVector, 0.35);
-	static const FQuat ShortHorn = FQuat(FVector::RightVector, -0.15) * FQuat(FVector::ForwardVector, -0.75);
-	FTransform* HornPair = &Parts[HordeHorns].Now[Slot * 2];
-	HornPair[0] = FTransform(Turn * LongHorn, Base + Turn.RotateVector(FVector(-8.0, -23.0, 73.0) * Stretch), FVector(0.22, 0.22, 0.48) * Size);
-	HornPair[1] = FTransform(Turn * ShortHorn, Base + Turn.RotateVector(FVector(-2.0, 33.0, 63.0) * Stretch), FVector(0.24, 0.24, 0.32) * Size);
+void AHordeManager::DrawShots()
+{
+	ShotBalls.Used = 0;
+	const FLinearColor Violet(FColor(0xA6, 0x3C, 0xFF));
+	const FLinearColor Pale(FColor(0xF4, 0xE6, 0xFF));
+	const FLinearColor Shade(FColor(0x24, 0x14, 0x34));
+	// Kameraet ser 45 grader ned langs +X. Kjernen skyves mot det, for materialet er ugjennomsiktig.
+	const FVector ToCamera(-0.7071, 0.0, 0.7071);
+	for (const FEnemyShot& Shot : Shots.GetShots())
+	{
+		const double Grow = FMath::Min(1.f, 0.5f + Shot.Age * 5.f) * FMath::Clamp(Shot.Life / 0.25f, 0.f, 1.f);
+		const double Radius = Shot.Radius * 1.25 * Grow * (1.0 + 0.09 * FMath::Sin(Shot.Age * 13.f));
+		const FVector Center = HordeTo3D(Shot.Position, 58.f);
+		Push(ShotBalls, Center, FVector(Radius * 2.0), FQuat::Identity, Violet, 2.2f);
+		Push(ShotBalls, Center + ToCamera * (Radius * 0.62), FVector(Radius * 1.05), FQuat::Identity, Pale, 3.2f);
+		// Moerk flekk paa bakken, saa man ser hvor den faktisk er.
+		Push(ShotBalls, HordeTo3D(Shot.Position, 4.f), FVector(Shot.Radius * 2.2 * Grow, Shot.Radius * 2.2 * Grow, 5.0), FQuat::Identity, Shade, 0.f);
+	}
+	Flush(ShotBalls);
+}
 
-	// Store, skraastilte oeyne hoeyt paa kroppen, saa de synes fra kameraet over.
-	static const FQuat LeftEye = FQuat(FVector::ForwardVector, 0.35);
-	static const FQuat RightEye = FQuat(FVector::ForwardVector, -0.35);
-	FTransform* EyePair = &Parts[HordeEyes].Now[Slot * 2];
-	EyePair[0] = FTransform(Turn * LeftEye, Base + Turn.RotateVector(FVector(34.0, -16.0, 48.0) * Stretch), FVector(0.17, 0.17, 0.25) * Stretch);
-	EyePair[1] = FTransform(Turn * RightEye, Base + Turn.RotateVector(FVector(34.0, 16.0, 48.0) * Stretch), FVector(0.17, 0.17, 0.25) * Stretch);
+void AHordeManager::Push(FPool& Pool, const FVector& Location, const FVector& Diameter, const FQuat& Rotation, const FLinearColor& Color, float Glow)
+{
+	if (Pool.Used >= Pool.Transforms.Num()) { return; }
+	// Grunnformene er 100 cm.
+	Pool.Transforms[Pool.Used] = FTransform(Rotation, Location, Diameter / 100.0);
+	float* Values = &Pool.Data[Pool.Used * Hordespill::ToonCustomDataFloats];
+	Values[0] = Color.R;
+	Values[1] = Color.G;
+	Values[2] = Color.B;
+	Values[3] = 0.f;
+	Values[4] = Glow;
+	++Pool.Used;
+}
+
+void AHordeManager::Flush(FPool& Pool)
+{
+	for (int32 Index = Pool.Used; Index < Pool.LastUsed; ++Index) { Pool.Transforms[Index] = HordeHidden; }
+	const int32 Changed = FMath::Max(Pool.Used, Pool.LastUsed);
+	Pool.LastUsed = Pool.Used;
+	if (Changed == 0) { return; }
+	Pool.Mesh->BatchUpdateInstancesTransforms(0, TArrayView<const FTransform>(Pool.Transforms.GetData(), Changed), false, false, true);
+	if (Pool.Used > 0)
+	{
+		Pool.Mesh->SetCustomData(0, Pool.Used - 1, TConstArrayView<float>(Pool.Data.GetData(), Pool.Used * Hordespill::ToonCustomDataFloats), false);
+	}
 }

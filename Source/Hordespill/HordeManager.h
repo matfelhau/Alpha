@@ -2,9 +2,19 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Fiender/EnemyShotSim.h"
+#include "Fiender/MonsterLook.h"
+#include "Fiender/MonsterSim.h"
+#include "Fiender/PatternSim.h"
 #include "HordeSim.h"
+#include "ScrapSim.h"
+#include "WildfireSim.h"
+#include "Meny/Skadetall.h"
 #include "HordeManager.generated.h"
 
+class ABossManager;
+class AChestManager;
+class AEffectManager;
 class UInstancedStaticMeshComponent;
 
 struct FHordeHit
@@ -28,62 +38,157 @@ public:
 	/** Naermeste levende fiende innen Range. false hvis ingen. */
 	bool FindNearest(const FVector& From, float Range, FVector& OutLocation, FVector& OutVelocity) const;
 	/** Foerste levende fiende som en kule med Radius treffer langs Start->End (XY). Gir skade og dytt. */
-	FHordeHit HitAlongSegment(const FVector& Start, const FVector& End, float Radius, float Damage, float Knockback);
+	FHordeHit HitAlongSegment(const FVector& Start, const FVector& End, float Radius, float Damage, float Knockback, EHordeEffect Effect = EHordeEffect::None, EHordeDamage Source = EHordeDamage::Basic);
+	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Se FHordeSim::HitInCircle. */
+	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
+	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, FHordeSim::FReaches Reaches, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
+	/** Se FHordeSim::HitTrail og HitBurst. */
+	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect);
+	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect);
+	/** Skaden i denne runden, fordelt paa hva som gjorde den. Se FHordeSim::GetDamageDone. */
+	double GetDamageDone(EHordeDamage Source) const { return Sim.GetDamageDone(Source); }
 	int32 GetAliveCount() const;
+	/** Gaar gjennom hele horden, saa bare en gang i blant. */
+	bool IsSurrounding(const FVector& Place) const;
 	int32 GetKillCount() const;
 	/** For ytelsestest: hold bestanden paa Count (etterfyll straks). -1 = vanlig, voksende horde. */
 	void SetFixedPopulation(int32 Count);
 
+	/** 1 er vanlig styrke. Gjelder ut runden, ResetForRun setter 1 igjen. Se FHordeSim::SetEffectStrength. */
+	void SetEffectStrength(float Strength) { Sim.SetEffectStrength(Strength); }
+	float GetEffectStrength() const { return Sim.GetEffectStrength(); }
+	/** Vaapenet i grunnangrepene. Se FHordeSim::SetHitBonus. */
+	void SetHitBonus(const FHordeHitBonus& Bonus) { Sim.SetHitBonus(Bonus); }
+	/** Element nummer to. Se FHordeSim::SetSecondEffect. */
+	void SetSecondEffect(EHordeEffect Effect) { Sim.SetSecondEffect(Effect); }
+	/** Hvor mye av den vanlige stroemmen som slipper inn, f.eks. mindre under en bosskamp. ResetForRun setter 1. */
+	void SetSpawnScale(float Scale) { Sim.SetSpawnScale(Scale); }
+	/** Til bossene. Styr dem foer horden tikker, og ikke hold paa indekser fra en rute til den neste. */
+	FHordeSim& GetSim() { return Sim; }
+	const FHordeSim& GetSim() const { return Sim; }
+	/** Alle fiendekulene. Horden flytter, tegner og lar dem treffe, uansett hvem som skjoet. */
+	FEnemyShotSim& GetShots() { return Shots; }
+	/** Naermeste magnetiserte fiende, som prosjektilene til spilleren svinger mot. false hvis ingen. */
+	bool FindMagnet(const FVector& From, float Range, FVector& OutLocation) const;
+	/** Effekter og blomster paa slagfeltet. */
+	AEffectManager* GetEffects() const { return Effects; }
+	/** Tallene over fiendene, etter valget i Settings. */
+	const TArray<FSkadetall>& GetNumbers() const { return Numbers.GetNumbers(); }
+	ABossManager* GetBosses() const { return Bosses; }
+	AChestManager* GetChests() const { return Chests; }
+	/** Om det er noen av typen ute naa. Alltid nei i maalinger med fast bestand. */
+	bool IsOut(EHordeKind Kind) const { return FixedPopulation < 0 && !EnemyKinds::IsBoss(Kind) && Kinds[static_cast<int32>(Kind)].UsedSlots > 0; }
+	/** De toeffe fiendene i denne ruten, som indekser i GetSim(). */
+	const TArray<int32>& GetTough() const { return Tough; }
+
 	virtual void Tick(float DeltaSeconds) override;
+	/** Tar med effektene og blomstene, saa de ikke staar igjen bak menyene. */
+	virtual void SetActorHiddenInGame(bool bNewHidden) override;
 
 protected:
 	virtual void BeginPlay() override;
 
 private:
+	/** Slipper EXP og planter blomster for alle drap siden sist, uansett aarsak. */
+	void HandleDeaths();
+	/** Lar reaksjonene mellom elementene virke, og flytter brannen i hagen. */
+	void HandleReactions(float DeltaSeconds, bool bActive);
+	/** Lydangrep gjoer hoeyst 4 skade, saa en framtvunget Resonance maa ogsaa det for aa naa fem ladninger. */
+	float PickDamage(float Damage) const { return ForcedEffect == EHordeEffect::Resonance ? FMath::Min(Damage, 4.f) : Damage; }
+	/** Effekten et treff skal gi, eller den som er tvunget fram med -HordeEffekt. */
+	EHordeEffect PickEffect(EHordeEffect Effect) const { return ForcedEffect == EHordeEffect::None ? Effect : ForcedEffect; }
 	/** Alle instansene av en kroppsdel. Fast antall per tegneplass. */
 	struct FPart
 	{
 		UInstancedStaticMeshComponent* Mesh = nullptr;
 		int32 PerSlot = 1;
+		float Glow = 0.f;
+		float ChargeGlow = 0.f;
+		bool bFlash = false;
 		TArray<FTransform> Now;
 		TArray<FTransform> Before;
 	};
 
-	/** Utseendet til en fiende denne ruten. */
-	struct FPose
+	/** En type fiende med sine egne tegneplasser og sitt eget utseende. Koster ingenting naar ingen av typen er ute. */
+	struct FKindDraw
 	{
-		FVector2f Position;
-		FVector2f Facing;
-		float Radius;
-		float Phase;
-		float Grow;
-		float Squash;
-		float Lift;
+		FPart Parts[MonsterLook::MaxParts];
+		int32 NumParts = 0;
+		int32 FirstSlot = 0;
+		/** En ferdig modell i stedet for grunnformene. Da er den eneste delen. */
+		bool bModel = false;
+		/** Synlig forrige rute / denne ruten, per tegneplass i blokken. */
+		TArray<uint8> WasVisible;
+		TArray<uint8> IsVisible;
+		int32 UsedSlots = 0;
+		int32 LastUsedSlots = 0;
+		/** Plassene som oppdateres denne ruten. */
+		int32 NumDrawn = 0;
 	};
 
-	UInstancedStaticMeshComponent* MakePart(const TCHAR* Name, int32 PartIndex, int32 PerSlot, bool bShadow);
-	void SetUpPart(FPart& Part, const TCHAR* MeshPath, const FLinearColor& ColorA, const FLinearColor& ColorB, float Glow);
+	/** Fast pool av en grunnform. Ubrukte har skala 0. */
+	struct FPool
+	{
+		UInstancedStaticMeshComponent* Mesh = nullptr;
+		TArray<FTransform> Transforms;
+		TArray<float> Data;
+		int32 Used = 0;
+		int32 LastUsed = 0;
+	};
+
+	UInstancedStaticMeshComponent* MakeMesh(const TCHAR* Name, bool bShadow);
+	void SetUpKind(EHordeKind Kind);
+	static void SetUpPart(FPart& Part, int32 NumSlots, const FLinearColor& ColorA, const FLinearColor& ColorB);
+	static void SetUpPool(FPool& Pool, UInstancedStaticMeshComponent* Mesh, const TCHAR* MeshPath, int32 Count);
+	static void Push(FPool& Pool, const FVector& Location, const FVector& Diameter, const FQuat& Rotation, const FLinearColor& Color, float Glow);
+	static void Flush(FPool& Pool);
+
 	void Draw();
-	void WriteSlot(int32 Slot, const FPose& Pose);
-	void SetFlash(int32 Slot, float Flash);
+	void DrawEnemies();
+	/** Strekene paa bakken foran en Lancer som sikter. */
+	void DrawWarnings();
+	/** Shifting Horde: merker rundt spilleren som viser hvor de kommer fra, og hvor ringen er aapen. */
+	void DrawPattern();
+	/** En vinkel paa bakken som peker langs Way. */
+	void PushArrow(const FVector& Tip, const FVector& Way, const FLinearColor& Color, float Glow);
+	void DrawShots();
+	void WriteSlot(EHordeKind Kind, int32 Slot, const FMonsterPose& Pose);
+	void SetFlash(EHordeKind Kind, int32 Slot, float Flash);
+	/** Farger kroppen etter effektene, saa de synes ogsaa langt unna. Charge faar hornet og kula til aa gloede. */
+	void SetTint(EHordeKind Kind, int32 Slot, const FHordeEffects& On, float Charge);
 
-	static constexpr int32 NumParts = 3;
+	/** Alle delene til alle typene, MonsterLook::MaxParts per type. Ubrukte er tomme. */
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> PartMeshes;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> WarningMesh;
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ShotMesh;
 
-	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Body;
-	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Horns;
-	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Eyes;
+	UPROPERTY() TObjectPtr<AEffectManager> Effects;
+	UPROPERTY() TObjectPtr<ABossManager> Bosses;
+	UPROPERTY() TObjectPtr<AChestManager> Chests;
+	EHordeEffect ForcedEffect = EHordeEffect::None;
+	bool bEffectOnAll = false;
 
-	FPart Parts[NumParts];
-	/** Synlig forrige rute / denne ruten, per tegneplass. */
-	TArray<uint8> WasVisible;
-	TArray<uint8> IsVisible;
+	FKindDraw Kinds[MonsterLook::NumKinds];
+	TArray<int32> Tough;
+	FPool Warnings;
+	FPool ShotBalls;
 	/** Sist opplastede treffblink per plass, saa custom data bare sendes ved endring. */
 	TArray<uint8> SentFlash;
-	int32 LastUsedSlots = 0;
+	/** Sist opplastede effektfarge og ladning per plass. */
+	TArray<uint16> SentTint;
 
 	FHordeSim Sim;
+	FSkadetallListe Numbers;
+	FMonsterSim Brain;
+	FPatternSim Patterns;
+	FEnemyShotSim Shots;
+	FScrapSim Scrap;
+	FWildfireSim Wildfire;
 	FVector2f PlayerPosition = FVector2f(0.f, 0.f);
 	int32 FixedPopulation = -1;
+	/** Til pulsen i varslene. */
+	float DrawClock = 0.f;
+	bool bMixedPopulation = false;
 	int32 RunSeed = 1;
 	bool bHasTickPrerequisite = false;
 };

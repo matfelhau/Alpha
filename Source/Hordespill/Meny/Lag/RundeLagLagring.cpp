@@ -1,0 +1,53 @@
+#include "RundeLagLagring.h"
+
+#include "../../GameText.h"
+
+URundeLagLagring& URundeLagLagring::Get()
+{
+	return *GetMutableDefault<URundeLagLagring>();
+}
+
+const TCHAR* URundeLagLagring::GetName(ERundedel Part)
+{
+	switch (Part)
+	{
+	case ERundedel::KillStreak: return GameText::KillStreak;
+	case ERundedel::Countdown: return GameText::Countdown;
+	case ERundedel::PickupFeed: return GameText::PickupFeed;
+	case ERundedel::Minimap: return GameText::Minimap;
+	case ERundedel::Callouts: return GameText::Callouts;
+	case ERundedel::Rings: return GameText::Rings;
+	case ERundedel::QuietHud: return GameText::QuietHud;
+	default: return TEXT("");
+	}
+}
+
+bool URundeLagLagring::IsOn(ERundedel Part) const
+{
+	switch (Part)
+	{
+	case ERundedel::KillStreak: return bKillStreak;
+	case ERundedel::Countdown: return bCountdown;
+	case ERundedel::PickupFeed: return bPickupFeed;
+	case ERundedel::Minimap: return bMinimap;
+	case ERundedel::Callouts: return bCallouts;
+	case ERundedel::Rings: return bRings;
+	case ERundedel::QuietHud: return bQuietHud;
+	default: return false;
+	}
+}
+
+void URundeLagLagring::Set(ERundedel Part, bool bOn)
+{
+	switch (Part)
+	{
+	case ERundedel::KillStreak: bKillStreak = bOn; break;
+	case ERundedel::Countdown: bCountdown = bOn; break;
+	case ERundedel::PickupFeed: bPickupFeed = bOn; break;
+	case ERundedel::Minimap: bMinimap = bOn; break;
+	case ERundedel::Callouts: bCallouts = bOn; break;
+	case ERundedel::Rings: bRings = bOn; break;
+	case ERundedel::QuietHud: bQuietHud = bOn; break;
+	default: break;
+	}
+}

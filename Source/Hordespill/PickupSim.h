@@ -37,6 +37,7 @@ class FPickupSim
 {
 public:
 	static constexpr int32 MaxItems = 1500;
+	static constexpr int32 MaxSplit = 5;
 	/** Spretter ut av fienden saa lenge, og kan ikke plukkes opp foer det. */
 	static constexpr float HopTime = 0.3f;
 
@@ -47,8 +48,10 @@ public:
 	void Reset();
 	/** Er det fullt, legges verdien til en som ligger der, saa ingenting gaar tapt. */
 	void Drop(EPickupType Type, const FVector2f& Position, int32 Value);
-	/** bCollect = false: alt ligger i ro, f.eks. etter doeden. Collected faar det som ble plukket opp. */
-	void Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool bCollect, TArray<FPickup>& Collected);
+	/** Deler verdien paa inntil MaxSplit biter, spredt innenfor Spread cm. */
+	void DropSplit(EPickupType Type, const FVector2f& Position, int32 Value, float Spread);
+	/** bCollect = false: alt ligger i ro, f.eks. etter doeden. Collected faar det som ble plukket opp. AttractFactor ganges med AttractRadius. */
+	void Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool bCollect, TArray<FPickup>& Collected, float AttractFactor = 1.f);
 
 	int32 Num() const { return Items.Num(); }
 	const TArray<FPickup>& GetItems() const { return Items; }

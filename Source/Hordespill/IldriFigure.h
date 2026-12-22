@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/SceneComponent.h"
+#include "FigurHvile.h"
 #include "IldriFigure.generated.h"
 
 class UIldriAnim;
@@ -10,6 +11,7 @@ class UProceduralMeshComponent;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
 struct FHordeCharacter;
+struct FHordeHandMount;
 struct FHordeWeapon;
 
 /** Det spilleren sier fra om hver rute. */
@@ -23,8 +25,17 @@ struct FIldriFigureState
 	static constexpr float NoCast = 100.f;
 	float TimeSinceCast = NoCast;
 	float TimeToCast = NoCast;
+	/** Naerkamp: hvilket sveip, sekundet i animasjonen, og grader fra kroppen til maalet. Negativt sveip = ingen ennaa. */
+	int32 Sweep = -1;
+	int32 SweepCount = 0;
+	float SweepTime = 0.f;
+	float SweepTwist = 0.f;
 	float Flash = 0.f;
 	float TimeSinceDeath = 0.f;
+	/** 0..1, menyene slukker flammen. */
+	float FlameLit = 1.f;
+	/** Characters: spiller hennes egne bevegelser mellom rundene av Idle. */
+	bool bLively = false;
 	bool bAlive = true;
 };
 
@@ -41,10 +52,14 @@ class HORDESPILL_API UIldriFigure : public USceneComponent
 public:
 	/** false hvis mannequinen eller materialene mangler. Komponentens origo er mellom foettene. */
 	bool Build(const FHordeCharacter& Character);
+	/** Bytter vaapenet uten aa bygge figuren paa nytt. null tar det bort. Virker ogsaa uten en runde. */
+	void SetWeapon(const FHordeWeapon* Choice);
 	void UpdateFigure(const FIldriFigureState& State, float DeltaSeconds);
 	/** Etter flytting eller ny runde: haar og baand starter i ro. */
 	void SnapFigure();
 	FVector GetMuzzle() const;
+	/** Hoeyden haanden er i naa. */
+	double GetHandHeight() const;
 
 private:
 	struct FPoint
@@ -63,7 +78,8 @@ private:
 
 	UProceduralMeshComponent* AddMesh(USceneComponent* Parent, bool bWorldSpace);
 	bool BuildModel(const FHordeCharacter& Character);
-	void AddWeapon(const FHordeWeapon& Choice);
+	/** Finner haandflaten i hvilestillingen. */
+	void SetUpHand(const FHordeHandMount& Mount);
 	bool BuildMannequin();
 	bool AddBody(class USkeletalMesh* Mesh);
 	FTransform GetRest(FName Bone) const;
@@ -73,6 +89,7 @@ private:
 	void BuildFlame();
 	void SetUpThrow(const FHordeCharacter& Character);
 	void UpdateThrow(const FIldriFigureState& State, float DeltaSeconds);
+	void UpdateSweep(const FIldriFigureState& State, float DeltaSeconds);
 	static void AddStrand(FSurface& Surface, TConstArrayView<FVector> Centers, TConstArrayView<FVector2D> HalfSizes, const FVector& Side, const FLinearColor& Root, const FLinearColor& Tip, float Glow);
 	static void OrientTriangles(FSurface& Surface, int32 FirstIndex);
 
@@ -91,6 +108,10 @@ private:
 
 	TArray<FPoint> Ribbons[2];
 	TArray<FPoint> Tail;
+	FName CharacterId;
+	FName MountBone;
+	/** Grepet i de felles aksene, i MountBone sitt rom. */
+	FTransform Palm = FTransform::Identity;
 	FTransform HeadRest = FTransform::Identity;
 	FRotator Turn = FRotator::ZeroRotator;
 	FName HandBone;
@@ -99,9 +120,12 @@ private:
 	float FallRate = 1.f;
 	float ThrowRelease = 0.f;
 	/** Mannequinen har malt drakt og myke flater, en ferdig modell har alt selv. */
+	int32 SweepCount = 0;
 	bool bMannequin = false;
 	bool bCanBlink = false;
 	bool bClothDrawn = false;
+	FFigurHvile Resting;
+	TArray<double> ActLengths;
 	float Yaw = 0.f;
 	float StepRest = 0.f;
 	float Clock = 0.f;

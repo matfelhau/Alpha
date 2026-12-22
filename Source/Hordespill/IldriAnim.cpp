@@ -5,6 +5,7 @@
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimationPoseData.h"
 #include "AnimationRuntime.h"
+#include "Vaapengrep.h"
 
 namespace
 {
@@ -17,10 +18,15 @@ namespace
 		{
 			FAnimInstanceProxy::PreUpdate(Instance, DeltaSeconds);
 			const UIldriAnim* Anim = CastChecked<UIldriAnim>(Instance);
-			Idle = Anim->Idle;
+			Idle = Anim->Standing ? Anim->Standing : Anim->Idle;
+			Leaving = Anim->Leaving;
+			LeavingTime = Anim->LeavingTime;
+			LeavingWeight = Anim->LeavingWeight;
 			Run = Anim->Run;
 			Fall = Anim->Fall;
-			Throw = Anim->Cast;
+			ThrowOld = Anim->CastOld;
+			ThrowNew = Anim->CastNew;
+			CastTwist = Anim->CastTwist;
 			CastBones = Anim->CastBones;
 			CastAfter = Anim->CastAfter;
 			CastBefore = Anim->CastBefore;
@@ -35,6 +41,12 @@ namespace
 			LowerArm = Anim->LowerArmBone;
 			Hand = Anim->HandBone;
 			HeadName = Anim->HeadBone;
+			HoldUpper = Anim->HoldUpperArm;
+			HoldLower = Anim->HoldLowerArm;
+			HoldHand = Anim->HoldHand;
+			HandToWeapon = Anim->HandToWeapon;
+			Hold = Anim->Hold;
+			bHold = Anim->bHolding && Anim->bPoseHold;
 			HeadScale = Anim->HeadScale;
 			Mirror = Anim->bRightHand ? -1.0 : 1.0;
 		}
@@ -49,13 +61,24 @@ namespace
 			{
 				FPoseContext Standing(this);
 				FPoseContext Running(this);
-				Sample(Idle, IdleTime, true, Standing);
+				if (Leaving && LeavingWeight > 0.f)
+				{
+					FPoseContext New(this);
+					FPoseContext Old(this);
+					Sample(Idle, IdleTime, true, New);
+					Sample(Leaving, LeavingTime, true, Old);
+					const FAnimationPoseData NewData(New);
+					const FAnimationPoseData OldData(Old);
+					FAnimationPoseData StandingOut(Standing);
+					FAnimationRuntime::BlendTwoPosesTogether(NewData, OldData, 1.f - LeavingWeight, StandingOut);
+				}
+				else { Sample(Idle, IdleTime, true, Standing); }
 				Sample(Run, RunTime, true, Running);
 				const FAnimationPoseData StandingData(Standing);
 				const FAnimationPoseData RunningData(Running);
 				FAnimationPoseData OutputData(Output);
 				FAnimationRuntime::BlendTwoPosesTogether(StandingData, RunningData, 1.f - RunWeight, OutputData);
-				if (Throw && CastWeight > 0.01f) { AddThrow(Output); }
+				if (ThrowOld && ThrowNew && CastWeight > 0.01f) { AddThrow(Output); }
 
 				// Haanden som holder flammen. +X er hennes venstre, +Y er framover.
 				FVector Upper = FMath::Lerp(FVector(0.50, 0.42, -0.72), FVector(0.22, 0.96, 0.02), CastPose);
@@ -64,6 +87,7 @@ namespace
 				Lower.X *= Mirror;
 				AimBone(Output, UpperArm, LowerArm, Upper.GetSafeNormal());
 				AimBone(Output, LowerArm, Hand, Lower.GetSafeNormal());
+				if (bHold) { HoldWeapon(Output); }
 			}
 			const FCompactPoseBoneIndex Head = FindBone(HeadName);
 			if (Head.IsValid()) { Output.Pose[Head].SetScale3D(FVector(HeadScale)); }
@@ -71,12 +95,53 @@ namespace
 		}
 
 	private:
+		/** Foerer armen og haanden saa vaapenet staar riktig i hvile, loep og angrep. */
+		void HoldWeapon(FPoseContext& Output)
+		{
+			const FCompactPoseBoneIndex Upper = FindBone(HoldUpper);
+			const FCompactPoseBoneIndex Lower = FindBone(HoldLower);
+			const FCompactPoseBoneIndex Wrist = FindBone(HoldHand);
+			if (!Upper.IsValid() || !Lower.IsValid() || !Wrist.IsValid()) { return; }
+			const Vaapengrep::FHold& Stances = Vaapengrep::Get(Hold);
+
+			// Angrepet slipper armen til animasjonen.
+			const FQuat ThrownUpper = Output.Pose[Upper].GetRotation();
+			const FQuat ThrownLower = Output.Pose[Lower].GetRotation();
+			AimBone(Output, HoldUpper, HoldLower, FMath::Lerp(Stances.Idle.UpperArm, Stances.Run.UpperArm, RunWeight).GetSafeNormal());
+			AimBone(Output, HoldLower, HoldHand, FMath::Lerp(Stances.Idle.LowerArm, Stances.Run.LowerArm, RunWeight).GetSafeNormal());
+			Output.Pose[Upper].SetRotation(FQuat::Slerp(Output.Pose[Upper].GetRotation(), ThrownUpper, CastWeight).GetNormalized());
+			Output.Pose[Lower].SetRotation(FQuat::Slerp(Output.Pose[Lower].GetRotation(), ThrownLower, CastWeight).GetNormalized());
+
+			const FQuat Carried = FQuat::Slerp(Vaapengrep::Axes(Stances.Idle.Up, Stances.Idle.Out), Vaapengrep::Axes(Stances.Run.Up, Stances.Run.Out), RunWeight);
+			const FQuat Wanted = FQuat::Slerp(Carried, Vaapengrep::Axes(Stances.Attack.Up, Stances.Attack.Out), CastWeight) * HandToWeapon.Inverse();
+
+			// Det meste av vridningen tas i underarmen, saa haandleddet ikke snurper seg sammen.
+			const FQuat Arm = ComponentRotation(Output, Lower);
+			const FVector Along = Output.Pose[Wrist].GetTranslation().GetSafeNormal();
+			const FQuat Relaxed = Output.Pose.GetBoneContainer().GetRefPoseTransform(Wrist).GetRotation();
+			FQuat Swing;
+			FQuat Twist;
+			(Arm.Inverse() * Wanted * Relaxed.Inverse()).GetNormalized().ToSwingTwist(Along, Swing, Twist);
+			Output.Pose[Lower].SetRotation((Output.Pose[Lower].GetRotation() * FQuat::Slerp(FQuat::Identity, Twist, 0.7f)).GetNormalized());
+			Output.Pose[Wrist].SetRotation((ComponentRotation(Output, Lower).Inverse() * Wanted).GetNormalized());
+		}
+
+		static FQuat ComponentRotation(FPoseContext& Context, FCompactPoseBoneIndex Bone)
+		{
+			FQuat Rotation = FQuat::Identity;
+			for (FCompactPoseBoneIndex Index = Bone; Index.IsValid(); Index = Context.Pose.GetParentBoneIndex(Index))
+			{
+				Rotation = Context.Pose[Index].GetRotation() * Rotation;
+			}
+			return Rotation;
+		}
+
 		void AddThrow(FPoseContext& Output)
 		{
 			FPoseContext After(this);
 			FPoseContext Before(this);
-			Sample(Throw, CastAfter, false, After);
-			Sample(Throw, CastBefore, false, Before);
+			Sample(ThrowOld, CastAfter, false, After);
+			Sample(ThrowNew, CastBefore, false, Before);
 			for (const FName Name : CastBones)
 			{
 				const FCompactPoseBoneIndex Bone = FindBone(Name);
@@ -84,6 +149,11 @@ namespace
 				const FQuat Arm = FQuat::Slerp(After.Pose[Bone].GetRotation(), Before.Pose[Bone].GetRotation(), CastMix);
 				Output.Pose[Bone].SetRotation(FQuat::Slerp(Output.Pose[Bone].GetRotation(), Arm, CastWeight).GetNormalized());
 			}
+			const FCompactPoseBoneIndex First = CastBones.Num() > 0 ? FindBone(CastBones[0]) : FCompactPoseBoneIndex(INDEX_NONE);
+			if (!First.IsValid() || FMath::IsNearlyZero(CastTwist)) { return; }
+			const FQuat Now = ComponentRotation(Output, First);
+			const FQuat Turned = FQuat(FVector::UpVector, FMath::DegreesToRadians(CastTwist * CastWeight)) * Now;
+			Output.Pose[First].SetRotation((Output.Pose[First].GetRotation() * Now.Inverse() * Turned).GetNormalized());
 		}
 
 		static void Sample(const UAnimSequence* Sequence, double Time, bool bLoop, FPoseContext& Context)
@@ -118,9 +188,14 @@ namespace
 		}
 
 		const UAnimSequence* Idle = nullptr;
+		const UAnimSequence* Leaving = nullptr;
+		double LeavingTime = 0.0;
+		float LeavingWeight = 0.f;
 		const UAnimSequence* Run = nullptr;
 		const UAnimSequence* Fall = nullptr;
-		const UAnimSequence* Throw = nullptr;
+		const UAnimSequence* ThrowOld = nullptr;
+		const UAnimSequence* ThrowNew = nullptr;
+		float CastTwist = 0.f;
 		TArray<FName> CastBones;
 		float CastAfter = 0.f;
 		float CastBefore = 0.f;
@@ -137,6 +212,12 @@ namespace
 		FName HeadName;
 		float HeadScale = 1.f;
 		double Mirror = 1.0;
+		FName HoldUpper;
+		FName HoldLower;
+		FName HoldHand;
+		FQuat HandToWeapon = FQuat::Identity;
+		EHordeHold Hold = EHordeHold::OneHand;
+		bool bHold = false;
 	};
 }
 

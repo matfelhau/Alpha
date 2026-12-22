@@ -1,0 +1,139 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Math/RandomStream.h"
+
+/** Kortene man velger mellom ved nytt nivaa. Nye kort: legg til her, i UpgradeSim.cpp og i GameText.h. */
+enum class EHordeUpgrade : uint8
+{
+	Power,
+	Tempo,
+	Reach,
+	Swift,
+	Magnet,
+	Vitality,
+	/** Styrker effekten til elementet spilleren har. Navn og tekst foelger elementet. */
+	Potency,
+	/** Fyller paa liv. Kommer bare naar det er for faa andre kort igjen, og kan alltid tas. */
+	Mend,
+	Count
+};
+
+/** Et kort i tilbudet. Flere stjerner gir flere nivaaer paa en gang. */
+struct FUpgradeOffer
+{
+	EHordeUpgrade Card = EHordeUpgrade::Power;
+	/** 3 til 5. */
+	int32 Stars = 3;
+	/** Element nummer to, som tallet i listen til SetElements. INDEX_NONE for alle andre kort, og da gjelder Card. */
+	int32 Element = INDEX_NONE;
+	bool IsElement() const { return Element != INDEX_NONE; }
+	/** Fusion av Card og vaapenet. Gir ingen nivaaer, og har alltid 5 stjerner. */
+	bool bFusion = false;
+	/** 3 stjerner gir ett nivaa, 4 gir to og 5 gir tre. */
+	int32 GetLevels() const { return bFusion ? 0 : Stars - 2; }
+	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars && Element == Other.Element && bFusion == Other.bFusion; }
+};
+
+/** Det alle nivaaene gir til sammen. Faktorer er 1 uten kort. */
+struct FUpgradeFactors
+{
+	float Damage = 1.f;
+	float AttackSpeed = 1.f;
+	float Area = 1.f;
+	float MoveSpeed = 1.f;
+	float PickupRadius = 1.f;
+	float MaxHealth = 1.f;
+	float EffectStrength = 1.f;
+};
+
+/** Alle tallene for kortene. Oekningen legges til for hvert nivaa: tre Power gir 1 + 3 * 0,2. */
+namespace UpgradeRules
+{
+	inline constexpr int32 CardsPerOffer = 3;
+	inline constexpr int32 MaxLevel = 5;
+	inline constexpr float Power = 0.20f;
+	inline constexpr float Tempo = 0.12f;
+	inline constexpr float Reach = 0.15f;
+	inline constexpr float Swift = 0.08f;
+	inline constexpr float Magnet = 0.30f;
+	inline constexpr float Vitality = 0.20f;
+	inline constexpr float Potency = 0.25f;
+	/** Andel av fullt liv, per nivaa kortet gir. */
+	inline constexpr float Mend = 0.30f;
+
+	/** Sjansene gjelder hvert kort. Resten er 3 stjerner. */
+	inline constexpr float FourStars = 0.20f;
+	inline constexpr float FiveStars = 0.05f;
+	/** Legges til FiveStars for hvert tilbud paa rad uten 5 stjerner. */
+	inline constexpr float FiveStarsGrowth = 0.01f;
+	/** Senest dette tilbudet har et kort med 5 stjerner. */
+	inline constexpr int32 FiveStarsBy = 10;
+
+	/** Tilbudet der kortet med element nummer to kommer foerst, og hvor mange det er til neste naar det ikke ble tatt. */
+	inline constexpr int32 ElementFrom = 5;
+	inline constexpr int32 ElementEvery = 3;
+}
+
+/** Nivaaene paa kortene og koeen av valg i en runde. Ren C++, saa den kan testes alene. */
+class HORDESPILL_API FUpgradeSim
+{
+public:
+	/** Eget froe per runde. Toemmer nivaaer, koe og tilbud. */
+	void Reset(int32 Seed);
+	/** Hvor mange elementer det kan velges mellom som nummer to. Ett kan tas i hver runde. Kalles etter Reset. */
+	void SetElements(int32 Count) { NumElements = Count; }
+	bool HasSecondElement() const { return bElementTaken; }
+	/** Naar Needs er paa topp, kommer Fusion foerst i hvert tilbud, eller i en kiste, til den er tatt. Kalles etter Reset. */
+	void SetFusion(EHordeUpgrade Needs) { FusionNeeds = Needs; }
+	bool IsFused() const { return bFused; }
+	/** Nivaaer utenom valgene, bare til proevekjoeringer og tester. */
+	void Give(EHordeUpgrade Card, int32 Levels);
+	/** Hele tallet fra FExpProgress::Add. Hvert nivaa gir ett valg. */
+	void AddLevels(int32 Levels);
+	/** Forkaster valgene som venter, men beholder nivaaene, f.eks. naar spilleren doer. */
+	void DropChoices();
+
+	/** Runden skal staa stille saa lenge dette er sant. */
+	bool IsChoosing() const { return Offer.Num() > 0; }
+	/** Ulike kort, hoeyst CardsPerOffer. */
+	const TArray<FUpgradeOffer>& GetOffer() const { return Offer; }
+	/** Valg som gjenstaar, medregnet det som vises. */
+	int32 GetWaiting() const { return Waiting; }
+	/** Tar kortet og legger fram neste tilbud. false hvis plassen er tom. */
+	bool Choose(int32 Index, FUpgradeOffer& OutTaken);
+	/** Count tilfeldige kort utenom valgene, med de samme sjansene for stjerner. Ulike kort saa langt det gaar. Er alt paa topp, blir det Mend. */
+	TArray<FUpgradeOffer> GrantRandom(int32 Count, float FourStars = UpgradeRules::FourStars, float FiveStars = UpgradeRules::FiveStars);
+
+	int32 GetTaken(EHordeUpgrade Card) const { return Taken[static_cast<int32>(Card)]; }
+	/** 0 = uten tak. */
+	static int32 GetMaxLevel(EHordeUpgrade Card) { return Card == EHordeUpgrade::Mend ? 0 : UpgradeRules::MaxLevel; }
+	FUpgradeFactors GetFactors() const;
+
+private:
+	void DrawOffer();
+	void DrawStars();
+	bool IsElementReady() const;
+	bool IsFusionReady() const;
+	FUpgradeOffer MakeFusion() const;
+	/** Kortene som ikke er paa topp. Uten Mend. */
+	TArray<EHordeUpgrade> GetDeck() const;
+	/** Terningkastet for ett kort. Five og Four er sjansene for 5 og 4 stjerner. */
+	int32 RollStars(EHordeUpgrade Card, float Five, float Four = UpgradeRules::FourStars);
+	/** Et kort faar aldri flere stjerner enn det er nivaaer igjen til. */
+	int32 GetMaxStars(EHordeUpgrade Card) const;
+
+	int32 Taken[static_cast<int32>(EHordeUpgrade::Count)] = {};
+	TArray<FUpgradeOffer> Offer;
+	FRandomStream Random;
+	int32 Waiting = 0;
+	/** Tilbud paa rad uten 5 stjerner. */
+	int32 WithoutFive = 0;
+	int32 NumElements = 0;
+	/** Tilbud som er lagt fram i runden. */
+	int32 NumOffers = 0;
+	bool bElementTaken = false;
+	/** Count = ingen Fusion med dette vaapenet. */
+	EHordeUpgrade FusionNeeds = EHordeUpgrade::Count;
+	bool bFused = false;
+};

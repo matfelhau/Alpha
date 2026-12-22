@@ -1,5 +1,6 @@
 #include "IldriPawn.h"
 
+#include "AbilityManager.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -21,9 +22,9 @@
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
-#include "Kismet/KismetSystemLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Meny/MenyActor.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -34,6 +35,9 @@ namespace IldriPawnPriv
 	constexpr float AccelerationTime = 0.05f;
 	constexpr float TurnSharpness = 20.f;
 	constexpr float CastFacingHold = 0.22f;
+	constexpr float SweepFacingHold = 0.4f;
+	/** Mer enn dette kan ikke overkroppen vris i forhold til beina. */
+	constexpr float MaxTwist = 80.f;
 	constexpr float HitProtectionTime = 0.5f;
 	constexpr float RestartDelay = 0.4f;
 
@@ -112,18 +116,30 @@ void AIldriPawn::BeginPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("HordeVinkel="), NearPitch);
 	FParse::Value(FCommandLine::Get(), TEXT("HordeRundt="), NearYaw);
 	ResetForRun();
+	// Et nytt element venter til runden starter. Aa bygge figuren paa nytt for det gir bare et rykk i menyen.
+	if (UHordeSelection* Selection = UHordeSelection::Get(this)) { Selection->OnSelectionChanged.AddWeakLambda(this, [this](const FHordeCharacter&) { ShowChoice(); }); }
 }
 
 float AIldriPawn::GetMaxHealth() const
 {
-	return Hordespill::PlayerMaxHealth;
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	return Hordespill::PlayerMaxHealth * (GameMode ? GameMode->GetFactors().MaxHealth : 1.f);
+}
+
+void AIldriPawn::Heal(float Amount)
+{
+	if (IsAlive() && Amount > 0.f) { Health = FMath::Min(GetMaxHealth(), Health + Amount); }
 }
 
 void AIldriPawn::ShowSelected()
 {
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
-	if (!Selection || (ShownId == Selection->GetSelected().Id && (Figure || FigureRoot))) { return; }
-	ShowCharacter(Selection->GetSelected(), FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")));
+	if (!Selection) { return; }
+	const FHordeCharacter& Character = Selection->GetSelected();
+	const EHordeElement Chosen = Selection->GetElement(Character.Id);
+	if (ShownId == Character.Id && Element == Chosen && (Figure || FigureRoot)) { return; }
+	Element = Chosen;
+	ShowCharacter(Character, FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")));
 }
 
 void AIldriPawn::ShowCharacter(const FHordeCharacter& Character, bool bSimple)
@@ -134,9 +150,26 @@ void AIldriPawn::ShowCharacter(const FHordeCharacter& Character, bool bSimple)
 	Figure->SetupAttachment(Capsule);
 	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
 	Figure->RegisterComponent();
-	if (!bSimple && Figure->Build(Character)) { return; }
+	if (!bSimple && Figure->Build(Character))
+	{
+		// Tegneseriestilen med en gang. Landskapet merker nye deler bare to ganger i sekundet, og til da er hun moerk.
+		ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part) { Part->SetRenderCustomDepth(true); });
+		return;
+	}
 	ClearFigure();
 	BuildFigure();
+}
+
+void AIldriPawn::ShowChoice()
+{
+	// En runde som er i gang, beholder figuren og elementet til neste start.
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const AMenyActor* Menu = GameMode ? GameMode->GetMenu() : nullptr;
+	if (GameMode && (!Menu || !Menu->IsBeforeRun())) { return; }
+	ShowSelected();
+	if (Figure) { Figure->SnapFigure(); }
+	TickFigure(0.f);
+	TickPaint();
 }
 
 void AIldriPawn::ClearFigure()
@@ -159,6 +192,7 @@ void AIldriPawn::ClearFigure()
 
 void AIldriPawn::ResetForRun()
 {
+	Hits.Reset();
 	ShowSelected();
 	// Autopilot og usaarbarhet er testflagg og beholdes mellom runder.
 	Health = GetMaxHealth();
@@ -170,6 +204,7 @@ void AIldriPawn::ResetForRun()
 	TimeSinceDeath = 0.f;
 	CastPose = 0.f;
 	TimeSinceCast = TimeToCast = FIldriFigureState::NoCast;
+	Sweep = -1;
 	LanternHeat = 0.f;
 	Drag = DragRate = Swing = SwingRate = 0.f;
 	ShakeLevel = 0.f;
@@ -228,6 +263,14 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		InputMapping->MapKey(ConfirmAction, EKeys::Gamepad_FaceButton_Bottom);
 		InputMapping->MapKey(ConfirmAction, EKeys::Gamepad_Special_Right);
 		InputMapping->MapKey(QuitAction, EKeys::Escape);
+
+		const FKey AbilityKeys[AAbilityManager::NumSlots][2] = { { EKeys::Q, EKeys::Gamepad_LeftShoulder }, { EKeys::E, EKeys::Gamepad_RightShoulder } };
+		for (int32 Slot = 0; Slot < AAbilityManager::NumSlots; ++Slot)
+		{
+			UInputAction* Action = NewObject<UInputAction>(this, *FString::Printf(TEXT("IldriAbility%d"), Slot));
+			AbilityActions.Add(Action);
+			for (const FKey& Key : AbilityKeys[Slot]) { InputMapping->MapKey(Action, Key); }
+		}
 	}
 
 	const APlayerController* PlayerController = Cast<APlayerController>(GetController());
@@ -242,6 +285,7 @@ void AIldriPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	Enhanced->BindAction(RestartAction, ETriggerEvent::Started, this, &AIldriPawn::OnRestartPressed);
 	Enhanced->BindAction(ConfirmAction, ETriggerEvent::Started, this, &AIldriPawn::OnConfirmPressed);
 	Enhanced->BindAction(QuitAction, ETriggerEvent::Started, this, &AIldriPawn::OnQuitPressed);
+	for (int32 Slot = 0; Slot < AbilityActions.Num(); ++Slot) { Enhanced->BindAction(AbilityActions[Slot].Get(), ETriggerEvent::Started, this, &AIldriPawn::OnAbilityPressed, Slot); }
 }
 
 void AIldriPawn::OnRestartPressed()
@@ -269,7 +313,13 @@ void AIldriPawn::TryRestartAfterDeath()
 
 void AIldriPawn::OnQuitPressed()
 {
-	UKismetSystemLibrary::QuitGame(this, Cast<APlayerController>(GetController()), EQuitPreference::Quit, false);
+	if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->OpenPauseMenu(); }
+}
+
+void AIldriPawn::OnAbilityPressed(int32 Slot)
+{
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (AAbilityManager* Abilities = GameMode ? GameMode->GetAbilities() : nullptr) { Abilities->Press(Slot); }
 }
 
 FVector AIldriPawn::ReadMoveInput() const
@@ -296,7 +346,10 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 	// Vik unna naermeste fiende, helst til siden vi allerede er paa vei.
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
-	constexpr float AvoidRange = 650.f;
+	// I naerkamp maa hun helt inntil, men ikke saa naer at de skader henne.
+	const bool bMelee = UHordeSelection::HasAbility(this, TEXT("RadiantArc")) || UHordeSelection::HasAbility(this, TEXT("Reap"));
+	const bool bRings = UHordeSelection::HasAbility(this, TEXT("PowerChord"));
+	const float AvoidRange = bMelee ? 280.f : bRings ? 380.f : 650.f;
 	FVector EnemyLocation = FVector::ZeroVector;
 	FVector EnemyVelocity = FVector::ZeroVector;
 	if (Horde && Horde->FindNearest(Location, AvoidRange, EnemyLocation, EnemyVelocity))
@@ -307,19 +360,33 @@ FVector AIldriPawn::AutopilotInput(float DeltaSeconds)
 		const double Threat = 1.0 - FMath::Clamp(FVector::Dist2D(Location, EnemyLocation) / AvoidRange, 0.0, 1.0);
 		Wish += (Away * 2.2 + Side * 1.2) * Threat;
 	}
+	else if ((bMelee || bRings) && Horde && Horde->FindNearest(Location, 1500.f, EnemyLocation, EnemyVelocity))
+	{
+		Wish += (EnemyLocation - Location).GetSafeNormal2D() * 2.0;
+	}
 	AutoDirection = FMath::Lerp(AutoDirection, Wish.GetSafeNormal2D(), static_cast<double>(IldriPawnPriv::Approach(7.f, DeltaSeconds)));
 	return AutoDirection.GetSafeNormal2D();
 }
 
 // --- Liv ---
 
-bool AIldriPawn::TakeHit(float Damage, const FVector& From)
+bool AIldriPawn::TakeHit(float Damage, const FVector& From, EHordeKind Kind, bool bShot)
 {
 	if (Damage <= 0.f || bInvulnerable || !IsAlive() || HitProtection > 0.f) { return false; }
 
+	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	FRundeTreff Hit;
+	Hit.Time = GameMode ? GameMode->GetRunTime() : 0.f;
+	Hit.Before = Health;
 	Health = FMath::Max(0.f, Health - Damage);
+	Hit.After = Health;
+	Hit.From = FVector2f(FVector2D(From));
+	Hit.Kind = Kind;
+	Hit.bShot = bShot;
+	Hits.Add(Hit);
 	HitProtection = IldriPawnPriv::HitProtectionTime;
 	AddCameraKick(0.8f);
+	if (GameMode) { GameMode->GetRunLog().AddHit(); }
 
 	if (!IsAlive())
 	{
@@ -328,7 +395,9 @@ bool AIldriPawn::TakeHit(float Damage, const FVector& From)
 		const FVector ToEnemy = From - GetActorLocation();
 		if (ToEnemy.SizeSquared2D() > 1.0) { FacingYaw = static_cast<float>(ToEnemy.Rotation().Yaw); }
 		AddCameraKick(1.f);
-		if (AHordeGameMode* GameMode = AHordeGameMode::Get(this)) { GameMode->NotifyPlayerDied(); }
+		const AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
+		Hits.SetSurrounded(Horde && Horde->IsSurrounding(GetActorLocation()));
+		if (GameMode) { GameMode->NotifyPlayerDied(); }
 	}
 	return true;
 }
@@ -349,8 +418,26 @@ void AIldriPawn::NotifyCast(const FVector& Direction)
 		CastFacingTime = IldriPawnPriv::CastFacingHold;
 	}
 	CastPose = 1.f;
+	++CastCount;
 	TimeSinceCast = 0.f;
 	LanternHeat = FMath::Min(1.f, LanternHeat + 0.3f);
+}
+
+void AIldriPawn::NotifySweep(const FVector& Direction, int32 Step, float Rate)
+{
+	if (!IsAlive()) { return; }
+	NotifyCast(Direction);
+	Sweep = Step;
+	++SweepCount;
+	SweepTime = 0.f;
+	SweepRate = Rate;
+	// Hun staar vendt mot maalet til sveipet er ferdig.
+	CastFacingTime = IldriPawnPriv::SweepFacingHold / Rate;
+}
+
+double AIldriPawn::GetSweepHeight() const
+{
+	return Figure ? Figure->GetHandHeight() : GetActorLocation().Z;
 }
 
 void AIldriPawn::AddCameraKick(float Strength)
@@ -385,7 +472,9 @@ void AIldriPawn::TickMovement(float DeltaSeconds)
 	if (IsAlive()) { Input = bAutopilot ? AutopilotInput(DeltaSeconds) : ReadMoveInput(); }
 
 	const FVector OldVelocity = MoveVelocity;
-	MoveVelocity = FMath::VInterpConstantTo(OldVelocity, Input * Hordespill::PlayerSpeed, DeltaSeconds, Hordespill::PlayerSpeed / IldriPawnPriv::AccelerationTime);
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const float Speed = Hordespill::PlayerSpeed * (GameMode ? GameMode->GetFactors().MoveSpeed : 1.f);
+	MoveVelocity = FMath::VInterpConstantTo(OldVelocity, Input * Speed, DeltaSeconds, Speed / IldriPawnPriv::AccelerationTime);
 
 	FVector Location = GetActorLocation() + (OldVelocity + MoveVelocity) * (0.5 * DeltaSeconds);
 	const double Limit = Hordespill::ArenaHalfSize - Hordespill::PlayerRadius;
@@ -423,8 +512,16 @@ void AIldriPawn::TickFigure(float DeltaSeconds)
 		TimeSinceCast = FMath::Min(TimeSinceCast + DeltaSeconds, FIldriFigureState::NoCast);
 		State.TimeSinceCast = TimeSinceCast;
 		State.TimeToCast = TimeToCast;
+		SweepTime = FMath::Min(SweepTime + DeltaSeconds * SweepRate, FIldriFigureState::NoCast);
+		State.Sweep = Sweep;
+		State.SweepCount = SweepCount;
+		State.SweepTime = SweepTime;
+		State.SweepTwist = CastFacingTime > 0.f ? FMath::Clamp(FMath::FindDeltaAngleDegrees(FacingYaw, CastYaw), -IldriPawnPriv::MaxTwist, IldriPawnPriv::MaxTwist) : 0.f;
 		State.Flash = GetHitFlash();
 		State.TimeSinceDeath = TimeSinceDeath;
+		FlameLit = FMath::FInterpConstantTo(FlameLit, bFlameWanted ? 1.f : 0.f, DeltaSeconds, 1.6f);
+		State.FlameLit = FlameLit;
+		State.bLively = bLively;
 		State.bAlive = IsAlive();
 		Figure->UpdateFigure(State, DeltaSeconds);
 		return;

@@ -1,0 +1,122 @@
+[
+	{
+		"version": "v9",
+		"date": "2026-12-22",
+		"title": "Seven elements",
+		"changes": [
+			"Four new elements for Aurora: Water, Time, Gravity and Magnetism",
+			"Pick a second element, and combine Fire and Bloom to set the garden ablaze",
+			"Max a powerup and wield your signature weapon to fuse them",
+			"Kill streaks, a minimap, a pickup feed and character callouts during a run",
+			"A short countdown after pausing and picking a card",
+			"Arrows point to the nearest boss chest",
+			"Bosses make an entrance, and their defeat gets its own moment",
+			"New enemies introduce themselves, and tough ones show their health",
+			"See burning, resonance and roots on the boss, and the odds inside a chest"
+		]
+	},
+	{
+		"version": "v8",
+		"date": "2026-12-22",
+		"title": "Abilities for everyone, and sound",
+		"changes": [
+			"Lyric's Drop and Encore, Juniper's Overgrowth and Harvest",
+			"Four new fighters to try: Tamsin, Cinderella, Sable and Maya",
+			"Every weapon has its own effect in a run",
+			"New looks for the horde",
+			"Sounds for attacks, pickups, bosses and menus",
+			"Damage numbers, danger warnings and arrows to bosses",
+			"See what defeated you, your build and your run"
+		]
+	},
+	{
+		"version": "v7",
+		"date": "2026-12-22",
+		"title": "Trail, Burst and boss chests",
+		"changes": [
+			"Aurora's Trail (Q) and Burst (E), in the element you choose",
+			"Defeated bosses leave a chest with powerups",
+			"The horde changes shape during the run",
+			"Main menu shows the character you will play",
+			"Results screen shows damage in numbers",
+			"Characters flash white when hit instead of vanishing"
+		]
+	},
+	{
+		"version": "v6",
+		"date": "2026-12-22",
+		"title": "Monsters and bosses",
+		"changes": [
+			"New enemies join the horde: Skitter, Thornback, Lancer and Lampwisp",
+			"Two bosses: The Bellwether and Mother Lantern",
+			"New in-game display with health, level and boss bar",
+			"New results screen with your powerups and damage per attack",
+			"New Talents page",
+			"Juniper greets you on the title screen",
+			"New mouse cursor"
+		]
+	},
+	{
+		"version": "v5.1",
+		"date": "2026-12-22",
+		"title": "Right fighter in the menu",
+		"changes": [
+			"Main menu shows the selected character"
+		]
+	},
+	{
+		"version": "v5",
+		"date": "2026-12-22",
+		"title": "Three fighters",
+		"changes": [
+			"Lyric Valentine is playable: Power Chord sends out rings of sound on every beat",
+			"Juniper Vale is playable: Reap sweeps leaves and petals across the field",
+			"Choose one of three powerups at every new level",
+			"Powerup Stars: cards with 4 or 5 stars give two or three levels at once",
+			"Refined looks for Aurora, Lyric and Juniper",
+			"Livelier idle animations for all three characters"
+		]
+	},
+	{
+		"version": "v4",
+		"date": "2026-12-22",
+		"title": "Radiant Arc",
+		"changes": [
+			"Aurora now fights up close with Radiant Arc, a sweeping arc of her element",
+			"Every third sweep is wider and stronger",
+			"Updates page in the main menu"
+		]
+	},
+	{
+		"version": "v3",
+		"date": "2026-12-22",
+		"title": "Elements in battle",
+		"changes": [
+			"Burning, Resonance and Rooted effects",
+			"Settings page",
+			"Four new weapons to view and equip",
+			"Element switching fixed"
+		]
+	},
+	{
+		"version": "v2",
+		"date": "2026-12-22",
+		"title": "Menus and characters",
+		"changes": [
+			"Title screen, main menu, pause and results",
+			"Characters page with Overview, Weapon, Talents and Awakening",
+			"Weapons are passive and no longer shown on characters"
+		]
+	},
+	{
+		"version": "v1",
+		"date": "2026-12-22",
+		"title": "First playable",
+		"changes": [
+			"Fight endless hordes with Aurora's fireballs",
+			"Collect EXP and level up",
+			"Open meadow in daylight",
+			"All text in English"
+		]
+	}
+]
