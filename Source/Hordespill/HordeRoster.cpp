@@ -178,3 +178,9 @@ bool UHordeSelection::StartRun(FName Id)
 	GameMode->RestartRun();
 	return true;
 }
+
+bool UHordeSelection::HasAbility(const UObject* WorldContext, FName Ability)
+{
+	const UHordeSelection* Selection = Get(WorldContext);
+	return Selection && Selection->GetSelected().Abilities.Contains(Ability);
+}

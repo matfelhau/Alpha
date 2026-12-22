@@ -1,8 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ElementEffects.h"
 #include "HordespillTypes.h"
 #include "Math/RandomStream.h"
+#include "Templates/Function.h"
 
 /** Kald tilstand per fiende. Posisjon, fart, dytt og radius ligger i egne arrayer. */
 struct FHordeEnemyState
@@ -29,6 +31,14 @@ struct FHordeDying
 	float Phase = 0.f;
 	float Age = 0.f;
 	int32 Slot = INDEX_NONE;
+};
+
+/** Et drap, uansett hva som drepte fienden. */
+struct FHordeDeath
+{
+	FVector2f Position = FVector2f(0.f, 0.f);
+	/** Drept av Bloom, eller mens den ble holdt fast. */
+	bool bFlower = false;
 };
 
 struct FHordeSimHit
@@ -70,9 +80,23 @@ public:
 	/** Indeks til naermeste levende innen Range, ellers INDEX_NONE. */
 	int32 FindNearest(const FVector2f& From, float Range) const;
 	/** Foerste levende fiende langs Start->End. Knockback er startfart paa dyttet i cm/s. */
-	FHordeSimHit HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback);
+	FHordeSimHit HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback, EHordeEffect Effect = EHordeEffect::None);
+	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Merker dem, saa samme angrep treffer hver fiende en gang. */
+	void HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeSimHit&)> OnHit);
 	/** Naermeste levende fiende som beroerer spilleren, ellers INDEX_NONE. */
 	int32 FindTouching(const FVector2f& PlayerPosition) const;
+
+	/** Alle drap siden forrige ClearDeaths, ogsaa fra effekter. Den som eier horden gir EXP for dem. */
+	const TArray<FHordeDeath>& GetDeaths() const { return Deaths; }
+	void ClearDeaths() { Deaths.Reset(); }
+	/** Sjokkboelgene som har slaatt siden forrige ClearWaves. Bare til tegning, skaden er alt gjort. */
+	const TArray<FHordeWave>& GetWaves() const { return StruckWaves; }
+	void ClearWaves() { StruckWaves.Reset(); }
+	/** Hvor sterke effektene er denne runden: brannskade, skaden fra sjokkboelger og hvor lenge roettene holder. Reset setter 1. */
+	void SetEffectStrength(float Strength) { EffectStrength = FMath::Max(0.f, Strength); }
+	float GetEffectStrength() const { return EffectStrength; }
+	/** Som et treff uten skade. */
+	void ApplyEffect(int32 Index, EHordeEffect Effect);
 
 	int32 GetAliveCount() const { return AliveCount; }
 	int32 GetKillCount() const { return KillCount; }
@@ -84,6 +108,7 @@ public:
 	const FVector2f& GetVelocity(int32 Index) const { return Velocities[Index]; }
 	float GetRadius(int32 Index) const { return Radii[Index]; }
 	const FHordeEnemyState& GetState(int32 Index) const { return States[Index]; }
+	const FHordeEffects& GetEffects(int32 Index) const { return Effects[Index]; }
 	const TArray<FHordeDying>& GetDying() const { return Dying; }
 
 private:
@@ -96,6 +121,13 @@ private:
 
 	void SubStep(float H, const FVector2f& PlayerPosition, bool bChase);
 	void KeepOutOfPlayerAndInArena(int32 Index, const FVector2f& PlayerPosition);
+	/** Legger effekten paa en levende fiende, dytter og skader den. true hvis den doede. Flytter ingen indekser. */
+	bool Hurt(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect);
+	void Die(int32 Index, bool bFlower);
+	/** Brann, sjokkboelger og nedtelling. bDamage = false naar runden er over: effektene toner ut uten aa drepe. */
+	void StepEffects(float H, bool bDamage);
+	/** Kaller Visit(Index) for alle levende som beroerer sirkelen. */
+	template <typename VisitType> void ForEachInCircle(const FVector2f& Center, float Radius, VisitType Visit) const;
 	void RemoveDead();
 	void ReleaseSlot(int32 Slot);
 	void EnsureGrid() const;
@@ -106,7 +138,12 @@ private:
 	TArray<FVector2f> Pushes;
 	TArray<float> Radii;
 	TArray<FHordeEnemyState> States;
+	TArray<FHordeEffects> Effects;
 	TArray<FHordeDying> Dying;
+	TArray<FHordeDeath> Deaths;
+	TArray<FHordeWave> StruckWaves;
+	/** Slaar i neste steg, saa et angrep er ferdig med aa telle treff foerst. */
+	TArray<FHordeWave> PendingWaves;
 	TArray<int32> FreeSlots;
 	TArray<FVector2f> OldPositions;
 
@@ -119,6 +156,7 @@ private:
 	mutable bool bGridDirty = true;
 
 	FRandomStream Random;
+	float EffectStrength = 1.f;
 	int32 AliveCount = 0;
 	int32 KillCount = 0;
 	int32 SpawnedTotal = 0;

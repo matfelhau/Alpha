@@ -3,8 +3,10 @@
 #include "Async/ParallelFor.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "EffectManager.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
 #include "HAL/PlatformTime.h"
 #include "HordeGameMode.h"
 #include "HordespillTypes.h"
@@ -19,6 +21,8 @@ namespace
 	enum EHordePart { HordeBody, HordeHorns, HordeEyes };
 
 	// Skala 0 i origo: tegnes ikke, og utvider ikke bounds utenfor arenaen.
+	const FColor HordeBodyDark(0x2B, 0x20, 0x31);
+	const FColor HordeBodyLight(0x4A, 0x2A, 0x52);
 	const FTransform HordeHidden(FQuat(0.0, 0.0, 0.0, 1.0), FVector(0.0, 0.0, 0.0), FVector(0.0, 0.0, 0.0));
 
 	FVector HordeTo3D(const FVector2f& Value, float Z)
@@ -69,15 +73,27 @@ void AHordeManager::BeginPlay()
 	WasVisible.Init(0, FHordeSim::MaxSlots);
 	IsVisible.Init(0, FHordeSim::MaxSlots);
 	SentFlash.Init(0, FHordeSim::MaxSlots);
+	SentTint.Init(0, FHordeSim::MaxSlots);
 
 	const TCHAR* const Sphere = TEXT("/Engine/BasicShapes/Sphere.Sphere");
 	const TCHAR* const Cone = TEXT("/Engine/BasicShapes/Cone.Cone");
-	SetUpPart(Parts[HordeBody], Sphere, FLinearColor(FColor(0x2B, 0x20, 0x31)), FLinearColor(FColor(0x4A, 0x2A, 0x52)), 0.f);
+	SetUpPart(Parts[HordeBody], Sphere, FLinearColor(HordeBodyDark), FLinearColor(HordeBodyLight), 0.f);
 	SetUpPart(Parts[HordeHorns], Cone, FLinearColor(FColor(0x8A, 0x7E, 0x92)), FLinearColor(FColor(0xB4, 0xA8, 0xB6)), 0.f);
 	SetUpPart(Parts[HordeEyes], Sphere, FLinearColor(FColor(0x2C, 0xF5, 0xC4)), FLinearColor(FColor(0x35, 0xE0, 0xE8)), 2.5f);
 
 	// -HordeUtenSkygge: maal hva fiendeskyggene koster.
 	if (FParse::Param(FCommandLine::Get(), TEXT("HordeUtenSkygge"))) { Body->SetCastShadow(false); }
+
+	// -HordeEffekt=Burning, Resonance eller Rooted gir alle treff den effekten. -HordeEffektAlle legger den paa hele horden, til ytelsestest.
+	FString Forced;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeEffekt="), Forced))
+	{
+		if (Forced == TEXT("Burning")) { ForcedEffect = EHordeEffect::Burning; }
+		else if (Forced == TEXT("Resonance")) { ForcedEffect = EHordeEffect::Resonance; }
+		else if (Forced == TEXT("Rooted")) { ForcedEffect = EHordeEffect::Rooted; }
+	}
+	bEffectOnAll = FParse::Param(FCommandLine::Get(), TEXT("HordeEffektAlle"));
+	Effects = GetWorld()->SpawnActor<AEffectManager>();
 
 	RunSeed = static_cast<int32>(FPlatformTime::Cycles() & 0x7fffffff);
 	Sim.Reset(RunSeed);
@@ -122,6 +138,7 @@ void AHordeManager::SetUpPart(FPart& Part, const TCHAR* MeshPath, const FLinearC
 void AHordeManager::ResetForRun()
 {
 	Sim.Reset(++RunSeed);
+	if (Effects) { Effects->ResetForRun(); }
 }
 
 bool AHordeManager::FindNearest(const FVector& From, float Range, FVector& OutLocation, FVector& OutVelocity) const
@@ -133,20 +150,44 @@ bool AHordeManager::FindNearest(const FVector& From, float Range, FVector& OutLo
 	return true;
 }
 
-FHordeHit AHordeManager::HitAlongSegment(const FVector& Start, const FVector& End, float Radius, float Damage, float Knockback)
+FHordeHit AHordeManager::HitAlongSegment(const FVector& Start, const FVector& End, float Radius, float Damage, float Knockback, EHordeEffect Effect)
 {
-	const FHordeSimHit SimHit = Sim.HitAlongSegment(FVector2f(FVector2D(Start)), FVector2f(FVector2D(End)), Radius, Damage, Knockback);
+	const FHordeSimHit SimHit = Sim.HitAlongSegment(FVector2f(FVector2D(Start)), FVector2f(FVector2D(End)), Radius, Damage, Knockback, PickEffect(Effect));
 	FHordeHit Hit;
 	Hit.bHit = SimHit.bHit;
 	Hit.bKilled = SimHit.bKilled;
 	// Kulas eget sted i treffoeyeblikket.
 	if (SimHit.bHit) { Hit.Location = FMath::Lerp(Start, End, static_cast<double>(SimHit.Time)); }
-	if (SimHit.bKilled)
-	{
-		const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
-		if (APickupManager* Pickups = GameMode ? GameMode->GetPickups() : nullptr) { Pickups->Drop(EPickupType::Exp, HordeTo3D(SimHit.EnemyPosition, 0.f)); }
-	}
+	HandleDeaths();
 	return Hit;
+}
+
+void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit)
+{
+	Sim.HitInCircle(FVector2f(FVector2D(Center)), Radius, Damage, Knockback, PickEffect(Effect), Struck, [&OnHit](const FHordeSimHit& SimHit)
+	{
+		FHordeHit Hit;
+		Hit.bHit = true;
+		Hit.bKilled = SimHit.bKilled;
+		Hit.Location = HordeTo3D(SimHit.EnemyPosition, 0.f);
+		OnHit(Hit);
+	});
+	HandleDeaths();
+}
+
+void AHordeManager::HandleDeaths()
+{
+	if (Sim.GetDeaths().Num() == 0) { return; }
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (APickupManager* Pickups = GameMode ? GameMode->GetPickups() : nullptr)
+	{
+		for (const FHordeDeath& Death : Sim.GetDeaths()) { Pickups->Drop(EPickupType::Exp, HordeTo3D(Death.Position, 0.f)); }
+	}
+	for (const FHordeDeath& Death : Sim.GetDeaths())
+	{
+		if (Death.bFlower && Effects) { Effects->AddFlower(Death.Position); }
+	}
+	Sim.ClearDeaths();
 }
 
 int32 AHordeManager::GetAliveCount() const { return Sim.GetAliveCount(); }
@@ -192,7 +233,12 @@ void AHordeManager::Tick(float DeltaSeconds)
 		Sim.UpdateSpawning(GameMode->GetRunTime(), PlayerPosition);
 	}
 
+	if (bEffectOnAll && bChase)
+	{
+		for (int32 Index = 0; Index < Sim.Num(); ++Index) { Sim.ApplyEffect(Index, ForcedEffect); }
+	}
 	Sim.Step(DeltaSeconds, PlayerPosition, bChase);
+	HandleDeaths();
 
 	if (bChase)
 	{
@@ -200,6 +246,12 @@ void AHordeManager::Tick(float DeltaSeconds)
 		if (Toucher != INDEX_NONE) { Ildri->TakeHit(Hordespill::EnemyTouchDamage, HordeTo3D(Sim.GetPosition(Toucher), 0.f)); }
 	}
 	Draw();
+	if (Effects)
+	{
+		for (const FHordeWave& Wave : Sim.GetWaves()) { Effects->AddWave(Wave); }
+		Effects->Update(DeltaSeconds, Sim);
+	}
+	Sim.ClearWaves();
 }
 
 void AHordeManager::Draw()
@@ -254,6 +306,12 @@ void AHordeManager::Draw()
 			Pose.Lift = 0.f;
 			Pose.Squash = -0.2f * FMath::Sin((State.Phase - AirPart) / (1.f - AirPart) * UE_PI);
 		}
+		if (Sim.GetEffects(Index).Root > 0.f)
+		{
+			// Fastholdt: nede paa bakken, og den strever litt.
+			Pose.Lift = 0.f;
+			Pose.Squash = 0.06f * FMath::Sin(State.Age * 24.f);
+		}
 		Pose.Squash -= 0.3f * State.Flash;
 		WriteSlot(State.Slot, Pose);
 	});
@@ -291,7 +349,10 @@ void AHordeManager::Draw()
 	// Treffblink. Egen runde, fordi komponentene ikke taaler parallelle kall.
 	for (int32 Index = 0; Index < NumEnemies; ++Index)
 	{
-		if (Sim.IsAlive(Index)) { SetFlash(Sim.GetState(Index).Slot, Sim.GetState(Index).Flash); }
+		if (!Sim.IsAlive(Index)) { continue; }
+		// Fargen foerst, for den sender ogsaa forrige blink. Doende beholder fargen til plassen brukes igjen.
+		SetTint(Sim.GetState(Index).Slot, Sim.GetEffects(Index));
+		SetFlash(Sim.GetState(Index).Slot, Sim.GetState(Index).Flash);
 	}
 	for (const FHordeDying& Dead : Dying) { SetFlash(Dead.Slot, FMath::Clamp(1.2f - Dead.Age / FHordeSim::DeathDuration, 0.f, 1.f)); }
 
@@ -299,6 +360,22 @@ void AHordeManager::Draw()
 	{
 		if (Part.Mesh->GetStaticMesh()) { Part.Mesh->BatchUpdateInstancesTransforms(0, Part.Now, Part.Before, false, false, true); }
 	}
+}
+
+FLinearColor AHordeManager::BodyColor(int32 Slot)
+{
+	return FMath::Lerp(FLinearColor(HordeBodyDark), FLinearColor(HordeBodyLight), FMath::Frac(Slot * 0.618034f));
+}
+
+void AHordeManager::SetTint(int32 Slot, const FHordeEffects& On)
+{
+	const uint8 Tint = static_cast<uint8>((On.Burn > 0.f ? 1 : 0) | (On.Root > 0.f ? 2 : 0) | On.Charges << 2);
+	if (SentTint[Slot] == Tint) { return; }
+	SentTint[Slot] = Tint;
+	float Glow = 0.f;
+	const FLinearColor Color = AEffectManager::TintBody(BodyColor(Slot), On.Burn > 0.f, On.Charges, On.Root > 0.f, Glow);
+	const float Data[Hordespill::ToonCustomDataFloats] = { Color.R, Color.G, Color.B, SentFlash[Slot] / 255.f, Glow };
+	Parts[HordeBody].Mesh->SetCustomData(Slot, MakeArrayView(Data), false);
 }
 
 void AHordeManager::SetFlash(int32 Slot, float Flash)

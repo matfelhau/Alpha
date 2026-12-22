@@ -5,6 +5,7 @@
 #include "HordeSim.h"
 #include "HordeManager.generated.h"
 
+class AEffectManager;
 class UInstancedStaticMeshComponent;
 
 struct FHordeHit
@@ -28,11 +29,19 @@ public:
 	/** Naermeste levende fiende innen Range. false hvis ingen. */
 	bool FindNearest(const FVector& From, float Range, FVector& OutLocation, FVector& OutVelocity) const;
 	/** Foerste levende fiende som en kule med Radius treffer langs Start->End (XY). Gir skade og dytt. */
-	FHordeHit HitAlongSegment(const FVector& Start, const FVector& End, float Radius, float Damage, float Knockback);
+	FHordeHit HitAlongSegment(const FVector& Start, const FVector& End, float Radius, float Damage, float Knockback, EHordeEffect Effect = EHordeEffect::None);
+	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Se FHordeSim::HitInCircle. */
+	void HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit);
 	int32 GetAliveCount() const;
 	int32 GetKillCount() const;
 	/** For ytelsestest: hold bestanden paa Count (etterfyll straks). -1 = vanlig, voksende horde. */
 	void SetFixedPopulation(int32 Count);
+
+	/** 1 er vanlig styrke. Gjelder ut runden, ResetForRun setter 1 igjen. Se FHordeSim::SetEffectStrength. */
+	void SetEffectStrength(float Strength) { Sim.SetEffectStrength(Strength); }
+	float GetEffectStrength() const { return Sim.GetEffectStrength(); }
+	/** Effekter og blomster paa slagfeltet. */
+	AEffectManager* GetEffects() const { return Effects; }
 
 	virtual void Tick(float DeltaSeconds) override;
 
@@ -40,6 +49,10 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
+	/** Slipper EXP og planter blomster for alle drap siden sist, uansett aarsak. */
+	void HandleDeaths();
+	/** Effekten et treff skal gi, eller den som er tvunget fram med -HordeEffekt. */
+	EHordeEffect PickEffect(EHordeEffect Effect) const { return ForcedEffect == EHordeEffect::None ? Effect : ForcedEffect; }
 	/** Alle instansene av en kroppsdel. Fast antall per tegneplass. */
 	struct FPart
 	{
@@ -66,6 +79,9 @@ private:
 	void Draw();
 	void WriteSlot(int32 Slot, const FPose& Pose);
 	void SetFlash(int32 Slot, float Flash);
+	/** Farger kroppen etter effektene, saa de synes ogsaa langt unna. */
+	void SetTint(int32 Slot, const FHordeEffects& On);
+	static FLinearColor BodyColor(int32 Slot);
 
 	static constexpr int32 NumParts = 3;
 
@@ -73,12 +89,18 @@ private:
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Horns;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Eyes;
 
+	UPROPERTY() TObjectPtr<AEffectManager> Effects;
+	EHordeEffect ForcedEffect = EHordeEffect::None;
+	bool bEffectOnAll = false;
+
 	FPart Parts[NumParts];
 	/** Synlig forrige rute / denne ruten, per tegneplass. */
 	TArray<uint8> WasVisible;
 	TArray<uint8> IsVisible;
 	/** Sist opplastede treffblink per plass, saa custom data bare sendes ved endring. */
 	TArray<uint8> SentFlash;
+	/** Sist opplastede effektfarge per plass. */
+	TArray<uint8> SentTint;
 	int32 LastUsedSlots = 0;
 
 	FHordeSim Sim;
