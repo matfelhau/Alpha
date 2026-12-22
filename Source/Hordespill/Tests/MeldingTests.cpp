@@ -131,6 +131,7 @@ bool FMeldingLagTest::RunTest(const FString&)
 		Layer.Id = Id;
 		Layer.Order = Order;
 		Layer.bUnder = bUnder;
+		Layer.bQuiet = bUnder;
 		Layer.Make = [&Made, Order]() -> TSharedRef<IRundeLag> { Made.Add(Order); return MakeShared<FTestLag>(); };
 		return Layer;
 	};
@@ -140,6 +141,8 @@ bool FMeldingLagTest::RunTest(const FString&)
 	const FRundeLagListe After = FRundeLagListe::Make();
 	TestEqual(TEXT("To over"), After.Over.Num(), Before.Over.Num() + 2);
 	TestEqual(TEXT("Ett under"), After.Under.Num(), Before.Under.Num() + 1);
+	auto CountQuiet = [](const TArray<FRundeLagListe::FDel>& Parts) { int32 Found = 0; for (const FRundeLagListe::FDel& Part : Parts) { Found += Part.bQuiet ? 1 : 0; } return Found; };
+	TestTrue(TEXT("Bare det ene toner ut i ro"), CountQuiet(After.Under) == CountQuiet(Before.Under) + 1 && CountQuiet(After.Over) == CountQuiet(Before.Over));
 	TestTrue(TEXT("Lavest foerst"), Made == TArray<int32>({ 5, 20, 50 }));
 	return true;
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "MenyInnstillinger.h"
 
 /** Skjermene fra spillet aapnes til runden er i gang, og veien tilbake. Nye sider, valg og faner meldes inn i MenyMelding.h, ikke her. */
 enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result, Upgrade, Settings, Updates, Chest };
@@ -64,9 +65,12 @@ public:
 	EMenyfane GetTab() const { return Tab; }
 	/** Fanene fra venstre. */
 	static TArray<EMenyfane> GetTabs();
-	/** Gaar rundt i endene. */
+	/** Neste fane paa Characters og i Settings. Gaar rundt i endene. */
 	void MoveTab(int32 Step);
 	void ShowTab(EMenyfane NewTab);
+	/** Fanen i Settings. Audio hver gang siden aapnes. */
+	EMenyinnstillingsfane GetSettingsTab() const { return SettingsTab; }
+	void ShowSettingsTab(EMenyinnstillingsfane NewTab);
 
 	/** Resultatet har to sider: tallene, og historien om runden. Tallene vises foerst. */
 	bool IsShowingRun() const { return bShowingRun; }
@@ -106,6 +110,7 @@ private:
 	EMenyside Side = EMenyside::Title;
 	TArray<FSpor> Trail;
 	EMenyfane Tab = EMenyfane::Overview;
+	EMenyinnstillingsfane SettingsTab = EMenyinnstillingsfane::Audio;
 	int32 Marked = 0;
 	/** Kort som venter paa et valg. 0 = ingen. */
 	int32 NumCards = 0;

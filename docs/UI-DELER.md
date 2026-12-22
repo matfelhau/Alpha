@@ -20,7 +20,7 @@ static const TMeldt<FMenySide> Meldt(FMenySide{ .Id = TEXT("records"), .Title = 
 - `Build` kalles hver gang siden åpnes. Les tallene der, eller med lambda. Skal deler byttes ut mens siden er oppe, kall `Menu.RebuildPage()`. Bytter du dem i `Tick`, blinker de.
 - Tastene kommer til `OnKeyDown` på det `Build` lager, også Esc. Svar `FReply::Unhandled()` på det du ikke bruker, så går Esc tilbake. Ikke la delen ta tastaturet selv (`SupportsKeyboardFocus`). Mus kommer som vanlig i Slate.
 - `Menu.OpenPage(Id)` åpner en side fra hvor som helst, også midt i runden. Da står runden til siden lukkes. `Menu.Back()` går tilbake, og `Menu.StartRun()` starter runden.
-- `View` flytter kameraet og dreier figuren. `bBeforeRun` gjør at Play går innom siden først.
+- `View` flytter kameraet og dreier figuren. `Subject` setter en annen figur eller et våpen der, og `bEmpty` lar det stå tomt. `bBeforeRun` gjør at Play går innom siden først.
 - Sider med valg i hovedmenyen, og faner, kommer med i `-MenyBilder` av seg selv.
 - `Meny/MenyDeler.h` har overskrift, strek, slør, tasthjelp og en ferdig side (`Frame`). Farger og skrift er i `Meny/MenyStil.h`.
 
@@ -34,6 +34,16 @@ static const TMeldt<FRundeLag> Meldt(FRundeLag{ .Id = TEXT("combo"), .Order = 20
 
 - Tegn med `RundeTegning` og `MenyStil`, og gang gjennomsiktigheten med `Pen.Fade`.
 - `bUnder` legger laget under tallene og linjene, for ting som hører til verden. `Source.GetPlace` finner plassen på skjermen.
+- `bQuiet` toner laget ut sammen med tallene og linjene når ingen fiender er i nærheten. Bruk den på det som står fast.
+- `Place` flytter laget sammen med en av delene spilleren kan dra i «Move the HUD» (`EHudDel` i `HudPlass.h`). En helt ny del får egen verdi der, med ramme i `GetHome` og navn i `HudFlytting.cpp`.
+- `ShowSample` gir laget et eksempel i forhåndsvisningen på Gameplay-fanen i Settings. Uten vises det ikke der.
+- Tasten til en evne hentes med `UInnstillingLagring::GetCurrentKeys()`, for spilleren kan bytte den. Tegn den med `RundeTegning::DrawKey`.
 - Ingen søk per fiende i `Read`.
+
+## En prikk i hovedmenyen
+
+`FMenyPrikk` i `MenyMelding.h` viser at det er noe nytt bak et valg. `Choice` er id-en til siden, eller `play`, `characters`, `settings`, `updates` eller `quit`. `Line` leses hver rute, og en tom linje gir ingen prikk. `Draw` får punktet rett til høyre for navnet.
+
+Et `FMenyTillegg` på `EMenyside::Entering` gjør veien inn i runden lengre (3 sekunder i stedet for 1,7), så det kan leses. `AMenyActor::GetEnterProgress()` går fra 0 til 1.
 
 `Id` må være unik. To like stopper spillet ved oppstart.
