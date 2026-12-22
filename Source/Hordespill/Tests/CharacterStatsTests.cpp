@@ -1,5 +1,8 @@
 #include "../ChordSim.h"
+#include "../Evner/InkSim.h"
+#include "../Evner/NightSim.h"
 #include "../Evner/PetalSim.h"
+#include "../Evner/RainSim.h"
 #include "../GameText.h"
 #include "../HordeRoster.h"
 #include "../Meny/MenyFigurer.h"
@@ -109,6 +112,19 @@ bool FStatsReadTest::RunTest(const FString&)
 	if (!TestTrue(TEXT("De to neste finnes"), Tamsin && Clementine)) { return false; }
 	TestEqual(TEXT("Flare Kick"), Get(CharacterStats::Read(*Tamsin, EHordeElement::Fire, FHordeWeaponStats()), EHordeStat::Attack), SlashNumbers::GetKick().Damage, 0.001f);
 	TestEqual(TEXT("Petal Ring"), Get(CharacterStats::Read(*Clementine, EHordeElement::Bloom, FHordeWeaponStats()), EHordeStat::Attack), FPetalRingSettings().Damage, 0.001f);
+	const TPair<const TCHAR*, float> Others[] = { { TEXT("isolde"), FDrizzleSettings().Damage }, { TEXT("sable"), FNightfallSettings().Damage }, { TEXT("odette"), FLongStrokeSettings().Damage } };
+	for (const TPair<const TCHAR*, float>& Other : Others)
+	{
+		const FHordeCharacter* Character = Roster.Find(Other.Key);
+		if (TestNotNull(Other.Key, Character)) { TestEqual(Other.Key, Get(CharacterStats::Read(*Character, Character->Element, FHordeWeaponStats()), EHordeStat::Attack), Other.Value, 0.001f); }
+	}
+	FNightfallSim Fans;
+	Fans.Launch(FVector2f(0.f, 0.f), FVector2f(1.f, 0.f), 1.f, 2.f);
+	Fans.LaunchHelper(FVector2f(0.f, 0.f), 1.f);
+	TestTrue(TEXT("Bare viften hennes blir kritisk"), Fans.GetFans()[0].Strength == 2.f && Fans.GetFans()[1].Strength == 1.f);
+	FLongStrokeSim Strokes;
+	Strokes.Paint(FVector2f(0.f, 0.f), FVector2f(1.f, 0.f), 1.f, 2.f);
+	TestEqual(TEXT("Et kritisk stroek"), Strokes.GetStrokes()[0].Strength, 2.f);
 
 	FHordeWeaponStats Weapon;
 	Weapon.Damage = 1.5f;

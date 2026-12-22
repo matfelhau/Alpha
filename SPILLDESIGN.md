@@ -41,6 +41,9 @@
 - Records i hovedmenyen: rekordene, en detaljert statistikk med nisjetall, og Field Guide over fiendene
 - Cards i hovedmenyen: alle kortene, med hvor mange ganger de er valgt og hva de gir. Kort som ikke er funnet, er skjult
 - Figurene har egne tall for liv, fart og krit. De vises på Stats-fanen og side om side på Compare.
+- Play går innom Prepare før runden. Der velger spilleren figur, element og to hjelpere, og ser bossene som kommer og beste tid
+- Fra Characters åpnes egne sider for hver figur: snu henne og velge positur (Pose), se evnene i bruk (Watch), historien (Story), båndet (Bond) og elementet (Element), og samlingen av alle våpen og figurer (Weapons, Collection)
+- Bond øker når figuren spilles, og åpner bare historier og positurer. Det gjør aldri angrepene sterkere
 
 ## Forkastet
 - Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk
@@ -49,9 +52,11 @@
 - Fusion er bestemt: en powerup på maks nivå og signaturvåpenet gir et eget 5★-kort. Navn, krav og virkning er forslag: Daybreak (Aurora, Power), hvert sveip sender en bølge i alle retninger. Wall of Sound (Lyric, Tempo), hver ring får to ekko. Wild Garden (Juniper, Reach), Reap går hele veien rundt og når lenger
 - Antallet per runde: to Reroll, ett Banish og ett Hold. Hvilke evner hvert kort passer til, står i `UpgradeRules::GetGoodWith`
 - Tamsin er Fire: Flare Kick, Wildfire Dash (Q) og Flashpoint (E). Maya (id clementine) er Bloom: Petal Ring, Safe Garden (Q) og Golden Hour (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
-- Cinderella (id isolde) og Sable har også godkjente evner, men de er ikke bygget ennå. Til da låner de Fireball fra Aurora, så de kan prøves i en runde
+- Cinderella (id isolde) er Water: Drizzle, Stillwater (Q) og First Frost (E). Sable er Time: Nightfall, Borrowed Time (Q) og Midnight (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
 - Signaturvåpnene Winter's Vow (Cinderella), Ember Waltz (Tamsin), Nightshade (Sable), Sunday Best (Maya) og Last Word (Odette): utseendet er godkjent, men navnene og virkningene er forslag, og de gir ingen virkning ennå
-- Odette vises på Characters, men navn, element og evner er ikke bestemt
+- Odette er Ink: Long Stroke, Second Draft (Q) og Final Page (E). Godkjent av Mathias 2026-12-22. Tallene er ikke bestemt
+- Luna og Vesper kan prøves med Fireball fra Aurora. Navnet Luna er valgt av Mathias, Vesper er et arbeidsnavn. Element, våpen og evner er ikke bestemt
+- Tallene for Bond (BondRules i Meny/Figursider/BondSim.h), når hver positur åpnes, og historiene i Meny/Figursider/FigurHistorie.cpp. Historiene er skrevet av Claude og ikke lest av Mathias ennå
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver

@@ -2,7 +2,10 @@
 
 #include "../BeatClock.h"
 #include "../ChordSim.h"
+#include "../Evner/InkSim.h"
+#include "../Evner/NightSim.h"
 #include "../Evner/PetalSim.h"
+#include "../Evner/RainSim.h"
 #include "../HordespillTypes.h"
 #include "../SlashSim.h"
 #include "../Upgrades/UpgradeSim.h"
@@ -38,6 +41,21 @@ TArray<FHordeStatLine> CharacterStats::Read(const FHordeCharacter& Character, EH
 	{
 		const FPetalRingSettings Petals;
 		AddAttack(Petals.Damage, 1.f / Petals.Interval, Petals.EndRadius);
+	}
+	else if (Attack == TEXT("Drizzle"))
+	{
+		const FDrizzleSettings Rain;
+		AddAttack(Rain.Damage, 1.f / Rain.Interval, Rain.Range);
+	}
+	else if (Attack == TEXT("Nightfall"))
+	{
+		const FNightfallSettings Night;
+		AddAttack(Night.Damage, 1.f / Night.Interval, Night.Radius);
+	}
+	else if (Attack == TEXT("LongStroke"))
+	{
+		const FLongStrokeSettings Ink;
+		AddAttack(Ink.Damage, 1.f / Ink.Interval, Ink.Length);
 	}
 	else if (Attack == TEXT("RadiantArc") || Attack == TEXT("Reap") || Attack == TEXT("FlareKick"))
 	{
