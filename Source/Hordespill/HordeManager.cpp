@@ -126,6 +126,8 @@ void AHordeManager::BeginPlay()
 	Chests = GetWorld()->SpawnActor<AChestManager>();
 
 	RunSeed = static_cast<int32>(FPlatformTime::Cycles() & 0x7fffffff);
+	// -HordeFroe=7 gir samme horde hver gang, til maalinger.
+	FParse::Value(FCommandLine::Get(), TEXT("HordeFroe="), RunSeed);
 	Sim.Reset(RunSeed);
 }
 
@@ -251,7 +253,12 @@ FHordeHit AHordeManager::HitAlongSegment(const FVector& Start, const FVector& En
 
 void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source)
 {
-	Sim.HitInCircle(FVector2f(FVector2D(Center)), Radius, PickDamage(Damage), Knockback, PickEffect(Effect), Struck, [&OnHit](const FHordeSimHit& SimHit)
+	HitInCircle(Center, Radius, Damage, Knockback, Effect, Struck, [](const FVector2f&, float) { return true; }, OnHit, Source);
+}
+
+void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, FHordeSim::FReaches Reaches, TFunctionRef<void(const FHordeHit&)> OnHit, EHordeDamage Source)
+{
+	Sim.HitInCircle(FVector2f(FVector2D(Center)), Radius, PickDamage(Damage), Knockback, PickEffect(Effect), Struck, Reaches, [&OnHit](const FHordeSimHit& SimHit)
 	{
 		FHordeHit Hit;
 		Hit.bHit = true;

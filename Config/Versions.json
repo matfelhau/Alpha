@@ -1,5 +1,52 @@
 [
 	{
+		"version": "v6",
+		"date": "2026-12-22",
+		"title": "Monsters and bosses",
+		"changes": [
+			"New enemies join the horde: Skitter, Thornback, Lancer and Lampwisp",
+			"Two bosses: The Bellwether and Mother Lantern",
+			"New in-game display with health, level and boss bar",
+			"New results screen with your powerups and damage per attack",
+			"New Talents page",
+			"Juniper greets you in the main menu"
+		]
+	},
+	{
+		"version": "v5",
+		"date": "2026-12-22",
+		"title": "Three fighters",
+		"changes": [
+			"Lyric Valentine is playable: Power Chord sends out rings of sound on every beat",
+			"Juniper Vale is playable: Reap sweeps leaves and petals across the field",
+			"Choose one of three powerups at every new level",
+			"Powerup Stars: cards with 4 or 5 stars give two or three levels at once",
+			"Refined looks for Aurora, Lyric and Juniper",
+			"Livelier idle animations for all three characters"
+		]
+	},
+	{
+		"version": "v4",
+		"date": "2026-12-22",
+		"title": "Radiant Arc",
+		"changes": [
+			"Aurora now fights up close with Radiant Arc, a sweeping arc of her element",
+			"Every third sweep is wider and stronger",
+			"Updates page in the main menu"
+		]
+	},
+	{
+		"version": "v3",
+		"date": "2026-12-22",
+		"title": "Elements in battle",
+		"changes": [
+			"Burning, Resonance and Rooted effects",
+			"Settings page",
+			"Four new weapons to view and equip",
+			"Element switching fixed"
+		]
+	},
+	{
 		"version": "v2",
 		"date": "2026-12-22",
 		"title": "Menus and characters",

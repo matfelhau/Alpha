@@ -19,6 +19,14 @@ public:
 	UPROPERTY() TObjectPtr<UAnimSequence> Fall;
 	/** Valgfri. Spilles bare paa CastBones, saa beina kan loepe videre. */
 	UPROPERTY() TObjectPtr<UAnimSequence> Cast;
+	/** Naerkamp. Blandes som kastet. */
+	UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Sweeps;
+	/** Klippet som tones ut og det som tones inn. Begge er Cast naar hun kaster. */
+	UPROPERTY() TObjectPtr<UAnimSequence> CastOld;
+	UPROPERTY() TObjectPtr<UAnimSequence> CastNew;
+	/** Grader overkroppen vris mot maalet mens beina loeper en annen vei. */
+	float CastTwist = 0.f;
+	/** Det foerste er roten til de andre. */
 	TArray<FName> CastBones;
 	/** Tid i Cast etter forrige skudd og foer neste, hvor mye av den siste, og styrken paa det hele. */
 	float CastAfter = 0.f;

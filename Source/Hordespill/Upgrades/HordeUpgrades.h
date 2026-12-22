@@ -10,6 +10,7 @@ class AHordeGameMode;
 class AMenyActor;
 enum class EHordeElement : uint8;
 struct FMenyKort;
+struct FHordeWeaponStats;
 
 /** Kobler kortene til runden: viser dem i menyen, og lar det spilleren velger, virke med en gang. */
 UCLASS()
@@ -31,6 +32,8 @@ public:
 	FWeaponSim& GetWeapon() { return Weapon; }
 	int32 GetTaken(EHordeUpgrade Card) const { return Sim.GetTaken(Card); }
 	int32 GetTotalTaken() const;
+	/** Her, og bare her, regnes vaapenet inn. */
+	static FUpgradeFactors WithWeapon(FUpgradeFactors Cards, const FHordeWeaponStats& Stats);
 
 	/** Deler ut Count tilfeldige powerups med en gang, med stjerner som i valgene, f.eks. fra en kiste. Svaret er kortene i rekkefoelge, klare til aa vises. */
 	TArray<FMenyKort> GrantRandom(int32 Count);

@@ -23,15 +23,15 @@ namespace
 		// Sett bReady naar evnen virker i spillet.
 		static const TArray<FFigureText> Texts = {
 			{ TEXT("aurora"), TEXT("Three elements, one will."), {
-				{ TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true },
+				{ TEXT("RadiantArc"), TEXT("Radiant Arc"), TEXT("Sweeps an arc of her element through nearby enemies. Every third sweep is wider and stronger."), true },
 				{ TEXT("FireTrail"), TEXT("{Element} Trail"), TEXT("Leaves a trail of her element behind her."), false },
 				{ TEXT("Explosion"), TEXT("{Element} Burst"), TEXT("Her element bursts out in every direction."), false } } },
 			{ TEXT("lyric"), TEXT("Play on the beat."), {
-				{ TEXT("PowerChord"), TEXT("Power Chord"), TEXT("A ring of sound bursts from her on every beat."), false },
+				{ TEXT("PowerChord"), TEXT("Power Chord"), TEXT("A ring of sound bursts from her on every beat."), true },
 				{ TEXT("Drop"), TEXT("Drop"), TEXT("Hit the beat to build a chain. Every hit makes her rings stronger."), false },
 				{ TEXT("Encore"), TEXT("Encore"), TEXT("Replays her latest rings all at once."), false } } },
 			{ TEXT("juniper"), TEXT("Grow a garden, then reap it."), {
-				{ TEXT("Reap"), TEXT("Reap"), TEXT("Sweeps a wide crescent of Bloom. Enemies it kills turn into flowers."), false },
+				{ TEXT("Reap"), TEXT("Reap"), TEXT("Sweeps a wide crescent of Bloom. Enemies it kills turn into flowers."), true },
 				{ TEXT("Overgrowth"), TEXT("Overgrowth"), TEXT("Her garden spreads and roots enemies in place."), false },
 				{ TEXT("Harvest"), TEXT("Harvest"), TEXT("Every flower explodes in a chain reaction."), false } } },
 		};

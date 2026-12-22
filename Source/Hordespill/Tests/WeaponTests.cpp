@@ -1,5 +1,6 @@
 #include "../ChordSim.h"
 #include "../HordeRoster.h"
+#include "../SlashSim.h"
 #include "../Weapons/WeaponSim.h"
 #include "Misc/AutomationTest.h"
 
@@ -60,6 +61,29 @@ bool FWeaponCircleTest::RunTest(const FString&)
 		const FWeaponAttack Attack = Weapon.NextAttack();
 		TestEqual(FString::Printf(TEXT("Angrep %d"), Number), Attack.bFullCircle, Number % 5 == 0);
 		TestEqual(TEXT("Like langt som foer"), Attack.Area, 1.f);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponSweepTest, "Hordespill.Vaapen.DawnlessSveipTrefferBakfra", WeaponTest::Flags)
+bool FWeaponSweepTest::RunTest(const FString&)
+{
+	for (const FSlashSettings& Settings : { SlashNumbers::GetArc(EHordeElement::Fire), SlashNumbers::GetReap() })
+	{
+		FWeaponSim Weapon;
+		Weapon.Reset(EWeaponEffect::FullCircleFifth);
+		FSlashSim Slash;
+		Slash.Reset();
+		const FVector2f Behind(Settings.Radius * -0.8f, 0.f);
+		for (int32 Number = 1; Number <= 15; ++Number)
+		{
+			Slash.TickTrigger(10.f, true, FVector2f(1.f, 0.f), Settings);
+			const float Radius = Slash.GetSwing().Radius;
+			Slash.Strengthen(Weapon.NextAttack());
+			TestEqual(FString::Printf(TEXT("Sveip %d bakfra"), Number), Slash.IsInArc(Behind, Hordespill::EnemyRadius), Number % 5 == 0);
+			TestTrue(TEXT("Foran treffes alltid"), Slash.IsInArc(Behind * -1.f, Hordespill::EnemyRadius));
+			TestEqual(TEXT("Samme rekkevidde"), Slash.GetSwing().Radius, Radius);
+		}
 	}
 	return true;
 }
