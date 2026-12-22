@@ -280,6 +280,12 @@ void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeo
 		// Kors i omriss.
 		Stroke({ P(-0.35f, -1.f), P(0.35f, -1.f), P(0.35f, -0.35f), P(1.f, -0.35f), P(1.f, 0.35f), P(0.35f, 0.35f), P(0.35f, 1.f), P(-0.35f, 1.f), P(-0.35f, 0.35f), P(-1.f, 0.35f), P(-1.f, -0.35f), P(-0.35f, -0.35f), P(-0.35f, -1.f) });
 	}
+	else if (Icon == TEXT("Fusion"))
+	{
+		// To ringer som gaar inn i hverandre.
+		Arc(P(-0.4f, 0.f), 0.7f, 0.f, 1.f);
+		Arc(P(0.4f, 0.f), 0.7f, 0.f, 1.f);
+	}
 	else if (Icon == TEXT("Potency"))
 	{
 		// Draape med et pluss i.

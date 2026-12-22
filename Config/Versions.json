@@ -6,9 +6,13 @@
 		"changes": [
 			"Four new elements for Aurora: Water, Time, Gravity and Magnetism",
 			"Pick a second element, and combine Fire and Bloom to set the garden ablaze",
+			"Max a powerup and wield your signature weapon to fuse them",
 			"Kill streaks, a minimap, a pickup feed and character callouts during a run",
 			"A short countdown after pausing and picking a card",
-			"Arrows point to the nearest boss chest"
+			"Arrows point to the nearest boss chest",
+			"Bosses make an entrance, and their defeat gets its own moment",
+			"New enemies introduce themselves, and tough ones show their health",
+			"See burning, resonance and roots on the boss, and the odds inside a chest"
 		]
 	},
 	{
@@ -17,7 +21,7 @@
 		"title": "Abilities for everyone, and sound",
 		"changes": [
 			"Lyric's Drop and Encore, Juniper's Overgrowth and Harvest",
-			"Four new fighters to try: Tamsin, Isolde, Sable and Clementine",
+			"Four new fighters to try: Tamsin, Cinderella, Sable and Maya",
 			"Every weapon has its own effect in a run",
 			"New looks for the horde",
 			"Sounds for attacks, pickups, bosses and menus",

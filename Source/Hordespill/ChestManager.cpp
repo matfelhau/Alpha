@@ -3,7 +3,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
-#include "GameText.h"
+#include "Fiender/EnemyText.h"
 #include "HAL/PlatformTime.h"
 #include "HordeGameMode.h"
 #include "Materials/MaterialInterface.h"
@@ -92,19 +92,19 @@ void AChestManager::Update(float DeltaSeconds, const FVector2f& Player, bool bCa
 	if (bCanOpen && (!Menu || Menu->GetFlow().GetSide() == EMenyside::Playing))
 	{
 		int32 Count = 0;
-		EHordeKind Boss = EHordeKind::Count;
-		if (Sim.TryOpen(Player, Count, Boss)) { Open(Count, Boss, GameMode); }
+		FHordeChest Opened;
+		if (Sim.TryOpen(Player, Count, Opened)) { Open(Count, Opened, GameMode); }
 	}
 	Draw();
 }
 
-void AChestManager::Open(int32 Count, EHordeKind Boss, const AHordeGameMode& GameMode)
+void AChestManager::Open(int32 Count, const FHordeChest& Chest, const AHordeGameMode& GameMode)
 {
 	UHordeUpgrades* Upgrades = GameMode.GetUpgrades();
 	if (!Upgrades) { return; }
-	const TArray<FMenyKort> Cards = Upgrades->GrantRandom(Count);
+	const TArray<FMenyKort> Cards = Upgrades->GrantRandom(Count, ChestRules::GetFourStars(Chest.Round), ChestRules::GetFiveStars(Chest.Round));
 	UE_LOG(LogChest, Display, TEXT("KISTE powerups=%d tid=%.1f"), Cards.Num(), GameMode.GetRunTime());
-	if (AMenyActor* Menu = GameMode.GetMenu()) { Menu->ShowChest(Cards, Boss == EHordeKind::Bellwether ? GameText::Bellwether : GameText::MotherLantern); }
+	if (AMenyActor* Menu = GameMode.GetMenu()) { Menu->ShowChest(Cards, EnemyText::GetName(Chest.Boss)); }
 }
 
 void AChestManager::Part(int32 Shape, const FVector& Location, const FVector& Diameter, const FQuat& Rotation, const FColor& Color, float Glow)

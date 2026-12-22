@@ -84,6 +84,14 @@ TArray<FRundePowerup> RundeResultat::GetPowerups(const UHordeUpgrades* Upgrades,
 		Powerup.Name = Shown.Name;
 		Powerup.Level = 1;
 	}
+	if (const FFusionRecipe* Fusion = Upgrades ? Upgrades->GetFusion() : nullptr)
+	{
+		const FMenyKort Shown = UHordeUpgrades::MakeFusionCard(*Fusion);
+		FRundePowerup& Powerup = Powerups.AddDefaulted_GetRef();
+		Powerup.Icon = Shown.Icon;
+		Powerup.Name = Shown.Name;
+		Powerup.Level = 1;
+	}
 	return Powerups;
 }
 
