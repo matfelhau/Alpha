@@ -47,7 +47,7 @@ namespace RundeHudPriv
 	{
 		constexpr float Width = 420.f;
 		const float X = Pen.W * 0.5f;
-		const float Y = Pen.H - 86.f;
+		const float Y = Pen.H - 100.f;
 		const float Left = X - Width * 0.5f;
 		const FLinearColor Tint = MenyFigurer::GetTint(View.Element);
 

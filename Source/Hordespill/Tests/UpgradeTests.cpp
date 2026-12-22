@@ -12,13 +12,28 @@ namespace UpgradeTest
 	constexpr EAutomationTestFlags Flags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 	constexpr int32 NumLeveled = static_cast<int32>(EHordeUpgrade::Mend);
 
-	bool AllDifferent(const TArray<EHordeUpgrade>& Offer) { return TSet<EHordeUpgrade>(Offer).Num() == Offer.Num(); }
+	bool Has(const TArray<FUpgradeOffer>& Offer, EHordeUpgrade Card)
+	{
+		return Offer.ContainsByPredicate([Card](const FUpgradeOffer& Entry) { return Entry.Card == Card; });
+	}
+
+	bool HasFive(const TArray<FUpgradeOffer>& Offer)
+	{
+		return Offer.ContainsByPredicate([](const FUpgradeOffer& Entry) { return Entry.Stars == 5; });
+	}
+
+	bool AllDifferent(const TArray<FUpgradeOffer>& Offer)
+	{
+		TSet<EHordeUpgrade> Cards;
+		for (const FUpgradeOffer& Entry : Offer) { Cards.Add(Entry.Card); }
+		return Cards.Num() == Offer.Num();
+	}
 
 	/** Tar det foerste kortet til det er tatt Count ganger. */
 	void TakeFirst(FUpgradeSim& Sim, int32 Count)
 	{
 		Sim.AddLevels(Count);
-		EHordeUpgrade Card;
+		FUpgradeOffer Card;
 		for (int32 Index = 0; Index < Count; ++Index) { Sim.Choose(0, Card); }
 	}
 }
@@ -34,12 +49,12 @@ bool FUpgradeQueueTest::RunTest(const FString&)
 	TestFalse(TEXT("4 EXP er ikke nok"), Sim.IsChoosing());
 	Sim.AddLevels(Progress.Add(14));
 	TestEqual(TEXT("18 EXP gir to valg"), Sim.GetWaiting(), 2);
-	EHordeUpgrade Card;
+	FUpgradeOffer Card;
 	TestFalse(TEXT("Det finnes ikke et fjerde kort"), Sim.Choose(3, Card));
 	TestFalse(TEXT("eller et negativt"), Sim.Choose(-1, Card));
-	const EHordeUpgrade Wanted = Sim.GetOffer()[1];
+	const FUpgradeOffer Wanted = Sim.GetOffer()[1];
 	TestTrue(TEXT("Velger det andre kortet"), Sim.Choose(1, Card) && Card == Wanted);
-	TestEqual(TEXT("Kortet har nivaa 1"), Sim.GetTaken(Wanted), 1);
+	TestEqual(TEXT("Kortet har nivaaene stjernene gir"), Sim.GetTaken(Wanted.Card), Wanted.Stars - 2);
 	TestTrue(TEXT("Neste valg ligger klart"), Sim.IsChoosing() && Sim.GetWaiting() == 1);
 	Sim.Choose(0, Card);
 	TestFalse(TEXT("Saa gaar runden videre"), Sim.IsChoosing());
@@ -56,22 +71,27 @@ bool FUpgradeOfferTest::RunTest(const FString&)
 		Sim.Reset(Seed);
 		const int32 Total = UpgradeTest::NumLeveled * UpgradeRules::MaxLevel;
 		Sim.AddLevels(Total + 3);
-		EHordeUpgrade Card;
+		FUpgradeOffer Card;
 		for (int32 Pick = 0; Pick < 500 && Sim.IsChoosing(); ++Pick)
 		{
-			const TArray<EHordeUpgrade>& Offer = Sim.GetOffer();
+			const TArray<FUpgradeOffer>& Offer = Sim.GetOffer();
 			if (!TestTrue(TEXT("Alle kortene er ulike"), UpgradeTest::AllDifferent(Offer))) { return false; }
 			int32 Open = 0;
 			for (int32 Index = 0; Index < UpgradeTest::NumLeveled; ++Index) { Open += Sim.GetTaken(static_cast<EHordeUpgrade>(Index)) < UpgradeRules::MaxLevel ? 1 : 0; }
-			if (!TestEqual(TEXT("Mend fyller bare paa naar det mangler kort"), Offer.Contains(EHordeUpgrade::Mend), Open < UpgradeRules::CardsPerOffer)) { return false; }
+			if (!TestEqual(TEXT("Mend fyller bare paa naar det mangler kort"), UpgradeTest::Has(Offer, EHordeUpgrade::Mend), Open < UpgradeRules::CardsPerOffer)) { return false; }
 			if (!TestEqual(TEXT("Antall kort"), Offer.Num(), FMath::Min(Open + 1, UpgradeRules::CardsPerOffer))) { return false; }
+			for (const FUpgradeOffer& Entry : Offer)
+			{
+				if (!TestTrue(TEXT("3 til 5 stjerner"), Entry.Stars >= 3 && Entry.Stars <= 5)) { return false; }
+				if (Entry.Card != EHordeUpgrade::Mend && !TestTrue(TEXT("Aldri flere stjerner enn nivaaer igjen"), Sim.GetTaken(Entry.Card) + Entry.GetLevels() <= UpgradeRules::MaxLevel)) { return false; }
+			}
 			Sim.Choose(0, Card);
 		}
 		for (int32 Index = 0; Index < UpgradeTest::NumLeveled; ++Index)
 		{
 			TestEqual(TEXT("Alle kortene naar taket og stopper der"), Sim.GetTaken(static_cast<EHordeUpgrade>(Index)), UpgradeRules::MaxLevel);
 		}
-		TestEqual(TEXT("Resten ble Mend"), Sim.GetTaken(EHordeUpgrade::Mend), 3);
+		TestTrue(TEXT("Resten ble Mend"), Sim.GetTaken(EHordeUpgrade::Mend) >= 3);
 	}
 	return true;
 }
@@ -82,13 +102,13 @@ bool FUpgradeResetTest::RunTest(const FString&)
 	FUpgradeSim Sim;
 	Sim.Reset(7);
 	Sim.AddLevels(2);
-	const TArray<EHordeUpgrade> First = Sim.GetOffer();
-	EHordeUpgrade Card;
+	const TArray<FUpgradeOffer> First = Sim.GetOffer();
+	FUpgradeOffer Card;
 	Sim.Choose(0, Card);
 	Sim.DropChoices();
-	TestTrue(TEXT("Doeden fjerner valgene, men ikke nivaaene"), !Sim.IsChoosing() && Sim.GetWaiting() == 0 && Sim.GetTaken(Card) == 1);
+	TestTrue(TEXT("Doeden fjerner valgene, men ikke nivaaene"), !Sim.IsChoosing() && Sim.GetWaiting() == 0 && Sim.GetTaken(Card.Card) == Card.GetLevels());
 	Sim.Reset(7);
-	TestTrue(TEXT("Ny runde starter uten kort"), !Sim.IsChoosing() && Sim.GetTaken(Card) == 0);
+	TestTrue(TEXT("Ny runde starter uten kort"), !Sim.IsChoosing() && Sim.GetTaken(Card.Card) == 0);
 	TestEqual(TEXT("og uten virkning"), Sim.GetFactors().Damage, 1.f);
 	Sim.AddLevels(1);
 	TestTrue(TEXT("Samme froe gir samme kort"), Sim.GetOffer() == First);
@@ -130,6 +150,7 @@ bool FUpgradeCardTest::RunTest(const FString&)
 		TestEqual(TEXT("Nivaaet foelger med"), Card.Level, 2);
 		Names.Add(Card.Name);
 	}
+	TestTrue(TEXT("Teksten viser alt kortet gir"), UHordeUpgrades::MakeCard(EHordeUpgrade::Power, EHordeElement::Fire, 0, 3).Text.Contains(TEXT("60%")));
 	TestEqual(TEXT("Alle navnene er ulike"), Names.Num(), static_cast<int32>(EHordeUpgrade::Count));
 	const FString Fire = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Fire, 0).Text;
 	const FString Sound = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Sound, 0).Text;
@@ -180,6 +201,63 @@ bool FUpgradeChordTest::RunTest(const FString&)
 	FChordSim Sim;
 	Sim.Play(FVector2f(0.f, 0.f), 0, Sim.GetReachTime(), 1.5f);
 	TestEqual(TEXT("Reach gjoer ringen stoerre"), Sim.GetRadius(Sim.GetRings()[0]), Sim.GetSettings().MaxRadius * 1.5f, 0.1f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUpgradeStarsTest, "Hordespill.Powerups.FemStjernerKommerSenestPaaDetTiende", UpgradeTest::Flags)
+bool FUpgradeStarsTest::RunTest(const FString&)
+{
+	int32 Counts[3] = {};
+	int32 Guaranteed = 0;
+	for (int32 Seed = 1; Seed <= 400; ++Seed)
+	{
+		FUpgradeSim Sim;
+		Sim.Reset(Seed);
+		Sim.AddLevels(1);
+		for (const FUpgradeOffer& Entry : Sim.GetOffer()) { ++Counts[Entry.Stars - 3]; }
+		int32 Dry = 0;
+		while (!UpgradeTest::HasFive(Sim.GetOffer()) && Dry < 50)
+		{
+			++Dry;
+			// Tar det kortet med faerrest nivaaer, saa det alltid er plass til fem stjerner.
+			int32 Least = 0;
+			for (int32 Index = 1; Index < Sim.GetOffer().Num(); ++Index)
+			{
+				if (Sim.GetTaken(Sim.GetOffer()[Index].Card) < Sim.GetTaken(Sim.GetOffer()[Least].Card)) { Least = Index; }
+			}
+			FUpgradeOffer Card;
+			Sim.Choose(Least, Card);
+			Sim.AddLevels(1);
+		}
+		if (!TestTrue(TEXT("Hoeyst ni tilbud paa rad uten"), Dry < UpgradeRules::FiveStarsBy)) { return false; }
+		Guaranteed += Dry == UpgradeRules::FiveStarsBy - 1 ? 1 : 0;
+	}
+	TestTrue(TEXT("Garantien har vaert i bruk"), Guaranteed > 0);
+	const float Total = 1200.f;
+	TestEqual(TEXT("Andel 4 stjerner i foerste tilbud"), Counts[1] / Total, UpgradeRules::FourStars, 0.05f);
+	TestEqual(TEXT("Andel 5 stjerner i foerste tilbud"), Counts[2] / Total, UpgradeRules::FiveStars, 0.03f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUpgradeGrantTest, "Hordespill.Powerups.KisteGirRiktigAntall", UpgradeTest::Flags)
+bool FUpgradeGrantTest::RunTest(const FString&)
+{
+	FUpgradeSim Sim;
+	Sim.Reset(11);
+	TestEqual(TEXT("Fem i kisten"), Sim.GrantRandom(5).Num(), 5);
+	TestFalse(TEXT("Kisten gir ikke noe valg"), Sim.IsChoosing());
+	auto Sum = [&Sim]
+	{
+		int32 Levels = 0;
+		for (int32 Index = 0; Index < UpgradeTest::NumLeveled; ++Index) { Levels += Sim.GetTaken(static_cast<EHordeUpgrade>(Index)); }
+		return Levels;
+	};
+	TestEqual(TEXT("Ett nivaa hver"), Sum(), 5);
+	const int32 Total = UpgradeTest::NumLeveled * UpgradeRules::MaxLevel;
+	const TArray<EHordeUpgrade> Rest = Sim.GrantRandom(Total - 5 + 2);
+	TestEqual(TEXT("Taket holdes"), Sum(), Total);
+	TestTrue(TEXT("Resten er liv"), Sim.GetTaken(EHordeUpgrade::Mend) == 2 && Rest.Last() == EHordeUpgrade::Mend);
+	TestEqual(TEXT("Null gir ingenting"), Sim.GrantRandom(0).Num(), 0);
 	return true;
 }
 

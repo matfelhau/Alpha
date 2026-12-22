@@ -75,6 +75,7 @@ namespace
 			Figure.Id = Character.Id;
 			Figure.Name = Character.Name;
 			Figure.bPlayable = UHordeRoster::IsPlayable(Character);
+			Figure.bUndecided = Character.bUndecided;
 			const FFigureText* Words = GetTexts().FindByPredicate([&Character](const FFigureText& Entry) { return Character.Id == Entry.Id; });
 			if (!Words)
 			{

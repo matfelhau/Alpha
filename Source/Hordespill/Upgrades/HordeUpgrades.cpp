@@ -64,44 +64,70 @@ void UHordeUpgrades::OnPicked(int32 Index)
 	ShowOffer();
 }
 
+EHordeElement UHordeUpgrades::GetElement() const
+{
+	const AHordeGameMode* GameMode = GetGameMode();
+	const AIldriPawn* Player = GameMode ? GameMode->GetIldri() : nullptr;
+	return Player ? Player->GetElement() : EHordeElement::Fire;
+}
+
 void UHordeUpgrades::ShowOffer()
 {
 	if (!Menu.IsValid()) { return; }
-	const AHordeGameMode* GameMode = GetGameMode();
-	const AIldriPawn* Player = GameMode ? GameMode->GetIldri() : nullptr;
-	const EHordeElement Element = Player ? Player->GetElement() : EHordeElement::Fire;
 	TArray<FMenyKort> Cards;
-	for (const EHordeUpgrade Card : Sim.GetOffer()) { Cards.Add(MakeCard(Card, Element, Sim.GetTaken(Card))); }
+	for (const FUpgradeOffer& Offer : Sim.GetOffer())
+	{
+		FMenyKort& Card = Cards.Add_GetRef(MakeCard(Offer.Card, GetElement(), Sim.GetTaken(Offer.Card), Offer.GetLevels()));
+		Card.Stars = Offer.Stars;
+	}
 	Menu->SetOffer(Cards);
 }
 
 void UHordeUpgrades::Take(int32 Index)
 {
-	EHordeUpgrade Card;
-	if (!Sim.Choose(Index, Card)) { return; }
+	FUpgradeOffer Taken;
+	if (!Sim.Choose(Index, Taken)) { return; }
+	Apply(Taken.Card == EHordeUpgrade::Mend ? Taken.GetLevels() : 0);
+	UE_LOG(LogUpgrades, Display, TEXT("POWERUP kort=%d stjerner=%d nivaa=%d venter=%d"), static_cast<int32>(Taken.Card), Taken.Stars, Sim.GetTaken(Taken.Card), Sim.GetWaiting());
+}
+
+TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count)
+{
+	int32 Levels[static_cast<int32>(EHordeUpgrade::Count)];
+	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index) { Levels[Index] = Sim.GetTaken(static_cast<EHordeUpgrade>(Index)); }
+	TArray<FMenyKort> Cards;
+	int32 MendLevels = 0;
+	for (const EHordeUpgrade Card : Sim.GrantRandom(Count))
+	{
+		Cards.Add(MakeCard(Card, GetElement(), Levels[static_cast<int32>(Card)]++));
+		MendLevels += Card == EHordeUpgrade::Mend ? 1 : 0;
+	}
+	Apply(MendLevels);
+	UE_LOG(LogUpgrades, Display, TEXT("POWERUP utdelt=%d"), Cards.Num());
+	return Cards;
+}
+
+void UHordeUpgrades::Apply(int32 MendLevels)
+{
 	const AHordeGameMode* GameMode = GetGameMode();
 	AIldriPawn* Player = GameMode ? GameMode->GetIldri() : nullptr;
 	const float HealthBefore = Player ? Player->GetMaxHealth() : 0.f;
 	UpdateFactors();
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetEffectStrength(Factors.EffectStrength); }
-	if (Player)
-	{
-		Player->Heal(Player->GetMaxHealth() - HealthBefore);
-		if (Card == EHordeUpgrade::Mend) { Player->Heal(Player->GetMaxHealth() * UpgradeRules::Mend); }
-	}
-	UE_LOG(LogUpgrades, Display, TEXT("POWERUP kort=%d nivaa=%d venter=%d"), static_cast<int32>(Card), Sim.GetTaken(Card), Sim.GetWaiting());
+	if (Player) { Player->Heal(Player->GetMaxHealth() - HealthBefore + Player->GetMaxHealth() * UpgradeRules::Mend * MendLevels); }
 }
 
-FMenyKort UHordeUpgrades::MakeCard(EHordeUpgrade Card, EHordeElement Element, int32 Level)
+FMenyKort UHordeUpgrades::MakeCard(EHordeUpgrade Card, EHordeElement Element, int32 Level, int32 Gain)
 {
 	FMenyKort Result;
 	Result.Level = Level;
 	Result.MaxLevel = FUpgradeSim::GetMaxLevel(Card);
-	auto Fill = [&Result](const TCHAR* Icon, const TCHAR* Name, FString (*Text)(int32), float PerLevel)
+	Result.Gain = Gain;
+	auto Fill = [&Result, Gain](const TCHAR* Icon, const TCHAR* Name, FString (*Text)(int32), float PerLevel)
 	{
 		Result.Icon = Icon;
 		Result.Name = Name;
-		Result.Text = Text(FMath::RoundToInt32(PerLevel * 100.f));
+		Result.Text = Text(FMath::RoundToInt32(PerLevel * Gain * 100.f));
 	};
 	switch (Card)
 	{

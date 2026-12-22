@@ -112,6 +112,8 @@ struct FHordeCharacter
 	UPROPERTY(Config) FHordeHandMount Hand;
 	/** Evnene er ferdige. Se UHordeRoster::IsPlayable. */
 	UPROPERTY(Config) bool bReady = false;
+	/** Element, vaapen og evner er ikke bestemt. Figuren vises uten dem og kan ikke spilles. */
+	UPROPERTY(Config) bool bUndecided = false;
 	/** Kan spilles med den midlertidige figuren paa Unreals mannequin naar modellen mangler. */
 	UPROPERTY(Config) bool bStandIn = false;
 	/** Navnene paa evnene, i rekkefoelge. Den foerste er grunnangrepet. */

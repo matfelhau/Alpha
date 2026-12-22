@@ -67,17 +67,20 @@ namespace MenyActorPriv
 		float Wait;
 		/** false = ikke klar, proev igjen neste rute. */
 		TFunction<bool(AMenyActor&)> Before;
+		/** Kommer det kort mens bildet venter, tas det foerste, og ventetiden begynner paa nytt. */
+		bool bWithoutCards = false;
 	};
 
-	/** Ekte kort fra logikken, etter at spilleren har tatt Taken av dem. */
-	bool OfferCards(AMenyActor& Menu, int32 Taken)
+	/** Ekte kort fra logikken, etter at spilleren har faatt minst Taken nivaaer. bFive venter til et kort har 5 stjerner. */
+	bool OfferCards(AMenyActor& Menu, int32 Taken, bool bFive)
 	{
 		const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
 		UHordeUpgrades* Upgrades = GameMode ? GameMode->GetUpgrades() : nullptr;
 		if (!Upgrades) { return true; }
 		const bool bShown = Menu.GetFlow().GetSide() == EMenyside::Upgrade;
 		if (!bShown) { Upgrades->AddLevels(1); }
-		if (Upgrades->GetTotalTaken() >= Taken) { return Menu.GetFlow().GetSide() == EMenyside::Upgrade; }
+		const bool bHasFive = Menu.GetOffer().ContainsByPredicate([](const FMenyKort& Card) { return Card.Stars == 5; });
+		if (Upgrades->GetTotalTaken() >= Taken && (bHasFive || !bFive)) { return Menu.GetFlow().GetSide() == EMenyside::Upgrade; }
 		if (bShown) { Menu.PickCard(0); }
 		return false;
 	}
@@ -106,18 +109,23 @@ namespace MenyActorPriv
 			{ TEXT("05_element_sound"), 1.5f, [](AMenyActor&) { return true; } },
 			{ TEXT("05_element_bloom"), 1.5f, [](AMenyActor& Menu) { Menu.MoveOption(1); return true; } },
 			{ TEXT("05_tab_talents"), 3.f, [](AMenyActor& Menu) { Menu.MoveOption(1); Menu.ShowTab(EMenyfane::Talents); return true; } },
+			{ TEXT("05_tab_talents_lyric"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); Menu.MoveOption(1); return true; } },
+			// Slik siden blir naar talents kan kjoepes. Tallene er eksempler.
+			{ TEXT("05_tab_talents_sample"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowSampleTalents({ 3, 2, 1 }, 240); return true; } },
+			{ TEXT("05_tab_talents_bought"), 0.5f, [](AMenyActor& Menu) { Menu.Confirm(); return true; } },
+			{ TEXT("05_tab_talents_max"), 0.5f, [](AMenyActor& Menu) { Menu.ShowSampleTalents({ 3, 5, 1 }, 0); return true; } },
 			{ TEXT("05_tab_awakening"), 1.5f, [](AMenyActor& Menu) { Menu.ShowTab(EMenyfane::Awakening); return true; } },
 			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Play); return true; } },
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
-			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 0); } },
-			{ TEXT("08_upgrade_later"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 9); } },
+			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 0, false); } },
+			{ TEXT("08_upgrade_later"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 9, true); } },
 			{ TEXT("08_run_later"), 1.f, [](AMenyActor& Menu)
 				{
 					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
 					// Ingen figur har evner med egen tast ennaa, saa bildet viser et eksempel.
 					SetExampleAbilities(Menu, TArray<FRundeEvne>{ FRundeEvne{ TEXT("Trail"), TEXT("Q"), 8.f, 0.f }, FRundeEvne{ TEXT("Burst"), TEXT("E"), 9.f, 3.6f } });
 					return true;
-				} },
+				}, true },
 			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu)
 				{
 					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
@@ -310,7 +318,12 @@ void AMenyActor::Move(int32 Step)
 void AMenyActor::Confirm()
 {
 	if (IsLocked()) { return; }
-	if (Flow.GetSide() == EMenyside::Characters) { SelectShownFigure(); return; }
+	if (Flow.GetSide() == EMenyside::Characters)
+	{
+		if (Flow.GetTab() == EMenyfane::Talents) { UpgradeTalent(); }
+		else { SelectShownFigure(); }
+		return;
+	}
 	if (Flow.GetSide() == EMenyside::Upgrade) { PickCard(Flow.GetMarked()); return; }
 	if (Flow.GetSide() == EMenyside::Settings) { ApplyVideo(); return; }
 	if (Flow.GetSide() == EMenyside::Shop)
@@ -355,6 +368,7 @@ int32 AMenyActor::GetNumOptions() const
 	{
 	case EMenyfane::Overview: return MenyFigurer::GetElements(UHordeSelection::Get(this), ShownFigure).Num();
 	case EMenyfane::Weapon: return MenyFigurer::GetWeapons(UHordeSelection::Get(this), ShownFigure).Num();
+	case EMenyfane::Talents: return GetTalents().Rows.Num();
 	default: return 0;
 	}
 }
@@ -371,11 +385,46 @@ void AMenyActor::MoveOption(int32 Step)
 		MenyFigurer::SetElement(UHordeSelection::Get(this), ShownFigure, Elements[(Now + Direction + Count) % Count]);
 		return;
 	}
+	if (Flow.GetTab() == EMenyfane::Talents)
+	{
+		ShownTalent = (GetTalents().Marked + Direction + Count) % Count;
+		return;
+	}
 	const TArray<FMenyVaapen> Weapons = MenyFigurer::GetWeapons(UHordeSelection::Get(this), ShownFigure);
 	const int32 Now = Weapons.IndexOfByPredicate([](const FMenyVaapen& Weapon) { return Weapon.bEquipped; });
 	// Uten vaapen i haanden gir begge retninger et gyldig valg.
 	const int32 Next = Now == INDEX_NONE ? (Direction > 0 ? 0 : Count - 1) : (Now + Direction + Count) % Count;
 	MenyFigurer::EquipWeapon(UHordeSelection::Get(this), ShownFigure, Weapons[Next].Id);
+}
+
+FTalentVisning AMenyActor::GetTalents() const
+{
+	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
+	if (!Figures.IsValidIndex(ShownFigure) || Figures[ShownFigure].bUndecided) { return FTalentVisning(); }
+	return FTalentVisning::Read(Figures[ShownFigure].Id, MenyFigurer::GetAbilities(UHordeSelection::Get(this), ShownFigure), TalentBook, TalentEmbers, ShownTalent, bTalentSample);
+}
+
+void AMenyActor::MarkTalent(int32 Index)
+{
+	if (GetTalents().Rows.IsValidIndex(Index)) { ShownTalent = Index; }
+}
+
+void AMenyActor::UpgradeTalent()
+{
+	const FTalentVisning View = GetTalents();
+	if (!View.Rows.IsValidIndex(View.Marked)) { return; }
+	const FName Figure = MenyFigurer::All()[ShownFigure].Id;
+	if (TalentBook.Upgrade(Figure, View.Marked, TalentEmbers, View.Rows[View.Marked].bReady))
+	{
+		UE_LOG(LogMeny, Display, TEXT("MENY talent=%s/%d nivaa=%d"), *Figure.ToString(), View.Marked, TalentBook.GetLevel(Figure, View.Marked));
+	}
+}
+
+void AMenyActor::ShowSampleTalents(const TArray<int32>& Levels, int32 Embers)
+{
+	bTalentSample = true;
+	TalentEmbers = Embers;
+	for (int32 Index = 0; Index < Levels.Num(); ++Index) { TalentBook.SetLevel(MenyFigurer::All()[ShownFigure].Id, Index, Levels[Index]); }
 }
 
 void AMenyActor::OpenSettings()
@@ -697,7 +746,8 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	const int32 Cover = GetCoverNow();
 	const int32 Wanted = bResultStaged ? MenyFigurer::GetSelected(this) : Cover != INDEX_NONE ? Cover : ShownFigure;
 	const bool bCharacters = Flow.GetSide() == EMenyside::Characters;
-	const bool bShowOther = bResultStaged || (Cover != INDEX_NONE && !IsSelected(Cover)) || (bCharacters && Figures.IsValidIndex(Wanted) && (!WeaponId.IsNone() || !Figures[Wanted].bPlayable));
+	const bool bShowOther = bResultStaged || (Cover != INDEX_NONE && !IsSelected(Cover)) || (bCharacters && Figures.IsValidIndex(Wanted) && (!WeaponId.IsNone() || !IsSelected(Wanted)));
+	// Spilleren er alltid den valgte figuren. Alle andre maa settes fram her.
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
 		// Shoppen har varene i midten, og figuren ville staatt bak dem.
@@ -757,6 +807,12 @@ void AMenyActor::TickPhotos(float DeltaSeconds)
 	}
 	const MenyActorPriv::FPhoto& Photo = Photos[PhotoStep];
 	if (PhotoTime <= 0.f && !Photo.Before(*this)) { return; }
+	if (Photo.bWithoutCards && Flow.GetSide() == EMenyside::Upgrade && !bPhotoTaken)
+	{
+		PickCard(0);
+		PhotoTime = UE_SMALL_NUMBER;
+		return;
+	}
 	PhotoTime += DeltaSeconds;
 	if (!bPhotoTaken && PhotoTime >= Photo.Wait)
 	{

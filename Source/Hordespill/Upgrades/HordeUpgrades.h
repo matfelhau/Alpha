@@ -30,14 +30,20 @@ public:
 	int32 GetTaken(EHordeUpgrade Card) const { return Sim.GetTaken(Card); }
 	int32 GetTotalTaken() const;
 
-	/** Navn, tekst og nivaa slik kortet skal vises. Level er nivaaet spilleren har fra foer. */
-	static FMenyKort MakeCard(EHordeUpgrade Card, EHordeElement Element, int32 Level);
+	/** Deler ut Count tilfeldige powerups med en gang, ett nivaa hver, f.eks. fra en kiste. Svaret er kortene i rekkefoelge, klare til aa vises. */
+	TArray<FMenyKort> GrantRandom(int32 Count);
+
+	/** Navn, tekst og nivaa slik kortet skal vises. Level er nivaaet spilleren har fra foer, og Gain hvor mange kortet gir. */
+	static FMenyKort MakeCard(EHordeUpgrade Card, EHordeElement Element, int32 Level, int32 Gain = 1);
 
 private:
 	void OnPicked(int32 Index);
 	/** Tar kortet og lar det virke. */
 	void Take(int32 Index);
 	void ShowOffer();
+	/** Lar nivaaene virke. MendLevels er nivaaer paa Mend. */
+	void Apply(int32 MendLevels);
+	EHordeElement GetElement() const;
 	void UpdateFactors();
 	AHordeGameMode* GetGameMode() const;
 
