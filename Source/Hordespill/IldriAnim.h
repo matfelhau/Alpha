@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
+#include "HordeRoster.h"
 #include "IldriAnim.generated.h"
 
 class UAnimSequence;
@@ -40,6 +41,15 @@ public:
 	FName HandBone;
 	FName HeadBone;
 	float HeadScale = 1.f;
+	/** Vaapenarmen. Stillingene staar i Vaapengrep.h. */
+	FName HoldUpperArm;
+	FName HoldLowerArm;
+	FName HoldHand;
+	/** De felles vaapenaksene i haandbenets rom. */
+	FQuat HandToWeapon = FQuat::Identity;
+	EHordeHold Hold = EHordeHold::OneHand;
+	bool bHolding = false;
+	bool bPoseHold = true;
 	/** Hvilken haand som holder flammen. */
 	bool bRightHand = false;
 

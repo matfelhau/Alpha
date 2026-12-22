@@ -5,6 +5,7 @@
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimationPoseData.h"
 #include "AnimationRuntime.h"
+#include "Vaapengrep.h"
 
 namespace
 {
@@ -35,6 +36,12 @@ namespace
 			LowerArm = Anim->LowerArmBone;
 			Hand = Anim->HandBone;
 			HeadName = Anim->HeadBone;
+			HoldUpper = Anim->HoldUpperArm;
+			HoldLower = Anim->HoldLowerArm;
+			HoldHand = Anim->HoldHand;
+			HandToWeapon = Anim->HandToWeapon;
+			Hold = Anim->Hold;
+			bHold = Anim->bHolding && Anim->bPoseHold;
 			HeadScale = Anim->HeadScale;
 			Mirror = Anim->bRightHand ? -1.0 : 1.0;
 		}
@@ -64,6 +71,7 @@ namespace
 				Lower.X *= Mirror;
 				AimBone(Output, UpperArm, LowerArm, Upper.GetSafeNormal());
 				AimBone(Output, LowerArm, Hand, Lower.GetSafeNormal());
+				if (bHold) { HoldWeapon(Output); }
 			}
 			const FCompactPoseBoneIndex Head = FindBone(HeadName);
 			if (Head.IsValid()) { Output.Pose[Head].SetScale3D(FVector(HeadScale)); }
@@ -71,6 +79,47 @@ namespace
 		}
 
 	private:
+		/** Foerer armen og haanden saa vaapenet staar riktig i hvile, loep og angrep. */
+		void HoldWeapon(FPoseContext& Output)
+		{
+			const FCompactPoseBoneIndex Upper = FindBone(HoldUpper);
+			const FCompactPoseBoneIndex Lower = FindBone(HoldLower);
+			const FCompactPoseBoneIndex Wrist = FindBone(HoldHand);
+			if (!Upper.IsValid() || !Lower.IsValid() || !Wrist.IsValid()) { return; }
+			const Vaapengrep::FHold& Stances = Vaapengrep::Get(Hold);
+
+			// Angrepet slipper armen til animasjonen.
+			const FQuat ThrownUpper = Output.Pose[Upper].GetRotation();
+			const FQuat ThrownLower = Output.Pose[Lower].GetRotation();
+			AimBone(Output, HoldUpper, HoldLower, FMath::Lerp(Stances.Idle.UpperArm, Stances.Run.UpperArm, RunWeight).GetSafeNormal());
+			AimBone(Output, HoldLower, HoldHand, FMath::Lerp(Stances.Idle.LowerArm, Stances.Run.LowerArm, RunWeight).GetSafeNormal());
+			Output.Pose[Upper].SetRotation(FQuat::Slerp(Output.Pose[Upper].GetRotation(), ThrownUpper, CastWeight).GetNormalized());
+			Output.Pose[Lower].SetRotation(FQuat::Slerp(Output.Pose[Lower].GetRotation(), ThrownLower, CastWeight).GetNormalized());
+
+			const FQuat Carried = FQuat::Slerp(Vaapengrep::Axes(Stances.Idle.Up, Stances.Idle.Out), Vaapengrep::Axes(Stances.Run.Up, Stances.Run.Out), RunWeight);
+			const FQuat Wanted = FQuat::Slerp(Carried, Vaapengrep::Axes(Stances.Attack.Up, Stances.Attack.Out), CastWeight) * HandToWeapon.Inverse();
+
+			// Det meste av vridningen tas i underarmen, saa haandleddet ikke snurper seg sammen.
+			const FQuat Arm = ComponentRotation(Output, Lower);
+			const FVector Along = Output.Pose[Wrist].GetTranslation().GetSafeNormal();
+			const FQuat Relaxed = Output.GetPose().GetBoneContainer().GetRefPoseTransform(Wrist).GetRotation();
+			FQuat Swing;
+			FQuat Twist;
+			(Arm.Inverse() * Wanted * Relaxed.Inverse()).GetNormalized().ToSwingTwist(Along, Swing, Twist);
+			Output.Pose[Lower].SetRotation((Output.Pose[Lower].GetRotation() * FQuat::Slerp(FQuat::Identity, Twist, 0.7f)).GetNormalized());
+			Output.Pose[Wrist].SetRotation((ComponentRotation(Output, Lower).Inverse() * Wanted).GetNormalized());
+		}
+
+		static FQuat ComponentRotation(FPoseContext& Context, FCompactPoseBoneIndex Bone)
+		{
+			FQuat Rotation = FQuat::Identity;
+			for (FCompactPoseBoneIndex Index = Bone; Index.IsValid(); Index = Context.Pose.GetParentBoneIndex(Index))
+			{
+				Rotation = Context.Pose[Index].GetRotation() * Rotation;
+			}
+			return Rotation;
+		}
+
 		void AddThrow(FPoseContext& Output)
 		{
 			FPoseContext After(this);
@@ -137,6 +186,12 @@ namespace
 		FName HeadName;
 		float HeadScale = 1.f;
 		double Mirror = 1.0;
+		FName HoldUpper;
+		FName HoldLower;
+		FName HoldHand;
+		FQuat HandToWeapon = FQuat::Identity;
+		EHordeHold Hold = EHordeHold::OneHand;
+		bool bHold = false;
 	};
 }
 

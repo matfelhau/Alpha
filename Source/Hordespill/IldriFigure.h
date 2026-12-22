@@ -10,6 +10,7 @@ class UProceduralMeshComponent;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
 struct FHordeCharacter;
+struct FHordeHandMount;
 struct FHordeWeapon;
 
 /** Det spilleren sier fra om hver rute. */
@@ -41,6 +42,8 @@ class HORDESPILL_API UIldriFigure : public USceneComponent
 public:
 	/** false hvis mannequinen eller materialene mangler. Komponentens origo er mellom foettene. */
 	bool Build(const FHordeCharacter& Character);
+	/** Bytter vaapenet uten aa bygge figuren paa nytt. null tar det bort. Virker ogsaa uten en runde. */
+	void SetWeapon(const FHordeWeapon* Choice);
 	void UpdateFigure(const FIldriFigureState& State, float DeltaSeconds);
 	/** Etter flytting eller ny runde: haar og baand starter i ro. */
 	void SnapFigure();
@@ -63,7 +66,8 @@ private:
 
 	UProceduralMeshComponent* AddMesh(USceneComponent* Parent, bool bWorldSpace);
 	bool BuildModel(const FHordeCharacter& Character);
-	void AddWeapon(const FHordeWeapon& Choice);
+	/** Finner haandflaten i hvilestillingen. */
+	void SetUpHand(const FHordeHandMount& Mount);
 	bool BuildMannequin();
 	bool AddBody(class USkeletalMesh* Mesh);
 	FTransform GetRest(FName Bone) const;
@@ -91,6 +95,10 @@ private:
 
 	TArray<FPoint> Ribbons[2];
 	TArray<FPoint> Tail;
+	FName CharacterId;
+	FName MountBone;
+	/** Grepet i de felles aksene, i MountBone sitt rom. */
+	FTransform Palm = FTransform::Identity;
 	FTransform HeadRest = FTransform::Identity;
 	FRotator Turn = FRotator::ZeroRotator;
 	FName HandBone;
