@@ -202,4 +202,32 @@ bool FKortElementTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FKortNyttElementTest, "Hordespill.Kortvalg.ElementNummerToBlirLiggende", KortvalgTest::Flags)
+bool FKortNyttElementTest::RunTest(const FString&)
+{
+	int32 Seen = 0;
+	for (int32 Seed = 1; Seed <= 40; ++Seed)
+	{
+		FUpgradeSim Sim;
+		Sim.Reset(Seed);
+		Sim.SetElements(3);
+		Sim.AddLevels(UpgradeRules::ElementFrom + 1);
+		FUpgradeOffer Taken;
+		for (int32 Pick = 1; Pick < UpgradeRules::ElementFrom; ++Pick) { Sim.Choose(0, Taken); }
+		const int32 Place = Sim.GetOffer().IndexOfByPredicate([](const FUpgradeOffer& Entry) { return Entry.IsElement(); });
+		if (Place == INDEX_NONE) { continue; }
+		++Seen;
+		const FUpgradeOffer Card = Sim.GetOffer()[Place];
+		TestTrue(TEXT("Verken Banish eller Hold"), !Sim.Banish(Place) && !Sim.Hold(Place));
+		TestTrue(TEXT("Reroll"), Sim.Reroll());
+		int32 Count = 0;
+		for (const FUpgradeOffer& Entry : Sim.GetOffer()) { Count += Entry.IsElement() && Entry.Element == Card.Element ? 1 : 0; }
+		TestTrue(TEXT("Det samme elementet, en gang, og fortsatt tre kort"), Count == 1 && Sim.GetOffer().Num() == 3);
+		Sim.Choose(Sim.GetOffer().IndexOfByPredicate([](const FUpgradeOffer& Entry) { return !Entry.IsElement(); }), Taken);
+		TestFalse(TEXT("Reroll flytter ikke naar det kommer igjen"), Sim.GetOffer().ContainsByPredicate([](const FUpgradeOffer& Entry) { return Entry.IsElement(); }));
+	}
+	TestTrue(TEXT("Kortet kom"), Seen > 0);
+	return true;
+}
+
 #endif

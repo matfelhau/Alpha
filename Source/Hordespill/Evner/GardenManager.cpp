@@ -55,8 +55,10 @@ int32 AGardenManager::GetFlowerCount() const
 	return Garden ? Garden->GetStandingCount() : 0;
 }
 
-void AGardenManager::Overgrow(const FVector2f& Center)
+void AGardenManager::Overgrow(const FVector2f& Center, EHordeDamage Source)
 {
+	// Juniper kan ikke hjelpe seg selv, saa det er aldri to hager i gang.
+	VineSource = Source;
 	if (FFlowerSim* Garden = FindFlowers()) { Overgrowth.Begin(Center, *Garden); }
 }
 
@@ -93,7 +95,7 @@ void AGardenManager::Tick(float DeltaSeconds)
 	Overgrowth.Step(DeltaSeconds, *Garden, [&](const FVector2f& Flower, float Radius)
 	{
 		const FOvergrowthSettings& Settings = Overgrowth.GetSettings();
-		Horde->HitTrail(Flower, Flower, Radius * Factors.Area, Settings.Damage * Factors.Damage, Settings.Interval, EHordeEffect::Rooted);
+		Horde->HitTrail(Flower, Flower, Radius * Factors.Area, Settings.Damage * Factors.Damage, Settings.Interval, EHordeEffect::Rooted, VineSource);
 	});
 	Chain.Step(DeltaSeconds, *Garden, [&](const FVector2f& Flower, TBitArray<>& Struck)
 	{

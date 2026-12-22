@@ -105,6 +105,66 @@ void MenyStil::DrawElement(FSlateWindowElementList& Out, int32 Layer, const FGeo
 			Points.Add(At(FMath::Sin(Angle) * Reach, -FMath::Cos(Angle) * Reach));
 		}
 	}
+	else if (Element == TEXT("Time"))
+	{
+		// Urskive med to visere.
+		constexpr int32 Steps = 40;
+		for (int32 Step = 0; Step <= Steps; ++Step)
+		{
+			const float Angle = UE_TWO_PI * Step / Steps;
+			Points.Add(At(FMath::Sin(Angle) * 1.05f, -FMath::Cos(Angle) * 1.05f));
+		}
+		Lines(Out, Layer + 1, Geometry, { At(0.f, -0.72f), At(0.f, 0.f), At(0.45f, 0.3f) }, Tint, Thick);
+	}
+	else if (Element == TEXT("Gravity"))
+	{
+		// Kule med en skraa bane rundt.
+		constexpr int32 Steps = 40;
+		TArray<FVector2f> Ball;
+		for (int32 Step = 0; Step <= Steps; ++Step)
+		{
+			const float Angle = UE_TWO_PI * Step / Steps;
+			const float X = FMath::Cos(Angle) * 1.2f;
+			const float Y = FMath::Sin(Angle) * 0.4f;
+			Points.Add(At(X * 0.9f + Y * 0.44f, Y * 0.9f - X * 0.44f));
+			Ball.Add(At(FMath::Cos(Angle) * 0.5f, FMath::Sin(Angle) * 0.5f));
+		}
+		Lines(Out, Layer + 1, Geometry, Ball, Tint, Thick * 1.4f);
+	}
+	else if (Element == TEXT("Magnetism"))
+	{
+		// Hesteskomagnet med aapningen opp, og en strek som skiller polene.
+		constexpr int32 Steps = 20;
+		Points.Add(At(-0.85f, -1.05f));
+		for (int32 Step = 0; Step <= Steps; ++Step)
+		{
+			const float Angle = UE_PI * Step / Steps;
+			Points.Add(At(-FMath::Cos(Angle) * 0.85f, 0.15f + FMath::Sin(Angle) * 0.85f));
+		}
+		Points.Add(At(0.85f, -1.05f));
+		Points.Add(At(0.35f, -1.05f));
+		for (int32 Step = 0; Step <= Steps; ++Step)
+		{
+			const float Angle = UE_PI * Step / Steps;
+			Points.Add(At(FMath::Cos(Angle) * 0.35f, 0.15f + FMath::Sin(Angle) * 0.35f));
+		}
+		Points.Add(At(-0.35f, -1.05f));
+		Points.Add(At(-0.85f, -1.05f));
+		Lines(Out, Layer + 1, Geometry, { At(-0.85f, -0.6f), At(-0.35f, -0.6f) }, Tint, Thick);
+		Lines(Out, Layer + 1, Geometry, { At(0.35f, -0.6f), At(0.85f, -0.6f) }, Tint, Thick);
+	}
+	else if (Element == TEXT("Water"))
+	{
+		// Draape med spiss topp, og et gjenskinn i siden.
+		constexpr int32 Steps = 40;
+		for (int32 Step = 0; Step <= Steps; ++Step)
+		{
+			const float Angle = UE_TWO_PI * Step / Steps;
+			const float Y = -FMath::Cos(Angle);
+			Points.Add(At(FMath::Sin(Angle) * (1.f + Y) * 0.6f, Y * 1.1f));
+		}
+		Lines(Out, Layer + 1, Geometry, { At(-0.42f, 0.4f), At(-0.32f, 0.68f), At(-0.06f, 0.82f) }, Tint, Thick * 0.8f);
+	}
 	else
 	{
 		// Flamme: draape med en tunge inni.
@@ -146,6 +206,14 @@ void MenyStil::DrawStar(FSlateWindowElementList& Out, int32 Layer, const FGeomet
 
 void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, FName Icon, const FLinearColor& Tint, float Full)
 {
+	// Element nummer to har samme tegn som paa Characters.
+	static const FName Elements[] = { TEXT("Fire"), TEXT("Sound"), TEXT("Bloom"), TEXT("Water"), TEXT("Time"), TEXT("Gravity"), TEXT("Magnetism") };
+	for (const FName Element : Elements)
+	{
+		if (Icon != Element) { continue; }
+		DrawElement(Out, Layer, Geometry, Center, Radius, Icon.ToString(), Tint);
+		return;
+	}
 	const FLinearColor Bronze = FLinearColor(FColor(0x6B, 0x52, 0x2A)).CopyWithNewOpacity(Tint.A);
 	DrawDiamond(Out, Layer, Geometry, Center, Radius, FMath::Lerp(Ink(0.75f * Tint.A), Bronze, Full));
 	DrawDiamondLine(Out, Layer + 1, Geometry, Center, Radius, Tint, 1.5f + 1.5f * Full);

@@ -34,13 +34,18 @@ public:
 	FWeaponSim& GetWeapon() { return Weapon; }
 	int32 GetTaken(EHordeUpgrade Card) const { return Sim.GetTaken(Card); }
 	int32 GetTotalTaken() const;
+	/** Element nummer to i denne runden. false naar spilleren ikke har tatt noe. */
+	bool GetSecondElement(EHordeElement& OutElement) const;
+	/** De som kan bli nummer to for en med Own. */
+	static TArray<EHordeElement> GetSecondChoices(EHordeElement Own);
 	/** Her, og bare her, regnes vaapenet inn. */
 	static FUpgradeFactors WithWeapon(FUpgradeFactors Cards, const FHordeWeaponStats& Stats);
 
 	/** Deler ut Count tilfeldige powerups med en gang, med stjerner som i valgene, f.eks. fra en kiste. Svaret er kortene i rekkefoelge, klare til aa vises. */
-	TArray<FMenyKort> GrantRandom(int32 Count);
+	TArray<FMenyKort> GrantRandom(int32 Count, float FourStars = UpgradeRules::FourStars, float FiveStars = UpgradeRules::FiveStars);
 
 	/** Navn, tekst og nivaa slik kortet skal vises. Level er nivaaet spilleren har fra foer, og Gain hvor mange kortet gir. */
+	static FMenyKort MakeElementCard(EHordeElement Element);
 	static FMenyKort MakeCard(EHordeUpgrade Card, EHordeElement Element, int32 Level, int32 Gain = 1);
 	/** Det kortet gir til sammen paa dette nivaaet, f.eks. «+60%». Kort uten nivaaer gir en tom tekst. */
 	static FString GetLevelText(EHordeUpgrade Card, int32 Level);
@@ -69,12 +74,16 @@ private:
 	void Apply(int32 MendLevels);
 	EHordeElement GetElement() const;
 	void UpdateFactors();
+	void SetSecond(int32 Choice);
 	AHordeGameMode* GetGameMode() const;
 
 	TWeakObjectPtr<AMenyActor> Menu;
 	FUpgradeSim Sim;
 	FUpgradeFactors Factors;
 	FWeaponSim Weapon;
+	TArray<EHordeElement> SecondChoices;
+	/** Plassen i SecondChoices, eller INDEX_NONE. */
+	int32 Second = INDEX_NONE;
 	/** Oppskriften til figuren og vaapenet i denne runden, eller null. */
 	const FFusionRecipe* Recipe = nullptr;
 	/** Valg som er tatt i runden. */

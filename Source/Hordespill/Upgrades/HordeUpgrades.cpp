@@ -46,6 +46,16 @@ void UHordeUpgrades::ResetForRun()
 	}
 	const AHordeGameMode* GameMode = GetGameMode();
 	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetHitBonus(Weapon.GetHitBonus()); }
+	SecondChoices = GetSecondChoices(Selection ? Selection->GetElement(Selection->GetSelected().Id) : EHordeElement::Fire);
+	Sim.SetElements(SecondChoices.Num());
+	SetSecond(INDEX_NONE);
+	// -HordeElement2=Bloom starter runden med element nummer to, til bilder og proeving.
+	FString Wanted;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeElement2="), Wanted))
+	{
+		SetSecond(SecondChoices.IndexOfByPredicate([&Wanted](EHordeElement Element) { return MenyFigurer::GetElementName(Element) == Wanted; }));
+		if (Second != INDEX_NONE) { Sim.SetElements(0); }
+	}
 	UpdateFactors();
 }
 
@@ -66,10 +76,37 @@ FUpgradeFactors UHordeUpgrades::WithWeapon(FUpgradeFactors Cards, const FHordeWe
 	return Cards;
 }
 
+TArray<EHordeElement> UHordeUpgrades::GetSecondChoices(EHordeElement Own)
+{
+	// De tre foerste elementene. De andre kan legges til her naar de er proevd i spillet.
+	TArray<EHordeElement> Choices = { EHordeElement::Fire, EHordeElement::Sound, EHordeElement::Bloom };
+	Choices.Remove(Own);
+	return Choices;
+}
+
+bool UHordeUpgrades::GetSecondElement(EHordeElement& OutElement) const
+{
+	if (!SecondChoices.IsValidIndex(Second)) { return false; }
+	OutElement = SecondChoices[Second];
+	return true;
+}
+
+void UHordeUpgrades::SetSecond(int32 Choice)
+{
+	Second = Choice;
+	EHordeElement Element = EHordeElement::Fire;
+	const EHordeEffect Effect = GetSecondElement(Element) ? EffectFor(Element) : EHordeEffect::None;
+	const AHordeGameMode* GameMode = GetGameMode();
+	if (GameMode && GameMode->GetHorde()) { GameMode->GetHorde()->SetSecondEffect(Effect); }
+}
+
 int32 UHordeUpgrades::GetTotalTaken() const
 {
 	int32 Sum = 0;
 	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index) { Sum += Sim.GetTaken(static_cast<EHordeUpgrade>(Index)); }
+	// Disse gir ingen nivaaer, men skal ogsaa vises med en gang.
+	Sum += Sim.HasSecondElement() ? 1 : 0;
+	Sum += Sim.IsFused() ? 1 : 0;
 	return Sum;
 }
 
@@ -141,6 +178,12 @@ void UHordeUpgrades::ShowOffer()
 FMenyKort UHordeUpgrades::MakeOfferCard(const FUpgradeOffer& Offer, int32 Level) const
 {
 	if (Offer.bFusion && Recipe) { return MakeFusionCard(*Recipe); }
+	if (Offer.IsElement())
+	{
+		FMenyKort Card = MakeElementCard(SecondChoices[Offer.Element]);
+		Card.Stars = Offer.Stars;
+		return Card;
+	}
 	FMenyKort Card = MakeCard(Offer.Card, GetElement(), Level, Offer.GetLevels());
 	Card.Stars = Offer.Stars;
 	Card.bLeveled = FUpgradeSim::IsLeveled(Offer);
@@ -176,6 +219,12 @@ bool UHordeUpgrades::Take(int32 Index)
 {
 	FUpgradeOffer Taken;
 	if (!Sim.Choose(Index, Taken)) { return false; }
+	if (Taken.IsElement())
+	{
+		SetSecond(Taken.Element);
+		UE_LOG(LogUpgrades, Display, TEXT("ELEMENT2 %s"), *MenyFigurer::GetElementName(SecondChoices[Taken.Element]));
+		return false;
+	}
 	if (Taken.bFusion) { Fuse(); }
 	Apply(Taken.Card == EHordeUpgrade::Mend ? Taken.GetLevels() : 0);
 	if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(MakeCard(Taken.Card, GetElement(), 0).Icon, Taken.Stars, Taken.Card == EHordeUpgrade::Potency); }
@@ -183,20 +232,20 @@ bool UHordeUpgrades::Take(int32 Index)
 	return FUpgradeSim::IsLeveled(Taken) && Sim.GetTaken(Taken.Card) >= FUpgradeSim::GetMaxLevel(Taken.Card);
 }
 
-TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count)
+TArray<FMenyKort> UHordeUpgrades::GrantRandom(int32 Count, float FourStars, float FiveStars)
 {
 	int32 Levels[static_cast<int32>(EHordeUpgrade::Count)];
 	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index) { Levels[Index] = Sim.GetTaken(static_cast<EHordeUpgrade>(Index)); }
 	TArray<FMenyKort> Cards;
 	int32 MendLevels = 0;
-	for (const FUpgradeOffer& Gift : Sim.GrantRandom(Count))
+	for (const FUpgradeOffer& Gift : Sim.GrantRandom(Count, FourStars, FiveStars))
 	{
 		int32& Level = Levels[static_cast<int32>(Gift.Card)];
 		Cards.Add(MakeOfferCard(Gift, Level));
 		if (Gift.bFusion) { Fuse(); }
 		Level += Gift.GetLevels();
 		MendLevels += Gift.Card == EHordeUpgrade::Mend ? Gift.GetLevels() : 0;
-		if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(Card.Icon, Gift.Stars, Gift.Card == EHordeUpgrade::Potency); }
+		if (AHordeGameMode* GameMode = GetGameMode()) { GameMode->GetRunLog().AddPick(Cards.Last().Icon, Gift.Stars, Gift.Card == EHordeUpgrade::Potency); }
 	}
 	Apply(MendLevels);
 	UE_LOG(LogUpgrades, Display, TEXT("POWERUP utdelt=%d"), Cards.Num());
@@ -216,6 +265,18 @@ void UHordeUpgrades::Apply(int32 MendLevels)
 FString UHordeUpgrades::GetLevelText(EHordeUpgrade Card, int32 Level)
 {
 	return FUpgradeSim::GetMaxLevel(Card) > 0 ? GameText::Gives(UpgradeRules::GetPercent(Card, Level)) : FString();
+}
+
+FMenyKort UHordeUpgrades::MakeElementCard(EHordeElement Element)
+{
+	FMenyKort Card;
+	const FString Name = MenyFigurer::GetElementName(Element);
+	Card.Icon = FName(Name);
+	Card.Name = Name;
+	Card.Text = GameText::SecondElementText(MenyFigurer::GetEffectName(Element));
+	Card.MaxLevel = 1;
+	Card.Element = Element;
+	return Card;
 }
 
 FMenyKort UHordeUpgrades::MakeCard(EHordeUpgrade Card, EHordeElement Element, int32 Level, int32 Gain)
@@ -245,6 +306,10 @@ FMenyKort UHordeUpgrades::MakeCard(EHordeUpgrade Card, EHordeElement Element, in
 		{
 		case EHordeElement::Sound: Fill(TEXT("Potency"), GameText::PotencySound, &GameText::PotencySoundText); break;
 		case EHordeElement::Bloom: Fill(TEXT("Potency"), GameText::PotencyBloom, &GameText::PotencyBloomText); break;
+		case EHordeElement::Water: Fill(TEXT("Potency"), GameText::PotencyWater, &GameText::PotencyWaterText); break;
+		case EHordeElement::Time: Fill(TEXT("Potency"), GameText::PotencyTime, &GameText::PotencyTimeText); break;
+		case EHordeElement::Gravity: Fill(TEXT("Potency"), GameText::PotencyGravity, &GameText::PotencyGravityText); break;
+		case EHordeElement::Magnetism: Fill(TEXT("Potency"), GameText::PotencyMagnetism, &GameText::PotencyMagnetismText); break;
 		default: Fill(TEXT("Potency"), GameText::PotencyFire, &GameText::PotencyFireText); break;
 		}
 		break;

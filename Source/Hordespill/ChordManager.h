@@ -24,6 +24,8 @@ public:
 	/** false naar ingen ringer er slaatt ennaa. */
 	bool CanEncore() const { return Sim.CanEncore(); }
 	void PlayEncore();
+	/** Lyric som hjelper. */
+	void PlayAssist(const FVector2f& Center, int32 Count, float Area, EHordeDamage Source) { Sim.PlayTogether(Center, Count, Area, Source); }
 	const FChordSettings& GetSettings() const { return Sim.GetSettings(); }
 
 protected:

@@ -19,8 +19,8 @@ namespace ChordLook
 	const FColor Pink(0xFF, 0x2E, 0x9A);
 	const FColor Lemon(0xFF, 0xE8, 0x3C);
 
-	/** De vanlige, ekkoene i Wall of Sound, og alle fra Encore samtidig. */
-	constexpr int32 MaxRings = 18;
+	/** De vanlige, ekkoene i Wall of Sound, og alle fra Encore eller en hjelper samtidig. */
+	constexpr int32 MaxRings = 21;
 	constexpr int32 Segments = 72;
 	/** Per segment: en flat bit av ringen og en stav. */
 	constexpr int32 PartsPerSegment = 2;
@@ -125,7 +125,7 @@ void AChordManager::Tick(float DeltaSeconds)
 		{
 			bHit = true;
 			bKilled |= Hit.bKilled;
-		}, Ring.bEncore ? EHordeDamage::Burst : EHordeDamage::Basic);
+		}, Ring.Source);
 	};
 	Sim.Step(DeltaSeconds, Strike);
 

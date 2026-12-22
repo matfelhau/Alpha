@@ -9,8 +9,14 @@ void FChordSim::Play(const FVector2f& Center, int64 Beat, float Age, float Area,
 
 int32 FChordSim::Encore()
 {
-	for (const FPlayed& Played : Latest) { AddRing(Played, 0.f).bEncore = true; }
+	for (const FPlayed& Played : Latest) { AddRing(Played, 0.f).Source = EHordeDamage::Burst; }
 	return Latest.Num();
+}
+
+void FChordSim::PlayTogether(const FVector2f& Center, int32 Count, float Area, EHordeDamage Source)
+{
+	// Litt ulik stoerrelse og farge, saa de synes som flere ringer.
+	for (int32 Index = 0; Index < Count; ++Index) { AddRing({ Center, Index, Area * (1.f - 0.12f * Index), 1.f }, 0.f).Source = Source; }
 }
 
 FChordRing& FChordSim::AddRing(const FPlayed& From, float Age)

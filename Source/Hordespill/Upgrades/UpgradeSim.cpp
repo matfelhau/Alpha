@@ -5,6 +5,9 @@ void FUpgradeSim::Reset(int32 Seed)
 	for (int32& Level : Taken) { Level = 0; }
 	Random.Initialize(Seed);
 	WithoutFive = 0;
+	NumElements = 0;
+	NumOffers = 0;
+	bElementTaken = false;
 	FusionNeeds = EHordeUpgrade::Count;
 	bFused = false;
 	for (bool& bGone : Banished) { bGone = false; }
@@ -65,10 +68,21 @@ int32 FUpgradeSim::GetMaxStars(EHordeUpgrade Card) const
 	return Card == EHordeUpgrade::Mend ? 5 : FMath::Clamp(2 + GetMaxLevel(Card) - GetTaken(Card), 3, 5);
 }
 
-void FUpgradeSim::DrawOffer(const TArray<FUpgradeOffer>& Avoid)
+void FUpgradeSim::DrawOffer(const TArray<FUpgradeOffer>& Replaced)
 {
 	Offer.Reset();
 	if (Waiting <= 0) { return; }
+	const FUpgradeOffer* Kept = Replaced.FindByPredicate([](const FUpgradeOffer& Entry) { return Entry.IsElement(); });
+	if (Kept) { Offer.Add(*Kept); }
+	// Reroll er det samme valget, og teller ikke.
+	if (Replaced.Num() == 0) { ++NumOffers; }
+	if (Replaced.Num() == 0 && IsElementReady())
+	{
+		FUpgradeOffer Card;
+		Card.Stars = 4;
+		Card.Element = Random.RandRange(0, NumElements - 1);
+		Offer.Add(Card);
+	}
 	if (IsFusionReady()) { Offer.Add(MakeFusion()); }
 	TArray<EHordeUpgrade> Deck = GetDeck();
 	// Det sparte kortet kommer en gang, hvis det fortsatt er plass til flere nivaaer.
@@ -81,9 +95,9 @@ void FUpgradeSim::DrawOffer(const TArray<FUpgradeOffer>& Avoid)
 	bHolding = false;
 	const int32 FirstNew = Offer.Num();
 	TArray<EHordeUpgrade> Later;
-	for (const FUpgradeOffer& Entry : Avoid)
+	for (const FUpgradeOffer& Entry : Replaced)
 	{
-		if (Deck.Remove(Entry.Card) > 0) { Later.Add(Entry.Card); }
+		if (IsLeveled(Entry) && Deck.Remove(Entry.Card) > 0) { Later.Add(Entry.Card); }
 	}
 	while (Offer.Num() < UpgradeRules::CardsPerOffer && Deck.Num() + Later.Num() > 0)
 	{
@@ -94,6 +108,11 @@ void FUpgradeSim::DrawOffer(const TArray<FUpgradeOffer>& Avoid)
 	}
 	if (Offer.Num() < UpgradeRules::CardsPerOffer) { Offer.Add({ EHordeUpgrade::Mend }); }
 	DrawStars(FirstNew);
+}
+
+bool FUpgradeSim::IsElementReady() const
+{
+	return NumElements > 0 && !bElementTaken && NumOffers >= UpgradeRules::ElementFrom && (NumOffers - UpgradeRules::ElementFrom) % UpgradeRules::ElementEvery == 0;
 }
 
 void FUpgradeSim::DrawStars(int32 First)
@@ -121,6 +140,14 @@ bool FUpgradeSim::Choose(int32 Index, FUpgradeOffer& OutTaken)
 {
 	if (!Offer.IsValidIndex(Index)) { return false; }
 	OutTaken = Offer[Index];
+	if (OutTaken.IsElement())
+	{
+		// Gir ingen nivaaer.
+		bElementTaken = true;
+		--Waiting;
+		DrawOffer();
+		return true;
+	}
 	bFused |= OutTaken.bFusion;
 	// Tar spilleren det sparte kortet likevel, er ikke Hold brukt.
 	if (bHolding && IsLeveled(OutTaken) && Held.Card == OutTaken.Card)
@@ -163,7 +190,7 @@ bool FUpgradeSim::Banish(int32 Index)
 	bool bHasMend = false;
 	for (const FUpgradeOffer& Entry : Offer)
 	{
-		Deck.Remove(Entry.Card);
+		if (IsLeveled(Entry)) { Deck.Remove(Entry.Card); }
 		bHasMend |= Entry.Card == EHordeUpgrade::Mend;
 	}
 	if (Deck.Num() == 0 && bHasMend) { Offer.RemoveAt(Index); return true; }
@@ -182,7 +209,7 @@ bool FUpgradeSim::Hold(int32 Index)
 	return true;
 }
 
-TArray<FUpgradeOffer> FUpgradeSim::GrantRandom(int32 Count)
+TArray<FUpgradeOffer> FUpgradeSim::GrantRandom(int32 Count, float FourStars, float FiveStars)
 {
 	TArray<FUpgradeOffer> Granted;
 	bool bOffered = false;
@@ -206,17 +233,17 @@ TArray<FUpgradeOffer> FUpgradeSim::GrantRandom(int32 Count)
 		const TArray<EHordeUpgrade>& From = Fresh.Num() > 0 ? Fresh : Deck;
 		FUpgradeOffer Gift;
 		Gift.Card = From.Num() > 0 ? From[Random.RandRange(0, From.Num() - 1)] : EHordeUpgrade::Mend;
-		Gift.Stars = RollStars(Gift.Card, UpgradeRules::FiveStars);
+		Gift.Stars = RollStars(Gift.Card, FiveStars, FourStars);
 		Taken[static_cast<int32>(Gift.Card)] += Gift.GetLevels();
 		Granted.Add(Gift);
 	}
 	return Granted;
 }
 
-int32 FUpgradeSim::RollStars(EHordeUpgrade Card, float Five)
+int32 FUpgradeSim::RollStars(EHordeUpgrade Card, float Five, float Four)
 {
 	const float Roll = Random.FRand();
-	return FMath::Min(GetMaxStars(Card), Roll < Five ? 5 : Roll < Five + UpgradeRules::FourStars ? 4 : 3);
+	return FMath::Min(GetMaxStars(Card), Roll < Five ? 5 : Roll < Five + Four ? 4 : 3);
 }
 
 float UpgradeRules::GetPerLevel(EHordeUpgrade Card)

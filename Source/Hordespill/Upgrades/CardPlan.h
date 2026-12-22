@@ -20,7 +20,7 @@ public:
 	int32 GetNumFavourites() const { return Favourites.Num(); }
 	/** false naar listen er full. */
 	bool ToggleFavourite(EHordeUpgrade Card);
-	/** Plassen til kortet Auto Pick tar: Fusion foerst, saa det som staar hoeyest i listen. */
+	/** Plassen til kortet Auto Pick tar: Fusion foerst, saa et nytt element, og saa det som staar hoeyest i listen. */
 	int32 Pick(const TArray<FUpgradeOffer>& Offer) const;
 
 	// Navn med komma mellom. Ukjente navn hoppes over, og kort som mangler, kommer sist. Da taaler filen bytte av versjon begge veier.

@@ -30,6 +30,11 @@ bool FCardPlanPickTest::RunTest(const FString&)
 	TestEqual(TEXT("Mend bare naar det er alt"), Plan.Pick({ Mend, Tempo }), 1);
 	TestEqual(TEXT("Bare Mend"), Plan.Pick({ Mend }), 0);
 	TestEqual(TEXT("Fusion foerst"), Plan.Pick({ Vitality, Fusion }), 1);
+	FUpgradeOffer Element;
+	Element.Stars = 4;
+	Element.Element = 0;
+	TestEqual(TEXT("Nytt element foran listen"), Plan.Pick({ Vitality, Element }), 1);
+	TestEqual(TEXT("Men etter Fusion"), Plan.Pick({ Element, Fusion }), 1);
 	return true;
 }
 

@@ -47,6 +47,8 @@ private:
 	FWaveSim Waves[MaxWaves];
 	int32 NextWave = 0;
 	FLinearColor Color = FLinearColor::White;
+	/** Dette sveipet har fargen til element nummer to. */
+	bool bSecondColor = false;
 	/** Sveipet som gaar, skal sende ut en boelge naar det treffer. */
 	bool bWaveNext = false;
 	bool bWaveAround = false;

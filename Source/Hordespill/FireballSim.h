@@ -95,6 +95,10 @@ public:
 	/** SweepFrom er der foerste kollisjonsstrekk starter, saa fiender helt inntil spilleren ogsaa treffes. false hvis poolen er full. */
 	bool Fire(const FVector& Origin, const FVector& Direction, const FVector& SweepFrom);
 
+	using FFindPull = TFunctionRef<bool(const FVector& From, FVector& OutTarget)>;
+	/** Svinger kulene i lufta mot det FindPull gir, hoeyst Turn radianer per sekund. Farten er den samme. Kalles foer Step. */
+	void Steer(float DeltaSeconds, float Turn, FFindPull FindPull);
+
 	/** Flytter alt. Collide kalles med hele strekket hver kule har flyttet seg. */
 	FFireballStepResult Step(float DeltaSeconds, FCollide Collide);
 

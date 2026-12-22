@@ -135,7 +135,7 @@ bool FEncoreTest::RunTest(const FString&)
 		const FChordRing& Ring = Chord.GetRings()[Index];
 		TestEqual(TEXT("Der den ble slaatt"), Ring.Center.X, (Index + 3) * 1000.f);
 		TestEqual(TEXT("Like sterk som da"), Ring.Power, Index + 3.f);
-		TestTrue(TEXT("Merket, og starter paa nytt"), Ring.bEncore && Ring.Age == 0.f);
+		TestTrue(TEXT("Merket, og starter paa nytt"), Ring.Source == EHordeDamage::Burst && Ring.Age == 0.f);
 	}
 
 	// Staar hun stille, treffer alle fem samme fiende, og skaden telles for seg.

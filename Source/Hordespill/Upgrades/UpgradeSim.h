@@ -25,11 +25,14 @@ struct FUpgradeOffer
 	EHordeUpgrade Card = EHordeUpgrade::Power;
 	/** 3 til 5. */
 	int32 Stars = 3;
+	/** Element nummer to, som tallet i listen til SetElements. INDEX_NONE for alle andre kort, og da gjelder Card. */
+	int32 Element = INDEX_NONE;
+	bool IsElement() const { return Element != INDEX_NONE; }
 	/** Fusion av Card og vaapenet. Gir ingen nivaaer, og har alltid 5 stjerner. */
 	bool bFusion = false;
 	/** 3 stjerner gir ett nivaa, 4 gir to og 5 gir tre. */
 	int32 GetLevels() const { return bFusion ? 0 : Stars - 2; }
-	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars && bFusion == Other.bFusion; }
+	bool operator==(const FUpgradeOffer& Other) const { return Card == Other.Card && Stars == Other.Stars && Element == Other.Element && bFusion == Other.bFusion; }
 };
 
 /** Det alle nivaaene gir til sammen. Faktorer er 1 uten kort. */
@@ -77,6 +80,10 @@ namespace UpgradeRules
 	inline constexpr float FiveStarsGrowth = 0.01f;
 	/** Senest dette tilbudet har et kort med 5 stjerner. */
 	inline constexpr int32 FiveStarsBy = 10;
+
+	/** Tilbudet der kortet med element nummer to kommer foerst, og hvor mange det er til neste naar det ikke ble tatt. */
+	inline constexpr int32 ElementFrom = 5;
+	inline constexpr int32 ElementEvery = 3;
 }
 
 /** Nivaaene paa kortene og koeen av valg i en runde. Ren C++, saa den kan testes alene. */
@@ -85,6 +92,9 @@ class HORDESPILL_API FUpgradeSim
 public:
 	/** Eget froe per runde. Toemmer nivaaer, koe og tilbud. */
 	void Reset(int32 Seed);
+	/** Hvor mange elementer det kan velges mellom som nummer to. Ett kan tas i hver runde. Kalles etter Reset. */
+	void SetElements(int32 Count) { NumElements = Count; }
+	bool HasSecondElement() const { return bElementTaken; }
 	/** Naar Needs er paa topp, kommer Fusion foerst i hvert tilbud, eller i en kiste, til den er tatt. Kalles etter Reset. */
 	void SetFusion(EHordeUpgrade Needs) { FusionNeeds = Needs; }
 	bool IsFused() const { return bFused; }
@@ -115,9 +125,9 @@ public:
 	/** Kortet som er spart til neste nivaa. Count = ingen. */
 	EHordeUpgrade GetHeld() const { return bHolding ? Held.Card : EHordeUpgrade::Count; }
 	/** Vanlige kort med nivaaer kan fjernes og spares. */
-	static bool IsLeveled(const FUpgradeOffer& Entry) { return !Entry.bFusion && GetMaxLevel(Entry.Card) > 0; }
+	static bool IsLeveled(const FUpgradeOffer& Entry) { return !Entry.bFusion && !Entry.IsElement() && GetMaxLevel(Entry.Card) > 0; }
 	/** Count tilfeldige kort utenom valgene, med de samme sjansene for stjerner. Ulike kort saa langt det gaar. Er alt paa topp, blir det Mend. */
-	TArray<FUpgradeOffer> GrantRandom(int32 Count);
+	TArray<FUpgradeOffer> GrantRandom(int32 Count, float FourStars = UpgradeRules::FourStars, float FiveStars = UpgradeRules::FiveStars);
 
 	int32 GetTaken(EHordeUpgrade Card) const { return Taken[static_cast<int32>(Card)]; }
 	/** 0 = uten tak. */
@@ -125,16 +135,17 @@ public:
 	FUpgradeFactors GetFactors() const;
 
 private:
-	/** Avoid er kort som helst ikke skal komme. */
-	void DrawOffer(const TArray<FUpgradeOffer>& Avoid = {});
+	/** Replaced er tilbudet som byttes ut med Reroll: de kortene skal helst ikke komme igjen, men Fusion og elementet blir liggende. */
+	void DrawOffer(const TArray<FUpgradeOffer>& Replaced = {});
 	/** Stjernene til kortene fra First og ut. De foer har alt sine. */
 	void DrawStars(int32 First);
+	bool IsElementReady() const;
 	bool IsFusionReady() const;
 	FUpgradeOffer MakeFusion() const;
 	/** Kortene som ikke er paa topp. Uten Mend. */
 	TArray<EHordeUpgrade> GetDeck() const;
-	/** Terningkastet for ett kort. Five er sjansen for 5 stjerner. */
-	int32 RollStars(EHordeUpgrade Card, float Five);
+	/** Terningkastet for ett kort. Five og Four er sjansene for 5 og 4 stjerner. */
+	int32 RollStars(EHordeUpgrade Card, float Five, float Four = UpgradeRules::FourStars);
 	/** Et kort faar aldri flere stjerner enn det er nivaaer igjen til. */
 	int32 GetMaxStars(EHordeUpgrade Card) const;
 
@@ -144,6 +155,10 @@ private:
 	int32 Waiting = 0;
 	/** Tilbud paa rad uten 5 stjerner. */
 	int32 WithoutFive = 0;
+	int32 NumElements = 0;
+	/** Tilbud som er lagt fram i runden. */
+	int32 NumOffers = 0;
+	bool bElementTaken = false;
 	/** Count = ingen Fusion med dette vaapenet. */
 	EHordeUpgrade FusionNeeds = EHordeUpgrade::Count;
 	bool bFused = false;

@@ -35,8 +35,9 @@ int32 FCardPlan::Pick(const TArray<FUpgradeOffer>& Offer) const
 	for (int32 Index = 0; Index < Offer.Num(); ++Index)
 	{
 		if (Offer[Index].bFusion) { return Index; }
-		const int32 Place = Order.IndexOfByKey(Offer[Index].Card);
-		if (Place != INDEX_NONE && Place < BestPlace)
+		// Et nytt element kommer sjelden, og gaar foran listen.
+		const int32 Place = Offer[Index].IsElement() ? -1 : Order.Find(Offer[Index].Card);
+		if ((Place != INDEX_NONE || Offer[Index].IsElement()) && Place < BestPlace)
 		{
 			Best = Index;
 			BestPlace = Place;

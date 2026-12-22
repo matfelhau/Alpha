@@ -1,9 +1,13 @@
 #include "RundeBygg.h"
 
+#include "../CrushedRules.h"
+#include "../EchoRules.h"
 #include "../ElementEffects.h"
 #include "../GameText.h"
 #include "../HordespillTypes.h"
 #include "../PickupSim.h"
+#include "../ScrapSim.h"
+#include "../SoakedRules.h"
 #include "MenyFigurer.h"
 #include "MenyStil.h"
 #include "RundeResultat.h"
@@ -33,13 +37,20 @@ TArray<FRundeByggrad> RundeBygg::GetRows(const FUpgradeFactors& Factors, TFuncti
 	Add(EHordeUpgrade::Power, TEXT("Power"), GameText::Attack, Factors.Damage);
 	Add(EHordeUpgrade::Tempo, TEXT("Tempo"), GameText::AttackSpeed, Factors.AttackSpeed);
 	Add(EHordeUpgrade::Reach, TEXT("Reach"), GameText::Reach, Factors.Area);
-	const TCHAR* const Effect = Element == EHordeElement::Sound ? GameText::Resonance : Element == EHordeElement::Bloom ? GameText::Rooted : GameText::Burning;
-	FRundeByggrad& Potency = Add(EHordeUpgrade::Potency, TEXT("Potency"), Effect, Factors.EffectStrength);
+	FRundeByggrad& Potency = Add(EHordeUpgrade::Potency, TEXT("Potency"), MenyFigurer::GetEffectName(Element), Factors.EffectStrength);
 	Potency.bElement = true;
 	switch (Element)
 	{
 	case EHordeElement::Sound: Measure(Potency, ElementEffects::WaveDamage, 0, TEXT("")); break;
 	case EHordeElement::Bloom: Measure(Potency, ElementEffects::RootTime, 1, GameText::UnitSeconds); break;
+	case EHordeElement::Water:
+		Measure(Potency, 100.f * SoakedRules::Slow, 0, GameText::UnitPercent);
+		// Vann har et tak, og tallet skal ikke love mer enn det.
+		Potency.Now = FString::FromInt(FMath::RoundToInt32(100.f * FMath::Min(SoakedRules::Slow * Potency.Factor, SoakedRules::MaxSlow))) + GameText::UnitPercent;
+		break;
+	case EHordeElement::Time: Measure(Potency, 100.f * EchoRules::Share, 0, GameText::UnitPercent); break;
+	case EHordeElement::Gravity: Measure(Potency, 100.f * CrushedRules::BonusPerNeighbour, 0, GameText::UnitPercent); break;
+	case EHordeElement::Magnetism: Measure(Potency, MagnetRules::ScrapDamage, 0, TEXT("")); break;
 	default: Measure(Potency, ElementEffects::BurnPerSecond, 1, GameText::UnitPerSecond); break;
 	}
 	Measure(Add(EHordeUpgrade::Swift, TEXT("Swift"), GameText::MoveSpeed, Factors.MoveSpeed), Hordespill::PlayerSpeed / 100.f, 1, GameText::UnitSpeed);
