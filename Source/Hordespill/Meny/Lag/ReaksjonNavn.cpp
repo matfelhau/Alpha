@@ -68,6 +68,7 @@ const TCHAR* ReaksjonText::GetName(EHordeReaction Reaction)
 	switch (Reaction)
 	{
 	case EHordeReaction::Wildfire: return GameText::Wildfire;
+	case EHordeReaction::Steam: return GameText::Steam;
 	default: return TEXT("");
 	}
 }
@@ -77,6 +78,7 @@ FColor ReaksjonText::GetTint(EHordeReaction Reaction)
 	switch (Reaction)
 	{
 	case EHordeReaction::Wildfire: return FColor(0xFF, 0x9A, 0x3D);
+	case EHordeReaction::Steam: return FColor(0xD6, 0xF1, 0xFF);
 	default: return FColor(0xFF, 0xFF, 0xFF);
 	}
 }

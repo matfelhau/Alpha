@@ -136,7 +136,7 @@ void AEffectManager::AddBurst(const FVector2f& Center)
 	if (Bursts.Num() < EffectLook::MaxBursts) { Bursts.Add({ Center, 0.f }); }
 }
 
-void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FScrapSim& Scrap, const FWildfireSim& Wildfire)
+void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FScrapSim& Scrap, const FWildfireSim& Wildfire, const FSteamSim& Steam)
 {
 	if (!Balls.Mesh) { return; }
 	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
@@ -151,6 +151,7 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde, const FS
 	DrawScrap(Scrap);
 	DrawFlowers();
 	DrawWildfire(Wildfire);
+	DrawSteam(Steam);
 	DrawEnemies(Horde);
 	Flush(Balls);
 	Flush(Cones);
@@ -540,6 +541,38 @@ void AEffectManager::DrawWildfire(const FWildfireSim& Wildfire)
 		{
 			const double Rise = FMath::Frac(Clock * 0.7 + Phase + Petal / 3.0);
 			Push(Balls, Ground + Around(Phase + Petal * 2.1 + Rise * 3.0, 30.0 + 26.0 * Rise, 40.0 + 130.0 * Rise), FVector(17.0, 11.0, 5.0) * (Strength * (1.0 - Rise)), FQuat(FVector::UpVector, Clock * 4.0 + Petal), PetalColor, 1.5f);
+		}
+	}
+}
+
+void AEffectManager::DrawSteam(const FSteamSim& Steam)
+{
+	using namespace EffectLook;
+	// Kald blaa nederst og hvit paa toppen, saa den ikke ligner paa roeyk.
+	const FLinearColor Low = FMath::Lerp(FLinearColor(Water), FLinearColor(Foam), 0.55f);
+	const FLinearColor High = FMath::Lerp(FLinearColor(Foam), FLinearColor::White, 0.6f);
+	constexpr int32 Edge = 12;
+	constexpr int32 Rising = 10;
+	for (const FSteamCloud& Cloud : Steam.GetClouds())
+	{
+		const double Shown = Cloud.GetShown();
+		const double Phase = FMath::Frac((Cloud.Position.X + 3.f * Cloud.Position.Y) * 0.00618034) * UE_DOUBLE_TWO_PI;
+		const FVector Ground(Cloud.Position.X, Cloud.Position.Y, 0.0);
+		// Lave dotter langs kanten viser hvor langt den naar.
+		for (int32 Index = 0; Index < Edge; ++Index)
+		{
+			const double Angle = Phase + UE_DOUBLE_TWO_PI * Index / Edge + Clock * 0.35;
+			const double Size = (36.0 + 10.0 * FMath::Sin(Clock * 3.0 + Index * 2.4)) * Shown;
+			Push(Balls, Ground + Around(Angle, (SteamRules::Radius - 18.0) * (0.4 + 0.6 * Shown), 10.0), FVector(Size, Size, Size * 0.6), FQuat::Identity, Low, 0.6f);
+		}
+		// Dotter som stiger og krymper. Luft mellom dem, saa fiendene inni synes.
+		for (int32 Index = 0; Index < Rising; ++Index)
+		{
+			const double Rise = FMath::Frac(Clock * 0.75 + Phase + Index * 0.618034);
+			const double Angle = Phase + Index * 2.399963 + Rise * 1.2;
+			const double Out = (SteamRules::Radius - 40.0) * FMath::Sqrt((Index + 0.5) / Rising) * Shown;
+			const double Size = 52.0 * FMath::Sin(UE_DOUBLE_PI * FMath::Min(1.0, 0.12 + Rise)) * Shown;
+			Push(Balls, Ground + Around(Angle, Out, 20.0 + 190.0 * Rise), FVector(Size, Size, Size * 0.85), FQuat::Identity, FMath::Lerp(Low, High, static_cast<float>(Rise)), 0.7f);
 		}
 	}
 }

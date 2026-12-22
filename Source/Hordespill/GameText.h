@@ -108,6 +108,7 @@ namespace GameText
 	inline const TCHAR* const Reactions = TEXT("Reaction names");
 	inline const TCHAR* const BigPull = TEXT("Big EXP number");
 	inline const TCHAR* const Wildfire = TEXT("Wildfire");
+	inline const TCHAR* const Steam = TEXT("Steam");
 
 	// Resultatet
 	inline const TCHAR* const WhatGotYou = TEXT("What got you");

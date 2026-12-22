@@ -24,6 +24,7 @@ const TArray<FCardId>& CardList::All()
 		{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::SecondElement },
 		{ EHordeUpgrade::Count, EHordeElement::Sound, ECardType::SecondElement },
 		{ EHordeUpgrade::Count, EHordeElement::Bloom, ECardType::SecondElement },
+		{ EHordeUpgrade::Count, EHordeElement::Water, ECardType::SecondElement },
 		{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::Fusion, EHordeFusion::Daybreak },
 		{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::Fusion, EHordeFusion::WallOfSound },
 		{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::Fusion, EHordeFusion::WildGarden } };

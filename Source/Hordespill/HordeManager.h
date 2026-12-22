@@ -11,6 +11,7 @@
 #include "Fiender/TrainingSim.h"
 #include "HordeSim.h"
 #include "ScrapSim.h"
+#include "SteamSim.h"
 #include "WildfireSim.h"
 #include "Meny/Lag/ReaksjonNavn.h"
 #include "Meny/Skadetall.h"
@@ -232,6 +233,7 @@ private:
 	FEnemyShotSim Shots;
 	FScrapSim Scrap;
 	FWildfireSim Wildfire;
+	FSteamSim Steam;
 	FHordeHendelser Events;
 	FVector2f PlayerPosition = FVector2f(0.f, 0.f);
 	int32 FixedPopulation = -1;

@@ -6,6 +6,7 @@ TConstArrayView<FReactionRow> ReactionRules::GetTable()
 {
 	static const FReactionRow Table[] = {
 		{ EHordeEffect::Burning, EHordeEffect::Rooted, EHordeReaction::Wildfire },
+		{ EHordeEffect::Burning, EHordeEffect::Soaked, EHordeReaction::Steam },
 	};
 	return Table;
 }

@@ -247,6 +247,7 @@ void AHordeManager::ResetForRun()
 	Shots.Reset();
 	Scrap.Reset();
 	Wildfire.Reset();
+	Steam.Reset();
 	Events = FHordeHendelser();
 	if (Effects) { Effects->ResetForRun(); }
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
@@ -328,6 +329,11 @@ void AHordeManager::HandleReactions(float DeltaSeconds, bool bActive)
 		}
 		Wildfire.Step(DeltaSeconds, Effects->EditFlowers(), Sim, bActive);
 	}
+	for (const FHordeReactionEvent& Event : Sim.GetReactions())
+	{
+		if (Event.Reaction == EHordeReaction::Steam) { Steam.Add(Event.Position); }
+	}
+	Steam.Step(DeltaSeconds, Sim, bActive);
 	ReactionNames.Step(DeltaSeconds);
 	ReactionNames.Add(Sim.GetReactions());
 	Sim.ClearReactions();
@@ -482,7 +488,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 		for (const FHordeEcho& Echo : Sim.GetEchoes()) { Effects->AddEcho(Echo); }
 		for (const FHordeLeap& Leap : Sim.GetLeaps()) { Effects->AddLeap(Leap); }
 		for (const FVector2f& Burst : Sim.GetBursts()) { Effects->AddBurst(Burst); }
-		Effects->Update(DeltaSeconds, Sim, Scrap, Wildfire);
+		Effects->Update(DeltaSeconds, Sim, Scrap, Wildfire, Steam);
 	}
 	Events.Waves += Sim.GetWaves().Num();
 	Events.Echoes += Sim.GetEchoes().Num();
