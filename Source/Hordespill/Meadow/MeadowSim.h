@@ -13,7 +13,7 @@ namespace Meadow
 	inline constexpr float HalfSize = GridSize * CellSize * 0.5f;
 
 	/** Saa lenge brenner en rute, og saa lenge er gresset borte foer det vokser fram igjen. */
-	inline constexpr float BurnTime = 2.4f;
+	inline constexpr float BurnTime = 2.0f;
 	inline constexpr float AshTime = 14.f;
 	inline constexpr float GrowTime = 4.f;
 	/** Fra en rute tar fyr til naboene kan ta fyr. */
@@ -23,8 +23,8 @@ namespace Meadow
 	inline constexpr float SpreadAgainstWind = 0.3f;
 
 	/** Tak paa ruter som brenner. Spredning stopper foer, saa nye treff alltid har plass. */
-	inline constexpr int32 MaxBurning = 220;
-	inline constexpr int32 MaxSpreading = 160;
+	inline constexpr int32 MaxBurning = 150;
+	inline constexpr int32 MaxSpreading = 90;
 }
 
 /** Ren simulering av gress som brenner, sprer seg, blir aske og vokser fram igjen. Kjenner verken fiender eller tegning. */

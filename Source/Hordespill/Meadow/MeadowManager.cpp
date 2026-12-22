@@ -14,12 +14,12 @@
 
 namespace MeadowLook
 {
-	constexpr int32 ConesPerCell = 3;
+	constexpr int32 ConesPerCell = 2;
 	/** Teksturen glattes mellom rutene, saa dette er nok. */
 	constexpr float TextureInterval = 1.f / 20.f;
 	constexpr float BurnInterval = 0.2f;
 	/** Flammene er lavere enn en vanlig fiende, og helt lave ved spilleren. */
-	constexpr double FlameHeight = 58.0;
+	constexpr double FlameHeight = 44.0;
 	constexpr double PlayerClear = 170.0;
 }
 
@@ -111,7 +111,8 @@ void AMeadowManager::BurnEnemies(AHordeManager& Horde) const
 
 void AMeadowManager::DrawFlames(const FVector2f& Player)
 {
-	const FLinearColor Outer = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
+	// Gyllen og svakere enn Trail og Burning, saa evnene og fiendene er det som lyser mest.
+	const FLinearColor Outer = FMath::Lerp(FLinearColor(Hordespill::Orange), FLinearColor(Hordespill::Gold), 0.5f);
 	const FLinearColor Inner(Hordespill::Yellow);
 	Cones.Begin();
 	for (const int32 Cell : Sim.GetActive())
@@ -127,10 +128,10 @@ void AMeadowManager::DrawFlames(const FVector2f& Player)
 			const double Angle = UE_DOUBLE_TWO_PI * (Seed + Part / static_cast<double>(MeadowLook::ConesPerCell));
 			const double Flicker = 1.0 + 0.3 * FMath::Sin(Clock * (15.0 + 5.0 * Seed) + Cell * 1.7 + Part);
 			const double Tall = MeadowLook::FlameHeight * (0.65 + 0.5 * Seed) * Flame * Near * Flicker;
-			const double Wide = 34.0 * FMath::Sqrt(Flame) * (0.7 + 0.5 * Seed);
+			const double Wide = 28.0 * FMath::Sqrt(Flame) * (0.7 + 0.5 * Seed);
 			const bool bInner = Part == 0;
 			const FVector Foot = FVector(Center.X, Center.Y, 0.0) + ElementLook::Around(Angle, 36.0, 0.0);
-			Cones.Push(Foot + FVector(0.0, 0.0, Tall * 0.5), FVector(Wide, Wide, Tall), ElementLook::LeanOut(0.64, 0.22 + 0.1 * FMath::Sin(Clock * 4.0 + Cell)), bInner ? Inner : Outer, bInner ? 1.8f : 1.3f);
+			Cones.Push(Foot + FVector(0.0, 0.0, Tall * 0.5), FVector(Wide, Wide, Tall), ElementLook::LeanOut(0.64, 0.22 + 0.1 * FMath::Sin(Clock * 4.0 + Cell)), bInner ? Inner : Outer, bInner ? 0.8f : 0.5f);
 		}
 	}
 	Cones.Flush();
@@ -151,6 +152,17 @@ void AMeadowManager::SendTexture()
 		{
 			Pixels[Cell].R = static_cast<uint8>(FMath::RoundToInt32(Sim.GetBurnt(Cell) * 255.f));
 			Pixels[Cell].G = static_cast<uint8>(FMath::RoundToInt32(Sim.GetFlame(Cell) * 255.f));
+		}
+	}
+	if (const AHordeGameMode* GameMode = AHordeGameMode::Get(this))
+	{
+		if (ALandskapActor* Land = Cast<ALandskapActor>(GameMode->GetArena()))
+		{
+			Land->UpdateFlowers([this](const FVector2f& Position)
+			{
+				const int32 Cell = IsHidden() ? INDEX_NONE : FMeadowSim::CellAt(Position);
+				return Cell == INDEX_NONE ? 0.f : Sim.GetBurnt(Cell);
+			});
 		}
 	}
 	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, Meadow::GridSize, Meadow::GridSize);

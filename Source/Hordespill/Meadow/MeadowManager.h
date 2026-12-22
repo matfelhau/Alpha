@@ -13,7 +13,7 @@ class UTexture2D;
 
 /**
  * Living Meadow: gresset svarer paa elementet i angrepene. Foerst bare Fire.
- * Gresset og bakken leser ilden fra en liten tekstur, saa ingen gresstuer flyttes herfra.
+ * Gresset og bakken leser ilden fra en liten tekstur, saa ingen gresstuer flyttes herfra. Blomstene krymper sammen med det.
  */
 UCLASS()
 class HORDESPILL_API AMeadowManager : public AActor
@@ -42,7 +42,7 @@ private:
 	/** Fiender som staar i ilden, faar Burning. */
 	void BurnEnemies(AHordeManager& Horde) const;
 	void DrawFlames(const FVector2f& Player);
-	/** Sender rutene til materialene. Roed er brent gress, groenn er gloed. */
+	/** Sender rutene til materialene og blomstene. Roed er brent gress, groenn er gloed. */
 	void SendTexture();
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ConeMesh;

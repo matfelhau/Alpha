@@ -377,12 +377,14 @@ def lag_bakke():
     # Ujevn kant, så rutene ikke synes.
     ild = brann(mat, plass, """
 float Ujevn = 0.5 + 0.25 * sin(P.x * 0.071 + 2.0 * sin(P.y * 0.043)) + 0.25 * sin(P.y * 0.083 + 2.0 * sin(P.x * 0.037));
-return float2(smoothstep(0.15, 0.75, B.r + (Ujevn - 0.5) * 0.5 * saturate(B.r * 6.0)), B.g * smoothstep(0.35, 0.9, Ujevn));
+// Stien brenner ikke. Samme midtlinje som i BAKKE_KODE.
+float Gress = smoothstep(130.0, 230.0, abs(P.y - 700.0 * sin(P.x / 1300.0) - 220.0 * sin(P.x / 470.0 + 1.0)));
+return Gress * float2(smoothstep(0.15, 0.75, B.r + (Ujevn - 0.5) * 0.5 * saturate(B.r * 6.0)), saturate((B.g - 0.3) / 0.7) * smoothstep(0.35, 0.9, Ujevn));
 """, "Brent bakke")
-    koble_ut(custom(mat, "return lerp(Farge, Aske.rgb, Ild.r * 0.72);", f3,
-                    {"Farge": bakkefarge(mat, plass, 1.0), "Ild": ild, "Aske": farge(mat, "Aske", srgb("4A3A34"), 2500, "Brann")},
+    koble_ut(custom(mat, "return lerp(Farge, Aske.rgb, Ild.r * 0.9);", f3,
+                    {"Farge": bakkefarge(mat, plass, 1.0), "Ild": ild, "Aske": farge(mat, "Aske", srgb("2B211F"), 2500, "Brann")},
                     "Bakke med aske"), MP.MP_BASE_COLOR)
-    koble_ut(custom(mat, "return Glo.rgb * (Ild.g * 1.6);", f3, {"Ild": ild, "Glo": farge(mat, "Glo", srgb("FF7A38"), 2700, "Brann")},
+    koble_ut(custom(mat, "return Glo.rgb * (Ild.g * 0.6);", f3, {"Ild": ild, "Glo": farge(mat, "Glo", srgb("FF7A38"), 2700, "Brann")},
                     "Glød i bakken"), MP.MP_EMISSIVE_COLOR)
     konstant(mat, 0.95, MP.MP_ROUGHNESS)
     konstant(mat, 0.1, MP.MP_SPECULAR)
@@ -408,7 +410,7 @@ def lag_gress():
     rgb = custom(mat, """
 float3 Groent = Bunn * lerp(0.62, 1.0, H) + Tupp.rgb * (H * H * 0.36);
 return lerp(Groent, Aske.rgb, saturate(Ild.r * 1.6));
-""", f3, {"Bunn": bunn, "H": hoyde, "Ild": ild, "Aske": farge(mat, "Aske", srgb("4A3A34"), 2500, "Brann"), "Tupp": farge(mat, "Tupp", srgb("C9DC6A"), 1900, "Bakke")}, "Gressfarge")
+""", f3, {"Bunn": bunn, "H": hoyde, "Ild": ild, "Aske": farge(mat, "Aske", srgb("2B211F"), 2500, "Brann"), "Tupp": farge(mat, "Tupp", srgb("C9DC6A"), 1900, "Bakke")}, "Gressfarge")
     mellom = node(mat, unreal.MaterialExpressionVertexInterpolator, -200, 0)
     koble(rgb, mellom, "")
     koble_ut(mellom, MP.MP_BASE_COLOR)
