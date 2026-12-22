@@ -58,6 +58,8 @@ namespace SideBilder
 	/** Bildet av ansiktet. bLarge er til hele hoeyden paa skjermen. */
 	const FSlateBrush* FindPortrait(FName Figure, bool bLarge = false);
 	const FSlateBrush* FindWeapon(FName Weapon);
+	/** Navnet er det fienden er lagret under. */
+	const FSlateBrush* FindEnemy(FName Enemy);
 	const FSlateBrush* FindPose(FName Figure, int32 Pose);
 	/** Filmen av en evne, som et ark med ruter. */
 	const FSlateBrush* FindFilm(FName Ability, const FString& Element);

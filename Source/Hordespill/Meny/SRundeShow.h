@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "../Records/Unlocks.h"
 #include "RundeShow.h"
 #include "Widgets/SCompoundWidget.h"
 
@@ -23,8 +24,8 @@ public:
 	/** Dekker resultatet akkurat naa. */
 	static bool IsCovering();
 	static TSharedPtr<SRundeShow> GetShown();
-	/** Eksempeltall til bilder: bare rekorden, eller bare tellingen. */
-	void ShowSample(bool bRecord);
+	/** Eksempeltall til bilder. Bare denne delen vises. */
+	void ShowSample(ERundeScene Scene);
 
 private:
 	/** Figuren tar posituren sin saa lenge resultatet er oppe. */
@@ -32,10 +33,12 @@ private:
 	void Draw(const RundeTegning::FPen& Pen) const;
 	void DrawRecord(const RundeTegning::FPen& Pen) const;
 	void DrawCount(const RundeTegning::FPen& Pen) const;
+	void DrawUnlocked(const RundeTegning::FPen& Pen) const;
 
 	TWeakObjectPtr<AMenyActor> Owner;
 	FRundeShow Show;
 	float Seconds = 0.f;
 	float Before = 0.f;
+	TArray<FUnlock> Unlocked;
 	TSharedPtr<FSlateBrush> Star;
 };

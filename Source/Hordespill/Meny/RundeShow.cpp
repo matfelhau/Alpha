@@ -67,11 +67,22 @@ int32 FStjernehaug::GetCounted(float Time) const
 	return Sum;
 }
 
-void FRundeShow::Start(bool bRecord, const TArray<int32>& Bunches)
+ERundeScene FRundeShow::FindNext(ERundeScene After) const
+{
+	const bool bWanted[] = { bRecordWanted, Stars.GetStars().Num() > 0, bUnlockedWanted };
+	for (int32 Index = static_cast<int32>(After) + 1; Index < static_cast<int32>(ERundeScene::None); ++Index)
+	{
+		if (bWanted[Index]) { return static_cast<ERundeScene>(Index); }
+	}
+	return ERundeScene::None;
+}
+
+void FRundeShow::Start(bool bRecord, const TArray<int32>& Bunches, bool bUnlocked)
 {
 	Stars.Start(Bunches);
-	bStars = Stars.GetStars().Num() > 0;
-	Scene = bRecord ? ERundeScene::Record : bStars ? ERundeScene::Count : ERundeScene::None;
+	bRecordWanted = bRecord;
+	bUnlockedWanted = bUnlocked;
+	Scene = bRecord ? ERundeScene::Record : FindNext(ERundeScene::Record);
 	Time = Total = 0.f;
 }
 
@@ -82,7 +93,7 @@ void FRundeShow::Tick(float DeltaSeconds)
 	Total += DeltaSeconds;
 	if (Time < GetLength()) { return; }
 	Time = 0.f;
-	Scene = Scene == ERundeScene::Record && bStars ? ERundeScene::Count : ERundeScene::None;
+	Scene = FindNext(Scene);
 }
 
 bool FRundeShow::Press()
@@ -99,6 +110,5 @@ float FRundeShow::GetShown() const
 
 float FRundeShow::GetCover() const
 {
-	const bool bLast = Scene == ERundeScene::Count || !bStars;
-	return !IsOn() ? 0.f : bLast ? FMath::Clamp((GetLength() - Time) / 0.3f, 0.f, 1.f) : 1.f;
+	return !IsOn() ? 0.f : FindNext(Scene) == ERundeScene::None ? FMath::Clamp((GetLength() - Time) / 0.3f, 0.f, 1.f) : 1.f;
 }

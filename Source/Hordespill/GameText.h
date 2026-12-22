@@ -345,6 +345,11 @@ namespace GameText
 
 		inline const TCHAR* const NewBestTime = TEXT("New best time");
 		inline FString OnOldRecord(const FString& More) { return FString::Printf(TEXT("+%s on your old record"), *More); }
+		inline const TCHAR* const Unlocked = TEXT("Unlocked");
+		inline const TCHAR* const BossBeaten = TEXT("Boss beaten");
+		inline const TCHAR* const NewCard = TEXT("Card");
+		inline FString NewPose(const FString& Who) { return Who + TEXT("'s pose"); }
+		inline FString AndMore(int32 Count) { return FString::Printf(TEXT("And %d more"), Count); }
 		inline const TCHAR* const SkipHint = TEXT("Press any key to skip");
 		inline FString Earned(const FString& Count) { return TEXT("+") + Count; }
 		inline const TCHAR* const BestCard = TEXT("Best Card");

@@ -8,6 +8,7 @@
 #include "../Records/StatBook.h"
 #include "../Records/StatSample.h"
 #include "../Records/TeamShare.h"
+#include "../Records/Unlocks.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Misc/AutomationTest.h"
@@ -178,10 +179,10 @@ bool FRundeShowTest::RunTest(const FString&)
 	TestFalse(TEXT("Den foerste runden har ingenting aa slaa"), FRundeShow::IsRecord(200.f, 0.f));
 
 	FRundeShow Show;
-	Show.Start(false, {});
+	Show.Start(false, {}, false);
 	TestTrue(TEXT("Ingenting aa vise, rett til tallene"), !Show.IsOn() && !Show.Press() && Show.GetCover() == 0.f);
 
-	Show.Start(true, { 20 });
+	Show.Start(true, { 20 }, true);
 	TestTrue(TEXT("Rekorden foerst"), Show.GetScene() == ERundeScene::Record);
 	TestTrue(TEXT("Et trykk fra kampen brukes opp uten aa hoppe"), Show.Press() && Show.IsOn());
 	Show.Tick(FRundeShow::RecordSeconds - 0.01f);
@@ -189,12 +190,52 @@ bool FRundeShowTest::RunTest(const FString&)
 	Show.Tick(0.02f);
 	TestTrue(TEXT("og saa stjernene"), Show.GetScene() == ERundeScene::Count);
 	Show.Tick(Show.GetStars().GetLength());
+	TestTrue(TEXT("Det nye til slutt"), Show.GetScene() == ERundeScene::Unlocked && Show.GetCover() == 1.f);
+	Show.Tick(FRundeShow::UnlockedSeconds);
 	TestFalse(TEXT("Gaar over av seg selv"), Show.IsOn());
 
-	Show.Start(true, { 20 });
+	Show.Start(false, {}, true);
+	TestTrue(TEXT("Uten rekord og stjerner er bare det nye igjen"), Show.GetScene() == ERundeScene::Unlocked);
+	Show.Start(true, { 20 }, true);
 	Show.Tick(0.5f);
 	Show.Press();
 	TestFalse(TEXT("Ett trykk hopper over alt"), Show.IsOn());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUnlockTest, "Hordespill.Resultat.Nytt", ShowTest::Flags)
+bool FUnlockTest::RunTest(const FString&)
+{
+	using namespace ShowTest;
+	FRecordBook Records;
+	FStatBook Stats;
+	FRunRecord Run = MakeRun(100.0);
+	Run.KillsByKind[static_cast<int32>(EHordeKind::Skitter)] = 4;
+	Run.KillsByKind[static_cast<int32>(EHordeKind::Bellwether)] = 1;
+	Run.Fights.Add({ EHordeKind::Bellwether, 40.f, true, 150.f });
+	const FName Power = CardList::GetKey(EHordeUpgrade::Power, EHordeElement::Fire);
+	Run.Tally.Cards.Add(Power, FRunCard{ 1, 1, 0, 3, 1 });
+	auto Play = [&]()
+	{
+		const FUnlockBase Before = FUnlockBase::Read(Records, Stats);
+		Records.Add(Run, Now);
+		Stats.Add(Run, Now);
+		return FUnlockBase::Compare(Before, FUnlockBase::Read(Records, Stats));
+	};
+	const TArray<FUnlock> First = Play();
+	if (!TestEqual(TEXT("Bossen, fienden og kortet"), First.Num(), 3)) { return false; }
+	TestTrue(TEXT("Bossen foerst, og bare en gang"), First[0].Type == EUnlock::Boss && First[0].Key == RecordRules::GetKey(EHordeKind::Bellwether));
+	TestTrue(TEXT("Saa resten"), First[1].Type == EUnlock::Enemy && First[1].Key == RecordRules::GetKey(EHordeKind::Skitter) && First[2].Type == EUnlock::Card && First[2].Key == Power);
+	TestEqual(TEXT("Ikke nytt den andre gangen"), Play().Num(), 0);
+
+	int32 Poses = 0;
+	for (int32 Times = 2; Times < BondRules::Runs[BondRules::MaxLevel - 1]; ++Times)
+	{
+		for (const FUnlock& Each : Play()) { Poses += Each.Type == EUnlock::Pose && Each.Key == Run.Character ? 1 : 0; }
+	}
+	int32 Locked = 0;
+	for (int32 Pose = 0; Pose < BondRules::NumPoses; ++Pose) { Locked += BondRules::IsOpen(EBondGift::Pose, Pose, 0) ? 0 : 1; }
+	TestEqual(TEXT("Hver positur meldes en gang"), Poses, Locked);
 	return true;
 }
 

@@ -9,6 +9,8 @@ enum class ERundeScene : uint8
 	Record,
 	/** Starlight fra runden. */
 	Count,
+	/** Det spilleren fikk for foerste gang. */
+	Unlocked,
 	None
 };
 
@@ -55,13 +57,14 @@ class HORDESPILL_API FRundeShow
 {
 public:
 	static constexpr float RecordSeconds = 3.2f;
+	static constexpr float UnlockedSeconds = 3.8f;
 	/** Saa lenge teller ikke trykk, for spilleren kan holde paa med en evne da runden sluttet. */
 	static constexpr float DeafSeconds = 0.35f;
 
 	/** Bare en runde som slo en tidligere rekord. Den foerste runden har ingenting aa slaa. */
 	static bool IsRecord(float Seconds, float Before) { return Before > 0.f && FMath::FloorToInt32(Seconds) > FMath::FloorToInt32(Before); }
 
-	void Start(bool bRecord, const TArray<int32>& Bunches);
+	void Start(bool bRecord, const TArray<int32>& Bunches, bool bUnlocked);
 	void Tick(float DeltaSeconds);
 	/** true naar trykket ble brukt opp her. */
 	bool Press();
@@ -76,11 +79,14 @@ public:
 	const FStjernehaug& GetStars() const { return Stars; }
 
 private:
-	float GetLength() const { return Scene == ERundeScene::Record ? RecordSeconds : Stars.GetLength(); }
+	float GetLength() const { return Scene == ERundeScene::Record ? RecordSeconds : Scene == ERundeScene::Count ? Stars.GetLength() : UnlockedSeconds; }
+	/** Det neste som har noe aa vise. */
+	ERundeScene FindNext(ERundeScene After) const;
 
 	ERundeScene Scene = ERundeScene::None;
 	FStjernehaug Stars;
-	bool bStars = false;
+	bool bRecordWanted = false;
+	bool bUnlockedWanted = false;
 	float Time = 0.f;
 	float Total = 0.f;
 };

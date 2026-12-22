@@ -98,9 +98,11 @@ const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 void UHordeProgress::EndRun(const FRunRecord& Run)
 {
 	const FDateTime Now = FDateTime::Now();
+	const FUnlockBase Before = FUnlockBase::Read(History.Records, History.Stats);
 	const bool bRecorded = History.Records.Add(Run, Now);
 	const bool bCounted = History.Stats.Add(Run, Now);
 	bLastCounted = bCounted;
+	LastUnlocks = FUnlockBase::Compare(Before, FUnlockBase::Read(History.Records, History.Stats));
 	// Gaar det ikke naa, proeves det igjen foer neste runde.
 	if (bRecorded || bCounted || bHistoryFailed) { SaveHistory(); }
 

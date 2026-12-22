@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "../Records/StatSaveGame.h"
+#include "../Records/Unlocks.h"
 #include "ProgressSaveGame.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "WalletSim.h"
@@ -30,6 +31,8 @@ public:
 	int32 GetLastRun() const { return bLastCounted ? History.Stats.Past.Num() - 1 : INDEX_NONE; }
 	/** Lengste runde i sekunder da denne runden startet. 0 = ingen rekord. EndRun endrer den ikke. */
 	float GetBestBeforeRun() const { return BestBeforeRun; }
+	/** Det den siste runden ga for foerste gang. */
+	const TArray<FUnlock>& GetLastUnlocks() const { return LastUnlocks; }
 	/** Gjelder foerst naar det er lagret. false uten aa endre noe hvis det ikke gaar. */
 	bool Buy(EShopItem Item);
 	bool Exchange(int32 Amount);
@@ -63,6 +66,7 @@ private:
 	float BestBeforeRun = 0.f;
 	TArray<EHordeUpgrade> RunBoons;
 	int32 LastReward = 0;
+	TArray<FUnlock> LastUnlocks;
 	bool bLastCounted = false;
 	bool bSaveFailed = false;
 	bool bHistoryFailed = false;
