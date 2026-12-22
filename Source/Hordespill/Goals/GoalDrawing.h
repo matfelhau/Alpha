@@ -4,6 +4,7 @@
 #include "../Meny/RundeTegning.h"
 
 struct FSlateBrush;
+class FGoalQuest;
 
 /** Tegningene som listen over maal, hovedmenyen og maalet under runden deler. */
 namespace GoalDrawing
@@ -23,4 +24,10 @@ namespace GoalDrawing
 	TSharedRef<FSlateBrush> MakeStarlight();
 	/** Bildet og «+100». X er venstre kant. */
 	void DrawReward(const RundeTegning::FPen& Pen, const FSlateBrush& Starlight, int32 Amount, float X, float Y, float Size, float Strong);
+
+	/** Hoeyden og bredden til DrawQuest. */
+	inline constexpr float QuestWidth = 560.f;
+	inline constexpr float QuestHeight = 150.f;
+	/** Det festede maalet som en quest ved venstre kant, med overkanten i Top. Tegner ingenting uten et maal. Bruker seks lag. */
+	void DrawQuest(const RundeTegning::FPen& Pen, const FGoalQuest& Quest, const FSlateBrush& Starlight, float Top);
 }
