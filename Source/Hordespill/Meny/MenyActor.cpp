@@ -126,6 +126,15 @@ namespace MenyActorPriv
 					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
 					return true;
 				}, true },
+			// Rett etter et treff, med lite liv.
+			{ TEXT("08_low_health"), 0.35f, [](AMenyActor& Menu)
+				{
+					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
+					const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
+					AIldriPawn* Player = GameMode ? GameMode->GetIldri() : nullptr;
+					if (Player && !Player->IsAlive()) { return true; }
+					return Player && Player->TakeHit(FMath::Max(1.f, Player->GetHealth() - 0.18f * Player->GetMaxHealth()), Player->GetActorLocation() + FVector(-80.0, 100.0, 0.0), EHordeKind::Gloamling);
+				}, true },
 			// Mens det beste kortet er paa vei, og naar alle er framme.
 			{ TEXT("08_chest_opening"), 1.6f, [](AMenyActor& Menu)
 				{
@@ -153,6 +162,7 @@ namespace MenyActorPriv
 					// Rett etter et treff taaler hun alt en liten stund.
 					return Player && !Player->IsAlive();
 				} },
+			{ TEXT("09_result_hits"), 1.f, [](AMenyActor& Menu) { Menu.ShowExampleDeath(); return true; } },
 			{ TEXT("10_back_in_main"), 3.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::MainMenu); return true; } },
 			{ TEXT("11_settings"), 2.f, [](AMenyActor& Menu) { Menu.Choose(EMenyvalg::Settings); return Menu.GetFlow().GetSide() == EMenyside::Settings; } },
 			{ TEXT("12_updates"), 2.f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Updates); return true; } },
@@ -384,7 +394,7 @@ void AMenyActor::OpenSettings()
 {
 	if (const UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Settings = Storage->Read(); }
 	InUse = Settings;
-	bVolumeChanged = false;
+	bUnsaved = false;
 	TArray<FIntPoint> Windowed;
 	UKismetSystemLibrary::GetSupportedFullscreenResolutions(Resolutions);
 	UKismetSystemLibrary::GetConvenientWindowedResolutions(Windowed);
@@ -396,8 +406,8 @@ void AMenyActor::OpenSettings()
 
 void AMenyActor::CloseSettings()
 {
-	if (!bVolumeChanged) { return; }
-	bVolumeChanged = false;
+	if (!bUnsaved) { return; }
+	bUnsaved = false;
 	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SaveSettings(); }
 }
 
@@ -409,6 +419,9 @@ void AMenyActor::ChangeSetting(EMenyinnstilling Row, int32 Step)
 		return;
 	}
 	Settings.Change(Row, Step, Resolutions);
+	if (Row != EMenyinnstilling::DamageNumbers) { return; }
+	bUnsaved = true;
+	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SetDamageNumbers(Settings.DamageNumbers); }
 }
 
 void AMenyActor::SetVolume(EMenyinnstilling Row, int32 Percent)
@@ -416,7 +429,7 @@ void AMenyActor::SetVolume(EMenyinnstilling Row, int32 Percent)
 	const int32 Before = Settings.GetVolume(Row);
 	Settings.SetVolume(Row, Percent);
 	if (Settings.GetVolume(Row) == Before) { return; }
-	bVolumeChanged = true;
+	bUnsaved = true;
 	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SetVolumes(Settings); }
 }
 
@@ -426,7 +439,7 @@ void AMenyActor::ApplyVideo()
 	if (UInnstillingLagring* Storage = UInnstillingLagring::Get())
 	{
 		Storage->ApplyVideo(Settings);
-		bVolumeChanged = false;
+		bUnsaved = false;
 	}
 	InUse = Settings;
 }
@@ -662,6 +675,21 @@ void AMenyActor::TickResult()
 	}
 	*Result = RundeResultat::Read(*GameMode);
 	bResultReady = true;
+}
+
+void AMenyActor::ShowExampleDeath()
+{
+	const float Lives[] = { 64.f, 48.f, 36.f, 22.f, 0.f };
+	Result->Death = FRundeDoed();
+	Result->Death.bSurrounded = true;
+	for (int32 Index = 0; Index < 4; ++Index)
+	{
+		FRundeTreff& Hit = Result->Death.Hits.AddDefaulted_GetRef();
+		Hit.Time = static_cast<float>(Index);
+		Hit.Before = Lives[Index];
+		Hit.After = Lives[Index + 1];
+		Hit.Kind = EHordeKind::Gloamling;
+	}
 }
 
 void AMenyActor::TickCamera(float DeltaSeconds)

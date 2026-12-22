@@ -32,7 +32,26 @@ namespace GameText
 	/** «The Bellwether in 1:18» under tiden. */
 	inline const TCHAR* const BossIn = TEXT("in");
 
+	// Monstrene
+	inline const TCHAR* const Gloamling = TEXT("Gloamling");
+	inline const TCHAR* const Skitter = TEXT("Skitter");
+	inline const TCHAR* const Thornback = TEXT("Thornback");
+	inline const TCHAR* const Lancer = TEXT("Lancer");
+	inline const TCHAR* const Lampwisp = TEXT("Lampwisp");
+	inline FString Several(const FString& Name) { return Name + TEXT("s"); }
+
+	// Fare i runden
+	inline const TCHAR* const LowHealth = TEXT("Low health");
+	inline FString Meters(int32 Count) { return FString::Printf(TEXT("%d m"), Count); }
+	inline FString Lost(int32 Amount) { return FString::Printf(TEXT("\u2212%d"), Amount); }
+
 	// Resultatet
+	inline const TCHAR* const WhatGotYou = TEXT("What got you");
+	inline const TCHAR* const OneHit = TEXT("One hit.");
+	inline FString HitsIn(int32 Count, int32 Seconds) { return FString::Printf(TEXT("%d hits in %d %s."), Count, Seconds, Seconds == 1 ? TEXT("second") : TEXT("seconds")); }
+	inline const TCHAR* const WasSurrounded = TEXT("You were surrounded.");
+	inline const TCHAR* const WasShot = TEXT("Shot from a distance.");
+	inline FString HealthLeft(int32 Amount) { return FString::Printf(TEXT("%d health"), Amount); }
 	inline const TCHAR* const Powerups = TEXT("Powerups");
 	inline const TCHAR* const Defeated = TEXT("Defeated");
 	/** Brukes bare naar et angrep mangler navn. */
@@ -139,6 +158,9 @@ namespace GameText
 	inline const TCHAR* const Off = TEXT("Off");
 	inline const TCHAR* const FrameLimit = TEXT("Frame rate limit");
 	inline const TCHAR* const Unlimited = TEXT("Unlimited");
+	inline const TCHAR* const DamageNumbers = TEXT("Damage numbers");
+	inline const TCHAR* const AllHits = TEXT("All");
+	inline const TCHAR* const BigHits = TEXT("Big hits");
 	inline const TCHAR* const Apply = TEXT("Apply");
 	inline const TCHAR* const LevelUpTitle = TEXT("Level Up");
 	inline const TCHAR* const ChooseUpgrade = TEXT("Choose an upgrade");

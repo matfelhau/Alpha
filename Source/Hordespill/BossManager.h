@@ -33,6 +33,8 @@ public:
 	static TConstArrayView<float> GetPhaseMarks();
 	/** Navnet og tegnet til angrepet som varsles, og et sted paa bakken til hoeyre for bossen. 0 naar det ikke er noe aa vise. */
 	float GetAttackNotice(FString& OutName, FName& OutIcon, FVector& OutPlace) const;
+	/** Hvem som lever, og hvor. false naar ingen boss lever. */
+	bool GetBossPlace(EHordeKind& OutKind, FVector2f& OutPosition) const;
 	/** Styrken paa varselet, 0..1. */
 	float GetAnnouncement(FString& OutText) const;
 	/** Navnet paa neste boss og naar i runden den kommer. false mens en boss lever. */

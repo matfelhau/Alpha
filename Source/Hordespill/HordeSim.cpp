@@ -70,6 +70,7 @@ void FHordeSim::Reset(int32 Seed)
 	States.Reset();
 	Effects.Reset();
 	StruckWaves.Reset();
+	Marks.Reset();
 	EffectStrength = 1.f;
 	PendingWaves.Reset();
 	Dying.Reset();
@@ -641,7 +642,9 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	const bool bBasic = Source == EHordeDamage::Basic;
 	const float FirstHit = bBasic && !State.bHitBefore ? HitBonus.FirstHit : 1.f;
 	State.bHitBefore |= bBasic;
-	LoseHealth(State, Damage * State.HurtScale * FirstHit, Source);
+	const float Dealt = Damage * State.HurtScale * FirstHit;
+	LoseHealth(State, Dealt, Source);
+	AddMark(Index, Dealt, Source, false);
 	if (bBasic && State.Health > 0.f && State.Health < State.MaxHealth * HitBonus.ExecuteBelow && !EnemyKinds::IsBoss(State.Kind)) { LoseHealth(State, State.Health, Source); }
 	State.Flash = 1.f;
 	// Uten dytt heller ingen stans: sporet skal ikke bremse. Store fiender stopper ikke opp for hvert treff.
@@ -655,6 +658,13 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	}
 	Die(Index, Effect == EHordeEffect::Rooted || On.Root > 0.f);
 	return true;
+}
+
+void FHordeSim::AddMark(int32 Index, float Amount, EHordeDamage Source, bool bBurn)
+{
+	// Other er bosser som tramper, ikke spilleren.
+	if (!bMarking || Amount <= 0.f || Source == EHordeDamage::Other || Marks.Num() >= MaxMarks) { return; }
+	Marks.Add({ Positions[Index], Radii[Index], Amount, Source, bBurn });
 }
 
 void FHordeSim::Die(int32 Index, bool bFlower)
@@ -730,7 +740,18 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 			const float Burned = FMath::Min(H, On.Burn);
 			On.Burn -= Burned;
 			if (!bDamage) { continue; }
-			LoseHealth(States[Index], BurnPerSecond * EffectStrength * Burned, EHordeDamage::Effect);
+			const float Hurts = BurnPerSecond * EffectStrength * Burned;
+			LoseHealth(States[Index], Hurts, EHordeDamage::Effect);
+			if (bMarking)
+			{
+				// Ett tall i sekundet, og resten naar brannen slukker.
+				On.BurnDone += Hurts;
+				if (On.Burn <= 0.f || On.BurnDone >= 0.999f * BurnPerSecond * EffectStrength)
+				{
+					AddMark(Index, On.BurnDone, EHordeDamage::Effect, true);
+					On.BurnDone = 0.f;
+				}
+			}
 			if (States[Index].Health <= 0.f) { Die(Index, On.Root > 0.f); }
 		}
 	}

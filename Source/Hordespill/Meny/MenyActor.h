@@ -66,6 +66,8 @@ public:
 	/** Resultatet er lest, og skjermen kan vises. */
 	bool IsResultReady() const { return bResultReady; }
 	const FRundeResultat& GetResult() const { return *Result; }
+	/** Et eksempel paa de siste treffene. Bare til bilder. */
+	void ShowExampleDeath();
 
 	// Fra tastatur, mus og kontroller.
 	void Move(int32 Step);
@@ -178,7 +180,7 @@ private:
 	/** Slik det var sist det ble tatt i bruk. */
 	FMenyInnstillinger InUse;
 	TArray<FIntPoint> Resolutions;
-	bool bVolumeChanged = false;
+	bool bUnsaved = false;
 	TArray<FMenyKort> Offer;
 	int32 OfferNumber = 0;
 	TArray<FMenyKort> Chest;

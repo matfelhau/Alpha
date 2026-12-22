@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "HordeRoster.h"
+#include "Meny/RundeTreff.h"
 #include "IldriPawn.generated.h"
 
 class UCameraComponent;
@@ -27,7 +28,9 @@ public:
 	// --- Laast grensesnitt, brukes av andre filer ---
 	void ResetForRun();
 	/** Ett fiendetreff. Usaarbarhetstid etter treff haandteres her. Returnerer true hvis skaden telte. */
-	bool TakeHit(float Damage, const FVector& From);
+	bool TakeHit(float Damage, const FVector& From, EHordeKind Kind = EHordeKind::Count, bool bShot = false);
+	/** De siste treffene i runden. */
+	const FRundeTreffLogg& GetHits() const { return Hits; }
 	bool IsAlive() const { return Health > 0.f; }
 	float GetHealth() const { return Health; }
 	float GetMaxHealth() const;
@@ -130,6 +133,7 @@ private:
 	FName ShownId;
 	EHordeElement Element = EHordeElement::Fire;
 	float Health = 100.f;
+	FRundeTreffLogg Hits;
 	bool bAutopilot = false;
 	bool bInvulnerable = false;
 
