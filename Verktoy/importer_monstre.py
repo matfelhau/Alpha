@@ -2,7 +2,7 @@
 
 UnrealEditor-Cmd.exe <Hordespill.uproject> -run=pythonscript -script="<mappe>/Verktoy/importer_monstre.py"
     -unattended -nosplash -AllowCommandletRendering
-Hver modell er <Navn>.fbx og <Navn>.png rett fra Meshy. Skriptet snur den mot +X, setter den på Z = 0 og gir den riktig størrelse. Sett HORDE_MONSTRE til navn med
+Hver modell er <Navn>.fbx og <Navn>.png, laget i Blender. Alfa i bildet sier hva som lyser: 1 lyser, 0.2 lyser ikke. Skriptet snur den mot +X, setter den på Z = 0 og gir den riktig størrelse. Sett HORDE_MONSTRE til navn med
 komma imellom for å ta bare noen. Finnes en modell, bruker spillet den i stedet for grunnformene.
 """
 import os
@@ -16,28 +16,19 @@ TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
 KILDE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Import", "monstre")
 F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
 F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
-# Hvor i teksturen det lyser, 0..1, og hvor sterkt. T er lineær.
-LYSER = {
-    "Skitter": ("saturate((T.r - 0.45) * 4.0) * saturate((T.r - T.g * 2.2) * 3.0)", 2.2),
-    "Thornback": ("saturate((T.r - 0.3) * 4.0) * saturate((T.r - T.b * 2.4) * 4.0)", 2.5),
-    "Lancer": ("saturate((T.r - 0.5) * 4.0) * saturate((T.r - T.g * 2.5) * 3.0)", 2.5),
-    # Lampen henger under hetten og synes lite ovenfra, så kronbladene rundt den lyser med.
-    "Lampwisp": ("max(saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0), 0.9 * saturate((T.b - 0.1) * 5.0) * saturate((T.b - T.g * 1.4) * 8.0))", 3.0),
-    "Bellwether": ("saturate((T.r - 0.5) * 5.0) * saturate((T.r - T.b * 4.0) * 3.0)", 3.0),
-    "MotherLantern": ("saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0)", 2.5),
-}
+# Hvor sterkt det lyser der alfa i teksturen er 1.
+LYSER = {"Gloamling": 1.6, "Skitter": 1.8, "Thornback": 2.2, "Lancer": 2.5, "Lampwisp": 2.2, "Bellwether": 3.0, "MotherLantern": 2.5}
+MASKE = "saturate((A - 0.2) * 1.25)"
 
 # Lyser bare når spillet ber om det, i tillegg til LYSER. Hos The Bellwether er det bjella og alt annet gull, mens den sikter.
 VARSEL = {"Bellwether": "saturate((T.r - 0.06) * 14.0) * saturate((T.g - T.b * 1.6) * 25.0)"}
-# Fargen det lyser i da. Gullet på bjella er malt matt brunt og blir aldri lyst av seg selv.
+# Fargen det lyser i da. Bjella er mørk bronse og blir aldri lys av seg selv.
 VARSELFARGE = {"Bellwether": "float3(1.0, 0.62, 0.12)"}
-# Hvor mye den mørke fargen løftes. Disse to er små og må synes midt i flokken.
-LOFT = {"Skitter": 2.4, "Lampwisp": 3.2}
-# Lengden i spillet, i cm. Meshy lager modellene like store og med origo i midten, og de ser mot +Y når de er importert.
-LENGDE = {"Skitter": 88.0, "Thornback": 200.0, "Lancer": 240.0, "Lampwisp": 78.0, "Bellwether": 440.0}
+# Lengden i spillet, i cm. De ser mot +Y når de er importert.
+LENGDE = {"Gloamling": 86.0, "Skitter": 88.0, "Thornback": 215.0, "Lancer": 290.0, "Lampwisp": 95.0, "Bellwether": 440.0}
 # Mother Lantern er flat med utslåtte vinger, så hun måles på tvers.
 BREDDE = {"MotherLantern": 540.0}
-# Fra Meshy er de bare et par cm lange, og så små blir de målt unøyaktig.
+# Først importeres de bare for å måles.
 MAALESKALA = 100.0
 
 
@@ -85,32 +76,31 @@ def lag_materiale(mappe, navn, tekstur):
 
     bilde = MEL.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -1000, 0)
     bilde.set_editor_property("texture", tekstur)
-    alt = {"T": (bilde, "RGB")}
+    alt = {"T": (bilde, "RGB"), "A": (bilde, "A")}
     for i, felt in enumerate(("R", "G", "B", "Blink", "Glow")):
         data = MEL.create_material_expression(mat, unreal.MaterialExpressionPerInstanceCustomData, -1000, 300 + i * 120)
         data.set_editor_property("data_index", i)
         data.set_editor_property("const_default_value", 1.0 if i < 3 else 0.0)
         alt[felt] = (data, "")
-    maske, styrke = LYSER[navn]
+    maske, styrke = MASKE, LYSER[navn]
     varsel = "max(M, saturate(Glow * 2.5) * %s)" % VARSEL[navn] if navn in VARSEL else "M"
-    # Teksturen er malt mørk for et vanlig PBR-lys. Løftes, så formen synes ovenfra.
     # Elementfargen legges på kroppen. Elfenben og det som lyser, beholder sin egen farge, og det som lyser, blinker ikke.
     gull = "C = lerp(C, %s, saturate(Glow * 2.5) * %s);\n" % (VARSELFARGE[navn], VARSEL[navn]) if navn in VARSEL else ""
     farge = custom("float M = %s;\n"
                    "float L = dot(T, float3(0.2126, 0.7152, 0.0722));\n"
-                   "float3 C = saturate(lerp(L.xxx, T, 1.25) * %.1f);\n"
+                   "float3 C = T;\n"
                    "%s"
                    "float3 E = float3(R, G, B);\n"
                    "float Lav = min(R, min(G, B));\n"
                    "float Hoy = max(R, max(G, B));\n"
                    "float Farget = saturate((1.0 - Lav) * 1.5) * (1.0 - saturate((L - 0.3) * 5.0)) * (1.0 - M);\n"
                    "float3 Element = saturate((E - Lav * (Hoy - Lav) / max(Hoy, 0.01)) * (0.4 + 6.0 * L));\n"
-                   "return lerp(lerp(C, Element, Farget * 0.7), 1.0.xxx, saturate(Blink) * (1.0 - M));" % (maske, LOFT.get(navn, 1.6), gull), F3,
-                   {k: alt[k] for k in ("T", "R", "G", "B", "Blink", "Glow")}, 0)
+                   "return lerp(lerp(C, Element, Farget * 0.7), 1.0.xxx, saturate(Blink) * (1.0 - M));" % (maske, gull), F3,
+                   {k: alt[k] for k in ("T", "A", "R", "G", "B", "Blink", "Glow")}, 0)
     lys = custom("float M = %s;\nM = %s;\nreturn saturate(max(0.35, max(max(M, Glow * 0.5), saturate(Blink))));" % (maske, varsel), F1,
-                 {k: alt[k] for k in ("T", "Glow", "Blink")}, 250)
+                 {k: alt[k] for k in ("T", "A", "Glow", "Blink")}, 250)
     ru = custom("float M = %s;\nM = %s;\nreturn 1.0 - saturate(max(0.38, max(M * %.1f * (1.0 + 3.0 * Glow), Glow)) / 16.0);" % (maske, varsel, styrke), F1,
-                {k: alt[k] for k in ("T", "Glow")}, 500)
+                {k: alt[k] for k in ("T", "A", "Glow")}, 500)
     null = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant, -350, 750)
     for fra, til in ((farge, MP.MP_BASE_COLOR), (lys, MP.MP_METALLIC), (ru, MP.MP_ROUGHNESS), (null, MP.MP_SPECULAR)):
         if not MEL.connect_material_property(fra, "", til):
@@ -131,6 +121,8 @@ def importer_monster(navn):
     data.set_editor_property("combine_meshes", True)
     data.set_editor_property("auto_generate_collision", False)
     tekstur = importer(os.path.join(KILDE, navn + ".png"), mappe, "T_" + navn)[0]
+    # Fargene ligger i striper side om side. Mipmaps ville blandet dem på små flater.
+    tekstur.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
     materiale = lag_materiale(mappe, navn, tekstur)
 
     def hent(vinkel, skala, flytt):

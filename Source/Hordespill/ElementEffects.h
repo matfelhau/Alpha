@@ -42,6 +42,8 @@ namespace ElementEffects
 struct FHordeEffects
 {
 	float Burn = 0.f;
+	/** Brannskaden siden forrige skadetall. Telles bare naar noen skal vise dem. */
+	float BurnDone = 0.f;
 	float ChargeLeft = 0.f;
 	float WaveGuard = 0.f;
 	float Root = 0.f;
