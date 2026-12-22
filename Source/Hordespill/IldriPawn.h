@@ -50,6 +50,8 @@ public:
 	void SetFlameWanted(bool bWanted) { bFlameWanted = bWanted; }
 	/** Egne bevegelser i stedet for bare Idle, til Characters. */
 	void SetLively(bool bWanted) { bLively = bWanted; }
+	/** Figuren som vises naa. */
+	FName GetShownId() const { return ShownId; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -76,6 +78,8 @@ private:
 
 	/** Bygger figuren paa nytt hvis en annen er valgt. */
 	void ShowSelected();
+	/** Et nytt valg i menyen vises med en gang. */
+	void ShowChoice();
 	void BuildFigure();
 	USceneComponent* AddPivot(USceneComponent* Parent, const FVector& Offset);
 	/** Size er ferdig stoerrelse i cm. Paint er indeks i Paints. */

@@ -24,6 +24,7 @@
 #include "InputModifiers.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Meny/MenyActor.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -112,6 +113,8 @@ void AIldriPawn::BeginPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("HordeVinkel="), NearPitch);
 	FParse::Value(FCommandLine::Get(), TEXT("HordeRundt="), NearYaw);
 	ResetForRun();
+	// Et nytt element venter til runden starter. Aa bygge figuren paa nytt for det gir bare et rykk i menyen.
+	if (UHordeSelection* Selection = UHordeSelection::Get(this)) { Selection->OnSelectionChanged.AddWeakLambda(this, [this](const FHordeCharacter&) { ShowChoice(); }); }
 }
 
 float AIldriPawn::GetMaxHealth() const
@@ -148,10 +151,27 @@ void AIldriPawn::ShowSelected()
 	Figure->SetupAttachment(Capsule);
 	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
 	Figure->RegisterComponent();
-	if (!FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")) && Figure->Build(Character)) { return; }
+	if (!FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")) && Figure->Build(Character))
+	{
+		// Tegneseriestilen med en gang. Landskapet merker nye deler bare to ganger i sekundet, og til da er hun moerk.
+		ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part) { Part->SetRenderCustomDepth(true); });
+		return;
+	}
 	Figure->DestroyComponent();
 	Figure = nullptr;
 	BuildFigure();
+}
+
+void AIldriPawn::ShowChoice()
+{
+	// En runde som er i gang, beholder figuren og elementet til neste start.
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	const AMenyActor* Menu = GameMode ? GameMode->GetMenu() : nullptr;
+	if (GameMode && (!Menu || !Menu->IsBeforeRun())) { return; }
+	ShowSelected();
+	if (Figure) { Figure->SnapFigure(); }
+	TickFigure(0.f);
+	TickPaint();
 }
 
 void AIldriPawn::ResetForRun()
