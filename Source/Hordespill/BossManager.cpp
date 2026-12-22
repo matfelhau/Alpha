@@ -424,6 +424,8 @@ void ABossManager::DrawModel(int32 Which)
 	// Modellen vender mot +X med foettene i origo, i full stoerrelse. Hvit er dens egne farger.
 	float Glow = 0.f;
 	const FLinearColor Tint = AEffectManager::TintBody(FLinearColor::White, Pose.bBurning, Pose.Charges, Pose.bRooted, Glow);
+	// Bjella og de andre lysende delene blir sterkere mens bossen sikter, saa angrepet varsles paa selve figuren ogsaa.
+	Glow = FMath::Max(Glow, FMath::Clamp((Pose.Light - 1.f) * 0.2f, 0.f, 0.6f));
 	Push(Models[Which], Pose.Base, Pose.Stretch * 100.0, Pose.Turn * BossLook::Nod(Which == 0 ? 0.12 * Pose.Head : 0.0), Tint, Pose.Flash, Glow);
 }
 

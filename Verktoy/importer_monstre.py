@@ -26,6 +26,8 @@ LYSER = {
     "MotherLantern": ("saturate((T.b - 0.45) * 4.0) * saturate((T.b - T.g * 1.7) * 4.0)", 2.5),
 }
 
+# Hvor mye den mørke fargen løftes. Skitter er liten og må synes midt i flokken.
+LOFT = {"Skitter": 2.4}
 # Lengden i spillet, i cm. Meshy lager modellene like store og med origo i midten, og de ser mot +Y når de er importert.
 LENGDE = {"Skitter": 88.0, "Thornback": 215.0, "Lancer": 190.0, "Lampwisp": 90.0, "Bellwether": 440.0, "MotherLantern": 300.0}
 # Fra Meshy er de bare et par cm lange, og så små blir de målt unøyaktig.
@@ -87,17 +89,17 @@ def lag_materiale(mappe, navn, tekstur):
     # Elementfargen legges på kroppen. Elfenben og det som lyser, beholder sin egen farge, og det som lyser, blinker ikke.
     farge = custom("float M = %s;\n"
                    "float L = dot(T, float3(0.2126, 0.7152, 0.0722));\n"
-                   "float3 C = saturate(lerp(L.xxx, T, 1.25) * 1.6);\n"
+                   "float3 C = saturate(lerp(L.xxx, T, 1.25) * %.1f);\n"
                    "float3 E = float3(R, G, B);\n"
                    "float Lav = min(R, min(G, B));\n"
                    "float Hoy = max(R, max(G, B));\n"
                    "float Farget = saturate((1.0 - Lav) * 1.5) * (1.0 - saturate((L - 0.3) * 5.0)) * (1.0 - M);\n"
                    "float3 Element = saturate((E - Lav * (Hoy - Lav) / max(Hoy, 0.01)) * (0.4 + 6.0 * L));\n"
-                   "return lerp(lerp(C, Element, Farget * 0.7), 1.0.xxx, saturate(Blink) * (1.0 - M));" % maske, F3,
+                   "return lerp(lerp(C, Element, Farget * 0.7), 1.0.xxx, saturate(Blink) * (1.0 - M));" % (maske, LOFT.get(navn, 1.6)), F3,
                    {k: alt[k] for k in ("T", "R", "G", "B", "Blink")}, 0)
     lys = custom("float M = %s;\nreturn saturate(max(0.35, max(max(M, Glow * 0.5), saturate(Blink))));" % maske, F1,
                  {k: alt[k] for k in ("T", "Glow", "Blink")}, 250)
-    ru = custom("float M = %s;\nreturn 1.0 - saturate(max(0.38, max(M * %.1f, Glow)) / 16.0);" % (maske, styrke), F1,
+    ru = custom("float M = %s;\nreturn 1.0 - saturate(max(0.38, max(M * %.1f * (1.0 + 3.0 * Glow), Glow)) / 16.0);" % (maske, styrke), F1,
                 {k: alt[k] for k in ("T", "Glow")}, 500)
     null = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant, -350, 750)
     for fra, til in ((farge, MP.MP_BASE_COLOR), (lys, MP.MP_METALLIC), (ru, MP.MP_ROUGHNESS), (null, MP.MP_SPECULAR)):
