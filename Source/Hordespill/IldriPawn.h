@@ -12,6 +12,7 @@ class UInputMappingContext;
 class UMaterialInstanceDynamic;
 class USceneComponent;
 class UStaticMesh;
+struct FHordeCharacter;
 
 /** Spilleren: WASD, kamera skraatt ovenfra, plassholderfigur, liv. */
 UCLASS()
@@ -41,6 +42,10 @@ public:
 	void SetAutopilot(bool bEnabled) { bAutopilot = bEnabled; }
 	void SetInvulnerable(bool bEnabled) { bInvulnerable = bEnabled; }
 
+	/** Bytter figuren som vises. bSimple tvinger fram den enkle reservefiguren, som ellers bare brukes naar modellene mangler. */
+	void ShowCharacter(const FHordeCharacter& Character, bool bSimple);
+	bool IsShowingSimple() const { return FigureRoot != nullptr; }
+
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
@@ -64,6 +69,7 @@ private:
 
 	/** Bygger figuren paa nytt hvis en annen er valgt. */
 	void ShowSelected();
+	void ClearFigure();
 	void BuildFigure();
 	USceneComponent* AddPivot(USceneComponent* Parent, const FVector& Offset);
 	/** Size er ferdig stoerrelse i cm. Paint er indeks i Paints. */

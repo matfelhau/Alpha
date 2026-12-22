@@ -123,26 +123,38 @@ void AIldriPawn::ShowSelected()
 {
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	if (!Selection || (ShownId == Selection->GetSelected().Id && (Figure || FigureRoot))) { return; }
-	const FHordeCharacter& Character = Selection->GetSelected();
+	ShowCharacter(Selection->GetSelected(), FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")));
+}
+
+void AIldriPawn::ShowCharacter(const FHordeCharacter& Character, bool bSimple)
+{
 	ShownId = Character.Id;
-	if (Figure)
-	{
-		// Kropp, haar og vaapen er egne komponenter og forsvinner ikke av seg selv.
-		TArray<USceneComponent*> Parts;
-		Figure->GetChildrenComponents(true, Parts);
-		for (USceneComponent* Part : Parts) { Part->DestroyComponent(); }
-		Figure->DestroyComponent();
-		Figure = nullptr;
-	}
-	if (FigureRoot) { return; }
+	ClearFigure();
 	Figure = NewObject<UIldriFigure>(this);
 	Figure->SetupAttachment(Capsule);
 	Figure->SetRelativeLocation(FVector(0.0, 0.0, -IldriPawnPriv::HalfHeight));
 	Figure->RegisterComponent();
-	if (!FParse::Param(FCommandLine::Get(), TEXT("HordeEnkelFigur")) && Figure->Build(Character)) { return; }
-	Figure->DestroyComponent();
-	Figure = nullptr;
+	if (!bSimple && Figure->Build(Character)) { return; }
+	ClearFigure();
 	BuildFigure();
+}
+
+void AIldriPawn::ClearFigure()
+{
+	// Kropp, haar, vaapen og ledd er egne komponenter og forsvinner ikke av seg selv.
+	for (USceneComponent* Root : { static_cast<USceneComponent*>(Figure.Get()), FigureRoot.Get() })
+	{
+		if (!Root) { continue; }
+		TArray<USceneComponent*> Parts;
+		Root->GetChildrenComponents(true, Parts);
+		for (USceneComponent* Part : Parts) { Part->DestroyComponent(); }
+		Root->DestroyComponent();
+	}
+	Figure = nullptr;
+	FigureRoot = BodyPivot = HeadPivot = LeftLeg = RightLeg = LeftArm = RightArm = FlamePivot = LanternPivot = nullptr;
+	TailPivots.Reset();
+	CapePivots.Reset();
+	Paints.Reset();
 }
 
 void AIldriPawn::ResetForRun()
