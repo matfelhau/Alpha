@@ -13,6 +13,7 @@
 #include "MenyVersjoner.h"
 #include "RundeBygg.h"
 #include "RundeGraf.h"
+#include "Rekordtid.h"
 #include "RundeResultat.h"
 #include "RundeTegning.h"
 #include "SInnstillingSide.h"
@@ -21,6 +22,7 @@
 #include "SMenyKortvalg.h"
 #include "SMenyTegning.h"
 #include "STalentSide.h"
+#include "Tegn.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -116,7 +118,7 @@ namespace
 		constexpr float Left = 100.f;
 		RundeTegning::Put(Pen, GameText::Defeat, Heading(78.f, 40), Left - 2.f, 118.f, RundeTegning::EAlign::Left, Cream());
 		DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left + 6.f, 201.f), 8.f, Gold(Pen.Fade));
-		DrawGradient(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left + 22.f, 200.f), FVector2f(1030.f, 1.5f), Gold(0.9f * Pen.Fade), Gold(0.f), true);
+		DrawGradient(Pen.Out, Pen.Layer + 2, Pen.Geometry, FVector2f(Left + 22.f, 200.f), FVector2f(1078.f, 1.5f), Gold(0.9f * Pen.Fade), Gold(0.f), true);
 	}
 
 	void DrawResult(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade, const FRundeResultat& Result)
@@ -128,18 +130,10 @@ namespace
 		// Moerkt bak tallene, og aapent rundt figuren.
 		constexpr float Solid = 1080.f;
 		constexpr float Soft = 380.f;
-		DrawBox(Out, Layer, Geometry, FVector2f::ZeroVector, FVector2f(Solid, Size.Y), Ink(0.88f * Fade));
-		DrawGradient(Out, Layer, Geometry, FVector2f(Solid, 0.f), FVector2f(Soft, Size.Y), Ink(0.88f * Fade), Ink(0.2f * Fade), true);
-		DrawBox(Out, Layer, Geometry, FVector2f(Solid + Soft, 0.f), FVector2f(FMath::Max(0.f, Size.X - Solid - Soft), Size.Y), Ink(0.2f * Fade));
+		DrawBox(Out, Layer, Geometry, FVector2f::ZeroVector, FVector2f(Solid, Size.Y), Ink(0.92f * Fade));
+		DrawGradient(Out, Layer, Geometry, FVector2f(Solid, 0.f), FVector2f(Soft, Size.Y), Ink(0.92f * Fade), Ink(0.1f * Fade), true);
+		DrawBox(Out, Layer, Geometry, FVector2f(Solid + Soft, 0.f), FVector2f(FMath::Max(0.f, Size.X - Solid - Soft), Size.Y), Ink(0.1f * Fade));
 		DrawGradient(Out, Layer + 1, Geometry, FVector2f(0.f, Size.Y - 280.f), FVector2f(Size.X, 280.f), Ink(0.f), Ink(0.7f * Fade), false);
-		// Gullrammen: bare hjoernene paa hver side, saa den ikke gaar over figuren.
-		const float Middle = Size.X * 0.81f;
-		for (const float Side : { -1.f, 1.f })
-		{
-			Stroke(Pen, { FVector2f(Middle + Side * 190.f, 340.f), FVector2f(Middle + Side * 310.f, 510.f), FVector2f(Middle + Side * 190.f, 680.f) }, Gold(0.5f * Fade), 1.5f);
-			Stroke(Pen, { FVector2f(Middle + Side * 190.f, 382.f), FVector2f(Middle + Side * 280.f, 510.f), FVector2f(Middle + Side * 190.f, 638.f) }, Gold(0.22f * Fade), 1.5f);
-		}
-
 		constexpr float Left = 100.f;
 		DrawResultTitle(Pen);
 
@@ -148,64 +142,79 @@ namespace
 			FString Value;
 			const TCHAR* Label;
 		};
+		// Tiden er det viktigste: stoerst og i gull.
+		float X = Left + Put(Pen, RundeTekst::Clock(Result.Time), Heading(88.f, 0), Left, 280.f, EAlign::Left, Gold());
+		Put(Pen, GameText::Time, Body(17.f), Left + 3.f, 354.f, EAlign::Left, Cream(0.78f));
 		const FNumber Numbers[] = {
-			{ RundeTekst::Clock(Result.Time), GameText::Time },
 			{ FString::FromInt(Result.Level), GameText::Level },
 			{ RundeTekst::Grouped(Result.Kills), GameText::Kills },
 			{ RundeTekst::Grouped(Result.BestStreak), GameText::BestStreak } };
-		float X = Left;
+		// Med en rekord aa maale mot staar avstanden til hoeyre, og bossene paa linja under. Da maa resten vaere mindre.
+		const bool bLine = Result.BestTime > 0.f;
+		const bool bTight = bLine || Result.Bosses.Num() > 0;
+		const float Gap = bTight ? 32.f : 46.f;
 		for (const FNumber& Number : Numbers)
 		{
-			const float Wide = Put(Pen, Number.Value, Heading(60.f, 0), X, 280.f, EAlign::Left, Cream());
-			Put(Pen, Number.Label, Body(16.5f), X + 2.f, 344.f, EAlign::Left, Cream(0.78f));
-			X += FMath::Max(Wide, 90.f) + 76.f;
+			DrawBox(Out, Layer + 2, Geometry, FVector2f(X + Gap, 246.f), FVector2f(1.5f, 118.f), Gold(0.35f * Fade));
+			X += 2.f * Gap;
+			const float Wide = Put(Pen, Number.Value, Heading(bTight ? 40.f : 58.f, 0), X, bTight ? 302.f : 294.f, EAlign::Left, Cream());
+			X += FMath::Max(Wide, 3.f + Put(Pen, Number.Label, Body(17.f), X + 3.f, 354.f, EAlign::Left, Cream(0.78f)));
 		}
-		if (Result.Bosses.Num() > 0)
+		if (bLine) { Rekordtid::Draw(Pen, FVector2f(Left, 398.f), 1100.f, Result.Time, Result.BestTime, Result.Log.GetBosses()); }
+		else if (Result.Bosses.Num() > 0)
 		{
-			DrawBox(Out, Layer + 2, Geometry, FVector2f(X - 20.f, 244.f), FVector2f(1.5f, 108.f), Gold(0.4f * Fade));
+			DrawBox(Out, Layer + 2, Geometry, FVector2f(X + Gap, 246.f), FVector2f(1.5f, 118.f), Gold(0.35f * Fade));
+			X += 2.f * Gap - 9.f;
 			// Det finnes to bosser. Kommer det flere, faar resten ikke plass her.
 			const int32 Rows = FMath::Min(Result.Bosses.Num(), 3);
 			for (int32 Index = 0; Index < Rows; ++Index)
 			{
 				const float Y = 298.f + 36.f * (Index - 0.5f * Rows);
-				DrawIcon(Pen, TEXT("Check"), FVector2f(X + 18.f, Y), 9.f, Gold(Fade), 2.6f);
-				Put(Pen, Result.Bosses[Index], Heading(20.f, 20), X + 40.f, Y, EAlign::Left, Cream());
+				DrawIcon(Pen, TEXT("Check"), FVector2f(X + 9.f, Y), 9.f, Gold(Fade), 2.6f);
+				Put(Pen, Result.Bosses[Index], Heading(20.f, 20), X + 31.f, Y, EAlign::Left, Cream());
 			}
-			Put(Pen, GameText::Defeated, Body(16.5f), X + 40.f, 344.f, EAlign::Left, Gold());
+			Put(Pen, GameText::Defeated, Body(17.f), X + 31.f, 354.f, EAlign::Left, Gold());
 		}
 
-		constexpr float Top = 452.f;
+		constexpr float Top = 474.f;
 		auto Header = [&](const TCHAR* Title, float At, float Y, float Width)
 		{
-			Put(Pen, Title, Heading(21.f, 30), At, Y, EAlign::Left, Gold());
+			Put(Pen, Title, Heading(24.f, 20), At, Y, EAlign::Left, Gold());
 			DrawGradient(Out, Layer + 2, Geometry, FVector2f(At, Y + 28.f), FVector2f(Width, 1.5f), Gold(0.45f * Fade), Gold(0.08f * Fade), true);
 		};
 		const FLinearColor Tint = MenyFigurer::GetTint(Result.Element);
 		const bool bKnown = Result.Death.Hits.Num() > 0;
 		if (bKnown)
 		{
-			Header(GameText::WhatGotYou, Left, Top, 588.f);
+			Header(GameText::WhatGotYou, Left, Top, 600.f);
 			DrawDeath(Pen, Result.Death, Left, Top);
 		}
 		const float Low = bKnown ? Top + 206.f : Top;
 		if (Result.Powerups.Num() > 0)
 		{
-			// Sju powerups er flest, og de skal ha luft til skaden ved siden av.
-			Header(GameText::Powerups, Left, Low, 588.f);
+			Header(GameText::Powerups, Left, Low, 600.f);
+			// Store naar det er faa, og alle paa en rad naar det er mange.
+			const float Step = FMath::Min(118.f, 600.f / Result.Powerups.Num());
+			const float Radius = FMath::Min(45.f, 0.43f * Step);
+			const float Letters = FMath::Clamp(Step / 7.4f, 9.f, 15.5f);
 			for (int32 Index = 0; Index < Result.Powerups.Num(); ++Index)
 			{
 				const FRundePowerup& Powerup = Result.Powerups[Index];
-				const float At = Left + 36.f + 86.f * Index;
-				DrawUpgrade(Out, Layer + 2, Geometry, FVector2f(At, Low + 80.f), 36.f, Powerup.Icon, (Powerup.bElement ? Tint : Gold()).CopyWithNewOpacity(Fade), Powerup.bMaxed ? 1.f : 0.f);
-				Put(Pen, Powerup.Name, Body(13.5f), At, Low + 138.f, EAlign::Center, Cream());
-				Put(Pen, FString::FromInt(Powerup.Level), Body(19.5f, EWeight::SemiBold), At, Low + 166.f, EAlign::Center, Gold());
+				const float At = Left + FMath::Max(Radius, 0.41f * Step) + Step * Index;
+				DrawUpgrade(Out, Layer + 2, Geometry, FVector2f(At, Low + 80.f), Radius, Powerup.Icon, (Powerup.bElement ? Tint : Gold()).CopyWithNewOpacity(Fade), Powerup.bMaxed ? 1.f : 0.f);
+				Put(Pen, Powerup.Name, Body(Letters), At, Low + 142.f, EAlign::Center, Cream());
+				Put(Pen, FString::FromInt(Powerup.Level), Body(20.f, EWeight::SemiBold), At, Low + 169.f, EAlign::Center, Gold());
 			}
 		}
 		if (Result.Damage.Num() > 0)
 		{
 			// Er det ingenting til venstre, rykker skaden dit.
 			const float At = bKnown || Result.Powerups.Num() > 0 ? 764.f : Left;
-			constexpr float Width = 388.f;
+			constexpr float Width = 436.f;
+			// Alt skal ende over Starlight og valgene.
+			const float Step = FMath::Min(76.f, 336.f / Result.Damage.Num());
+			const float Thick = Step > 60.f ? 8.f : 6.f;
+			const float Letters = Step > 60.f ? 18.f : 15.5f;
 			Header(GameText::Damage, At, Top, Width);
 			double Total = 0.0;
 			for (const FRundeAndel& Share : Result.Damage) { Total += Share.Amount; }
@@ -213,12 +222,12 @@ namespace
 			for (int32 Index = 0; Index < Result.Damage.Num(); ++Index)
 			{
 				const FRundeAndel& Share = Result.Damage[Index];
-				const float Y = Top + 60.f + 56.f * Index;
-				Put(Pen, Share.Name, Body(15.f), At, Y, EAlign::Left, Cream());
-				Put(Pen, RundeTekst::Grouped(FMath::RoundToInt32(Share.Amount)), Body(15.f, EWeight::SemiBold), At + Width - 68.f, Y, EAlign::Right, Cream());
-				Put(Pen, GameText::Percent(Share.Percent), Body(15.f), At + Width, Y, EAlign::Right, Cream(0.78f));
-				DrawBox(Out, Layer + 2, Geometry, FVector2f(At, Y + 18.f), FVector2f(Width, 4.f), Gold(0.16f * Fade));
-				DrawBox(Out, Layer + 3, Geometry, FVector2f(At, Y + 18.f), FVector2f(Width * Share.Percent / 100.f, 4.f), Tint.CopyWithNewOpacity(Fade));
+				const float Y = Top + 62.f + Step * Index;
+				Put(Pen, Share.Name, Body(Letters), At, Y, EAlign::Left, Cream());
+				Put(Pen, RundeTekst::Grouped(FMath::RoundToInt32(Share.Amount)), Body(Letters + 3.f, EWeight::SemiBold), At + Width - 72.f, Y, EAlign::Right, Cream());
+				Put(Pen, GameText::Percent(Share.Percent), Body(Letters - 1.f), At + Width, Y, EAlign::Right, Cream(0.78f));
+				DrawBox(Out, Layer + 2, Geometry, FVector2f(At, Y + 22.f), FVector2f(Width, Thick), Cream(0.16f * Fade));
+				DrawGradient(Out, Layer + 3, Geometry, FVector2f(At, Y + 22.f), FVector2f(Width * Share.Percent / 100.f, Thick), Tegn::GetShade(Tint).CopyWithNewOpacity(Fade), Tint.CopyWithNewOpacity(Fade), true);
 			}
 		}
 	}
