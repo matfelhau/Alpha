@@ -43,6 +43,9 @@ namespace ElementLook
 	inline const FColor LeafLight(0xE2, 0xF5, 0x7A);
 	inline const FColor Coral(0xFF, 0x6F, 0x7D);
 
+	inline const FColor Water(0x1E, 0x8C, 0xFF);
+	inline const FColor Foam(0xD2, 0xF6, 0xFF);
+
 	inline FVector Around(double Angle, double Radius, double Z) { return FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, Z); }
 	/** En kjegle som peker oppover, med toppen Lean radianer bort fra midten i retningen Angle. */
 	inline FQuat LeanOut(double Angle, double Lean) { return FQuat(FVector(-FMath::Sin(Angle), FMath::Cos(Angle), 0.0), Lean); }

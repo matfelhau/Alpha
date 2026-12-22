@@ -44,6 +44,10 @@ namespace AbilityLook
 			Outer = FLinearColor(ElementLook::Leaf);
 			Inner = FLinearColor(ElementLook::Coral);
 			break;
+		case EHordeEffect::Soaked:
+			Outer = FLinearColor(ElementLook::Water);
+			Inner = FLinearColor(ElementLook::Foam);
+			break;
 		default:
 			Outer = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
 			Inner = FLinearColor(Hordespill::Yellow);
@@ -253,6 +257,15 @@ void AAbilityManager::PushGrowth(const FVector& Ground, double Tall, double Seed
 		Cones.Push(Ground + FVector(0.0, 0.0, Tall * 0.4), FVector(17.0, 17.0, Tall * 0.8), LeanOut(Seed * 2.4, 0.3 + 0.08 * FMath::Sin(Clock * 3.0 + Seed)), Outer, 0.7f);
 		Balls.Push(Ground + Around(Seed * 2.4, Tall * 0.24, Tall * 0.78), FVector(26.0), FQuat::Identity, Inner, 1.1f);
 		break;
+	case EHordeEffect::Soaked:
+	{
+		// Vannsoeyler som spruter opp og faller, med en draape som slipper toppen.
+		const double Jump = FMath::Abs(FMath::Sin(Clock * 5.0 + Seed * 2.3));
+		const double High = Tall * (0.35 + 0.65 * Jump);
+		Cones.Push(Ground + FVector(0.0, 0.0, High * 0.5), FVector(26.0, 26.0, High), LeanOut(Seed * 2.4, 0.12), Outer, 1.1f);
+		Balls.Push(Ground + Around(Seed * 2.4, 9.0, High + 9.0), FVector(17.0, 17.0, 23.0), FQuat::Identity, Inner, 1.3f);
+		break;
+	}
 	default:
 	{
 		const double Flicker = 1.0 + 0.3 * FMath::Sin(Clock * 18.0 + Seed * 4.0);

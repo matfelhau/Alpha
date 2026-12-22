@@ -114,13 +114,14 @@ void AHordeManager::BeginPlay()
 	// -HordeBlanding: den faste bestanden fra -HordeBench faar med alle monstrene.
 	bMixedPopulation = FParse::Param(FCommandLine::Get(), TEXT("HordeBlanding"));
 
-	// -HordeEffekt=Burning, Resonance eller Rooted gir alle treff den effekten. -HordeEffektAlle legger den paa hele horden, til ytelsestest.
+	// -HordeEffekt=Burning, Resonance, Rooted eller Soaked gir alle treff den effekten. -HordeEffektAlle legger den paa hele horden, til ytelsestest.
 	FString Forced;
 	if (FParse::Value(FCommandLine::Get(), TEXT("HordeEffekt="), Forced))
 	{
 		if (Forced == TEXT("Burning")) { ForcedEffect = EHordeEffect::Burning; }
 		else if (Forced == TEXT("Resonance")) { ForcedEffect = EHordeEffect::Resonance; }
 		else if (Forced == TEXT("Rooted")) { ForcedEffect = EHordeEffect::Rooted; }
+		else if (Forced == TEXT("Soaked")) { ForcedEffect = EHordeEffect::Soaked; }
 	}
 	bEffectOnAll = FParse::Param(FCommandLine::Get(), TEXT("HordeEffektAlle"));
 	Effects = GetWorld()->SpawnActor<AEffectManager>();
@@ -530,7 +531,8 @@ void AHordeManager::WriteSlot(EHordeKind Kind, int32 Slot, const FMonsterPose& P
 void AHordeManager::SetTint(EHordeKind Kind, int32 Slot, const FHordeEffects& On, float Charge)
 {
 	const int32 Charged = FMath::RoundToInt(Charge * 15.f);
-	const uint16 Tint = static_cast<uint16>((On.Burn > 0.f ? 1 : 0) | (On.Root > 0.f ? 2 : 0) | On.Charges << 2 | Charged << 8);
+	const FShownEffects Shown(On);
+	const uint16 Tint = static_cast<uint16>(Shown.GetKey() | Charged << 8);
 	if (SentTint[Slot] == Tint) { return; }
 	SentTint[Slot] = Tint;
 
@@ -544,7 +546,7 @@ void AHordeManager::SetTint(EHordeKind Kind, int32 Slot, const FHordeEffects& On
 		Base = FMath::Lerp(FLinearColor(BodyLook.ColorA), FLinearColor(BodyLook.ColorB), HordeMix(Local));
 	}
 	float Glow = 0.f;
-	const FLinearColor Color = AEffectManager::TintBody(Base, On.Burn > 0.f, On.Charges, On.Root > 0.f, Glow);
+	const FLinearColor Color = AEffectManager::TintBody(Base, Shown, Glow);
 	FPart& Body = Look.Parts[0];
 	const float Data[Hordespill::ToonCustomDataFloats] = { Color.R, Color.G, Color.B, SentFlash[Slot] / 255.f, Glow + Body.ChargeGlow * Charged / 15.f };
 	for (int32 Copy = 0; Copy < Body.PerSlot; ++Copy) { Body.Mesh->SetCustomData(Local * Body.PerSlot + Copy, MakeArrayView(Data), false); }

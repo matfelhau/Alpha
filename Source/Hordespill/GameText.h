@@ -74,6 +74,7 @@ namespace GameText
 	inline const TCHAR* const Burning = TEXT("Burning");
 	inline const TCHAR* const Resonance = TEXT("Resonance");
 	inline const TCHAR* const Rooted = TEXT("Rooted");
+	inline const TCHAR* const Soaked = TEXT("Soaked");
 	inline FString Percent(int32 Number) { return FString::Printf(TEXT("%d%%"), Number); }
 	inline FString Times(const FString& Name, int32 Count) { return FString::Printf(TEXT("%s \u00D7%d"), *Name, Count); }
 
@@ -229,6 +230,8 @@ namespace GameText
 	inline FString PotencySoundText(int32 Percent) { return FString::Printf(TEXT("Resonance shockwaves deal %d%% more damage."), Percent); }
 	inline const TCHAR* const PotencyBloom = TEXT("Deep Roots");
 	inline FString PotencyBloomText(int32 Percent) { return FString::Printf(TEXT("Roots hold enemies %d%% longer."), Percent); }
+	inline const TCHAR* const PotencyWater = TEXT("Undertow");
+	inline FString PotencyWaterText(int32 Percent) { return FString::Printf(TEXT("Soaked slows and pushes enemies %d%% more."), Percent); }
 	inline const TCHAR* const Mend = TEXT("Mend");
 	inline FString MendText(int32 Percent) { return FString::Printf(TEXT("Restore %d%% of your health."), Percent); }
 

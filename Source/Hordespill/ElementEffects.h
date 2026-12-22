@@ -12,6 +12,8 @@ enum class EHordeEffect : uint8
 	Burning,
 	Resonance,
 	Rooted,
+	/** Reglene staar i SoakedRules.h. */
+	Soaked,
 };
 
 /** Alle tallene for effektene. En vanlig fiende har 20 HP. */
@@ -48,9 +50,25 @@ struct FHordeEffects
 	/** Hvor lenge den har vaert holdt fast denne gangen. */
 	float RootAge = 0.f;
 	float RootGuard = 0.f;
+	float Soak = 0.f;
 	/** Til sporet kan skade igjen. Litt under null er resten som trekkes fra neste gang, saa takten holder ved alle bildefrekvenser. */
 	float TrailGuard = 0.f;
 	int32 Charges = 0;
+};
+
+/** Det som synes paa kroppen. */
+struct FShownEffects
+{
+	FShownEffects() = default;
+	explicit FShownEffects(const FHordeEffects& On) : bBurning(On.Burn > 0.f), bRooted(On.Root > 0.f), bSoaked(On.Soak > 0.f), Charges(On.Charges) {}
+
+	bool bBurning = false;
+	bool bRooted = false;
+	bool bSoaked = false;
+	int32 Charges = 0;
+	bool IsAny() const { return bBurning || bRooted || bSoaked || Charges > 0; }
+	/** Eget tall for hver blanding, i de aatte nederste bitene. */
+	uint8 GetKey() const { return static_cast<uint8>((bBurning ? 1 : 0) | (bRooted ? 2 : 0) | Charges << 2 | (bSoaked ? 32 : 0)); }
 };
 
 /** En sjokkboelge fra Resonance. Strength er 1 ved full ladning. */

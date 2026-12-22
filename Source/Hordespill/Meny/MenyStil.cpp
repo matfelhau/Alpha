@@ -105,6 +105,18 @@ void MenyStil::DrawElement(FSlateWindowElementList& Out, int32 Layer, const FGeo
 			Points.Add(At(FMath::Sin(Angle) * Reach, -FMath::Cos(Angle) * Reach));
 		}
 	}
+	else if (Element == TEXT("Water"))
+	{
+		// Draape med spiss topp, og et gjenskinn i siden.
+		constexpr int32 Steps = 40;
+		for (int32 Step = 0; Step <= Steps; ++Step)
+		{
+			const float Angle = UE_TWO_PI * Step / Steps;
+			const float Y = -FMath::Cos(Angle);
+			Points.Add(At(FMath::Sin(Angle) * (1.f + Y) * 0.6f, Y * 1.1f));
+		}
+		Lines(Out, Layer + 1, Geometry, { At(-0.42f, 0.4f), At(-0.32f, 0.68f), At(-0.06f, 0.82f) }, Tint, Thick * 0.8f);
+	}
 	else
 	{
 		// Flamme: draape med en tunge inni.

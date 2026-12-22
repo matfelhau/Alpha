@@ -15,6 +15,8 @@ namespace EffectLook
 	const FColor Leaf(0xA8, 0xE0, 0x3C);
 	const FColor LeafLight(0xE2, 0xF5, 0x7A);
 	const FColor Coral(0xFF, 0x6F, 0x7D);
+	const FColor Water(0x1E, 0x8C, 0xFF);
+	const FColor Foam(0xD2, 0xF6, 0xFF);
 
 	constexpr int32 MaxWaves = 16;
 	constexpr int32 WaveParts = 36;
@@ -117,23 +119,29 @@ void AEffectManager::Update(float DeltaSeconds, const FHordeSim& Horde)
 	}
 }
 
-FLinearColor AEffectManager::TintBody(const FLinearColor& Base, bool bBurning, int32 Charges, bool bRooted, float& OutGlow)
+FLinearColor AEffectManager::TintBody(const FLinearColor& Base, const FShownEffects& On, float& OutGlow)
 {
 	FLinearColor Color = Base;
 	OutGlow = 0.f;
-	if (bRooted)
+	if (On.bSoaked)
+	{
+		// Vaat glans, ikke heldekkende, saa man fortsatt ser hvilken fiende det er.
+		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Water), 0.55f);
+		OutGlow = 0.3f;
+	}
+	if (On.bRooted)
 	{
 		// Lys og gulhvit, for groent forsvinner mot gresset.
 		Color = FMath::Lerp(Color, FMath::Lerp(FLinearColor(EffectLook::LeafLight), FLinearColor(Hordespill::Cream), 0.5f), 0.7f);
 		OutGlow = 0.3f;
 	}
-	if (Charges > 0)
+	if (On.Charges > 0)
 	{
-		const float Loaded = static_cast<float>(Charges) / ElementEffects::MaxCharges;
+		const float Loaded = static_cast<float>(On.Charges) / ElementEffects::MaxCharges;
 		Color = FMath::Lerp(Color, FLinearColor(EffectLook::Pink), 0.45f + 0.45f * Loaded);
 		OutGlow = FMath::Max(OutGlow, 0.25f + 0.75f * Loaded);
 	}
-	if (bBurning)
+	if (On.bBurning)
 	{
 		Color = FMath::Lerp(Color, FLinearColor(Hordespill::Red), 0.7f);
 		OutGlow = FMath::Max(OutGlow, 0.5f);
@@ -152,15 +160,18 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 	const FLinearColor CreamColor(Hordespill::Cream);
 	const FLinearColor PinkColor(Pink);
 	const FLinearColor LemonColor(Lemon);
+	const FLinearColor WaterColor(Water);
+	const FLinearColor FoamColor(Foam);
 	const bool bMany = Horde.GetAliveCount() > ManyEnemies;
 	const int32 Flames = bMany ? 1 : 3;
 	const int32 Vines = bMany ? 3 : 6;
+	const int32 Drops = bMany ? 2 : 5;
 
 	for (int32 Index = 0; Index < Horde.Num(); ++Index)
 	{
 		if (!Horde.IsAlive(Index)) { continue; }
 		const FHordeEffects& On = Horde.GetEffects(Index);
-		if (On.Burn <= 0.f && On.Charges == 0 && On.Root <= 0.f) { continue; }
+		if (!FShownEffects(On).IsAny()) { continue; }
 
 		const FHordeEnemyState& State = Horde.GetState(Index);
 		const FVector2f& Flat = Horde.GetPosition(Index);
@@ -197,6 +208,19 @@ void AEffectManager::DrawEnemies(const FHordeSim& Horde)
 				const double Angle = Clock * 4.0 + UE_DOUBLE_TWO_PI * Charge / (ElementEffects::MaxCharges - 1);
 				const double Beat = 1.0 + 0.2 * FMath::Sin(Clock * 14.0 + Charge);
 				Push(Balls, Ground + Around(Angle, 21.0 * PartSize, 88.0 * Height), FVector(25.0 * PartSize * Beat), FQuat::Identity, Charge % 2 == 0 ? PinkColor : LemonColor, 2.0f);
+			}
+		}
+		if (On.Soak > 0.f)
+		{
+			// Draaper som renner nedover kroppen. De blir faerre mot slutten, saa man ser at den toerker.
+			const double Wet = FMath::Min(1.f, On.Soak / 1.f);
+			const int32 AllDrops = More > 1 ? 5 * More : Drops;
+			for (int32 Drop = 0; Drop < AllDrops; ++Drop)
+			{
+				const double Angle = Phase + UE_DOUBLE_TWO_PI * Drop / AllDrops;
+				const double Fall = FMath::Frac(Clock * 1.1 + Phase + Drop * 0.37);
+				const double Thick = 19.0 * PartSize * Wet * (1.0 - 0.6 * Fall);
+				Push(Balls, Ground + Around(Angle, (34.0 + 14.0 * Fall) * Size, (86.0 - 78.0 * Fall) * Height), FVector(Thick, Thick, Thick * 1.7), FQuat::Identity, Drop % 2 == 0 ? FoamColor : WaterColor, 1.4f);
 			}
 		}
 		if (On.Root > 0.f)

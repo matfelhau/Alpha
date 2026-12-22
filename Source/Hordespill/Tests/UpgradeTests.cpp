@@ -157,7 +157,8 @@ bool FUpgradeCardTest::RunTest(const FString&)
 	const FString Fire = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Fire, 0).Text;
 	const FString Sound = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Sound, 0).Text;
 	const FString Bloom = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Bloom, 0).Text;
-	TestTrue(TEXT("Hvert element har sin tekst"), Fire.Contains(TEXT("Burning")) && Sound.Contains(TEXT("Resonance")) && Bloom.Contains(TEXT("Roots")));
+	const FString Water = UHordeUpgrades::MakeCard(EHordeUpgrade::Potency, EHordeElement::Water, 0).Text;
+	TestTrue(TEXT("Hvert element har sin tekst"), Fire.Contains(TEXT("Burning")) && Sound.Contains(TEXT("Resonance")) && Bloom.Contains(TEXT("Roots")) && Water.Contains(TEXT("Soaked")));
 	return true;
 }
 
