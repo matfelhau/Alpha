@@ -183,6 +183,7 @@ bool FWeaponRuleTest::RunTest(const FString&)
 		TestEqual(TEXT("fritt valg gir alle"), Free->GetWeaponsFor(Character.Id).Num(), Roster.GetWeapons().Num() + 3);
 	}
 	TestTrue(TEXT("spillet bruker egen type"), Roster.bWeaponsByType);
+	TestFalse(TEXT("vaapen vises ikke paa figurene"), Roster.bShowWeapons);
 	TestEqual(TEXT("ukjent figur faar ingen"), Free->GetWeaponsFor(TEXT("finnes-ikke")).Num(), 0);
 	return true;
 }

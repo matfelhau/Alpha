@@ -417,6 +417,7 @@ void UIldriFigure::SetWeapon(const FHordeWeapon* Choice)
 	// -HordeVaapen=last-harvest proever et vaapen paa figuren, -HordeUtenVaapen viser bare figuren.
 	FString Forced;
 	if (FParse::Value(FCommandLine::Get(), TEXT("HordeVaapen="), Forced)) { Choice = UHordeRoster::Get().FindWeapon(FName(*Forced)); }
+	else if (!UHordeRoster::Get().bShowWeapons) { return; }
 	if (!Choice || MountBone.IsNone() || !UHordeRoster::HasWeaponModel(*Choice) || FParse::Param(FCommandLine::Get(), TEXT("HordeUtenVaapen"))) { return; }
 	UStaticMesh* Mesh = LoadAsset<UStaticMesh>(Choice->Model);
 	if (!Mesh) { return; }

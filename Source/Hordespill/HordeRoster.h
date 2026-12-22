@@ -168,6 +168,8 @@ public:
 
 	/** true: figurene bruker bare vaapen av egen type. false: alle bruker alt. */
 	UPROPERTY(Config) bool bWeaponsByType = true;
+	/** false: vaapnene gir bare virkninger og vises ikke i haanden. */
+	UPROPERTY(Config) bool bShowWeapons = false;
 
 private:
 	friend struct FRosterTestAccess;
