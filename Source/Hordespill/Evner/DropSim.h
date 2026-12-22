@@ -32,8 +32,8 @@ public:
 
 	/** Sammen med FBeatClock::Reset. */
 	void Reset();
-	/** Doemmer trykket mot det naermeste slaget. */
-	EDropPress Press(const FBeatClock& Clock);
+	/** Doemmer trykket mot det naermeste slaget. Det kan ha kommet naar som helst i bildet, saa hele DeltaSeconds trekkes fra. */
+	EDropPress Press(const FBeatClock& Clock, float DeltaSeconds = 0.f);
 	/** En gang per bilde, etter trykkene. Bryter kjeden naar et slag gikk forbi uten trykk. true i bildet den brytes. */
 	bool Step(float DeltaSeconds, const FBeatClock& Clock);
 

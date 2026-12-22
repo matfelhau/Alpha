@@ -157,4 +157,23 @@ bool FEncoreTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDropHitchTest, "Hordespill.Drop.TaalerEtTregtBilde", DropTest::Flags)
+bool FDropHitchTest::RunTest(const FString&)
+{
+	FBeatClock Clock;
+	FDropSim Drop;
+	auto Frame = [&](float Seconds, bool bPress)
+	{
+		Clock.Advance(Seconds);
+		const EDropPress Answer = bPress ? Drop.Press(Clock, Seconds) : EDropPress::Again;
+		Drop.Step(Seconds, Clock);
+		return Answer;
+	};
+	Frame(Clock.GetBeatLength() - 0.05f, false);
+	TestTrue(TEXT("Slaget og trykket kom i samme trege bilde"), Frame(0.25f, true) == EDropPress::Hit);
+	TestEqual(TEXT("Kjeden holder"), Drop.GetChain(), 1);
+	TestTrue(TEXT("Like etter, i et vanlig bilde, er det samme slag"), Frame(0.016f, true) != EDropPress::Hit);
+	return true;
+}
+
 #endif

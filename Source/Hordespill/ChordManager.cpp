@@ -77,7 +77,7 @@ void AChordManager::PressDrop()
 {
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (!GameMode) { return; }
-	switch (Drop.Press(GameMode->GetBeat()))
+	switch (Drop.Press(GameMode->GetBeat(), GetWorld()->GetDeltaSeconds()))
 	{
 	case EDropPress::Hit:
 		HitFlash = 1.f;
