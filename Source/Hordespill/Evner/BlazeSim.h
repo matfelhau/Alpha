@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Templates/Function.h"
 
-/** Alle tallene til Wildfire Dash, Q-evnen til Ronja (id tamsin). */
+/** Alle tallene til Wildfire Dash, Q-evnen til Tamsin. */
 struct FDashSettings
 {
 	float Cooldown = 6.f;
@@ -14,7 +14,7 @@ struct FDashSettings
 	float Damage = 8.f;
 };
 
-/** Alle tallene til Flashpoint, E-evnen til Ronja (id tamsin). */
+/** Alle tallene til Flashpoint, E-evnen til Tamsin. */
 struct FFlashpointSettings
 {
 	float Cooldown = 10.f;

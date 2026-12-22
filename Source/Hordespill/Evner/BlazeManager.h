@@ -7,7 +7,7 @@
 #include "GameFramework/Actor.h"
 #include "BlazeManager.generated.h"
 
-/** Wildfire Dash og Flashpoint, evnene til Ronja (id tamsin). Utloeses av AAbilityManager. AIldriPawn flytter henne i rushet. */
+/** Wildfire Dash og Flashpoint, evnene til Tamsin. Utloeses av AAbilityManager. AIldriPawn flytter henne i rushet. */
 UCLASS()
 class HORDESPILL_API ABlazeManager : public AActor
 {
