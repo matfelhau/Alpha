@@ -29,6 +29,8 @@ struct FPickup
 	/** Sekunder den har floeyet mot spilleren, negativ naar den ligger i ro. */
 	float PullTime = -1.f;
 	int32 Value = 1;
+	/** Suges inn av PullAll, uansett hvor langt unna den ligger. */
+	bool bCalled = false;
 	EPickupType Type = EPickupType::Exp;
 };
 
@@ -53,6 +55,11 @@ public:
 	/** bCollect = false: alt ligger i ro, f.eks. etter doeden. Collected faar det som ble plukket opp. AttractFactor ganges med AttractRadius. */
 	void Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool bCollect, TArray<FPickup>& Collected, float AttractFactor = 1.f);
 
+	/** Alt som ligger paa bakken naa, flyr til spilleren. Det som faller etterpaa, blir liggende. Gir hvor mange som kommer. */
+	int32 PullAll();
+	/** Til det siste fra PullAll er framme. */
+	bool IsPullingAll() const { return Called > 0; }
+
 	int32 Num() const { return Items.Num(); }
 	const TArray<FPickup>& GetItems() const { return Items; }
 
@@ -60,6 +67,8 @@ private:
 	TArray<FPickup> Items;
 	FRandomStream Random;
 	int32 MergeCursor = 0;
+	/** Hvor mange som har bCalled. */
+	int32 Called = 0;
 };
 
 /** Erfaring og nivaa i en runde. */

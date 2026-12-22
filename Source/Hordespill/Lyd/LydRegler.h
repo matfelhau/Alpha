@@ -24,6 +24,7 @@ enum class ELyd : uint8
 	HitTime,
 	HitGravity,
 	HitMagnetism,
+	HitInk,
 	EnemyDie,
 	Shockwave,
 	/** Ekkoet fra Time slaar. */
@@ -68,6 +69,9 @@ enum class ELyd : uint8
 	Nightfall,
 	BorrowedTime,
 	Midnight,
+	LongStroke,
+	SecondDraft,
+	FinalPage,
 	BossWarning,
 	BossDown,
 	MenuMove,

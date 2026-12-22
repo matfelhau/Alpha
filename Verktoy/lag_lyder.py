@@ -721,6 +721,40 @@ def midnight(v):
     return rom(varm(legg((0, inn, 0.8), (0.5, slag, 1), (0.8, klokke(A4, 1.6, 0.4), 0.10)), 1.2), 0.85, 0.4, 5000)
 
 
+# --- Frida, Ink ---
+
+@lyd(3, -17)
+def long_stroke(v):
+    # En bred pensel som drar over tykt papir.
+    d = 0.5
+    strok = stoy(d, 1500 + 900 * sving(d, 0.4) - 120 * v, 0.7) * sving(d, 0.3, 1.2, 1.8) * (0.75 + 0.25 * filtrer(rng.standard_normal(int(d * SR)), "low", 60) * 8).clip(0.3, 1.3)
+    vaat = stoy(d, 480 + 500 * sving(d, 0.35), 0.6) * sving(d, 0.35, 1.5, 2)
+    return rom(legg((0, strok, 0.8), (0, vaat, 0.9), (0.03, streng((D4, A3, FS4)[v], 0.5, 0.985), 0.35), (0.3, drope(520 + 60 * v), 0.3)), 0.14, 0.18, stereo=False)
+
+
+@lyd(3, -19)
+def hit_ink(v):
+    klask = stoy(0.12, glid(0.12, 1700 - 150 * v, 500), 0.8) * fall(0.12, 0.024, 0.001)
+    return legg((0, klask, 1.5), (0, dunk(230 - 12 * v, 95, 0.13, 0.03, 0.02), 0.7), (0.02, drope(420 + 70 * v, 0.09), 0.35))
+
+
+@lyd(1, -15)
+def second_draft(v):
+    # Alt strekes over og skrives om igjen: en rask strek, og så samme tre toner to ganger.
+    riss = stoy(0.35, glid(0.35, 900, 5200), 0.6) * sving(0.35, 0.6, 1.4, 2)
+    toner = [(0.22 + 0.11 * i + 0.42 * om, streng(f, 1.3, 0.994), (0.6, 0.45)[om]) for om in (0, 1) for i, f in enumerate((D4, A4, FS5))]
+    return rom(legg((0, riss, 0.8), *toner, (0.2, dunk(190, 70, 0.4, 0.1), 0.6), (0.62, stoy(0.3, 2400, 0.6) * sving(0.3, 0.3), 0.4)), 0.45, 0.32, 6000)
+
+
+@lyd(1, -13)
+def final_page(v):
+    # Siden blas om, og punktumet settes.
+    blad = stoy(0.55, 1800 + 3200 * sving(0.55, 0.6), 0.8) * sving(0.55, 0.7, 1.6, 2)
+    slag = legg((0, dunk(180, 38, 1.2, 0.3, 0.06), 1.0), (0, varm(stoy(0.9, glid(0.9, 2600, 260, 0.12), 1.0) * fall(0.9, 0.15, 0.001), 1.8), 0.6))
+    akk = [(0.55, streng(f, 2.4, 0.997), 0.4) for f in (D3, A3, D4, FS4, A4, E5)]
+    return rom(varm(legg((0, blad, 0.7), (0.55, slag, 0.9), *akk, (0.65, draaper(1.0, 22, 380, 900), 0.2)), 1.2), 0.6, 0.35, 5500)
+
+
 def ferdig(x, styrke):
     """Riktig styrke, uten klikk i endene og uten stillhet på slutten."""
     x = np.atleast_2d(x)
