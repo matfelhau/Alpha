@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "FlowerSim.h"
 #include "HordeSim.h"
+#include "InstancePool.h"
 #include "EffectManager.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -32,26 +33,11 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
-	/** Fast pool av en grunnform. Ubrukte har skala 0. */
-	struct FPool
-	{
-		UInstancedStaticMeshComponent* Mesh = nullptr;
-		TArray<FTransform> Transforms;
-		TArray<float> Data;
-		int32 Used = 0;
-		int32 LastUsed = 0;
-	};
-
 	struct FWaveLook
 	{
 		FHordeWave Wave;
 		float Age = 0.f;
 	};
-
-	UInstancedStaticMeshComponent* MakeMesh(const TCHAR* Name);
-	static void SetUp(FPool& Pool, UInstancedStaticMeshComponent* Mesh, const TCHAR* MeshPath, int32 Count);
-	static void Push(FPool& Pool, const FVector& Location, const FVector& Diameter, const FQuat& Rotation, const FLinearColor& Color, float Glow);
-	static void Flush(FPool& Pool);
 
 	void DrawEnemies(const FHordeSim& Horde);
 	void DrawWaves();
@@ -60,8 +46,8 @@ private:
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BallMesh;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ConeMesh;
 
-	FPool Balls;
-	FPool Cones;
+	FInstancePool Balls;
+	FInstancePool Cones;
 	FFlowerSim Flowers;
 	TArray<FWaveLook> Waves;
 	float Clock = 0.f;

@@ -1,0 +1,241 @@
+#include "AbilityManager.h"
+
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SceneComponent.h"
+#include "HordeGameMode.h"
+#include "HordeManager.h"
+#include "HordeRoster.h"
+#include "HordespillTypes.h"
+#include "IldriPawn.h"
+
+namespace AbilityLook
+{
+	const FName TrailName(TEXT("Trail"));
+	const FName BurstName(TEXT("Burst"));
+
+	constexpr float PressMemory = 0.15f;
+	constexpr float BurstTime = 0.42f;
+	constexpr int32 BurstParts = 44;
+	constexpr int32 MaxBursts = 4;
+	constexpr int32 MaxParts = 1200;
+
+	void GetColors(EHordeEffect Effect, FLinearColor& Outer, FLinearColor& Inner)
+	{
+		switch (Effect)
+		{
+		case EHordeEffect::Resonance:
+			Outer = FLinearColor(ElementLook::Pink);
+			Inner = FLinearColor(ElementLook::Lemon);
+			break;
+		case EHordeEffect::Rooted:
+			Outer = FLinearColor(ElementLook::Leaf);
+			Inner = FLinearColor(ElementLook::Coral);
+			break;
+		default:
+			Outer = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
+			Inner = FLinearColor(Hordespill::Yellow);
+			break;
+		}
+	}
+}
+
+AAbilityManager::AAbilityManager()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Rot"));
+	BallMesh = FInstancePool::Make(*this, TEXT("EvneKuler"));
+	ConeMesh = FInstancePool::Make(*this, TEXT("EvneKjegler"));
+}
+
+void AAbilityManager::BeginPlay()
+{
+	Super::BeginPlay();
+	Balls.SetUp(BallMesh, TEXT("/Engine/BasicShapes/Sphere.Sphere"), AbilityLook::MaxParts);
+	Cones.SetUp(ConeMesh, TEXT("/Engine/BasicShapes/Cone.Cone"), AbilityLook::MaxParts);
+}
+
+void AAbilityManager::ResetForRun()
+{
+	Trail.Reset();
+	Bursts.Reset();
+	for (float& Time : Pressed) { Time = 0.f; }
+	// Figuren kan vaere byttet, og velges foerst naar runden er i gang.
+	bSlotsReady = false;
+}
+
+void AAbilityManager::SetUpSlots()
+{
+	bSlotsReady = true;
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	for (int32 Index = 0; Index < NumSlots; ++Index)
+	{
+		FSlot& Slot = Slots[Index];
+		Slot = FSlot();
+		if (!Selection) { continue; }
+		const TArray<FName>& Abilities = Selection->GetSelected().Abilities;
+		const FName Ability = Abilities.IsValidIndex(Index + 1) ? Abilities[Index + 1] : FName();
+		// Evner som ikke er bygget ennaa, vises ikke.
+		if (Ability == AbilityLook::TrailName) { Slot.Cooldown.Length = Trail.GetSettings().Cooldown; }
+		else if (Ability == AbilityLook::BurstName) { Slot.Cooldown.Length = Burst.Cooldown; }
+		else { continue; }
+		Slot.Ability = Ability;
+	}
+}
+
+void AAbilityManager::Press(int32 Slot)
+{
+	if (Slot >= 0 && Slot < NumSlots) { Pressed[Slot] = AbilityLook::PressMemory; }
+}
+
+void AAbilityManager::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
+	AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
+	if (!Ildri || !Horde) { return; }
+	if (!bLinked)
+	{
+		bLinked = true;
+		AddTickPrerequisiteActor(Ildri);
+		AddTickPrerequisiteActor(Horde);
+	}
+	if (!bSlotsReady) { SetUpSlots(); }
+	Clock = FMath::Fmod(Clock + DeltaSeconds, 1000.f);
+
+	const bool bFighting = Ildri->IsAlive() && !GameMode->IsRunOver();
+	if (!bFighting) { Trail.End(); }
+	Trail.Step(DeltaSeconds, FVector2f(FVector2D(Ildri->GetActorLocation())), [&](const FVector2f& Start, const FVector2f& End)
+	{
+		if (!bFighting) { return; }
+		const FTrailSettings& Settings = Trail.GetSettings();
+		Horde->HitTrail(Start, End, Settings.Radius, Settings.Damage, Settings.Interval, TrailEffect);
+	});
+
+	for (int32 Index = 0; Index < NumSlots; ++Index)
+	{
+		FSlot& Slot = Slots[Index];
+		if (!Slot.IsUsed()) { continue; }
+		const bool bWasReady = Slot.Cooldown.IsReady();
+		if (bFighting) { Slot.Cooldown.Step(DeltaSeconds); }
+		Slot.ReadyAge = !bWasReady && Slot.Cooldown.IsReady() ? 0.f : Slot.ReadyAge + DeltaSeconds;
+		// Automatiske kjoeringer bruker alt saa snart det er klart.
+		if (bFighting && (Pressed[Index] > 0.f || Ildri->IsAutopilot()) && Slot.Cooldown.TryUse())
+		{
+			Pressed[Index] = 0.f;
+			Use(Slot.Ability, *Ildri, *Horde);
+		}
+		Pressed[Index] = FMath::Max(0.f, Pressed[Index] - DeltaSeconds);
+	}
+
+	Balls.Begin();
+	Cones.Begin();
+	DrawTrail();
+	DrawBursts();
+	Balls.Flush();
+	Cones.Flush();
+	for (int32 Index = Bursts.Num() - 1; Index >= 0; --Index)
+	{
+		Bursts[Index].Age += DeltaSeconds;
+		if (Bursts[Index].Age >= AbilityLook::BurstTime) { Bursts.RemoveAt(Index, EAllowShrinking::No); }
+	}
+}
+
+void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde)
+{
+	const FVector2f Position(FVector2D(Ildri.GetActorLocation()));
+	const EHordeEffect Effect = EffectFor(Ildri.GetElement());
+	if (Ability == AbilityLook::TrailName)
+	{
+		TrailEffect = Effect;
+		Trail.Begin(Position);
+	}
+	else if (Ability == AbilityLook::BurstName)
+	{
+		const int32 Hits = Horde.HitBurst(Position, Burst.Radius, Burst.Damage, Burst.Bonus, Burst.Knockback, Effect);
+		if (Bursts.Num() >= AbilityLook::MaxBursts) { Bursts.RemoveAt(0, EAllowShrinking::No); }
+		Bursts.Add({ Position, Effect, 0.f });
+		Ildri.AddCameraKick(Hits > 0 ? 0.45f : 0.2f);
+	}
+}
+
+void AAbilityManager::PushGrowth(const FVector& Ground, double Tall, double Seed, EHordeEffect Effect)
+{
+	using namespace ElementLook;
+	if (Tall < 2.0) { return; }
+	FLinearColor Outer;
+	FLinearColor Inner;
+	AbilityLook::GetColors(Effect, Outer, Inner);
+	switch (Effect)
+	{
+	case EHordeEffect::Resonance:
+	{
+		// Lydstolper som hopper i takt med hverandre.
+		const double Beat = 0.45 + 0.55 * FMath::Abs(FMath::Sin(Clock * 7.0 + Seed * 1.7));
+		Balls.Push(Ground + FVector(0.0, 0.0, Tall * Beat * 0.5), FVector(15.0, 15.0, Tall * Beat), FQuat::Identity, FMath::Sin(Seed * 5.0) > 0.0 ? Outer : Inner, 1.6f);
+		break;
+	}
+	case EHordeEffect::Rooted:
+		Cones.Push(Ground + FVector(0.0, 0.0, Tall * 0.4), FVector(17.0, 17.0, Tall * 0.8), LeanOut(Seed * 2.4, 0.3 + 0.08 * FMath::Sin(Clock * 3.0 + Seed)), Outer, 0.7f);
+		Balls.Push(Ground + Around(Seed * 2.4, Tall * 0.24, Tall * 0.78), FVector(17.0), FQuat::Identity, Inner, 0.9f);
+		break;
+	default:
+	{
+		const double Flicker = 1.0 + 0.3 * FMath::Sin(Clock * 18.0 + Seed * 4.0);
+		Cones.Push(Ground + FVector(0.0, 0.0, Tall * Flicker * 0.5), FVector(38.0, 38.0, Tall * Flicker), LeanOut(Clock * 3.0 + Seed, 0.16), Outer, 1.4f);
+		Balls.Push(Ground + FVector(-15.0, 0.0, Tall * 0.2), FVector(20.0, 20.0, 28.0), FQuat::Identity, Inner, 2.0f);
+		break;
+	}
+	}
+}
+
+void AAbilityManager::DrawTrail()
+{
+	using namespace ElementLook;
+	const TArray<FTrailPoint>& Points = Trail.GetPoints();
+	const FTrailSettings& Settings = Trail.GetSettings();
+	FLinearColor Outer;
+	FLinearColor Inner;
+	AbilityLook::GetColors(TrailEffect, Outer, Inner);
+	for (const FTrailPoint& Point : Points)
+	{
+		// Vokser fort opp, og synker den siste biten saa man ser hvor det snart er trygt.
+		const double Strength = FMath::Min(1.f, Point.Age / 0.12f) * FMath::Clamp((Settings.Life - Point.Age) / 0.6f, 0.f, 1.f);
+		const FVector Ground(Point.Position.X, Point.Position.Y, 0.0);
+		// Fast tilfeldig tall per sted, saa ingenting hopper naar de eldste punktene fjernes.
+		const double Seed = FMath::Frac(Point.Position.X * 0.0137f + Point.Position.Y * 0.0213f) * UE_DOUBLE_TWO_PI;
+		const double Width = Settings.Radius * 2.0 * (0.55 + 0.45 * Strength);
+		// Flat glo paa bakken viser hvor bredt sporet er.
+		Balls.Push(Ground + FVector(0.0, 0.0, 1.0), FVector(Width, Width, 7.0 * Strength), FQuat::Identity, FMath::Lerp(Outer, Inner, 0.25f), 0.5f);
+		for (int32 Part = 0; Part < 3; ++Part)
+		{
+			const double Angle = Seed + UE_DOUBLE_TWO_PI * Part / 3.0;
+			PushGrowth(Ground + Around(Angle, Settings.Radius * 0.55, 0.0), (52.0 + 14.0 * FMath::Sin(Seed * 3.0 + Part)) * Strength, Seed + Part * 2.1, TrailEffect);
+		}
+	}
+}
+
+void AAbilityManager::DrawBursts()
+{
+	using namespace ElementLook;
+	for (const FBurstLook& Look : Bursts)
+	{
+		FLinearColor Outer;
+		FLinearColor Inner;
+		AbilityLook::GetColors(Look.Effect, Outer, Inner);
+		const double Time = Look.Age / AbilityLook::BurstTime;
+		const double Out = 1.0 - FMath::Cube(1.0 - Time);
+		const double Radius = Burst.Radius * (0.1 + 0.9 * Out);
+		const double Fade = 1.0 - Time * Time;
+		const double Length = UE_DOUBLE_TWO_PI * Radius / AbilityLook::BurstParts * 1.5;
+		const FVector Center(Look.Center.X, Look.Center.Y, 0.0);
+		for (int32 Part = 0; Part < AbilityLook::BurstParts; ++Part)
+		{
+			const double Angle = UE_DOUBLE_TWO_PI * Part / AbilityLook::BurstParts;
+			// Ringen er like stor som rekkevidden naar den stopper.
+			Balls.Push(Center + Around(Angle, Radius, 30.0), FVector(46.0 * Fade, Length, 46.0 * Fade), FQuat(FVector::UpVector, Angle), Outer, 1.6f);
+			if (Part % 2 == 0) { PushGrowth(Center + Around(Angle, Radius * 0.86, 10.0), 120.0 * Fade, Part, Look.Effect); }
+			if (Part % 4 == 0) { PushGrowth(Center + Around(Angle + 0.2, Radius * 0.5, 0.0), 80.0 * Fade, Part + 0.5, Look.Effect); }
+		}
+	}
+}
