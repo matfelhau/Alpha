@@ -1,7 +1,9 @@
 #include "../ChordSim.h"
 #include "../HordeRoster.h"
+#include "../HordespillTypes.h"
 #include "../Meny/MenyActor.h"
 #include "../PickupSim.h"
+#include "../SlashSim.h"
 #include "../Upgrades/HordeUpgrades.h"
 #include "Misc/AutomationTest.h"
 
@@ -277,6 +279,65 @@ bool FUpgradeGrantTest::RunTest(const FString&)
 	for (int32 Index = 0; Index < UpgradeTest::NumLeveled; ++Index) { TestEqual(TEXT("Hvert kort paa topp"), Sim.GetTaken(static_cast<EHordeUpgrade>(Index)), UpgradeRules::MaxLevel); }
 	TestTrue(TEXT("Resten er liv"), Sim.GetTaken(EHordeUpgrade::Mend) >= 2 && Rest.Last().Card == EHordeUpgrade::Mend);
 	TestEqual(TEXT("Null gir ingenting"), Sim.GrantRandom(0).Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUpgradeAttackTest, "Hordespill.Powerups.KortOgVaapenVirkerPaaAlleAngrepene", UpgradeTest::Flags)
+bool FUpgradeAttackTest::RunTest(const FString&)
+{
+	FUpgradeFactors Cards;
+	Cards.Damage = 1.4f;
+	Cards.AttackSpeed = 1.24f;
+	Cards.Area = 1.3f;
+	FHordeWeaponStats Weapon;
+	Weapon.Damage = 1.5f;
+	Weapon.AttackSpeed = 1.1f;
+	Weapon.Area = 1.2f;
+	const FUpgradeFactors Both = UHordeUpgrades::WithWeapon(Cards, Weapon);
+
+	auto CountSweeps = [](const FSlashSettings& Settings)
+	{
+		FSlashSim Slash;
+		Slash.Reset();
+		int32 Sweeps = 0;
+		for (int32 Frame = 0; Frame < 60 * 60; ++Frame)
+		{
+			Sweeps += Slash.TickTrigger(1.f / 60.f, true, FVector2f(1.f, 0.f), Settings) ? 1 : 0;
+			Slash.Advance(1.f / 60.f);
+		}
+		return Sweeps;
+	};
+	for (const FSlashSettings& Plain : { SlashNumbers::GetArc(EHordeElement::Fire), SlashNumbers::GetArc(EHordeElement::Sound), SlashNumbers::GetArc(EHordeElement::Bloom), SlashNumbers::GetReap() })
+	{
+		const FSlashSettings Strong = SlashNumbers::WithFactors(Plain, Both);
+		TestEqual(TEXT("Sveip: skaden er kort ganger vaapen, en gang"), Strong.Damage, Plain.Damage * 1.4f * 1.5f, 0.01f);
+		TestEqual(TEXT("Sveip: rekkevidden er kort ganger vaapen, en gang"), Strong.Radius, Plain.Radius * 1.3f * 1.2f, 0.1f);
+		TestEqual(TEXT("Sveip: flere sveip i minuttet"), CountSweeps(Strong) / static_cast<float>(CountSweeps(Plain)), 1.24f * 1.1f, 0.03f);
+		// Rett foran, like innenfor den nye rekkevidden og utenfor den gamle.
+		const FVector2f Far(Plain.Radius * 1.5f, 0.f);
+		FSlashSim Slash;
+		Slash.Reset();
+		Slash.TickTrigger(1.f, true, FVector2f(1.f, 0.f), Plain);
+		TestFalse(TEXT("Sveip: naar ikke dit uten kort"), Slash.IsInArc(Far, 0.f) && Far.Size() <= Slash.GetSwing().Radius);
+		Slash.Reset();
+		Slash.TickTrigger(1.f, true, FVector2f(1.f, 0.f), Strong);
+		TestTrue(TEXT("Sveip: naar dit med kort"), Slash.IsInArc(Far, 0.f) && Far.Size() <= Slash.GetSwing().Radius);
+	}
+	const FChordSim Chord;
+	TestEqual(TEXT("Power Chord: skaden er kort ganger vaapen, en gang"), Chord.GetDamage(Both), Chord.GetSettings().Damage * 1.4f * 1.5f, 0.01f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUpgradeUsefulTest, "Hordespill.Powerups.SkadeOgRoetterHarNoeAaSiForAlleSveip", UpgradeTest::Flags)
+bool FUpgradeUsefulTest::RunTest(const FString&)
+{
+	// Dreper et sveip alt uten kort, er Power og Potency uten virkning.
+	FUpgradeFactors One;
+	One.Damage += UpgradeRules::Power;
+	for (const FSlashSettings& Sweep : { SlashNumbers::GetArc(EHordeElement::Fire), SlashNumbers::GetArc(EHordeElement::Sound), SlashNumbers::GetArc(EHordeElement::Bloom), SlashNumbers::GetReap() })
+	{
+		TestTrue(TEXT("Fienden overlever et sveip, ogsaa med ett kort"), SlashNumbers::WithFactors(Sweep, One).Damage < Hordespill::EnemyHealth);
+	}
 	return true;
 }
 

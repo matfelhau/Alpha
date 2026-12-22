@@ -38,6 +38,10 @@ public:
 	FVector GetMuzzleLocation() const;
 	/** Kalles naar en ildkule skytes, retning i XY. */
 	void NotifyCast(const FVector& Direction);
+	/** Sveiper med armen. Step er plassen i figurens Sweeps, Rate farten paa animasjonen. */
+	void NotifySweep(const FVector& Direction, int32 Step, float Rate);
+	/** Verdenshoeyden buen skal ligge i, der haanden er. */
+	double GetSweepHeight() const;
 	/** Hvor lenge til neste kast, saa armen kan lades opp i tide. */
 	void SetTimeToCast(float Seconds) { TimeToCast = Seconds; }
 	/** Kort kameraristing, Strength 0..1. */
@@ -49,6 +53,8 @@ public:
 	void SetFlameWanted(bool bWanted) { bFlameWanted = bWanted; }
 	/** Egne bevegelser i stedet for bare Idle, til Characters. */
 	void SetLively(bool bWanted) { bLively = bWanted; }
+	/** Figuren som vises naa. */
+	FName GetShownId() const { return ShownId; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -73,6 +79,8 @@ private:
 
 	/** Bygger figuren paa nytt hvis en annen er valgt. */
 	void ShowSelected();
+	/** Et nytt valg i menyen vises med en gang. */
+	void ShowChoice();
 	void BuildFigure();
 	USceneComponent* AddPivot(USceneComponent* Parent, const FVector& Offset);
 	/** Size er ferdig stoerrelse i cm. Paint er indeks i Paints. */
@@ -127,6 +135,10 @@ private:
 	float CastPose = 0.f;
 	float TimeSinceCast = 100.f;
 	float TimeToCast = 100.f;
+	int32 Sweep = -1;
+	int32 SweepCount = 0;
+	float SweepTime = 0.f;
+	float SweepRate = 1.f;
 	float NearCamera = 0.f;
 	float NearPitch = 0.f;
 	float NearYaw = 0.f;

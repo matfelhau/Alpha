@@ -156,6 +156,41 @@ def lag_toon_vertex():
     ferdig(mat)
 
 
+# Lysbuen i naerkamp. UV0: x = fra start til slutt i sveipet, y = fra innerst til ytterst. Punktfargene som i M_ToonVertex.
+def lag_bue():
+    mat = hent_materiale("M_Bue")
+    mat.set_editor_property("two_sided", True)
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    vf = node(mat, unreal.MaterialExpressionVertexColor, -1200, 0)
+    uv = node(mat, unreal.MaterialExpressionTextureCoordinate, -1200, 400)
+    hode = skalar(mat, "Hode", 1.0, 500, "Bue")
+    styrke = skalar(mat, "Styrke", 1.0, 600, "Bue")
+    f3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    f1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
+    # Hvor langt inn i buen punktet er: 0 = innerkanten, 1 = ytterkanten. Under 0 er utenfor.
+    dybde = custom(mat, """
+float S = UV.x / max(Hode, 0.001);
+float Tupp = saturate((1.0 - S) / 0.34);
+float Bredde = 1.25 * pow(saturate(S), 1.3) * sin(Tupp * 1.5708) * Styrke;
+if (S > 1.0 || Bredde < 0.01) return -10.0;
+return (UV.y - (1.0 - Bredde)) / Bredde;
+""", f1, {"UV": uv, "Hode": hode, "Styrke": styrke}, "Dybde i buen")
+    rgb = custom(mat, """
+float3 Farge = V.rgb * V.rgb;
+float Kant = smoothstep(0.80, 0.86, D);
+return lerp(Farge * lerp(0.82, 1.0, smoothstep(0.0, 0.5, D)), lerp(Farge, 1.0.xxx, 0.85), Kant);
+""", f3, {"V": vf, "D": dybde}, "Buefarge")
+    glow = custom(mat, "return A * 4.0;", f1, {"A": (vf, "A")}, "Glow")
+    toon_flate(mat, rgb, glow)
+    # Innenfor kanten loeses buen opp i tynne striper som foelger bevegelsen.
+    koble_ut(custom(mat, """
+if (D >= 0.0) return 1.0;
+float Stripe = abs(frac(UV.y * 11.0) - 0.5) * 2.0;
+return D > -0.75 && Stripe < 0.30 * saturate(1.0 + D / 0.75) * saturate(UV.x * 3.0) ? 1.0 : 0.0;
+""", f1, {"D": dybde, "UV": uv}, "Buemaske"), MP.MP_OPACITY_MASK)
+    ferdig(mat)
+
+
 # Ildris drakt og ansikt, malt i hvilestillingen: X = hennes venstre, Y = framover, Z = opp, i cm.
 FIGUR_KODE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ildri_drakt.hlsl"), encoding="ascii").read()
 
@@ -389,7 +424,7 @@ def lag_kart():
 
 def sjekk_disk():
     rot = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir())
-    for fil in ("Materialer/M_Toon.uasset", "Materialer/M_ToonInstanced.uasset", "Materialer/PP_Toon.uasset", "Materialer/M_ToonVertex.uasset",
+    for fil in ("Materialer/M_Toon.uasset", "Materialer/M_ToonInstanced.uasset", "Materialer/PP_Toon.uasset", "Materialer/M_ToonVertex.uasset", "Materialer/M_Bue.uasset",
                 "Materialer/M_ToonFigur.uasset", "Materialer/M_Bakke.uasset", "Materialer/M_Gress.uasset", "Kart/Arena.umap"):
         sti = os.path.join(rot, fil)
         if not os.path.isfile(sti):
@@ -400,6 +435,7 @@ def sjekk_disk():
 lag_toon()
 lag_toon_instanced()
 lag_toon_vertex()
+lag_bue()
 lag_toon_figur()
 lag_pp()
 lag_bakke()

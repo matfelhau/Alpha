@@ -20,8 +20,10 @@ public:
 	EMenyside GetSide() const { return Side; }
 	/** Tittel, hovedmeny, figurer, versjonsloggen eller paa vei inn. */
 	bool IsBeforeRun() const { return Side < EMenyside::Playing || Side == EMenyside::Updates || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Main); }
-	/** Skjermene der figuren paa forsiden staar bak menyen. */
-	bool IsShowingCover() const { return IsBeforeRun() && Side != EMenyside::Characters && Side != EMenyside::Entering; }
+	/** Skjermene der en figur staar bak menyen uten aa vaere tema for den. */
+	bool HasFigureBehind() const { return IsBeforeRun() && Side != EMenyside::Characters && Side != EMenyside::Entering; }
+	/** Figuren paa forsiden staar alltid paa tittelen. I hovedmenyen staar hun til spilleren har valgt en figur selv. */
+	bool IsShowingCover(bool bHasChosen) const { return HasFigureBehind() && (Side == EMenyside::Title || !bHasChosen); }
 	/** Runden er i gang, men skal staa helt stille. */
 	bool IsHoldingRun() const { return Side == EMenyside::Paused || Side == EMenyside::Upgrade || Side == EMenyside::Chest || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Paused); }
 	/** Maalerne og hintene fra runden skal ikke skinne gjennom menyene og kortene. */

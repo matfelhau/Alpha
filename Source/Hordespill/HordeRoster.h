@@ -130,6 +130,8 @@ struct FHordeCharacter
 	/** Valgfri kasteanimasjon for overkroppen, og sekundet i den der angrepet slippes. */
 	UPROPERTY(Config) FString Cast;
 	UPROPERTY(Config) float CastRelease = 0.33f;
+	/** Sveipene i naerkamp, i samme rekkefoelge som FSlashSettings::Steps. */
+	UPROPERTY(Config) TArray<FString> Sweeps;
 	/** Kastet styrer dette benet og alt over, men ikke bein som begynner paa ett av ordene i CastLoose. */
 	UPROPERTY(Config) FName CastFrom = TEXT("Spine1");
 	UPROPERTY(Config) TArray<FString> CastLoose;
@@ -212,6 +214,8 @@ public:
 
 	/** Den valgte, ellers den foerste som kan spilles. Listen er aldri tom. */
 	const FHordeCharacter& GetSelected() const;
+	/** Spilleren har valgt selv, ogsaa om det ble den foerste. */
+	bool HasChosen() const { return !SelectedId.IsNone(); }
 	/** Angrepene spoer om dette. Uten valgt figur, f.eks. i tester, er svaret nei. */
 	static bool HasAbility(const UObject* WorldContext, FName Ability);
 	/** Tas i bruk ved neste runde. false hvis figuren er ukjent eller ikke kan spilles. */
