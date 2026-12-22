@@ -90,6 +90,7 @@ namespace GameText
 	inline const TCHAR* const Minimap = TEXT("Minimap");
 	inline const TCHAR* const Callouts = TEXT("Character callouts");
 	inline const TCHAR* const Reactions = TEXT("Reaction names");
+	inline const TCHAR* const Lodestone = TEXT("Lodestone");
 	inline const TCHAR* const BigPull = TEXT("Big EXP number");
 	inline const TCHAR* const Wildfire = TEXT("Wildfire");
 

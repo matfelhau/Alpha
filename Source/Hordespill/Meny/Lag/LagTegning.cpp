@@ -78,7 +78,7 @@ namespace RundeLagPriv
 			if (Pen.Fade <= 0.f) { continue; }
 			const bool bExp = Row.Kind == EPlukk::Exp;
 			const bool bHealth = Row.Kind == EPlukk::Health;
-			const FLinearColor Tint = bExp ? FLinearColor(FColor(0x8C, 0xBA, 0xFF)) : bHealth ? FLinearColor(FColor(0x94, 0xE0, 0x9A)) : Gold();
+			const FLinearColor Tint = bExp ? FLinearColor(FColor(0x8C, 0xBA, 0xFF)) : bHealth ? FLinearColor(FColor(0x94, 0xE0, 0x9A)) : Row.Kind == EPlukk::Lodestone ? FLinearColor(FColor(0xFF, 0x7A, 0x88)) : Gold();
 			const float Y = Top + 60.f * Index + Height * 0.5f;
 			const float Left = Pen.W - Width + 24.f * (1.f - Row.GetShown());
 			DrawGradient(Pen.Out, Pen.Layer, Pen.Geometry, FVector2f(Left, Y - Height * 0.5f), FVector2f(Pen.W - Left, Height), Ink(0.25f * Pen.Fade), Ink(0.8f * Pen.Fade), true);
@@ -88,10 +88,10 @@ namespace RundeLagPriv
 			{
 				DrawDiamond(Pen.Out, Pen.Layer + 1, Pen.Geometry, Center, 22.f, Ink(0.9f * Pen.Fade));
 				DrawDiamondLine(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, 22.f, Tint.CopyWithNewOpacity(Pen.Fade), 1.5f);
-				if (bExp) { DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, 8.f, Tint.CopyWithNewOpacity(Pen.Fade)); }
+				if (bExp || Row.Kind == EPlukk::Lodestone) { DrawDiamond(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, 8.f, Tint.CopyWithNewOpacity(Pen.Fade)); }
 				else { DrawIcon(Pen, TEXT("Chest"), Center, 9.f, Tint.CopyWithNewOpacity(Pen.Fade), 1.8f); }
 			}
-			Put(Pen, bExp ? GameText::Exp : bHealth ? GameText::Health : GameText::BossChest, Heading(18.f, 20), Left + 62.f, Y, EAlign::Left, Cream());
+			Put(Pen, bExp ? GameText::Exp : bHealth ? GameText::Health : Row.Kind == EPlukk::Lodestone ? GameText::Lodestone : GameText::BossChest, Heading(18.f, 20), Left + 62.f, Y, EAlign::Left, Cream());
 			if (Row.Amount > 0) { Put(Pen, GameText::Gained(Row.Amount), Body(18.f, EWeight::SemiBold), Pen.W - Margin, Y, EAlign::Right, Tint); }
 		}
 	}

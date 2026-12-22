@@ -333,6 +333,7 @@ void AHordeManager::HandleDeaths()
 		{
 			const FHordeKindStats& Stats = EnemyKinds::Get(Death.Kind);
 			Pickups->DropSplit(EPickupType::Exp, HordeTo3D(Death.Position, 0.f), Stats.Exp, Stats.Radius * 0.6f);
+			Pickups->OfferLodestone(HordeTo3D(Death.Position, 0.f));
 		}
 	}
 	for (const FHordeDeath& Death : Sim.GetDeaths())

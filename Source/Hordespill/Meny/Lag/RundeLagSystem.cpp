@@ -186,6 +186,13 @@ void URundeLagSystem::ReadMap(const AHordeGameMode& GameMode, float DeltaSeconds
 		Mark.Tint = FLinearColor(FColor(0xC7, 0x9B, 0xFF));
 		Mark.Place = View->Map.GetPlace(Place);
 	}
+	if (const APickupManager* Items = GameMode.GetPickups(); Items && Items->GetLodestone(Place))
+	{
+		FKartmerke& Mark = View->Marks.AddDefaulted_GetRef();
+		Mark.Icon = TEXT("Lodestone");
+		Mark.Tint = FLinearColor(FColor(0xFF, 0x7A, 0x88));
+		Mark.Place = View->Map.GetPlace(Place);
+	}
 	if (const AChestManager* Chests = Horde->GetChests())
 	{
 		for (const FHordeChest& Chest : Chests->GetChests())

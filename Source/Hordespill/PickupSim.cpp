@@ -11,6 +11,7 @@ namespace PickupSimPriv
 
 	const FPickupRules PickupRules[static_cast<int32>(EPickupType::Count)] = {
 		{ 260.f, 48.f, true }, // Exp
+		{ 130.f, 60.f, false }, // Lodestone
 	};
 }
 
@@ -28,13 +29,15 @@ void FPickupSim::Reset()
 
 int32 FPickupSim::PullAll()
 {
+	Called = 0;
 	for (FPickup& Item : Items)
 	{
+		if (Item.Type != EPickupType::Exp) { continue; }
+		++Called;
 		// Kalles den to ganger, gjelder den foerste fristen.
 		if (!Item.bCalled) { Item.CallTime = 0.f; }
 		Item.bCalled = true;
 	}
-	Called = Items.Num();
 	return Called;
 }
 
