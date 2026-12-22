@@ -5,7 +5,7 @@
 #include "RundeLagLagring.generated.h"
 
 /** Delene av skjermen under runden som kan slaas av. */
-enum class ERundedel : uint8 { KillStreak, Countdown, PickupFeed, Minimap, Callouts, Reactions, BigPull, NearMiss, Count };
+enum class ERundedel : uint8 { KillStreak, Countdown, PickupFeed, Minimap, Callouts, Rings, QuietHud, Reactions, BigPull, NearMiss, Count };
 
 /** Hvilke deler spilleren vil ha. Egen seksjon i GameUserSettings.ini, saa resten av innstillingene ikke roeres. */
 UCLASS(Config = GameUserSettings)
@@ -30,6 +30,8 @@ private:
 	UPROPERTY(Config) bool bPickupFeed = true;
 	UPROPERTY(Config) bool bMinimap = true;
 	UPROPERTY(Config) bool bCallouts = true;
+	UPROPERTY(Config) bool bRings = true;
+	UPROPERTY(Config) bool bQuietHud = true;
 	UPROPERTY(Config) bool bReactions = true;
 	UPROPERTY(Config) bool bBigPull = true;
 	UPROPERTY(Config) bool bNearMiss = true;

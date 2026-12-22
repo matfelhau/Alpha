@@ -105,7 +105,7 @@ void APetalManager::Tick(float DeltaSeconds)
 		const float Range = Rings.GetSettings().EndRadius * Factors.Area * PetalLook::TriggerShare;
 		if (Rings.TickTrigger(DeltaSeconds, Horde->FindNearest(Body, Range, Target, TargetVelocity), Factors.AttackSpeed))
 		{
-			Rings.Launch(Factors.Area * GameMode->GetUpgrades()->GetWeapon().NextAttack().Area);
+			Rings.Launch(Factors.Area * GameMode->GetUpgrades()->GetWeapon().NextAttack().Area, GameMode->RollCrit());
 			Ildri->NotifyCast((Target - Body).GetSafeNormal2D());
 		}
 	}
@@ -113,7 +113,7 @@ void APetalManager::Tick(float DeltaSeconds)
 	Rings.Step(DeltaSeconds, [&](FPetalRingSim::FWave& Wave, float Reach)
 	{
 		const FPetalRingSettings& Settings = Rings.GetSettings();
-		Horde->HitInCircle(Body, Reach, Settings.Damage * Factors.Damage, Settings.Knockback * GameMode->GetUpgrades()->GetWeapon().GetKnockback(), EHordeEffect::Rooted, Wave.Struck,
+		Horde->HitInCircle(Body, Reach, Settings.Damage * Factors.Damage * Wave.Power, Settings.Knockback * GameMode->GetUpgrades()->GetWeapon().GetKnockback(), EHordeEffect::Rooted, Wave.Struck,
 			[&](const FVector2f& Offset, float EnemyRadius) { return Rings.Hits(Wave, Offset, EnemyRadius); }, [&bHit](const FHordeHit&) { bHit = true; }, EHordeDamage::Basic);
 	});
 	if (bHit) { Ildri->AddCameraKick(PetalLook::HitKick); }
@@ -126,7 +126,12 @@ void APetalManager::Tick(float DeltaSeconds)
 		Horde->HitInCircle(FVector(Center.X, Center.Y, 0.0), Garden.GetRadius() + Settings.Edge * 0.5f, Settings.Damage * Factors.Damage, 0.f, EHordeEffect::Rooted, Struck,
 			[this](const FVector2f& Offset, float EnemyRadius) { return Garden.IsAtEdge(Offset, EnemyRadius); }, [](const FHordeHit&) {}, GardenSource);
 	});
-	if (Healed > 0.f) { Ildri->Heal(Healed); }
+	if (Healed > 0.f)
+	{
+		const float Before = Ildri->GetHealth();
+		Ildri->Heal(Healed);
+		GameMode->GetCounter().AddHealing(GardenSource == EHordeDamage::AssistOne ? 1 : GardenSource == EHordeDamage::AssistTwo ? 2 : 0, Ildri->GetHealth() - Before);
+	}
 
 	if (Storm.IsActive())
 	{

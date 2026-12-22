@@ -39,6 +39,8 @@ public:
 		float Arc = 0.f;
 		float Radius = 0.f;
 		float Age = 0.f;
+		/** Hoeyere enn 1 naar slaget er kritisk. */
+		float Strength = 1.f;
 		/** Fra en hjelper. Skaden spares aldri. */
 		bool bHelper = false;
 		TBitArray<> Struck;
@@ -47,7 +49,7 @@ public:
 	void Reset() { Fans.Reset(); Cooldown = 0.f; }
 	/** true naar en ny vifte skal ut. Kall Launch da. */
 	bool TickTrigger(float DeltaSeconds, bool bHasTarget, float AttackSpeed);
-	void Launch(const FVector2f& Center, const FVector2f& Direction, float Area);
+	void Launch(const FVector2f& Center, const FVector2f& Direction, float Area, float Strength = 1.f);
 	/** Hele veien rundt. */
 	void LaunchHelper(const FVector2f& Center, float Area);
 	/** Reach er hvor langt viften er kommet. */

@@ -104,7 +104,7 @@ void ARainManager::PourHelper(const FVector2f& Center, EHordeDamage Source)
 void ARainManager::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	if (!Ildri || !Horde) { return; }
@@ -135,7 +135,7 @@ void ARainManager::Tick(float DeltaSeconds)
 			const float Area = Factors.Area * GameMode->GetUpgrades()->GetWeapon().NextAttack().Area;
 			// Litt foran fienden, dit den er naar regnet treffer.
 			const FVector Ahead = Target + TargetVelocity * Drizzle.FallTime;
-			if (Showers.Num() < RainLook::MaxShowers) { Showers.Add({ FVector2f(FVector2D(Ahead)), Drizzle.Radius * Area, Drizzle.Damage * Factors.Damage, 0.f, EHordeDamage::Basic, false }); }
+			if (Showers.Num() < RainLook::MaxShowers) { Showers.Add({ FVector2f(FVector2D(Ahead)), Drizzle.Radius * Area, Drizzle.Damage * Factors.Damage * GameMode->RollCrit(), 0.f, EHordeDamage::Basic, false }); }
 			Ildri->NotifyCast((Target - Body).GetSafeNormal2D());
 		}
 	}

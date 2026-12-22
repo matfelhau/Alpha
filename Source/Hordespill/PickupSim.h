@@ -7,6 +7,8 @@
 enum class EPickupType : uint8
 {
 	Exp,
+	/** Suger inn all EXP paa bakken naar hun tar den. Heter Lodestone i spillet, for Magnet er et kort. */
+	Lodestone,
 	Count
 };
 
@@ -60,7 +62,7 @@ public:
 	/** bCollect = false: alt ligger i ro, f.eks. etter doeden. Collected faar det som ble plukket opp. AttractFactor ganges med AttractRadius. */
 	void Step(float DeltaSeconds, const FVector2f& PlayerPosition, bool bCollect, TArray<FPickup>& Collected, float AttractFactor = 1.f);
 
-	/** Alt som ligger paa bakken naa, flyr til spilleren. Det som faller etterpaa, blir liggende. Gir hvor mange som kommer. */
+	/** All EXP som ligger paa bakken naa, flyr til spilleren. Det som faller etterpaa, blir liggende. Gir hvor mange som kommer. */
 	int32 PullAll();
 	/** Til det siste fra PullAll er framme. */
 	bool IsPullingAll() const { return Called > 0; }
@@ -74,6 +76,37 @@ private:
 	int32 MergeCursor = 0;
 	/** Hvor mange som har bCalled. */
 	int32 Called = 0;
+};
+
+/** Naar en Lodestone faller. Tiden avgjoer, ikke antall drap, saa den er like sjelden i en liten og en stor horde. */
+class FLodestoneDrop
+{
+public:
+	static constexpr float FirstMin = 50.f;
+	static constexpr float FirstMax = 90.f;
+	/** Fra den forrige ble tatt. */
+	static constexpr float NextMin = 80.f;
+	static constexpr float NextMax = 140.f;
+
+	explicit FLodestoneDrop(int32 Seed = 1) : Random(Seed) { Reset(); }
+	void Reset() { Wait = Random.FRandRange(FirstMin, FirstMax); bOnGround = false; }
+	void Step(float DeltaSeconds) { Wait -= bOnGround ? 0.f : DeltaSeconds; }
+	/** En fiende doede. true: den slipper en. Det ligger aldri to samtidig. */
+	bool TryDrop()
+	{
+		if (bOnGround || Wait > 0.f) { return false; }
+		bOnGround = true;
+		return true;
+	}
+	void NotifyTaken() { bOnGround = false; Wait = Random.FRandRange(NextMin, NextMax); }
+	bool IsOnGround() const { return bOnGround; }
+	/** Til bilder og proeving. */
+	void SetWait(float Seconds) { Wait = Seconds; }
+
+private:
+	FRandomStream Random;
+	float Wait = 0.f;
+	bool bOnGround = false;
 };
 
 /** Erfaring og nivaa i en runde. */

@@ -16,6 +16,8 @@ const TCHAR* URundeLagLagring::GetName(ERundedel Part)
 	case ERundedel::PickupFeed: return GameText::PickupFeed;
 	case ERundedel::Minimap: return GameText::Minimap;
 	case ERundedel::Callouts: return GameText::Callouts;
+	case ERundedel::Rings: return GameText::Rings;
+	case ERundedel::QuietHud: return GameText::QuietHud;
 	case ERundedel::Reactions: return GameText::Reactions;
 	case ERundedel::BigPull: return GameText::BigPull;
 	case ERundedel::NearMiss: return GameText::NearMiss;
@@ -32,6 +34,8 @@ bool URundeLagLagring::IsOn(ERundedel Part) const
 	case ERundedel::PickupFeed: return bPickupFeed;
 	case ERundedel::Minimap: return bMinimap;
 	case ERundedel::Callouts: return bCallouts;
+	case ERundedel::Rings: return bRings;
+	case ERundedel::QuietHud: return bQuietHud;
 	case ERundedel::Reactions: return bReactions;
 	case ERundedel::BigPull: return bBigPull;
 	case ERundedel::NearMiss: return bNearMiss;
@@ -48,6 +52,8 @@ void URundeLagLagring::Set(ERundedel Part, bool bOn)
 	case ERundedel::PickupFeed: bPickupFeed = bOn; break;
 	case ERundedel::Minimap: bMinimap = bOn; break;
 	case ERundedel::Callouts: bCallouts = bOn; break;
+	case ERundedel::Rings: bRings = bOn; break;
+	case ERundedel::QuietHud: bQuietHud = bOn; break;
 	case ERundedel::Reactions: bReactions = bOn; break;
 	case ERundedel::BigPull: bBigPull = bOn; break;
 	case ERundedel::NearMiss: bNearMiss = bOn; break;

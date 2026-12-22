@@ -80,6 +80,8 @@ void FBossSim::Reset(int32 Seed)
 	Rings.Reset();
 	Defeated.Reset();
 	Number = 0;
+	bOnceDone = false;
+	bInvited = false;
 	NextTime = bRepeat ? RepeatTime : FirstTime;
 	AnnounceAge = -1.f;
 	AnnounceKind = EHordeKind::Count;
@@ -93,11 +95,31 @@ void FBossSim::Force(EHordeKind Kind, float Seconds)
 	if (!bRepeat && Number == 0 && !View.IsActive()) { NextTime = FirstTime; }
 }
 
+void FBossSim::Invite(EHordeKind Kind, int32 Round, float RunTime, const FVector2f& Other)
+{
+	if (View.IsActive() || !EnemyKinds::IsBoss(Kind)) { return; }
+	Repeat(Kind, 0.f, true);
+	bOnceDone = false;
+	bInvited = true;
+	OtherPlace = Other;
+	Number = 2 * Round;
+	NextTime = RunTime;
+	AnnounceKind = Kind;
+	AnnounceAge = BossTuning::AnnounceTime;
+}
+
+void FBossSim::Hold(float RunTime)
+{
+	if (View.IsActive()) { return; }
+	NextTime = FMath::Max(NextTime, RunTime + BossTuning::Rest);
+	AnnounceAge = -1.f;
+}
+
 EHordeKind FBossSim::GetKind(int32 Which) const
 {
+	if (bOnceDone) { return EHordeKind::Count; }
 	if (bRepeat) { return RepeatKind; }
-	const EHordeKind Other = FirstKind == EHordeKind::Bellwether ? EHordeKind::MotherLantern : EHordeKind::Bellwether;
-	return Which % 2 == 0 ? FirstKind : Other;
+	return Which % 2 == 0 ? FirstKind : EnemyKinds::OtherBoss(FirstKind);
 }
 
 float FBossSim::GetPlannedTime(int32 Which) const
@@ -161,7 +183,8 @@ void FBossSim::TryArrive(float DeltaSeconds, float RunTime, const FVector2f& Pla
 	if (AnnounceAge < AnnounceTime || RunTime < NextTime) { return; }
 
 	const float Limit = Hordespill::ArenaHalfSize - EnemyKinds::Get(Kind).Radius;
-	const float Start = Random.FRand() * UE_TWO_PI;
+	const FVector2f Across = Player - OtherPlace;
+	const float Start = bInvited ? FMath::Atan2(Across.Y, Across.X) : Random.FRand() * UE_TWO_PI;
 	FVector2f Point(0.f, 0.f);
 	float Least = 1.e9f;
 	for (int32 Try = 0; Try < 24 && Least > 0.f; ++Try)
@@ -183,9 +206,11 @@ void FBossSim::TryArrive(float DeltaSeconds, float RunTime, const FVector2f& Pla
 	View.Kind = Kind;
 	View.Slot = State.Slot;
 	View.Round = Number / 2;
-	State.MaxHealth *= 1.f + HealthPerRound * static_cast<float>(View.Round);
+	State.MaxHealth *= BreakRules::BossHealth * (1.f + HealthPerRound * static_cast<float>(View.Round));
 	State.Health = State.MaxHealth;
 	State.Facing = (Player - Point).GetSafeNormal();
+	Break.Reset();
+	LastHealth = 1.f;
 	Attacks = 0;
 	Cycles = 0;
 	ChargesLeft = 0;
@@ -204,6 +229,7 @@ void FBossSim::Calm(FHordeSim& Sim)
 	State.bDriven = false;
 	State.bThroughPlayer = false;
 	State.TouchScale = 1.f;
+	State.HurtScale = 1.f;
 	State.Drive = FVector2f(0.f, 0.f);
 	View.Move = View.Kind == EHordeKind::Bellwether ? EBossMove::Walk : EBossMove::Glide;
 	View.Time = 0.f;
@@ -245,6 +271,7 @@ void FBossSim::Step(float DeltaSeconds, float RunTime, const FVector2f& Player, 
 		View = FBossView();
 		AnnounceAge = -1.f;
 		++Number;
+		bOnceDone = bOnce;
 		NextTime = bRepeat ? RunTime + RepeatTime + BossTuning::AnnounceTime : FMath::Max(GetPlannedTime(Number), RunTime + BossTuning::Rest);
 	}
 	if (!View.IsActive())
@@ -267,14 +294,50 @@ void FBossSim::Step(float DeltaSeconds, float RunTime, const FVector2f& Player, 
 	State.bDriven = true;
 	State.bThroughPlayer = false;
 	State.TouchScale = 1.f;
+	State.HurtScale = 1.f;
 	State.Drive = FVector2f(0.f, 0.f);
 	State.Aim = On.ToPlayer;
+	if (StepBreak(Frame, On)) { return; }
 
 	// Roettene stopper stormingen, men den fortsetter naar de slipper.
 	const bool bHeld = View.Move == EBossMove::Charge && Sim.GetEffects(On.Index).Root > 0.f;
 	if (!bHeld) { View.Time += Frame; }
 	if (View.Kind == EHordeKind::Bellwether) { StepBellwether(On); }
 	else { StepLantern(On); }
+}
+
+bool FBossSim::StepBreak(float DeltaSeconds, const FContext& On)
+{
+	const float Lost = LastHealth - View.Health;
+	LastHealth = View.Health;
+	if (Break.Step(DeltaSeconds, Lost, On.Distance - EnemyKinds::Get(View.Kind).Radius))
+	{
+		// Angrepet den holdt paa med, er borte. Ringer og kuler som alt er ute, gaar sin vei.
+		Rings.RemoveAll([](const FBossRing& Ring) { return Ring.Delay > 0.f; });
+		View.ShotsLeft = 0;
+		ChargesLeft = 0;
+		if (Attacks >= BossTuning::PatternsPerRest && View.Kind == EHordeKind::MotherLantern)
+		{
+			Attacks = 0;
+			++Cycles;
+		}
+		View.Time = 0.f;
+		View.Length = 0.f;
+		Enter(EBossMove::Broken, BreakRules::BrokenTime);
+	}
+	if (View.Move != EBossMove::Broken) { return false; }
+	if (!Break.IsBroken())
+	{
+		if (View.Kind == EHordeKind::Bellwether) { Enter(EBossMove::Walk, BossWalkTime / On.Haste); }
+		else { Enter(EBossMove::Rise, BossTuning::RiseTime); }
+		return false;
+	}
+	View.Time = BreakRules::BrokenTime * (1.f - Break.GetShown());
+	FHordeEnemyState& State = On.Sim.EditState(On.Index);
+	State.TouchScale = 0.f;
+	State.HurtScale = BreakRules::HurtScale;
+	State.Aim = View.Facing;
+	return true;
 }
 
 float FBossSim::PickSide(const FVector2f& Center, float Angle, float Offset, float Distance)

@@ -21,7 +21,12 @@ public:
 	/** Som Drop, men store verdier blir flere biter. */
 	void DropSplit(EPickupType Type, const FVector& Location, int32 Value, float Spread);
 
-	/** Suger inn alt som ligger paa bakken. Kortene for nivaaene venter til alt er framme. */
+	/** En fiende doede her, og kan slippe en Lodestone. */
+	void OfferLodestone(const FVector& Location);
+	/** Plassen til den som ligger paa bakken. */
+	bool GetLodestone(FVector2f& OutPlace) const;
+
+	/** Suger inn all EXP som ligger paa bakken. Kortene for nivaaene venter til alt er framme. */
 	void PullAll();
 	/** Ogsaa i ruten der det siste kommer fram. */
 	bool IsPullingAll() const { return bPulling; }
@@ -49,6 +54,7 @@ private:
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Ring;
 
 	FPickupSim Sim;
+	FLodestoneDrop Lodestones;
 	FExpProgress Progress;
 	TArray<FPickup> Collected;
 	TArray<FTransform> CrystalTransforms;
@@ -67,4 +73,6 @@ private:
 	int32 FixedCount = 0;
 	/** -HordeDrag=5 suger inn alt etter saa mange sekunder, til bilder. */
 	float PullAt = -1.f;
+	/** -HordeLodestone=5 lar den foerste fienden som doer etter saa mange sekunder, slippe en. */
+	float LodestoneAt = -1.f;
 };

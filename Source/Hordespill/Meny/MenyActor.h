@@ -2,19 +2,23 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Inngang.h"
 #include "KortOeyeblikk.h"
 #include "MenyFlyt.h"
 #include "MenyInnstillinger.h"
+#include "Styling/SlateBrush.h"
 #include "TalentVisning.h"
 #include "MenyActor.generated.h"
 
 class AHordeGameMode;
+class FMenyTaster;
 class FNavigationConfig;
 class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
 class UStaticMeshComponent;
 enum class EHordeElement : uint8;
+class UTexture2D;
 struct FMenyUtsnitt;
 struct FRundeResultat;
 
@@ -91,6 +95,12 @@ public:
 	bool IsPaused() const { return Flow.IsHoldingRun(); }
 	/** Sekunder paa denne skjermen. */
 	float GetSideTime() const { return SideTime; }
+	/** Figuren vises foer kameraet reiser inn i runden. */
+	const FInngang& GetEntrance() const { return Entrance; }
+	/** 0..1 paa vei inn i runden, fra Play til den begynner. */
+	float GetEnterProgress() const { return Flow.GetSide() == EMenyside::Entering ? Entrance.GetProgress() : 0.f; }
+	/** 0..1 for reisen til kameraet. 0 mens figuren vises. */
+	float GetTravelProgress() const { return Flow.GetSide() == EMenyside::Entering ? Entrance.GetTravel() : 0.f; }
 	/** 0..1, svart over alt. */
 	float GetCurtain() const;
 	int32 GetShownFigure() const { return ShownFigure; }
@@ -114,6 +124,8 @@ public:
 	void OpenPage(FName Id);
 	/** Rett inn i runden fra hovedmenyen eller en side derfra. */
 	void StartRun();
+	/** Til hovedmenyen fra runden, pausen, resultatet eller en side derfra. ThenPage aapnes oppaa hovedmenyen. */
+	void LeaveRun(FName ThenPage = NAME_None);
 	/** Bygger siden, tillegget eller fanen som er meldt inn, paa nytt. Trengs bare naar delene i den er byttet ut. */
 	void RebuildPage() { Flow.Renew(); }
 	void ShowFigure(int32 Index);
@@ -121,13 +133,21 @@ public:
 	void MoveTab(int32 Step) { Flow.MoveTab(Step); }
 	void ShowTab(EMenyfane Tab) { Flow.ShowTab(Tab); }
 	void ShowRun(bool bShow) { Flow.ShowRun(bShow); }
+	void ShowSettingsTab(EMenyinnstillingsfane Tab) { Flow.ShowSettingsTab(Tab); }
+	void SetKeys(const FMenyTaster& Keys);
+	/** Plassen til delene av skjermen under runden. Gjelder med en gang, og lagres naar siden lukkes. */
+	void SetPlaces(const FHudPlass& Places);
+	/** Bakgrunnen til forhaandsvisningen i Settings. null naar filen ikke er paa plass. */
+	const FSlateBrush* GetPreviewImage();
 	const FMenyInnstillinger& GetSettings() const { return Settings; }
 	/** Skjerm og grafikk som er endret, men ikke tatt i bruk. */
 	bool HasPendingVideo() const { return !Settings.HasSameVideo(InUse); }
 	void ChangeSetting(EMenyinnstilling Row, int32 Step);
-	/** Volum gjelder med en gang. */
+	/** Volum og risting. Gjelder med en gang. */
 	void SetVolume(EMenyinnstilling Row, int32 Percent);
 	void ApplyVideo();
+	/** Tar i bruk en kvalitet fra Compare Graphics, og gaar tilbake til Settings. */
+	void UseQuality(int32 Level);
 	/** Talents til figuren som vises. */
 	FTalentVisning GetTalents() const;
 	void MarkTalent(int32 Index);
@@ -216,15 +236,21 @@ private:
 	void TickResult();
 	void OpenSettings();
 	void CloseSettings();
+	/** Tar i bruk alt som ikke er skjerm og grafikk. */
+	void UseSettings();
 
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Podium;
 	UPROPERTY() TObjectPtr<UIldriFigure> Preview;
+	UPROPERTY() TObjectPtr<UTexture2D> PreviewImage;
+	FSlateBrush PreviewBrush;
+	bool bPreviewLoaded = false;
 
 	TSharedPtr<SMenyRot> Widget;
 	/** Slik Unreal hadde det, settes tilbake naar menyen er borte. */
 	TSharedPtr<FNavigationConfig> OldNavigation;
 	FMenyFlyt Flow;
+	FInngang Entrance;
 	EMenyside LastSide = EMenyside::Title;
 	int32 LastDepth = 0;
 	bool bReady = false;

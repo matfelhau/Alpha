@@ -2,9 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Home/MenuScene.h"
 #include "Templates/Function.h"
 #include "LandskapActor.generated.h"
 
+class UDirectionalLightComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UPostProcessComponent;
@@ -12,6 +14,7 @@ class UProceduralMeshComponent;
 class UExponentialHeightFogComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
+class UStaticMesh;
 class UTexture;
 
 /** Formen paa bakken og stien. Ren matematikk, saa gress, traer og bakke er enige. */
@@ -34,8 +37,14 @@ public:
 	/** false uten skogpakken. Da brukes AArenaActor. */
 	static bool IsAvailable();
 	virtual void Tick(float DeltaSeconds) override;
+	/** En modell fra skogpakken, med stien under Meshes. null uten pakken. */
+	static UStaticMesh* LoadModel(const TCHAR* Path);
+	/** Aktoerer med denne er natur, og tegnes som landskapet og ikke som figurene. */
+	static const FName NatureTag;
 	/** 1 = lys himmel bak menyene, der kameraet ser mot horisonten. 0 = som i runden. */
 	void SetMenuSky(float Amount);
+	/** Lyset bak menyene. Virker like mye som SetMenuSky, saa runden alltid er om dagen. */
+	void SetMenuScene(const FSceneLight& Light);
 	/** Brannen i gresset, se AMeadowManager. Gresset og bakken leser samme tekstur. */
 	void SetMeadowTexture(UTexture* Burn);
 	/** Krymper blomstene der gresset er brent. Burnt er 0..1 for et sted. Bare de som endrer seg, sendes videre. */
@@ -46,6 +55,7 @@ protected:
 
 private:
 	UInstancedStaticMeshComponent* AddModel(const TCHAR* Path, bool bShadow, float CullDistance, bool bTree = true);
+	void UpdateSky();
 	void BuildGround();
 	void BuildGrass();
 	void BuildFlowers();
@@ -69,10 +79,12 @@ private:
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UPostProcessComponent> PostProcess;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GrassPaint;
+	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundPaint;
 	UPROPERTY() TObjectPtr<USkyAtmosphereComponent> Sky;
 	UPROPERTY() TObjectPtr<USkyLightComponent> Ambient;
 	UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Fog;
 	float MarkTime = 0.f;
 	float MenuSky = 0.f;
+	FSceneLight MenuLight;
 };

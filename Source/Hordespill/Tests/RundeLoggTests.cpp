@@ -80,6 +80,14 @@ bool FRundeLoggBossTest::RunTest(const FString&)
 	const FRundeBosskamp& Moth = Log.GetBosses()[1];
 	TestFalse(TEXT("Spilleren doede foer den andre"), Moth.bDefeated);
 	TestEqual(TEXT("Kampen varer til runden er over"), Moth.To, 75.f);
+
+	FRundeLogg Pair;
+	Pair.Update(20.f, 0, Place, TEXT("Ram"));
+	Pair.Update(30.f, 0, Place, TEXT("Moth"));
+	Pair.Update(45.f, 1, Place, FString());
+	if (!TestEqual(TEXT("To samtidig blir to kamper"), Pair.GetBosses().Num(), 2)) { return false; }
+	TestTrue(TEXT("Den som falt foerst"), Pair.GetBosses()[0].bDefeated && Pair.GetBosses()[0].To == 30.f);
+	TestTrue(TEXT("og den siste"), Pair.GetBosses()[1].bDefeated && Pair.GetBosses()[1].To == 45.f);
 	return true;
 }
 
@@ -150,6 +158,17 @@ bool FRundeByggTest::RunTest(const FString&)
 	TArray<FRundeByggrad> Rows = Read(Factors, EHordeUpgrade::Vitality, 2);
 	TestEqual(TEXT("Det endrede staar foerst"), Rows[0].Icon, FName(TEXT("Vitality")));
 	TestTrue(TEXT("Foer og naa"), Rows[0].Before == TEXT("100") && Rows[0].Now == TEXT("140") && Rows[0].Level == 2);
+
+	// Figurens egne tall er utgangspunktet, ikke noe spilleren har faatt i runden.
+	FHordeCharacterStats Tough;
+	Tough.Health = 1.25f;
+	Tough.MoveSpeed = 0.9f;
+	Factors.MaxHealth = 1.25f * 1.4f;
+	Factors.MoveSpeed = 0.9f;
+	Rows = RundeBygg::GetRows(Factors, [](EHordeUpgrade) { return 0; }, EHordeElement::Fire, Tough);
+	TestTrue(TEXT("Fra figurens liv"), Rows[0].Icon == TEXT("Vitality") && Rows[0].Before == TEXT("125") && Rows[0].Now == TEXT("175") && FMath::IsNearlyEqual(Rows[0].Factor, 1.4f, 0.001f));
+	const FRundeByggrad* Swift = Rows.FindByPredicate([](const FRundeByggrad& Row) { return Row.Icon == TEXT("Swift"); });
+	TestTrue(TEXT("Farten er ikke endret"), Swift && !Swift->IsChanged());
 
 	Factors = FUpgradeFactors();
 	Factors.Damage = 1.25f;

@@ -171,7 +171,7 @@ bool ASlashManager::GetSettings(const AIldriPawn& Ildri, FSlashSettings& Out) co
 void ASlashManager::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	if (!Ildri || !Horde) { return; }
@@ -219,7 +219,8 @@ void ASlashManager::Tick(float DeltaSeconds)
 		int32 Kills = 0;
 		// Treffet faller paa samme bilde som i animasjonen.
 		const FSlashSettings& Swing = Sim.GetSwing();
-		Horde->HitInCircle(Body, Swing.Radius, Swing.Damage, Swing.Knockback, EffectFor(Ildri->GetElement()), Sim.GetStruck(),
+		const float Crit = GameMode->RollCrit();
+		Horde->HitInCircle(Body, Swing.Radius, Swing.Damage * Crit, Swing.Knockback, EffectFor(Ildri->GetElement()), Sim.GetStruck(),
 			[this](const FVector2f& Offset, float EnemyRadius) { return Sim.IsInArc(Offset, EnemyRadius); },
 			[&](const FHordeHit& Hit) { bHit = true; Kills += Hit.bKilled ? 1 : 0; AMeadowManager::HitGrass(*GameMode, Hit.Location, EffectFor(Ildri->GetElement())); });
 		if (bWaveNext)
@@ -228,8 +229,10 @@ void ASlashManager::Tick(float DeltaSeconds)
 			NextWave = (NextWave + 1) % MaxWaves;
 		}
 		bWaveNext = false;
+		const float Before = Ildri->GetHealth();
 		Ildri->Heal(Ildri->GetMaxHealth() * GameMode->GetUpgrades()->GetWeapon().GetSweepHeal(Kills));
-		if (bHit) { Ildri->AddCameraKick((Kills > 0 ? SlashLook::KillKick : SlashLook::HitKick) + (Sim.IsHeavy() ? SlashLook::HeavyKick : 0.f)); }
+		GameMode->GetCounter().AddHealing(0, Ildri->GetHealth() - Before);
+		if (bHit) { Ildri->AddCameraKick((Kills > 0 ? SlashLook::KillKick : SlashLook::HitKick) + (Sim.IsHeavy() || Crit > 1.f ? SlashLook::HeavyKick : 0.f)); }
 	}
 	Draw(Ildri);
 	DrawWaves(Ildri);
