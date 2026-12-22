@@ -49,7 +49,7 @@ TSharedRef<SWidget> ValutaDeler::Balance(AMenyActor& Menu, bool bNames)
 	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 	auto Add = [&Row, &Menu, bNames](const TCHAR* File, const TCHAR* Name, float Left, int32 FWallet::* Kind)
 	{
-		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(Left, 0.f, 12.f, 0.f) [ Icon(File, 44.f) ];
+		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(Left, 0.f, 12.f, 0.f) [ Icon(File, 50.f) ];
 		Row->AddSlot().AutoWidth().VAlign(VAlign_Center)
 		[
 			Amount(Body(20.f, EWeight::SemiBold), [Owner = TWeakObjectPtr<AMenyActor>(&Menu), Kind]

@@ -16,6 +16,7 @@ class FNavigationConfig;
 class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
+class UProceduralMeshComponent;
 class UStaticMeshComponent;
 enum class EHordeElement : uint8;
 class UTexture2D;
@@ -233,6 +234,8 @@ private:
 	void TickPodium(float DeltaSeconds);
 	void BuildPodium(const FString& WeaponModel);
 	void ClearPodium();
+	/** Ruten bak vaapenet paa Weapon-fanen. */
+	void BuildPlate();
 	/** Figuren paa forsiden, eller INDEX_NONE naar den valgte skal staa der. Byttet mellom tittelen og hovedmenyen skjer mens skjermen er svart. */
 	int32 GetCoverNow() const;
 	void TickPhotos(float DeltaSeconds);
@@ -249,6 +252,7 @@ private:
 
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Podium;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Plate;
 	UPROPERTY() TObjectPtr<UIldriFigure> Preview;
 	UPROPERTY() TObjectPtr<UTexture2D> PreviewImage;
 	FSlateBrush PreviewBrush;

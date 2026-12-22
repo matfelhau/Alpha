@@ -39,6 +39,9 @@
 #include "Misc/Paths.h"
 #include "RundeResultat.h"
 #include "RundeVisning.h"
+#include "Figursider/RomScene.h"
+#include "ProceduralMeshComponent.h"
+#include "VaapenRute.h"
 #include "SMenyRot.h"
 #include "UnrealClient.h"
 #include "Widgets/SViewport.h"
@@ -176,6 +179,7 @@ namespace MenyActorPriv
 			{ TEXT("05_main_juniper"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); Menu.SelectShownFigure(); return true; } },
 			{ TEXT("05_main_clementine"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(6); Menu.SelectShownFigure(); return true; } },
 			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.SelectShownFigure(); Menu.StartRun(); return true; } },
+			{ TEXT("06_survive"), 1.55f, [](AMenyActor&) { return true; } },
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
 			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 0, false); } },
 			// Midt i at kortet med 5 stjerner er snudd, og naar alle ligger der.
@@ -989,6 +993,8 @@ void AMenyActor::ClearPodium()
 	PodiumWeapon = NAME_None;
 	Podium->SetVisibility(false);
 	Podium->SetStaticMesh(nullptr);
+	if (Plate) { Plate->DestroyComponent(); }
+	Plate = nullptr;
 	if (!Preview) { return; }
 	// Kropp, haar og vaapen er egne komponenter og forsvinner ikke av seg selv.
 	TArray<USceneComponent*> Parts;
@@ -996,6 +1002,25 @@ void AMenyActor::ClearPodium()
 	for (USceneComponent* Part : Parts) { Part->DestroyComponent(); }
 	Preview->DestroyComponent();
 	Preview = nullptr;
+}
+
+void AMenyActor::BuildPlate()
+{
+	Plate = NewObject<UProceduralMeshComponent>(this);
+	Plate->SetupAttachment(RootComponent);
+	Plate->SetUsingAbsoluteLocation(true);
+	Plate->SetUsingAbsoluteRotation(true);
+	Plate->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Plate->SetCastShadow(false);
+	Plate->bAffectDynamicIndirectLighting = false;
+	Plate->bAffectDistanceFieldLighting = false;
+	Plate->RegisterComponent();
+	ElementRom::FFlate Surface;
+	VaapenRute::Build(Surface, MenyFigurer::GetTint(MenyFigurer::GetElement(UHordeSelection::Get(this), ShownFigure)));
+	Plate->CreateMeshSection(0, Surface.Places, Surface.Triangles, {}, {}, URomScene::Pack(Surface.Colors), {}, false);
+	Plate->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materialer/M_ToonVertex")));
+	Plate->SetRenderCustomDepth(true);
+	Plate->SetWorldLocation(VaapenRute::PlatePlace);
 }
 
 void AMenyActor::BuildPodium(const FString& WeaponModel)
@@ -1006,6 +1031,7 @@ void AMenyActor::BuildPodium(const FString& WeaponModel)
 		Podium->SetStaticMesh(Mesh);
 		Podium->SetVisibility(Mesh != nullptr);
 		Podium->SetRenderCustomDepth(true);
+		if (Mesh && Flow.GetSide() == EMenyside::Characters) { BuildPlate(); }
 		return;
 	}
 	const FMenyFigur& Figure = MenyFigurer::All()[PodiumFigure];
@@ -1103,7 +1129,8 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 		const double Scale = 190.0 / FMath::Max(Bounds.BoxExtent.GetMax() * 2.0, 0.01);
 		const FQuat Rotation = FQuat(FRotator(0.0, 0.0, 18.0)) * FQuat(FRotator(0.0, View.Yaw + 32.0 * FMath::Sin(Clock * 0.6), 0.0)) * Upright;
 		Podium->SetWorldScale3D(FVector(Scale));
-		Podium->SetWorldLocationAndRotation(FVector(0.0, 0.0, 122.0 + 5.0 * FMath::Sin(Clock * 1.3)) - Rotation.RotateVector(Bounds.Origin * Scale), Rotation);
+		const FVector Place = Plate ? VaapenRute::WeaponPlace : FVector(0.0, 0.0, 122.0);
+		Podium->SetWorldLocationAndRotation(Place + FVector(0.0, 0.0, 5.0 * FMath::Sin(Clock * 1.3)) - Rotation.RotateVector(Bounds.Origin * Scale), Rotation);
 	}
 }
 

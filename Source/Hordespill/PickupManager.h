@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "InstancePool.h"
+#include "KrystallForm.h"
 #include "PickupSim.h"
 #include "PickupManager.generated.h"
 
@@ -45,11 +47,15 @@ protected:
 
 private:
 	void Draw();
+	void DrawExp(const FPickup& Item, const FVector2f& Player);
+	void DrawLodestone(const FPickup& Item);
 	void DrawLevelUp();
 	void SetUp(UInstancedStaticMeshComponent* Mesh, const TCHAR* MeshPath, int32 Count);
 
-	/** To kjegler per ting: en krystall. */
-	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Crystals;
+	/** En per form, se KrystallForm. */
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> CrystalMeshes;
+	/** Halene naar alt suges inn, og Lodestone. */
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ConeMesh;
 	/** Ringen naar hun gaar opp i nivaa. */
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Ring;
 
@@ -57,9 +63,8 @@ private:
 	FLodestoneDrop Lodestones;
 	FExpProgress Progress;
 	TArray<FPickup> Collected;
-	TArray<FTransform> CrystalTransforms;
-	TArray<float> CrystalData;
-	int32 LastDrawn = 0;
+	FInstancePool Crystals[KrystallForm::NumTiers];
+	FInstancePool Cones;
 	/** Nivaaer fra PullAll som ikke har gitt kort ennaa. */
 	int32 WaitingLevels = 0;
 	bool bPulling = false;
@@ -69,7 +74,7 @@ private:
 	float LevelUpAge = 1000.f;
 	bool bRingHidden = true;
 	bool bLinked = false;
-	/** -HordeExp=800 holder saa mange biter paa bakken, for ytelsestest. */
+	/** -HordeExp=800 holder saa mange biter paa bakken, i alle tre formene, for ytelsestest og bilder. */
 	int32 FixedCount = 0;
 	/** -HordeDrag=5 suger inn alt etter saa mange sekunder, til bilder. */
 	float PullAt = -1.f;

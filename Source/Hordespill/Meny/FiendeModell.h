@@ -5,9 +5,11 @@
 #include "FiendeModell.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UPostProcessComponent;
+class UProceduralMeshComponent;
 enum class EHordeKind : uint8;
 
-/** En fiende alene paa plassen til figuren, til Field Guide. Snur seg sakte fram og tilbake. */
+/** En fiende alene paa plassen til figuren, til Field Guide, med rammen bak seg og en litt uskarp skog. Snur seg sakte fram og tilbake. */
 UCLASS()
 class AFiendeModell : public AActor
 {
@@ -22,8 +24,12 @@ public:
 
 private:
 	void Show(EHordeKind Kind);
+	void ShowFrame();
 
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Parts;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Frame;
+	/** Bare paa mens en fiende vises. */
+	UPROPERTY() TObjectPtr<UPostProcessComponent> Blur;
 	EHordeKind Shown;
 	/** Midt under foettene, foer skalering. */
 	FVector Base = FVector::ZeroVector;
