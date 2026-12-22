@@ -22,8 +22,8 @@ public:
 	bool IsBeforeRun() const { return Side < EMenyside::Playing || Side == EMenyside::Updates || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Main); }
 	/** Skjermene der en figur staar bak menyen uten aa vaere tema for den. */
 	bool HasFigureBehind() const { return IsBeforeRun() && Side != EMenyside::Characters && Side != EMenyside::Entering; }
-	/** Figuren paa forsiden staar alltid paa tittelen. I hovedmenyen staar hun til spilleren har valgt en figur selv. */
-	bool IsShowingCover(bool bHasChosen) const { return HasFigureBehind() && (Side == EMenyside::Title || !bHasChosen); }
+	/** Figuren paa forsiden staar bare paa tittelen. Fra hovedmenyen og videre vises den spilleren skal spille. */
+	bool IsShowingCover() const { return Side == EMenyside::Title; }
 	/** Runden er i gang, men skal staa helt stille. */
 	bool IsHoldingRun() const { return Side == EMenyside::Paused || Side == EMenyside::Upgrade || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Paused); }
 	/** Maalerne og hintene fra runden skal ikke skinne gjennom menyene og kortene. */
