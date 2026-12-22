@@ -4,7 +4,9 @@
 		"date": "2026-12-22",
 		"title": "Trail and Burst",
 		"changes": [
-			"Aurora's Trail (Q) and Burst (E), in the element you choose"
+			"Aurora's Trail (Q) and Burst (E), in the element you choose",
+			"Main menu shows the character you will play",
+			"Results screen shows damage in numbers"
 		]
 	},
 	{
