@@ -347,7 +347,7 @@ TSharedRef<SWidget> SMenyRot::BuildDetails(int32 Index)
 		];
 	};
 	AddFact(GameText::Element, Figure.Element, Figure.Tint);
-	if (!Figure.Weapon.IsEmpty()) { AddFact(GameText::Weapon, Figure.Weapon, Cream()); }
+	if (!Figure.Weapon.IsEmpty()) { Column->AddSlot().AutoHeight().Padding(0.f, 12.f, 0.f, 0.f) [ BuildWeapon(Figure) ]; }
 
 	Column->AddSlot().AutoHeight().Padding(0.f, 26.f, 0.f, 4.f) [ Text(GameText::Abilities, Heading(27.f, 30), Gold()) ];
 	for (const FMenyEvne& Ability : Figure.Abilities)
@@ -394,6 +394,34 @@ TSharedRef<SWidget> SMenyRot::BuildDetails(int32 Index)
 		]
 	];
 	return Column;
+}
+
+TSharedRef<SWidget> SMenyRot::BuildWeapon(const FMenyFigur& Figure)
+{
+	return SNew(SBox).WidthOverride(540.f).HeightOverride(84.f)
+	[
+		SNew(SOverlay)
+		+ SOverlay::Slot()
+		[
+			SNew(SMenyTegning).Draw([Tint = Figure.Tint](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+			{
+				const FVector2f Size = Geometry.GetLocalSize();
+				DrawGradient(Out, Layer, Geometry, FVector2f::ZeroVector, Size, Tint.CopyWithNewOpacity(0.22f * Fade), Tint.CopyWithNewOpacity(0.04f * Fade), true);
+				DrawBox(Out, Layer + 1, Geometry, FVector2f::ZeroVector, FVector2f(3.f, Size.Y), Tint.CopyWithNewOpacity(0.9f * Fade));
+			})
+		]
+		+ SOverlay::Slot().VAlign(VAlign_Center).Padding(22.f, 0.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::Weapon, Body(15.f), Cream(0.65f)) ]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f, 0.f, 0.f) [ Text(Figure.Weapon, Body(22.f, EWeight::SemiBold), Cream()) ]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 3.f) [ Text(Figure.WeaponKind, Body(17.f), Cream(0.78f)) ]
+		]
+	];
 }
 
 TSharedRef<SWidget> SMenyRot::BuildEntering()

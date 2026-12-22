@@ -17,8 +17,10 @@ struct FMenyFigur
 	FName Id;
 	FString Name;
 	FString Element;
-	/** Tom naar vaapenet ikke er bestemt. Da skjules linjen. */
+	/** Tom naar vaapenet ikke er bestemt. Da skjules plassen. */
 	FString Weapon;
+	/** Hva slags vaapen det er, f.eks. guitar axe. */
+	FString WeaponKind;
 	/** Static Mesh, tom naar modellen mangler. */
 	FString WeaponMesh;
 	FString Tagline;

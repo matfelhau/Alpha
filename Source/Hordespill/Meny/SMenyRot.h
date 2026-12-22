@@ -38,6 +38,8 @@ private:
 	TSharedRef<SWidget> BuildMain();
 	TSharedRef<SWidget> BuildCharacters();
 	TSharedRef<SWidget> BuildDetails(int32 Index);
+	/** Plassen til vaapenet. Bytting kobles paa her naar vaapenlisten finnes. */
+	TSharedRef<SWidget> BuildWeapon(const struct FMenyFigur& Figure);
 	TSharedRef<SWidget> BuildEntering();
 	TSharedRef<SWidget> BuildPaused();
 	TSharedRef<SWidget> BuildResult();

@@ -28,11 +28,11 @@ namespace
 				{ TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true },
 				{ TEXT("FireTrail"), TEXT("Fire Trail"), TEXT("Leaves burning ground behind her."), false },
 				{ TEXT("Explosion"), TEXT("Explosion"), TEXT("Blasts everything around her."), false } } },
-			{ TEXT("lyric"), TEXT("Play on the beat."), TEXT("guitar axe"), {
+			{ TEXT("lyric"), TEXT("Play on the beat."), TEXT("Guitar axe"), {
 				{ TEXT("PowerChord"), TEXT("Power Chord"), TEXT("A ring of sound bursts out on every beat."), false },
 				{ TEXT("Drop"), TEXT("Drop"), TEXT("Hit the beat to build a chain of stronger rings."), false },
 				{ TEXT("Encore"), TEXT("Encore"), TEXT("Replays the latest rings all at once."), false } } },
-			{ TEXT("juniper"), TEXT("Grow a garden, then reap it."), TEXT("scythe"), {
+			{ TEXT("juniper"), TEXT("Grow a garden, then reap it."), TEXT("Scythe"), {
 				{ TEXT("Reap"), TEXT("Reap"), TEXT("Wide sweeps turn the slain into flowers."), false },
 				{ TEXT("Overgrowth"), TEXT("Overgrowth"), TEXT("The garden spreads and holds enemies in place."), false },
 				{ TEXT("Harvest"), TEXT("Harvest"), TEXT("Every flower explodes in a chain reaction."), false } } },
@@ -65,7 +65,7 @@ namespace
 				continue;
 			}
 			Figure.Tagline = Words->Tagline;
-			if (!Figure.Weapon.IsEmpty() && *Words->WeaponKind) { Figure.Weapon += FString(TEXT(", ")) + Words->WeaponKind; }
+			Figure.WeaponKind = Words->WeaponKind;
 			for (const FAbilityText& Ability : Words->Abilities) { Figure.Abilities.Add({ Ability.Name, Ability.Text, Ability.bReady }); }
 		}
 		if (List.Num() == 0) { List.AddDefaulted(); }
