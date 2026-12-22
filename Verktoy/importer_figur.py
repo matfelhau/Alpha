@@ -22,11 +22,11 @@ FIGURER = {
     "aurora": ("V9", "aurora_v9/Aurora_v9.fbx", "aurora_v9/Aurora_v9_farger.png", 90.0, "aurora_v9/Aurora_v9_maske.png"),
     "lyric": ("LyricV3", "lyric_v3/Lyric_v3.fbx", "lyric_v3/Lyric_v3_farger.png", 0.0, "lyric_v3/Lyric_v3_maske.png"),
     "juniper": ("JuniperV2", "juniper_v2/Juniper_v2.fbx", "juniper_v2/Juniper_v2_farger.png", 0.0, "juniper_v2/Juniper_v2_maske.png"),
-    "tamsin": ("Tamsin", "tamsin_v3/Tamsin_v3.fbx", "tamsin_v3/Tamsin_v3_farger.png", 0.0, "tamsin_v3/Tamsin_v3_maske.png"),
-    "isolde": ("Isolde", "isolde_v3/Isolde_v3.fbx", "isolde_v3/Isolde_v3_farger.png", 0.0, "isolde_v3/Isolde_v3_maske.png"),
-    "sable": ("Sable", "sable_v3/Sable_v3.fbx", "sable_v3/Sable_v3_farger.png", 0.0, "sable_v3/Sable_v3_maske.png"),
+    "tamsin": ("TamsinV4", "tamsin_v4/Tamsin_v4.fbx", "tamsin_v4/Tamsin_v4_farger.png", 0.0, "tamsin_v4/Tamsin_v4_maske.png"),
+    "isolde": ("IsoldeV4", "isolde_v4/Isolde_v4.fbx", "isolde_v4/Isolde_v4_farger.png", 0.0, "isolde_v4/Isolde_v4_maske.png"),
+    "sable": ("SableV4", "sable_v4/Sable_v4.fbx", "sable_v4/Sable_v4_farger.png", 0.0, "sable_v4/Sable_v4_maske.png"),
     "odette": ("Odette", "odette_v4/Odette_v4.fbx", "odette_v4/Odette_v4_farger.png", 0.0, "odette_v4/Odette_v4_maske.png"),
-    "clementine": ("Clementine", "clementine_v3/Clementine_v3.fbx", "clementine_v3/Clementine_v3_farger.png", 0.0, "clementine_v3/Clementine_v3_maske.png"),
+    "clementine": ("ClementineV4", "clementine_v4/Clementine_v4.fbx", "clementine_v4/Clementine_v4_farger.png", 0.0, "clementine_v4/Clementine_v4_maske.png"),
 }
 # Avvik fra vanlig lys per figur. Kant er styrken på den lyse kanten mot sola; Juniper er grønn og trenger mer
 # for å synes mot gresset. Flat tar kanten bort fra flater som vender opp, som hattebremmen. Glans er glansen i håret.
