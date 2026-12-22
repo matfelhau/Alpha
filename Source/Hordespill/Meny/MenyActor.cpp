@@ -11,6 +11,7 @@
 #include "../HordeGameMode.h"
 #include "../HordeManager.h"
 #include "../HordeRoster.h"
+#include "../IldriFigure.h"
 #include "../IldriPawn.h"
 #include "../LandskapActor.h"
 #include "../PickupManager.h"
@@ -378,28 +379,71 @@ void AMenyActor::TickCamera(float DeltaSeconds)
 	Camera->PostProcessSettings.DepthOfFieldFocalDistance = static_cast<float>(Shot.X);
 }
 
+void AMenyActor::ClearPodium()
+{
+	PodiumFigure = INDEX_NONE;
+	Podium->SetVisibility(false);
+	Podium->SetStaticMesh(nullptr);
+	if (!Preview) { return; }
+	// Kropp, haar og vaapen er egne komponenter og forsvinner ikke av seg selv.
+	TArray<USceneComponent*> Parts;
+	Preview->GetChildrenComponents(true, Parts);
+	for (USceneComponent* Part : Parts) { Part->DestroyComponent(); }
+	Preview->DestroyComponent();
+	Preview = nullptr;
+}
+
+void AMenyActor::BuildPodium()
+{
+	const FMenyFigur& Figure = MenyFigurer::All()[PodiumFigure];
+	const FHordeCharacter* Character = UHordeRoster::Get().Find(Figure.Id);
+	if (Character && UHordeRoster::HasModel(*Character))
+	{
+		Preview = NewObject<UIldriFigure>(this);
+		Preview->SetupAttachment(RootComponent);
+		Preview->RegisterComponent();
+		Preview->SetWorldLocation(FVector::ZeroVector);
+		if (Preview->Build(*Character))
+		{
+			// Tegneseriestilen med en gang, landskapet merker nye deler bare to ganger i sekundet.
+			ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part) { Part->SetRenderCustomDepth(true); });
+			return;
+		}
+		Preview->DestroyComponent();
+		Preview = nullptr;
+	}
+	UStaticMesh* Mesh = !Figure.WeaponMesh.IsEmpty() ? LoadObject<UStaticMesh>(nullptr, *Figure.WeaponMesh) : nullptr;
+	Podium->SetStaticMesh(Mesh);
+	Podium->SetVisibility(Mesh != nullptr);
+}
+
 void AMenyActor::TickPodium(float DeltaSeconds)
 {
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
-	const bool bShowWeapon = Flow.GetSide() == EMenyside::Characters && Figures.IsValidIndex(ShownFigure) && !Figures[ShownFigure].bPlayable;
+	const bool bShowOther = Flow.GetSide() == EMenyside::Characters && Figures.IsValidIndex(ShownFigure) && !Figures[ShownFigure].bPlayable;
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
-		Pawn->SetActorHiddenInGame(bShowWeapon);
+		Pawn->SetActorHiddenInGame(bShowOther);
 		Pawn->SetFlameWanted(Flow.GetSide() >= EMenyside::Entering);
 	}
-	if (!bShowWeapon)
+	if (!bShowOther)
 	{
-		Podium->SetVisibility(false);
-		PodiumFigure = INDEX_NONE;
+		if (PodiumFigure != INDEX_NONE) { ClearPodium(); }
 		return;
 	}
 	if (PodiumFigure != ShownFigure)
 	{
+		ClearPodium();
 		PodiumFigure = ShownFigure;
-		const FString& Path = Figures[ShownFigure].WeaponMesh;
-		UStaticMesh* Mesh = !Path.IsEmpty() ? LoadObject<UStaticMesh>(nullptr, *Path) : nullptr;
-		Podium->SetStaticMesh(Mesh);
-		Podium->SetVisibility(Mesh != nullptr);
+		BuildPodium();
+	}
+	if (Preview)
+	{
+		FIldriFigureState State;
+		State.FacingYaw = 180.f; // mot kameraet
+		State.FlameLit = 0.f;
+		Preview->UpdateFigure(State, DeltaSeconds);
+		return;
 	}
 	if (const UStaticMesh* Mesh = Podium->GetStaticMesh())
 	{

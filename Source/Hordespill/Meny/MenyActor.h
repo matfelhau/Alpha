@@ -8,6 +8,7 @@
 class AHordeGameMode;
 class SMenyRot;
 class UCameraComponent;
+class UIldriFigure;
 class UStaticMeshComponent;
 
 /**
@@ -67,12 +68,16 @@ private:
 	void SetRunActive(bool bActive);
 	void ApplyInput();
 	void TickCamera(float DeltaSeconds);
+	/** Figurer som ikke kan spilles ennaa: modellen hvis den finnes, ellers vaapenet. */
 	void TickPodium(float DeltaSeconds);
+	void BuildPodium();
+	void ClearPodium();
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
 
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Podium;
+	UPROPERTY() TObjectPtr<UIldriFigure> Preview;
 
 	TSharedPtr<SMenyRot> Widget;
 	FMenyFlyt Flow;
