@@ -140,6 +140,10 @@ namespace MenyMelding
 	const FMenySide* FindBeforeRun();
 	/** Navnet FMenyPrikk bruker. None for valgene i pausen. */
 	FName GetName(EMenyvalg Choice);
+	/** Hoeyden paa hver rad i en liste med saa mange valg, uten RowGap. Lavere fra elleve, saa listen staar over bunnlinjen. */
+	float GetRowHeight(int32 Choices);
+	/** Luften mellom to rader. */
+	constexpr float RowGap = 6.f;
 	TOptional<EMenyside> GetSide(FName Id);
 	TOptional<EMenyfane> GetTab(FName Id);
 }
