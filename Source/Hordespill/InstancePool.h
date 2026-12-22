@@ -50,6 +50,8 @@ namespace ElementLook
 	/** Nesten svart, med en lys rand som gjoer den synlig. */
 	inline const FColor Void(0x12, 0x0A, 0x2E);
 	inline const FColor Rim(0xE6, 0xD8, 0xFF);
+	inline const FColor Steel(0xB9, 0xC6, 0xD2);
+	inline const FColor Spark(0x1F, 0xE0, 0xC4);
 
 	inline FVector Around(double Angle, double Radius, double Z) { return FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, Z); }
 	/** En kjegle som peker oppover, med toppen Lean radianer bort fra midten i retningen Angle. */

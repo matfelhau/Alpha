@@ -47,6 +47,10 @@ namespace AbilityLook
 			Outer = FLinearColor(ElementLook::Void);
 			Inner = FLinearColor(ElementLook::Rim);
 			break;
+		case EHordeEffect::Magnetized:
+			Outer = FLinearColor(ElementLook::Spark);
+			Inner = FLinearColor(ElementLook::Steel);
+			break;
 		default:
 			Outer = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Orange), 0.6f);
 			Inner = FLinearColor(Hordespill::Yellow);
@@ -242,6 +246,15 @@ void AAbilityManager::PushGrowth(const FVector& Ground, double Tall, double Seed
 		const double High = Tall * (0.55 + 0.12 * FMath::Sin(Clock * 4.0 + Seed));
 		Balls.Push(Ground + FVector(0.0, 0.0, High), FVector(Tall * 0.55), FQuat::Identity, Outer, 0.f);
 		Balls.Push(Ground + FVector(0.0, 0.0, High), FVector(Tall * 0.95, Tall * 0.95, 4.0), LeanOut(Clock * 1.5 + Seed, 0.35), Inner, 1.5f);
+		break;
+	}
+	case EHordeEffect::Magnetized:
+	{
+		// Staalpigger som reiser seg som jernspon, med en gnist i spissen.
+		const double Jolt = 1.0 + 0.1 * FMath::Sin(Clock * 31.0 + Seed * 7.0);
+		const double Lean = 0.45 * FMath::Sin(Seed * 5.0);
+		Cones.Push(Ground + FVector(0.0, 0.0, Tall * 0.45 * Jolt), FVector(15.0, 15.0, Tall * 0.9 * Jolt), LeanOut(Seed * 2.4, Lean), Inner, 0.5f);
+		Balls.Push(Ground + Around(Seed * 2.4, Tall * 0.45 * Lean, Tall * 0.92 * Jolt), FVector(15.0), FQuat::Identity, Outer, 2.2f);
 		break;
 	}
 	default:

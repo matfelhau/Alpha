@@ -112,7 +112,7 @@ void AHordeManager::BeginPlay()
 	// -HordeBlanding: den faste bestanden fra -HordeBench faar med alle monstrene.
 	bMixedPopulation = FParse::Param(FCommandLine::Get(), TEXT("HordeBlanding"));
 
-	// -HordeEffekt=Burning, Resonance, Rooted, Soaked, Echo eller Crushed gir alle treff den effekten. -HordeEffektAlle legger den paa hele horden, til ytelsestest.
+	// -HordeEffekt=Burning, Resonance, Rooted, Soaked, Echo, Crushed eller Magnetized gir alle treff den effekten. -HordeEffektAlle legger den paa hele horden, til ytelsestest.
 	FString Forced;
 	if (FParse::Value(FCommandLine::Get(), TEXT("HordeEffekt="), Forced))
 	{
@@ -122,6 +122,7 @@ void AHordeManager::BeginPlay()
 		else if (Forced == TEXT("Soaked")) { ForcedEffect = EHordeEffect::Soaked; }
 		else if (Forced == TEXT("Echo")) { ForcedEffect = EHordeEffect::Echo; }
 		else if (Forced == TEXT("Crushed")) { ForcedEffect = EHordeEffect::Crushed; }
+		else if (Forced == TEXT("Magnetized")) { ForcedEffect = EHordeEffect::Magnetized; }
 	}
 	bEffectOnAll = FParse::Param(FCommandLine::Get(), TEXT("HordeEffektAlle"));
 	Effects = GetWorld()->SpawnActor<AEffectManager>();
@@ -227,6 +228,7 @@ void AHordeManager::ResetForRun()
 	Brain.Reset();
 	Patterns.Reset(RunSeed);
 	Shots.Reset();
+	Scrap.Reset();
 	if (Effects) { Effects->ResetForRun(); }
 	if (Bosses) { Bosses->ResetForRun(); }
 	if (Chests) { Chests->ResetForRun(); }
@@ -238,6 +240,14 @@ bool AHordeManager::FindNearest(const FVector& From, float Range, FVector& OutLo
 	if (Index == INDEX_NONE) { return false; }
 	OutLocation = HordeTo3D(Sim.GetPosition(Index), Sim.GetRadius(Index) * 0.8f);
 	OutVelocity = HordeTo3D(Sim.GetVelocity(Index), 0.f);
+	return true;
+}
+
+bool AHordeManager::FindMagnet(const FVector& From, float Range, FVector& OutLocation) const
+{
+	const int32 Index = Sim.FindNearest(FVector2f(FVector2D(From)), Range, EHordeEffect::Magnetized);
+	if (Index == INDEX_NONE) { return false; }
+	OutLocation = HordeTo3D(Sim.GetPosition(Index), 0.f);
 	return true;
 }
 
@@ -300,6 +310,7 @@ void AHordeManager::HandleDeaths()
 	for (const FHordeDeath& Death : Sim.GetDeaths())
 	{
 		if (Death.bFlower && Effects) { Effects->AddFlower(Death.Position); }
+		if (Death.bScrap) { Scrap.Drop(Death.Position); }
 		if (Chests && EnemyKinds::IsBoss(Death.Kind)) { Chests->Drop(Death.Position, Death.Kind); }
 	}
 	Sim.ClearDeaths();
@@ -369,6 +380,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 	// Fast bestand er til maaling og bilder, uten bosser.
 	if (Bosses && FixedPopulation < 0 && GameMode) { Bosses->BeforeStep(DeltaSeconds, GameMode->GetRunTime(), PlayerPosition, bChase, Sim, Shots, Ildri); }
 	Sim.Step(DeltaSeconds, PlayerPosition, bChase);
+	Scrap.Step(FMath::Min(DeltaSeconds, HordeMaxShotFrame), Sim, bChase);
 	HandleDeaths();
 
 	if (bChase)
@@ -387,7 +399,7 @@ void AHordeManager::Tick(float DeltaSeconds)
 	{
 		for (const FHordeWave& Wave : Sim.GetWaves()) { Effects->AddWave(Wave); }
 		for (const FHordeEcho& Echo : Sim.GetEchoes()) { Effects->AddEcho(Echo); }
-		Effects->Update(DeltaSeconds, Sim);
+		Effects->Update(DeltaSeconds, Sim, Scrap);
 	}
 	Sim.ClearWaves();
 	Sim.ClearEchoes();
@@ -515,7 +527,7 @@ void AHordeManager::SetTint(EHordeKind Kind, int32 Slot, const FHordeEffects& On
 {
 	const int32 Charged = FMath::RoundToInt(Charge * 15.f);
 	const FShownEffects Shown(On);
-	const uint16 Tint = static_cast<uint16>(Shown.GetKey() | Charged << 8);
+	const uint16 Tint = static_cast<uint16>(Shown.GetKey() | Charged << 9);
 	if (SentTint[Slot] == Tint) { return; }
 	SentTint[Slot] = Tint;
 

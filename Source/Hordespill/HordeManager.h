@@ -7,6 +7,7 @@
 #include "Fiender/MonsterSim.h"
 #include "Fiender/PatternSim.h"
 #include "HordeSim.h"
+#include "ScrapSim.h"
 #include "HordeManager.generated.h"
 
 class ABossManager;
@@ -61,6 +62,8 @@ public:
 	const FHordeSim& GetSim() const { return Sim; }
 	/** Alle fiendekulene. Horden flytter, tegner og lar dem treffe, uansett hvem som skjoet. */
 	FEnemyShotSim& GetShots() { return Shots; }
+	/** Naermeste magnetiserte fiende, som prosjektilene til spilleren svinger mot. false hvis ingen. */
+	bool FindMagnet(const FVector& From, float Range, FVector& OutLocation) const;
 	/** Effekter og blomster paa slagfeltet. */
 	AEffectManager* GetEffects() const { return Effects; }
 	ABossManager* GetBosses() const { return Bosses; }
@@ -163,6 +166,7 @@ private:
 	FMonsterSim Brain;
 	FPatternSim Patterns;
 	FEnemyShotSim Shots;
+	FScrapSim Scrap;
 	FVector2f PlayerPosition = FVector2f(0.f, 0.f);
 	int32 FixedPopulation = -1;
 	/** Til pulsen i varslene. */

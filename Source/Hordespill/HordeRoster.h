@@ -14,6 +14,7 @@ enum class EHordeElement : uint8
 	Water,
 	Time,
 	Gravity,
+	Magnetism,
 };
 
 /** Hvordan vaapenet holdes. Armens og vaapenets stilling for hver type staar i Vaapengrep.h. */

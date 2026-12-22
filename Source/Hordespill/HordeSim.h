@@ -63,6 +63,8 @@ struct FHordeDeath
 	/** Drept av Bloom, eller mens den ble holdt fast. */
 	bool bFlower = false;
 	EHordeKind Kind = EHordeKind::Gloamling;
+	/** Var magnetisert, og etterlater skrap. */
+	bool bScrap = false;
 };
 
 struct FHordeSimHit
@@ -136,7 +138,8 @@ public:
 	FVector2f PickSpawnPoint(const FVector2f& PlayerPosition);
 
 	/** Indeks til naermeste levende innen Range, ellers INDEX_NONE. */
-	int32 FindNearest(const FVector2f& From, float Range) const;
+	/** Needs: bare blant dem som har denne effekten. */
+	int32 FindNearest(const FVector2f& From, float Range, EHordeEffect Needs = EHordeEffect::None) const;
 	/** Foerste levende fiende langs Start->End. Knockback er startfart paa dyttet i cm/s. */
 	FHordeSimHit HitAlongSegment(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Knockback, EHordeEffect Effect = EHordeEffect::None, EHordeDamage Source = EHordeDamage::Basic);
 	/** Alle levende som beroerer sirkelen og ikke er merket i Struck. Merker dem, saa samme angrep treffer hver fiende en gang. */
@@ -150,6 +153,8 @@ public:
 	/** En puls: alle innenfor faar skade og dytt, og Bonus i tillegg hvis de alt har effekten. Gir antall treff. */
 	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect);
 	bool HasEffect(int32 Index, EHordeEffect Effect) const;
+	/** Treffer akkurat denne, uansett hvem som staar i veien. true hvis den doede. */
+	bool HitOne(int32 Index, const FVector2f& Direction, float Damage, float Knockback, EHordeEffect Effect, EHordeDamage Source) { return IsAlive(Index) && Hurt(Index, Direction, Damage, Knockback, Effect, Source); }
 	/** Den som gjoer mest skade av de levende som beroerer spilleren, og naermest ved likt. Ellers INDEX_NONE. */
 	int32 FindTouching(const FVector2f& PlayerPosition) const;
 

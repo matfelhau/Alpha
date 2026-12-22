@@ -131,6 +131,28 @@ void MenyStil::DrawElement(FSlateWindowElementList& Out, int32 Layer, const FGeo
 		}
 		Lines(Out, Layer + 1, Geometry, Ball, Tint, Thick * 1.4f);
 	}
+	else if (Element == TEXT("Magnetism"))
+	{
+		// Hesteskomagnet med aapningen opp, og en strek som skiller polene.
+		constexpr int32 Steps = 20;
+		Points.Add(At(-0.85f, -1.05f));
+		for (int32 Step = 0; Step <= Steps; ++Step)
+		{
+			const float Angle = UE_PI * Step / Steps;
+			Points.Add(At(-FMath::Cos(Angle) * 0.85f, 0.15f + FMath::Sin(Angle) * 0.85f));
+		}
+		Points.Add(At(0.85f, -1.05f));
+		Points.Add(At(0.35f, -1.05f));
+		for (int32 Step = 0; Step <= Steps; ++Step)
+		{
+			const float Angle = UE_PI * Step / Steps;
+			Points.Add(At(FMath::Cos(Angle) * 0.35f, 0.15f + FMath::Sin(Angle) * 0.35f));
+		}
+		Points.Add(At(-0.35f, -1.05f));
+		Points.Add(At(-0.85f, -1.05f));
+		Lines(Out, Layer + 1, Geometry, { At(-0.85f, -0.6f), At(-0.35f, -0.6f) }, Tint, Thick);
+		Lines(Out, Layer + 1, Geometry, { At(0.35f, -0.6f), At(0.85f, -0.6f) }, Tint, Thick);
+	}
 	else if (Element == TEXT("Water"))
 	{
 		// Draape med spiss topp, og et gjenskinn i siden.

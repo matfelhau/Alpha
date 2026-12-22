@@ -91,6 +91,24 @@ bool FFireballSim::Fire(const FVector& Origin, const FVector& Direction, const F
 	return false;
 }
 
+void FFireballSim::Steer(float DeltaSeconds, float Turn, FFindPull FindPull)
+{
+	const float Most = Turn * FMath::Max(0.f, DeltaSeconds);
+	for (FFireball& Ball : Balls)
+	{
+		FVector Target;
+		if (!Ball.bActive || Ball.bFading || !FindPull(Ball.Position, Target)) { continue; }
+		const FVector2D Wanted(Target.X - Ball.Position.X, Target.Y - Ball.Position.Y);
+		const FVector2D Now(Ball.Direction.X, Ball.Direction.Y);
+		// Vinkelen mellom dem, med fortegn. 0 naar kula er rett over maalet.
+		const double Angle = FMath::Atan2(Now.X * Wanted.Y - Now.Y * Wanted.X, Now.X * Wanted.X + Now.Y * Wanted.Y);
+		const double Step = FMath::Clamp(Angle, -static_cast<double>(Most), static_cast<double>(Most));
+		const double Cos = FMath::Cos(Step);
+		const double Sin = FMath::Sin(Step);
+		Ball.Direction = FVector(Now.X * Cos - Now.Y * Sin, Now.X * Sin + Now.Y * Cos, 0.0);
+	}
+}
+
 FFireballStepResult FFireballSim::Step(float DeltaSeconds, FCollide Collide)
 {
 	using namespace FireballSimTuning;
