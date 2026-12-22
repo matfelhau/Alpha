@@ -209,7 +209,7 @@ void StoryDrawing::DrawEndless(const FPen& Pen, const FEndlessView& View, const 
 		DrawPicture(Above(Reward, 3), &Starlight, FVector2f(Card.X - 122.f, 28.f), FVector2f(84.f, 84.f));
 	}
 	else { Put(Above(Reward, 3), StoryText::AllReached, Heading(30.f, 10), Card.X * 0.5f, Card.Y * 0.5f, EAlign::Center, Cream()); }
-	DrawButton(Over, StoryText::Start, FVector2f(Left, EndlessStartY), FVector2f(EndlessWidth, ButtonHeight), true);
+	DrawButton(Over, StoryText::Start, FVector2f(Left, EndlessStartY), FVector2f(EndlessWidth, ButtonHeight), View.bStartMarked);
 }
 
 bool StoryDrawing::IsOverEndlessStart(float Width, const FVector2f& Place) { return IsInside(Place, GetEndlessLeft(Width), EndlessStartY, EndlessWidth, ButtonHeight); }

@@ -65,6 +65,8 @@ struct FEndlessView
 	TArray<FEndlessMark> Marks;
 	/** Reglene for en vanskeligere runde vises paa siden, saa resten staar tettere. */
 	bool bRules = false;
+	/** Usant mens en av reglene er markert. */
+	bool bStartMarked = true;
 
 	/** Maalene for lengste runde i Milestones, saa en beloenning aldri finnes to steder. */
 	static FEndlessView Make(const FGoalFacts& Facts);

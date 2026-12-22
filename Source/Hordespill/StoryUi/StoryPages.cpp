@@ -12,6 +12,7 @@
 #include "../Meny/MenyDeler.h"
 #include "../Meny/MenyMelding.h"
 #include "../Meny/RundePil.h"
+#include "../Meny/SRegelPanel.h"
 #include "../Story/StorySim.h"
 #include "../Story/StoryTalk.h"
 #include "RushDrawing.h"
@@ -180,7 +181,9 @@ namespace StoryPagesPriv
 	TSharedRef<SWidget> BuildEndless(AMenyActor& Menu)
 	{
 		const FOwner Owner(&Menu);
-		const FEndlessView View = StorySource::GetEndless(&Menu);
+		FEndlessView View = StorySource::GetEndless(&Menu);
+		View.bRules = true;
+		const TSharedRef<SRegelPanel> Rules = SNew(SRegelPanel, &Menu).Width(StoryDrawing::RulesWidth).RowHeight(StoryDrawing::RulesRowHeight);
 		const TSharedRef<FSlateBrush> Starlight = GoalDrawing::MakeStarlight();
 		// Skjermen kan vaere bredere enn 1920, og knappen staar fra hoeyre kant.
 		const TSharedRef<float> Wide = MakeShared<float>(1920.f);
@@ -189,10 +192,21 @@ namespace StoryPagesPriv
 			if (!IsBusy(Owner) && StorySource::ChooseEndless(Owner.Get())) { Owner->OpenPage(FigurSider::Prepare); }
 		};
 		return SNew(SHomeSide)
-			.Keys([Start](const FKeyEvent& Event)
+			.Keys([Start, Rules](const FKeyEvent& Event)
 			{
-				if (!HomeKeys::IsConfirm(Event.GetKey())) { return false; }
-				if (!Event.IsRepeat()) { Start(); }
+				const FKey Key = Event.GetKey();
+				const int32 Step = HomeKeys::IsDown(Key) ? 1 : HomeKeys::IsUp(Key) ? -1 : 0;
+				if (Step != 0)
+				{
+					// Start staar under reglene, og er markert naar ingen av dem er det.
+					if (Rules->IsMarked()) { Rules->Move(Step); }
+					else { Rules->Enter(Step < 0); }
+					return true;
+				}
+				if (!HomeKeys::IsConfirm(Key)) { return false; }
+				if (Event.IsRepeat()) { return true; }
+				if (Rules->IsMarked()) { Rules->Toggle(); }
+				else { Start(); }
 				return true;
 			})
 			[
@@ -200,17 +214,20 @@ namespace StoryPagesPriv
 				+ SOverlay::Slot()
 				[
 					SNew(SHomeFlate).Size(Whole)
-						.Draw([View, Starlight, Wide](const RundeTegning::FPen& Pen)
+						.Draw([View, Starlight, Wide, Rules](const RundeTegning::FPen& Pen)
 						{
 							*Wide = Pen.W;
-							StoryDrawing::DrawEndless(Pen, View, HomePictures::FindStory(TEXT("endless")), *Starlight);
+							FEndlessView Now = View;
+							Now.bStartMarked = !Rules->IsMarked();
+							StoryDrawing::DrawEndless(Pen, Now, HomePictures::FindStory(TEXT("endless")), *Starlight);
 						})
 						.Find([Wide](const FVector2f& Place) { return StoryDrawing::IsOverEndlessStart(*Wide, Place) ? 0 : INDEX_NONE; })
 						.Press([Start](int32) { Start(); })
 				]
+				+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, StoryDrawing::RulesTop, StoryDrawing::RulesRight, 0.f) [ Rules ]
 				+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(64.f, 0.f, 0.f, 24.f)
 				[
-					BuildHints({ { GameText::KeyEnter, StoryText::Start }, { GameText::KeyEscape, GameText::Back } })
+					BuildHints({ { GameText::KeysUpDown, GameText::HintMove }, { GameText::KeyEnter, GameText::Select }, { GameText::KeyEscape, GameText::Back } })
 				]
 			];
 	}
