@@ -17,6 +17,15 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogLyd, Log, All);
 
+namespace
+{
+	int32 FindFusion(const TArray<FMenyKort>& Cards)
+	{
+		static const FName Fusion(TEXT("Fusion"));
+		return Cards.IndexOfByPredicate([](const FMenyKort& Card) { return Card.Icon == Fusion; });
+	}
+}
+
 FString UHordeLyd::GetAssetPath(ELyd Sound, int32 Variant)
 {
 	return TEXT("/Game/Lyd/") + FLydRegler::GetFileName(Sound, Variant);
@@ -111,14 +120,23 @@ bool UHordeLyd::Read(FLydBilde& Out)
 	const AAbilityManager* Abilities = GameMode ? GameMode->GetAbilities() : nullptr;
 	if (!Ildri || !Horde || !Pickups || !Abilities) { return false; }
 
-	const AMenyActor* Menu = GameMode->GetMenu();
+	AMenyActor* Menu = GameMode->GetMenu();
+	if (Menu && !bHearsPicks)
+	{
+		bHearsPicks = true;
+		Menu->OnCardPicked.AddWeakLambda(this, [this](int32 Index) { ++Picks; Picked = Index; });
+	}
 	Out.bRun = !Menu || !Menu->IsBeforeRun();
 	Out.RunTime = GameMode->GetRunTime();
 	Out.Element = Ildri->GetElement();
 	Out.Casts = Ildri->GetCastCount();
 	Out.Kills = Horde->GetKillCount();
 	Out.BasicDamage = Horde->GetDamageDone(EHordeDamage::Basic);
-	Out.EffectDamage = Horde->GetDamageDone(EHordeDamage::Effect);
+	const FHordeHendelser& Events = Horde->GetEvents();
+	Out.Waves = Events.Waves;
+	Out.Echoes = Events.Echoes;
+	Out.ScrapHits = Events.ScrapHits;
+	Out.Burning = Horde->GetBurningFlowers();
 	Out.Health = Ildri->GetHealth();
 	Out.Level = Pickups->GetProgress().GetLevel();
 	Out.Exp = Pickups->GetProgress().GetExp();
@@ -126,6 +144,12 @@ bool UHordeLyd::Read(FLydBilde& Out)
 	for (int32 Slot = 0; Slot < AAbilityManager::NumSlots; ++Slot)
 	{
 		Out.CooldownLeft[Slot] = Abilities->GetSlot(Slot).Cooldown.Left;
+		Out.Abilities[Slot + 1] = Abilities->GetSlot(Slot).Ability;
+	}
+	if (const UHordeSelection* Selection = UHordeSelection::Get(this))
+	{
+		const TArray<FName>& Names = Selection->GetSelected().Abilities;
+		if (Names.Num() > 0) { Out.Abilities[0] = Names[0]; }
 	}
 	Out.bBossWarning = Horde->GetBosses() && Horde->GetBosses()->GetAnnouncement(BossText) > 0.f;
 	for (int32 Kind = static_cast<int32>(EHordeKind::Bellwether); Kind < EnemyKinds::Num; ++Kind)
@@ -143,6 +167,10 @@ bool UHordeLyd::Read(FLydBilde& Out)
 		Out.OfferNumber = Menu->GetOfferNumber();
 		Out.bMaxed = Menu->GetMaxed().IsOn();
 		Out.bRevealed = Menu->GetReveal().IsOn() && Menu->GetReveal().GetTime() >= KortTider::RevealTurn;
+		Out.Picks = Picks;
+		Out.Picked = Picked;
+		if (Flow.GetSide() == EMenyside::Upgrade) { Out.FusionCard = FindFusion(Menu->GetOffer()); }
+		Out.bFusionInChest = Flow.GetSide() == EMenyside::Chest && FindFusion(Menu->GetChest()) != INDEX_NONE;
 		const FMenyInnstillinger& Settings = Menu->GetSettings();
 		Out.Setting = HashCombine(HashCombine(GetTypeHash(Settings.Master), GetTypeHash(Settings.Effects)), GetTypeHash(Settings.Music));
 		Out.Setting = HashCombine(Out.Setting, Choices);
