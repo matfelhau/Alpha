@@ -2,6 +2,7 @@
 #include "../Haven/HavenLife.h"
 #include "../Haven/HavenPlan.h"
 #include "../Haven/HavenHub.h"
+#include "../Haven/HavenPages.h"
 #include "../Haven/HavenSides.h"
 #include "../Haven/HavenSim.h"
 #include "../Haven/HavenStore.h"
@@ -260,6 +261,17 @@ bool FHavenHubTest::RunTest(const FString&)
 	TestTrue(TEXT("Gaar bort til henne"), Person == FName(TEXT("lyric")));
 	const TArray<FSidefelt> Fields = Full.GetFields();
 	TestEqual(TEXT("Alt kan klikkes"), Fields.Num(), HavenRules::NumPlaces + 2);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHavenBackdropTest, "Hordespill.Haven.HusetBakForsiden", HavenTest::Flags)
+bool FHavenBackdropTest::RunTest(const FString&)
+{
+	TestFalse(TEXT("Forsiden har huset"), HavenPages::GetBackdrop(HavenPages::Hub).IsNone());
+	for (const FName& Page : { HavenPages::Build, HavenPages::Trophies, HavenPages::Board, HavenPages::Library, HavenPages::Stage, FName() })
+	{
+		TestTrue(TEXT("Bare forsiden"), HavenPages::GetBackdrop(Page).IsNone());
+	}
 	return true;
 }
 

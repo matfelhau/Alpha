@@ -99,6 +99,7 @@ namespace
 	TSharedRef<SWidget> BuildHub(AMenyActor& Menu)
 	{
 		FHavenHub::FView View;
+		View.Picture = SideBilder::FindBackdrop(HavenPages::GetBackdrop(HavenPages::Hub));
 		if (const UHavenKeeper* Keeper = UHavenKeeper::Get(&Menu))
 		{
 			const FHavenFacts Facts = Keeper->GetFacts();
