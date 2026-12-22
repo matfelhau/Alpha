@@ -1,5 +1,6 @@
 #include "SRundeEksempel.h"
 
+#include "../Fiender/EnemyText.h"
 #include "HudLag.h"
 #include "MenyActor.h"
 #include "MenyInnstillinger.h"
@@ -53,6 +54,17 @@ void SRundeEksempel::Construct(const FArguments& Args, AMenyActor* InOwner)
 	View->ExpLeft = 31;
 	View->Kills = 612;
 	View->RunTime = 252.f;
+	const TCHAR* const Icons[] = { TEXT("Power"), TEXT("Tempo"), TEXT("Vitality"), TEXT("Swift") };
+	for (int32 Index = 0; Index < static_cast<int32>(UE_ARRAY_COUNT(Icons)); ++Index)
+	{
+		FRundePowerup& Powerup = View->Powerups.AddDefaulted_GetRef();
+		Powerup.Icon = Icons[Index];
+		Powerup.Level = 4 - Index;
+	}
+	FRundeBoss Boss;
+	Boss.Name = EnemyText::GetName(EHordeKind::MotherLantern);
+	Boss.Time = 360.f;
+	View->Timeline.Update(View->RunTime, MakeArrayView(&Boss, 1));
 	FRundeEvne& First = View->Abilities.AddDefaulted_GetRef();
 	First.Icon = TEXT("Trail");
 	First.Key = TEXT("Q");
@@ -98,6 +110,7 @@ void SRundeEksempel::Tick(const FGeometry& Geometry, const double Time, const fl
 	const float Step = FMath::Min(DeltaSeconds, 0.05f);
 	Clock = FMath::Fmod(Clock + Step, 600.f);
 
+	View->Places = Settings.Places;
 	View->Zoom = FMath::Lerp(View->Zoom, BaseZoom / FMenyInnstillinger::GetCameraScale(Settings.CameraDistance), 1.f - FMath::Exp(-8.f * Step));
 	const float Age = FMath::Fmod(Clock, Beat);
 	View->Numbers.Reset();

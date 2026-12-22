@@ -32,6 +32,7 @@ FMenyInnstillinger UInnstillingLagring::Read() const
 	Values.CameraDistance = CameraDistance;
 	Values.TextSize = TextSize;
 	Values.bAutoPause = bAutoPause;
+	Values.Places = Places;
 	switch (GetFullscreenMode())
 	{
 	case EWindowMode::Fullscreen: Values.Window = EMenyvindu::Fullscreen; break;
@@ -71,6 +72,12 @@ void UInnstillingLagring::SetKeys(const FMenyTaster& Wanted)
 	OnKeysChanged.Broadcast();
 }
 
+void UInnstillingLagring::SetPlaces(const FHudPlass& Wanted)
+{
+	Places = Wanted;
+	MovedParts = Places.Save();
+}
+
 void UInnstillingLagring::ApplyVideo(const FMenyInnstillinger& Wanted)
 {
 	const bool bBorderless = Wanted.Window == EMenyvindu::Borderless;
@@ -90,6 +97,7 @@ void UInnstillingLagring::LoadSettings(bool bForceReload)
 	Super::LoadSettings(bForceReload);
 	LimitValues();
 	Keys.Load(ChangedKeys);
+	Places.Load(MovedParts);
 }
 
 void UInnstillingLagring::SetToDefaults()
@@ -106,6 +114,8 @@ void UInnstillingLagring::SetToDefaults()
 	bAutoPause = Defaults.bAutoPause;
 	ChangedKeys.Reset();
 	Keys = FMenyTaster();
+	MovedParts.Reset();
+	Places = FHudPlass();
 }
 
 void UInnstillingLagring::LimitValues()

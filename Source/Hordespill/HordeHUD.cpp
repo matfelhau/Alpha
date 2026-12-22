@@ -74,6 +74,7 @@ void AHordeHUD::DrawHUD()
 	// Rundens egen tid staar stille bak menyene, saa toningen bruker den ekte.
 	const float Step = 6.f * static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1));
 	View->Shown = bMenuHides || GameMode->IsRunOver() ? FMath::Max(0.f, View->Shown - Step) : FMath::Min(1.f, View->Shown + Step);
+	if (const UInnstillingLagring* Storage = UInnstillingLagring::Get()) { View->Places = Storage->GetPlaces(); }
 	CountFps();
 	// Maalerne viker mens bossen presenteres.
 	const AHordeManager* Horde = GameMode->GetHorde();

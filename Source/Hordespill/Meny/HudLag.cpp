@@ -2,6 +2,7 @@
 
 #include "../HordeHUD.h"
 #include "Algo/StableSort.h"
+#include "HudPen.h"
 #include "RundeVisning.h"
 
 bool FRundeLagKilde::GetPlace(const FVector& World, FVector2f& OutPlace) const
@@ -18,7 +19,7 @@ FRundeLagListe FRundeLagListe::Make()
 	for (const FRundeLag& Part : TMeldt<FRundeLag>::All()) { if (Part.Make) { Parts.Add(&Part); } }
 	Algo::StableSort(Parts, [](const FRundeLag* A, const FRundeLag* B) { return A->Order < B->Order; });
 	FRundeLagListe Out;
-	for (const FRundeLag* Part : Parts) { (Part->bUnder ? Out.Under : Out.Over).Add({ Part->Make(), Part->bQuiet }); }
+	for (const FRundeLag* Part : Parts) { (Part->bUnder ? Out.Under : Out.Over).Add({ Part->Make(), Part->bQuiet, Part->Place }); }
 	return Out;
 }
 
@@ -43,7 +44,7 @@ int32 FRundeLagListe::Draw(const TArray<FDel>& Layers, RundeTegning::FPen Pen, c
 	for (const FDel& Part : Layers)
 	{
 		Pen.Fade = Part.bQuiet ? Fade * View.Awake * (1.f - View.Quiet) : Fade;
-		if (Pen.Fade > 0.f) { Part.Layer->Draw(Pen, View); }
+		if (Pen.Fade > 0.f) { Part.Layer->Draw(FHudPen(Pen, View.Places, Part.Place).Pen, View); }
 		Pen.Layer += LayersEach;
 	}
 	return Pen.Layer;

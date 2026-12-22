@@ -264,6 +264,18 @@ namespace GameText
 	inline FString HelperNumber(int32 Number) { return FString::Printf(TEXT("Team ability %d"), Number); }
 	inline const TCHAR* const TrainingGroundKey = TEXT("Training options");
 	inline const TCHAR* const PauseKey = TEXT("Pause");
+	inline const TCHAR* const MoveHud = TEXT("Move the HUD");
+	inline const TCHAR* const AboutMoveHud = TEXT("Drag each part of the screen where you want it.");
+	inline const TCHAR* const HudCluster = TEXT("Health and abilities");
+	inline const TCHAR* const HudExp = TEXT("EXP bar");
+	inline const TCHAR* const HudClock = TEXT("Time and next boss");
+	inline const TCHAR* const HudKills = TEXT("Kills");
+	inline const TCHAR* const HudStreak = TEXT("Streak and pickups");
+	inline const TCHAR* const HudHelpers = TEXT("Your team");
+	inline const TCHAR* const HudSize = TEXT("Size");
+	inline const TCHAR* const HudOpacity = TEXT("Opacity");
+	inline const TCHAR* const HudReset = TEXT("Reset all");
+	inline const TCHAR* const HintPart = TEXT("Part");
 	inline const TCHAR* const RestartKey = TEXT("Quick restart");
 	inline const TCHAR* const ResetKeys = TEXT("Reset to default");
 	inline const TCHAR* const NoChanges = TEXT("No changes");

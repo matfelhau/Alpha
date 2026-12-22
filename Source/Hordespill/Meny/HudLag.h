@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "HudPlass.h"
 #include "MenyMelding.h"
 #include "RundeTegning.h"
 
@@ -49,6 +50,8 @@ struct FRundeLag
 	bool bUnder = false;
 	/** Toner ut sammen med tallene og linjene naar ingen fiender er i naerheten (Quiet HUD). Ikke for ting som bare viser seg et oeyeblikk. */
 	bool bQuiet = false;
+	/** Flyttes sammen med denne delen. Count staar fast. */
+	EHudDel Place = EHudDel::Count;
 	TFunction<TSharedRef<IRundeLag>()> Make;
 };
 
@@ -59,6 +62,7 @@ struct FRundeLagListe
 	{
 		TSharedRef<IRundeLag> Layer;
 		bool bQuiet;
+		EHudDel Place;
 	};
 	TArray<FDel> Under;
 	TArray<FDel> Over;

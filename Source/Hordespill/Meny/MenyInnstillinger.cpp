@@ -21,7 +21,7 @@ TArray<EMenyinnstilling> FMenyInnstillinger::GetRows(EMenyinnstillingsfane Tab)
 	case EMenyinnstillingsfane::Audio: return Range(EMenyinnstilling::Master, EMenyinnstilling::Effects);
 	case EMenyinnstillingsfane::Display: return Range(EMenyinnstilling::Window, EMenyinnstilling::Compare);
 	case EMenyinnstillingsfane::Controls: return Range(EMenyinnstilling::Move, EMenyinnstilling::ResetKeys);
-	case EMenyinnstillingsfane::Gameplay: return Range(EMenyinnstilling::DamageNumbers, EMenyinnstilling::QuietHud);
+	case EMenyinnstillingsfane::Gameplay: return Range(EMenyinnstilling::DamageNumbers, EMenyinnstilling::MoveHud);
 	default: return {};
 	}
 }
@@ -130,7 +130,8 @@ FString FMenyInnstillinger::GetValue(EMenyinnstilling Row) const
 	switch (Row)
 	{
 	case EMenyinnstilling::TextSize: return TextSize <= 0 ? GameText::TextSmall : TextSize == 1 ? GameText::TextMedium : GameText::TextLarge;
-	case EMenyinnstilling::Compare: return GameText::OpenCompare;
+	case EMenyinnstilling::Compare:
+	case EMenyinnstilling::MoveHud: return GameText::OpenCompare;
 	case EMenyinnstilling::CameraDistance: return CameraDistance <= 0 ? GameText::CameraClose : CameraDistance == 1 ? GameText::CameraNormal : GameText::CameraFar;
 	case EMenyinnstilling::AutoPause: return bAutoPause ? GameText::On : GameText::Off;
 	case EMenyinnstilling::Window:

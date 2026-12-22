@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "HudPlass.h"
 
 enum class EMenyinnstilling : uint8
 {
@@ -8,7 +9,7 @@ enum class EMenyinnstilling : uint8
 	Window, Resolution, Quality, VSync, FrameLimit, TextSize, Compare,
 	DamageNumbers, ScreenShake, CameraDistance, AutoPause,
 	/** Delene av skjermen under runden, i samme rekkefoelge som ERundedel. */
-	KillStreak, Countdown, PickupFeed, Minimap, Callouts, Rings, QuietHud,
+	KillStreak, Countdown, PickupFeed, Minimap, Callouts, Rings, QuietHud, MoveHud,
 	/** Tastene. Bevegelse er en rad med fire taster. */
 	Move, Ability1, Ability2, Helper1, Helper2, Training, Pause, Restart, ResetKeys,
 	Count
@@ -49,6 +50,8 @@ struct HORDESPILL_API FMenyInnstillinger
 	int32 CameraDistance = 1;
 	/** Stopper runden naar vinduet mister fokus. */
 	bool bAutoPause = true;
+	/** Hvor delene av skjermen under runden staar. */
+	FHudPlass Places;
 	bool Parts[NumParts] = { true, true, true, true, true, true, true };
 
 	/** Radene paa en fane, ovenfra og ned. */

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "../HordeRoster.h"
+#include "HudPlass.h"
 #include "RundePil.h"
 #include "Skadetall.h"
 
@@ -143,6 +144,8 @@ struct FRundeVisning
 	float Quiet = 0.f;
 	/** Bare i forhaandsvisningen i Settings: hvor mye bildet er forstoerret rundt midten. */
 	float Zoom = 1.f;
+	/** Hvor spilleren vil ha delene. */
+	FHudPlass Places;
 
 	float Health = 0.f;
 	/** Livet foer den groenne delen, se FRundeHeling. */

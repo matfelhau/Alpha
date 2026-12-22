@@ -44,6 +44,9 @@ public:
 	/** Gjelder med en gang. Lagres foerst med SaveSettings. */
 	void SetKeys(const FMenyTaster& Wanted);
 	FSimpleMulticastDelegate OnKeysChanged;
+	const FHudPlass& GetPlaces() const { return Places; }
+	/** Gjelder med en gang. Lagres foerst med SaveSettings. */
+	void SetPlaces(const FHudPlass& Wanted);
 	/** Tar i bruk skjerm og grafikk, og lagrer alt. */
 	void ApplyVideo(const FMenyInnstillinger& Wanted);
 
@@ -69,4 +72,7 @@ private:
 	/** Bare taster som er byttet, se FMenyTaster::Save. */
 	UPROPERTY(Config) TArray<FString> ChangedKeys;
 	FMenyTaster Keys;
+	/** Bare deler som er flyttet, se FHudPlass::Save. */
+	UPROPERTY(Config) TArray<FString> MovedParts;
+	FHudPlass Places;
 };

@@ -130,6 +130,8 @@ public:
 	void ShowRun(bool bShow) { Flow.ShowRun(bShow); }
 	void ShowSettingsTab(EMenyinnstillingsfane Tab) { Flow.ShowSettingsTab(Tab); }
 	void SetKeys(const FMenyTaster& Keys);
+	/** Plassen til delene av skjermen under runden. Gjelder med en gang, og lagres naar siden lukkes. */
+	void SetPlaces(const FHudPlass& Places);
 	/** Bakgrunnen til forhaandsvisningen i Settings. null naar filen ikke er paa plass. */
 	const FSlateBrush* GetPreviewImage();
 	const FMenyInnstillinger& GetSettings() const { return Settings; }

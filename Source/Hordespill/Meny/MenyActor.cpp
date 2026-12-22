@@ -518,9 +518,9 @@ void AMenyActor::CloseSettings()
 
 void AMenyActor::ChangeSetting(EMenyinnstilling Row, int32 Step)
 {
-	if (Row == EMenyinnstilling::Compare)
+	if (Row == EMenyinnstilling::Compare || Row == EMenyinnstilling::MoveHud)
 	{
-		OpenPage(TEXT("compare-graphics"));
+		OpenPage(Row == EMenyinnstilling::Compare ? TEXT("compare-graphics") : TEXT("move-hud"));
 		return;
 	}
 	if (FMenyInnstillinger::IsPercent(Row))
@@ -560,6 +560,13 @@ void AMenyActor::SetKeys(const FMenyTaster& Keys)
 	if (!Storage) { return; }
 	bUnsaved = true;
 	Storage->SetKeys(Keys);
+}
+
+void AMenyActor::SetPlaces(const FHudPlass& Places)
+{
+	Settings.Places = Places;
+	bUnsaved = true;
+	if (UInnstillingLagring* Storage = UInnstillingLagring::Get()) { Storage->SetPlaces(Places); }
 }
 
 const FSlateBrush* AMenyActor::GetPreviewImage()
@@ -707,7 +714,8 @@ void AMenyActor::SyncSide()
 	if (Flow.GetSide() == LastSide) { return; }
 	const bool bReturned = Flow.GetDepth() < LastDepth;
 	LastDepth = Flow.GetDepth();
-	if (LastSide == EMenyside::Settings) { CloseSettings(); }
+	// Sidene fra Settings kan ogsaa ha endret noe.
+	CloseSettings();
 	bCoverSwap = (LastSide == EMenyside::Title && Flow.GetSide() == EMenyside::Main) || (LastSide == EMenyside::Main && Flow.GetSide() == EMenyside::Title);
 	LastSide = Flow.GetSide();
 	if (LastSide == EMenyside::Settings) { OpenSettings(); }

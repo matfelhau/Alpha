@@ -1,6 +1,7 @@
 #include "SRundeHud.h"
 
 #include "../GameText.h"
+#include "HudPen.h"
 #include "MenyFigurer.h"
 #include "MenyStil.h"
 #include "Rendering/DrawElements.h"
@@ -375,29 +376,31 @@ int32 SRundeHud::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 	if (Quiet.Fade > 0.f)
 	{
 		DrawVeils(Quiet);
-		DrawCluster(Quiet, *View);
-		DrawExp(Quiet, *View);
-		DrawPowerups(Quiet, *View);
+		DrawCluster(FHudPen(Quiet, View->Places, EHudDel::Cluster).Pen, *View);
+		DrawExp(FHudPen(Quiet, View->Places, EHudDel::Exp).Pen, *View);
+		DrawPowerups(FHudPen(Quiet, View->Places, EHudDel::Powerups).Pen, *View);
 	}
 	DrawArrows(Pen, *View);
 	const FString Clock = RundeTekst::Clock(View->RunTime);
 	const bool bBoss = View->Boss.Shown > 0.f;
 	// Bossen overtar plassen i midten, og tiden flytter til hoeyre saa lenge den lever.
+	const FHudPen Corner(Quiet, View->Places, EHudDel::Kills);
 	if (bBoss)
 	{
-		Put(Pen, Clock, Body(28.f, EWeight::Medium, 30), Pen.W - 48.f, 40.f, EAlign::Right, Cream());
+		Put(FHudPen(Pen, View->Places, EHudDel::Kills).Pen, Clock, Body(28.f, EWeight::Medium, 30), Pen.W - 48.f, 40.f, EAlign::Right, Cream());
 		DrawBoss(Pen, View->Boss);
 		DrawAttack(Pen, View->Boss);
 	}
 	else
 	{
-		Put(Quiet, Clock, Body(40.5f, EWeight::Medium, 30), Pen.W * 0.5f, 47.f, EAlign::Center, Cream());
-		DrawTimeline(Quiet, View->Timeline);
+		const FHudPen Top(Quiet, View->Places, EHudDel::Clock);
+		Put(Top.Pen, Clock, Body(40.5f, EWeight::Medium, 30), Pen.W * 0.5f, 47.f, EAlign::Center, Cream());
+		DrawTimeline(Top.Pen, View->Timeline);
 	}
 
 	const float KillsY = bBoss ? 80.f : 60.f;
-	const float Kills = Put(Quiet, RundeTekst::Grouped(View->Kills), Body(21.f, EWeight::SemiBold), Pen.W - 48.f, KillsY, EAlign::Right, Cream());
-	DrawIcon(Quiet, TEXT("Skull"), FVector2f(Pen.W - 48.f - Kills - 28.f, KillsY), 12.5f, Gold(Quiet.Fade), 2.1f);
+	const float Kills = Put(Corner.Pen, RundeTekst::Grouped(View->Kills), Body(21.f, EWeight::SemiBold), Pen.W - 48.f, KillsY, EAlign::Right, Cream());
+	DrawIcon(Corner.Pen, TEXT("Skull"), FVector2f(Pen.W - 48.f - Kills - 28.f, KillsY), 12.5f, Gold(Corner.Pen.Fade), 2.1f);
 	if (View->Fps > 0) { Put(Pen, GameText::Fps(View->Fps), Body(10.f), Pen.W - 16.f, Pen.H - 14.f, EAlign::Right, Cream(0.6f)); }
 	return FRundeLagListe::Draw(Layers.Over, FPen{ Out, Above + 8, Page, Pen.W, Pen.H, View->Shown }, *View);
 }

@@ -23,13 +23,30 @@ namespace
 			const ATeamManager* Team = Source.GameMode.GetTeam();
 			Helpers = Team ? Team->GetShown(FMath::Max(0.01f, Source.GameMode.GetFactors().AttackSpeed)) : TArray<FRundeHjelper>();
 		}
+		virtual bool ShowSample(const UObject*) override
+		{
+			const TArray<FMenyFigur>& All = MenyFigurer::All();
+			for (const int32 Figure : { 1, 2 })
+			{
+				if (!All.IsValidIndex(Figure)) { continue; }
+				FRundeHjelper& Helper = Helpers.AddDefaulted_GetRef();
+				Helper.Id = All[Figure].Id;
+				Helper.Element = MenyFigurer::GetElement(nullptr, Figure);
+				Helper.AbilityName = All[Figure].Abilities.IsValidIndex(1) ? All[Figure].Abilities[1].Name : All[Figure].Name;
+				Helper.Ability.Icon = Figure == 1 ? TEXT("Drop") : TEXT("Overgrowth");
+				Helper.Ability.Key = Figure == 1 ? TEXT("F") : TEXT("C");
+				Helper.Ability.Cooldown = 20.f;
+				Helper.Ability.Left = Figure == 1 ? 0.f : 8.f;
+			}
+			return Helpers.Num() > 0;
+		}
 		virtual void Draw(const RundeTegning::FPen& Pen, const FRundeVisning& View) const override;
 
 	private:
 		TArray<FRundeHjelper> Helpers;
 	};
 
-	const TMeldt<FRundeLag> Meldt(FRundeLag{ .Id = TEXT("hjelpere"), .Order = 30, .Make = []() -> TSharedRef<IRundeLag> { return MakeShared<FHjelperBilder>(); } });
+	const TMeldt<FRundeLag> Meldt(FRundeLag{ .Id = TEXT("hjelpere"), .Order = 30, .Place = EHudDel::Helpers, .Make = []() -> TSharedRef<IRundeLag> { return MakeShared<FHjelperBilder>(); } });
 }
 
 void FHjelperBilder::Draw(const RundeTegning::FPen& Pen, const FRundeVisning& View) const
