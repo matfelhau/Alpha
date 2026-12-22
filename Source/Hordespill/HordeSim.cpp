@@ -102,6 +102,7 @@ void FHordeSim::Reset(int32 Seed)
 	AliveCount = 0;
 	KillCount = 0;
 	for (double& Done : DamageDone) { Done = 0.0; }
+	BiggestHit = 0.f;
 	SpawnCurveRead = 0;
 	SpawnDue = 0.f;
 	SpawnScale = 1.f;
@@ -729,7 +730,9 @@ void FHordeSim::React(int32 Index)
 
 void FHordeSim::LoseHealth(FHordeEnemyState& State, float Damage, EHordeDamage Source)
 {
-	DamageDone[static_cast<int32>(Source)] += FMath::Clamp(Damage, 0.f, FMath::Max(0.f, State.Health));
+	const float Lost = FMath::Clamp(Damage, 0.f, FMath::Max(0.f, State.Health));
+	DamageDone[static_cast<int32>(Source)] += Lost;
+	if (Lost > BiggestHit && Source != EHordeDamage::Other) { BiggestHit = Lost; }
 	State.Health -= Damage;
 }
 

@@ -63,6 +63,15 @@ FName RecordRules::GetKey(EHordeElement Element)
 	}
 }
 
+EHordeElement RecordRules::GetElement(FName Key)
+{
+	for (int32 Index = 0; Index <= static_cast<int32>(EHordeElement::Ink); ++Index)
+	{
+		if (GetKey(static_cast<EHordeElement>(Index)) == Key) { return static_cast<EHordeElement>(Index); }
+	}
+	return EHordeElement::Fire;
+}
+
 bool FRecordBook::Add(const FRunRecord& Run, const FDateTime& Now)
 {
 	if (!RecordRules::Counts(Run)) { return false; }

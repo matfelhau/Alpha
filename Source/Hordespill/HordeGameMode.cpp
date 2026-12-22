@@ -193,7 +193,11 @@ void AHordeGameMode::Tick(float DeltaSeconds)
 		Moment.Health = Ildri->GetHealth();
 		Moment.MaxHealth = Ildri->GetMaxHealth();
 		Moment.bBoss = !Boss.IsEmpty();
+		Moment.BiggestHit = Horde->GetBiggestHit();
+		// Rekken nullstilles foerst etter det foerste bildet i en ny runde.
+		if (const URundeLagSystem* Lag = RunTime > 0.5f ? URundeLagSystem::Get(this) : nullptr) { Moment.BestStreak = Lag->GetBestStreak(); }
 		Counter.Update(Moment);
+		CountCards();
 	}
 	MovementLogTime += DeltaSeconds;
 	if (bLogMovement && MovementLogTime >= 0.5f)
@@ -220,6 +224,21 @@ void AHordeGameMode::NotifyPlayerDied()
 	UE_LOG(LogHordespill, Display, TEXT("RUNDE SLUTT tid=%.1f drept=%d levende=%d"), RunTime, Horde->GetKillCount(), Horde->GetAliveCount());
 	if (Menu) { Menu->NotifyPlayerDied(); }
 }
+
+void AHordeGameMode::EndRunEarly()
+{
+	if (bRunOver || !Menu || !Horde) { return; }
+	RunLog.Finish(RunTime, Horde->GetKillCount());
+	// Foer runden er over, saa den ikke foeres som et tap.
+	RewardRun();
+	bEndedEarly = true;
+	bRunOver = true;
+	Upgrades->NotifyPlayerDied();
+	UE_LOG(LogHordespill, Display, TEXT("RUNDE AVSLUTTET tid=%.1f drept=%d"), RunTime, Horde->GetKillCount());
+	Menu->NotifyPlayerDied();
+}
+
+int32 AHordeGameMode::GetReward() const { return bRunIsTraining ? 0 : FWallet::GetReward(RunTime); }
 
 const FUpgradeFactors& AHordeGameMode::GetFactors() const
 {
@@ -256,6 +275,39 @@ void AHordeGameMode::CountDamage(FRunRecord& Run) const
 	Run.Tally.Damage.FindOrAdd(RecordRules::TeamKey) += Horde->GetDamageDone(EHordeDamage::AssistOne) + Horde->GetDamageDone(EHordeDamage::AssistTwo);
 }
 
+void AHordeGameMode::CountCards()
+{
+	if (!Upgrades) { return; }
+	FDamageSplit Split;
+	Split.Trail = Horde->GetDamageDone(EHordeDamage::Trail);
+	Split.Effects = Horde->GetDamageDone(EHordeDamage::Effect);
+	Split.Attacks = GetPlayerDamage() - Split.Trail - Split.Effects;
+	int32 Levels[static_cast<int32>(EHordeUpgrade::Count)];
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Levels); ++Index) { Levels[Index] = Upgrades->GetTaken(static_cast<EHordeUpgrade>(Index)); }
+	CardWorth.Update(Split, Levels);
+}
+
+void AHordeGameMode::CountTeam(FRunRecord& Run) const
+{
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	if (!Selection || !Horde || Run.Character.IsNone()) { return; }
+	// Laget kan bare byttes mellom rundene, saa det er det samme som da den startet.
+	TArray<FName> Members = { Run.Character };
+	Members.Append(Selection->GetHelpers());
+	const double Helped[] = { Horde->GetDamageDone(EHordeDamage::AssistOne), Horde->GetDamageDone(EHordeDamage::AssistTwo) };
+	for (int32 Index = 0; Index < FMath::Min(Members.Num(), 3); ++Index)
+	{
+		FRunMate& Mate = Run.Tally.Team.AddDefaulted_GetRef();
+		Mate.Character = Members[Index];
+		Mate.Element = RecordRules::GetKey(Index == 0 ? Run.Element : Selection->GetElement(Members[Index]));
+		Mate.Damage = Index == 0 ? GetPlayerDamage() - Helped[0] - Helped[1] : Helped[Index - 1];
+		Mate.Healed = Counter.GetHealing(Index);
+	}
+	EHordeElement Second = EHordeElement::Fire;
+	const bool bSecond = Upgrades && Upgrades->GetSecondElement(Second) && Second == EHordeElement::Bloom;
+	TeamShare::GiveFlowers(Run.Tally.Team, Horde->GetFlowerCount(), bSecond);
+}
+
 void AHordeGameMode::RewardRun()
 {
 	// Trening gir verken Starlight eller rekorder, og bruker ikke opp boons.
@@ -280,7 +332,7 @@ void AHordeGameMode::RewardRun()
 	for (const FRundeBosskamp& Boss : RunLog.GetBosses())
 	{
 		const EHordeKind Kind = Boss.Name == GameText::Bellwether ? EHordeKind::Bellwether : Boss.Name == GameText::MotherLantern ? EHordeKind::MotherLantern : EHordeKind::Count;
-		Run.Fights.Add({ Kind, Boss.To - Boss.From, Boss.bDefeated });
+		Run.Fights.Add({ Kind, Boss.To - Boss.From, Boss.bDefeated, Boss.To });
 	}
 	TMap<FName, int32> Levels;
 	for (int32 Index = 0; Upgrades && Index < static_cast<int32>(EHordeUpgrade::Count); ++Index)
@@ -289,7 +341,13 @@ void AHordeGameMode::RewardRun()
 		Levels.Add(CardList::GetKey(Card, Run.Element), Upgrades->GetTaken(Card));
 	}
 	Run.Tally = Counter.Finish(Levels, bRunOver);
+	for (int32 Index = 0; Index < static_cast<int32>(EHordeUpgrade::Count); ++Index)
+	{
+		const EHordeUpgrade Card = static_cast<EHordeUpgrade>(Index);
+		if (CardWorth.Get(Card) > 0.0) { Run.Tally.CardDamage.Add(CardList::GetKey(Card, Run.Element), CardWorth.Get(Card)); }
+	}
 	CountDamage(Run);
+	CountTeam(Run);
 	if (Horde)
 	{
 		Run.Tally.Add(ERunSum::Flowers, Horde->GetFlowerCount());
@@ -319,9 +377,11 @@ void AHordeGameMode::RestartRun()
 	RewardRun();
 	RunTime = 0.f;
 	bRunOver = false;
+	bEndedEarly = false;
 	bRewarded = false;
 	RunLog.Reset();
 	Counter.Reset();
+	CardWorth.Reset();
 	Horde->ResetForRun();
 	Fireballs->ResetForRun();
 	Chords->ResetForRun();

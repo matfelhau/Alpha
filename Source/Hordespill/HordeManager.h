@@ -61,6 +61,7 @@ public:
 	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Burst);
 	/** Skaden i denne runden, fordelt paa hva som gjorde den. Se FHordeSim::GetDamageDone. */
 	double GetDamageDone(EHordeDamage Source) const { return Sim.GetDamageDone(Source); }
+	float GetBiggestHit() const { return Sim.GetBiggestHit(); }
 	const FHordeHendelser& GetEvents() const { return Events; }
 	/** Blomstene i hagen som brenner naa. */
 	int32 GetBurningFlowers() const { return Wildfire.GetBurning().Num(); }

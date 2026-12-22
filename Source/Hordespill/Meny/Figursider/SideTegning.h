@@ -68,6 +68,8 @@ namespace SideBilder
 	/** Bildet av ansiktet. bLarge er til hele hoeyden paa skjermen. */
 	const FSlateBrush* FindPortrait(FName Figure, bool bLarge = false);
 	const FSlateBrush* FindWeapon(FName Weapon);
+	/** Navnet er det fienden er lagret under. */
+	const FSlateBrush* FindEnemy(FName Enemy);
 	const FSlateBrush* FindPose(FName Figure, int32 Pose);
 	/** Bossen i Trophy Hall, uten bakgrunn. Boss er navnet den er lagret under. */
 	const FSlateBrush* FindTrophy(FName Boss);

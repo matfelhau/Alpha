@@ -8,6 +8,10 @@
 #include "../HordeRoster.h"
 #include "../IldriPawn.h"
 #include "../PickupManager.h"
+#include "../Records/CardList.h"
+#include "../Records/RecordBook.h"
+#include "../Records/RunRank.h"
+#include "../Records/StatBook.h"
 #include "../Shop/HordeProgress.h"
 #include "../Upgrades/HordeUpgrades.h"
 #include "Lag/RundeLagSystem.h"
@@ -104,19 +108,30 @@ FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
 {
 	FRundeResultat Result;
 	Result.Time = GameMode.GetRunTime();
+	Result.bEndedEarly = GameMode.HasEndedEarly();
 	const UHordeProgress* Progress = UHordeProgress::Get(&GameMode);
 	if (Progress && !GameMode.GetTraining()) { Result.BestTime = Progress->GetBestBeforeRun(); }
 	if (const URundeLagSystem* Lag = URundeLagSystem::Get(&GameMode)) { Result.BestStreak = Lag->GetBestStreak(); }
 	if (const AIldriPawn* Player = GameMode.GetIldri()) 
 	{
 		Result.Element = Player->GetElement();
-		Result.Death = Player->GetHits().GetDeath();
+		if (!Result.bEndedEarly) { Result.Death = Player->GetHits().GetDeath(); }
 	}
 	if (const APickupManager* Pickups = GameMode.GetPickups()) { Result.Level = Pickups->GetProgress().GetLevel(); }
 	Result.Powerups = GetPowerups(GameMode.GetUpgrades(), Result.Element);
 	const UHordeUpgrades* Upgrades = GameMode.GetUpgrades();
 	const UHordeSelection* Selection = UHordeSelection::Get(&GameMode);
 	Result.Build = RundeBygg::GetRows(GameMode.GetFactors(), [Upgrades](EHordeUpgrade Card) { return Upgrades ? Upgrades->GetTaken(Card) : 0; }, Result.Element, Selection ? Selection->GetSelected().Stats : FHordeCharacterStats());
+	// Navnet leses av de samme feltene som i historikken, saa det er likt begge steder.
+	FPastRun Now;
+	Now.Element = RecordRules::GetKey(Result.Element);
+	for (int32 Index = 0; Upgrades && Index < static_cast<int32>(EHordeUpgrade::Count); ++Index)
+	{
+		const EHordeUpgrade Card = static_cast<EHordeUpgrade>(Index);
+		if (Upgrades->GetTaken(Card) > 0) { Now.Cards.Add({ CardList::GetKey(Card, Result.Element), Upgrades->GetTaken(Card) }); }
+	}
+	if (const FFusionRecipe* Fusion = Upgrades ? Upgrades->GetFusion() : nullptr) { Now.Cards.Add({ CardList::GetKey(FCardId{ EHordeUpgrade::Count, EHordeElement::Fire, ECardType::Fusion, Fusion->Fusion }), 0 }); }
+	Result.BuildName = RunRank::GetName(Now);
 	Result.Log = GameMode.GetRunLog();
 	const AHordeManager* Horde = GameMode.GetHorde();
 	if (!Horde) { return Result; }
