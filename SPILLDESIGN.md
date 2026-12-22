@@ -17,9 +17,15 @@
 
 ## Forkastet
 - Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk
+- Hvert element legger en effekt på fienden. Disse tre prøves først:
+  - Fire, Burning: tar skade hvert sekund
+  - Sound, Resonance: hvert treff lader, og det femte sender ut en sjokkbølge
+  - Bloom, Rooted: holder fienden fast, og den blir til en blomst når den dør
+- Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
 
 ## Forslag, ikke endelig bestemt
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
+- Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - Velg én av tre oppgraderinger ved nytt nivå. De skal endre hvordan angrep virker, ikke bare øke tall
 - To riktige oppgraderinger kan smelte sammen til en sterkere
 - Runder på 10-15 minutter med bølger, minibosser og sluttboss
