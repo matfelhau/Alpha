@@ -144,6 +144,12 @@ void ALandskapActor::SetMenuSky(float Amount)
 	Fog->SetFogCutoffDistance(Amount > 0.f ? 100000.f : 0.f);
 }
 
+void ALandskapActor::SetMeadowTexture(UTexture* Burn)
+{
+	if (GrassPaint) { GrassPaint->SetTextureParameterValue(TEXT("Brann"), Burn); }
+	if (GroundPaint) { GroundPaint->SetTextureParameterValue(TEXT("Brann"), Burn); }
+}
+
 void ALandskapActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -220,7 +226,8 @@ void ALandskapActor::BuildGround()
 		}
 	}
 	Ground->CreateMeshSection(0, Vertices, Triangles, Normals, {}, TArray<FColor>(), {}, false);
-	Ground->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, LandskapPriv::GroundMaterial));
+	GroundPaint = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, LandskapPriv::GroundMaterial), this);
+	Ground->SetMaterial(0, GroundPaint);
 	Ground->SetCastShadow(true);
 }
 

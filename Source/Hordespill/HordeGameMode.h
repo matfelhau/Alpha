@@ -13,6 +13,7 @@ class AChordManager;
 class AFireballManager;
 class APickupManager;
 class ASlashManager;
+class AMeadowManager;
 class AMenyActor;
 class UHordeUpgrades;
 
@@ -38,6 +39,8 @@ public:
 	ASlashManager* GetSlashes() const { return Slashes; }
 	APickupManager* GetPickups() const { return Pickups; }
 	AAbilityManager* GetAbilities() const { return Abilities; }
+	/** Gresset som svarer paa elementet. Kan vaere null de foerste rutene. */
+	AMeadowManager* GetMeadow() const { return Meadow; }
 	/** Alt som hoerer til runden, bortsett fra spilleren. Menyene skjuler og stopper det. */
 	TArray<AActor*> GetRunActors() const;
 	/** Powerup-kortene i denne runden. Null foer StartPlay. */
@@ -73,6 +76,7 @@ private:
 	UPROPERTY() TObjectPtr<AChordManager> Chords;
 	UPROPERTY() TObjectPtr<ASlashManager> Slashes;
 	UPROPERTY() TObjectPtr<AAbilityManager> Abilities;
+	UPROPERTY() TObjectPtr<AMeadowManager> Meadow;
 	UPROPERTY() TObjectPtr<APickupManager> Pickups;
 	UPROPERTY() TObjectPtr<AMenyActor> Menu;
 	UPROPERTY() TObjectPtr<UHordeUpgrades> Upgrades;

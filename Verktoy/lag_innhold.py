@@ -357,13 +357,33 @@ def bakkefarge(mat, plass, sti):
     return custom(mat, BAKKE_KODE, unreal.CustomMaterialOutputType.CMOT_FLOAT3, inn, "Bakkefarge")
 
 
+# Ilden i gresset, skrevet av AMeadowManager: rød = brent gress, grønn = glød. Svart uten ild, og da er alt som før.
+# Rutenettet må være likt Meadow::HalfSize i MeadowSim.h.
+def brann(mat, plass, kode, beskrivelse, **flere):
+    tekstur = node(mat, unreal.MaterialExpressionTextureObjectParameter, -1300, 2300, parameter_name="Brann",
+                   texture=EAL.load_asset("/Engine/EngineResources/Black"))
+    return custom(mat, "float4 B = Texture2DSampleLevel(Brann, BrannSampler, (P.xy + %.1f) / 6400.0, 0);" % 3200.0 + kode,
+                  unreal.CustomMaterialOutputType.CMOT_FLOAT2, {"P": plass, "Brann": tekstur, **flere}, beskrivelse)
+
+
 def konstant(mat, verdi, egenskap):
     koble_ut(node(mat, unreal.MaterialExpressionConstant, -200, 500, r=verdi), egenskap)
 
 
 def lag_bakke():
     mat = hent_materiale("M_Bakke")
-    koble_ut(bakkefarge(mat, verdensplass(mat, -1500, 0), 1.0), MP.MP_BASE_COLOR)
+    f3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    plass = verdensplass(mat, -1500, 0)
+    # Ujevn kant, så rutene ikke synes.
+    ild = brann(mat, plass, """
+float Ujevn = 0.5 + 0.25 * sin(P.x * 0.071 + 2.0 * sin(P.y * 0.043)) + 0.25 * sin(P.y * 0.083 + 2.0 * sin(P.x * 0.037));
+return float2(smoothstep(0.15, 0.75, B.r + (Ujevn - 0.5) * 0.5 * saturate(B.r * 6.0)), B.g * smoothstep(0.35, 0.9, Ujevn));
+""", "Brent bakke")
+    koble_ut(custom(mat, "return lerp(Farge, Aske.rgb, Ild.r * 0.72);", f3,
+                    {"Farge": bakkefarge(mat, plass, 1.0), "Ild": ild, "Aske": farge(mat, "Aske", srgb("4A3A34"), 2500, "Brann")},
+                    "Bakke med aske"), MP.MP_BASE_COLOR)
+    koble_ut(custom(mat, "return Glo.rgb * (Ild.g * 1.6);", f3, {"Ild": ild, "Glo": farge(mat, "Glo", srgb("FF7A38"), 2700, "Brann")},
+                    "Glød i bakken"), MP.MP_EMISSIVE_COLOR)
     konstant(mat, 0.95, MP.MP_ROUGHNESS)
     konstant(mat, 0.1, MP.MP_SPECULAR)
     ferdig(mat)
@@ -384,8 +404,11 @@ def lag_gress():
     hoyde = custom(mat, "return saturate((P.z - Fot) / max(Tall, 1.0));", f1, {"P": plass, "Fot": fot, "Tall": tall}, "Hoyde i tua")
     # Regnes per punkt, ikke per piksel. Tuppene er lysere enn bakken.
     bunn = bakkefarge(mat, plass, 0.0)
-    rgb = custom(mat, "return Bunn * lerp(0.62, 1.0, H) + Tupp.rgb * (H * H * 0.36);", f3,
-                 {"Bunn": bunn, "H": hoyde, "Tupp": farge(mat, "Tupp", srgb("C9DC6A"), 1900, "Bakke")}, "Gressfarge")
+    ild = brann(mat, plass, " return B.rg;", "Brent gress")
+    rgb = custom(mat, """
+float3 Groent = Bunn * lerp(0.62, 1.0, H) + Tupp.rgb * (H * H * 0.36);
+return lerp(Groent, Aske.rgb, saturate(Ild.r * 1.6));
+""", f3, {"Bunn": bunn, "H": hoyde, "Ild": ild, "Aske": farge(mat, "Aske", srgb("4A3A34"), 2500, "Brann"), "Tupp": farge(mat, "Tupp", srgb("C9DC6A"), 1900, "Bakke")}, "Gressfarge")
     mellom = node(mat, unreal.MaterialExpressionVertexInterpolator, -200, 0)
     koble(rgb, mellom, "")
     koble_ut(mellom, MP.MP_BASE_COLOR)
@@ -402,8 +425,10 @@ float2 Ut = D * (Sving * 9.0 + 5.0 * Kast);
 float2 Fra = P.xy - Spiller.xy;
 float Avstand = length(Fra);
 Ut += Fra / max(Avstand, 1.0) * saturate(1.0 - Avstand / 120.0) * 38.0;
-return float3(Ut, -length(Ut) * 0.35) * (H * H);
-""", f3, {"P": plass, "Tid": node(mat, unreal.MaterialExpressionTime, -1300, 900), "H": hoyde,
+float3 Flytt = float3(Ut, -length(Ut) * 0.35) * (H * H);
+// Brent gress synker ned til bakken.
+return lerp(Flytt, float3(0.0, 0.0, Fot - P.z), Ild.r * 0.96);
+""", f3, {"P": plass, "Tid": node(mat, unreal.MaterialExpressionTime, -1300, 900), "H": hoyde, "Fot": fot, "Ild": ild,
           "Spiller": farge(mat, "Spiller", unreal.LinearColor(0, 0, -10000, 0), 2100, "Vind")}, "Vind")
     koble_ut(vind, MP.MP_WORLD_POSITION_OFFSET)
     konstant(mat, 0.9, MP.MP_ROUGHNESS)

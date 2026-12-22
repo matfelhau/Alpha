@@ -11,6 +11,7 @@
 #include "IldriPawn.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Meadow/MeadowManager.h"
 #include "ProceduralMeshComponent.h"
 
 namespace SlashLook
@@ -133,7 +134,12 @@ void ASlashManager::Tick(float DeltaSeconds)
 		const FSlashSettings& Swing = Sim.GetSwing();
 		Horde->HitInCircle(Body, Swing.Radius, Swing.Damage, Swing.Knockback, EffectFor(Ildri->GetElement()), Sim.GetStruck(),
 			[this](const FVector2f& Offset, float EnemyRadius) { return Sim.IsInArc(Offset, EnemyRadius); },
-			[&](const FHordeHit& Hit) { bHit = true; bKilled |= Hit.bKilled; });
+			[&](const FHordeHit& Hit)
+			{
+				bHit = true;
+				bKilled |= Hit.bKilled;
+				if (AMeadowManager* Meadow = GameMode->GetMeadow()) { Meadow->Strike(FVector2f(FVector2D(Hit.Location)), Hordespill::EnemyRadius, EffectFor(Ildri->GetElement()), AMeadowManager::HitHeat); }
+			});
 		if (bHit) { Ildri->AddCameraKick((bKilled ? SlashLook::KillKick : SlashLook::HitKick) + (Sim.IsHeavy() ? SlashLook::HeavyKick : 0.f)); }
 	}
 	Draw(Ildri);

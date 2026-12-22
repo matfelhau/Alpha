@@ -12,6 +12,7 @@
 #include "IldriPawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
+#include "Meadow/MeadowManager.h"
 
 namespace FireballLook
 {
@@ -133,7 +134,7 @@ void AFireballManager::Tick(float DeltaSeconds)
 	const EHordeEffect Effect = Ildri ? EffectFor(Ildri->GetElement()) : EHordeEffect::None;
 	const FUpgradeFactors Factors = GameMode ? GameMode->GetFactors() : FUpgradeFactors();
 	SizeFactor = Factors.Area;
-	const FFireballStepResult Result = Sim.Step(DeltaSeconds, [Horde, Effect, &Factors](const FVector& Start, const FVector& End)
+	const FFireballStepResult Result = Sim.Step(DeltaSeconds, [GameMode, Horde, Effect, &Factors](const FVector& Start, const FVector& End)
 	{
 		FFireballHit Out;
 		if (Horde)
@@ -142,6 +143,7 @@ void AFireballManager::Tick(float DeltaSeconds)
 			Out.bHit = Hit.bHit;
 			Out.bKilled = Hit.bKilled;
 			Out.Location = Hit.Location;
+			if (AMeadowManager* Meadow = Hit.bHit ? GameMode->GetMeadow() : nullptr) { Meadow->Strike(FVector2f(FVector2D(Hit.Location)), Hordespill::EnemyRadius, Effect, AMeadowManager::HitHeat); }
 		}
 		return Out;
 	});

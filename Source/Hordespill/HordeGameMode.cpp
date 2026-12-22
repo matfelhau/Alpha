@@ -12,6 +12,7 @@
 #include "HordeManager.h"
 #include "IldriPawn.h"
 #include "LandskapActor.h"
+#include "Meadow/MeadowManager.h"
 #include "Meny/MenyActor.h"
 #include "PickupManager.h"
 #include "SlashManager.h"
@@ -49,6 +50,7 @@ TArray<AActor*> AHordeGameMode::GetRunActors() const
 	Actors.Add(Chords.Get());
 	Actors.Add(Slashes.Get());
 	Actors.Add(Abilities.Get());
+	Actors.Add(Meadow.Get());
 	Actors.Add(Pickups.Get());
 	return Actors;
 }
@@ -65,6 +67,7 @@ void AHordeGameMode::StartPlay()
 	Chords = World->SpawnActor<AChordManager>();
 	Slashes = World->SpawnActor<ASlashManager>();
 	Abilities = World->SpawnActor<AAbilityManager>();
+	Meadow = World->SpawnActor<AMeadowManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
 	if (AMenyActor::IsWanted()) { Menu = World->SpawnActor<AMenyActor>(); }
@@ -176,6 +179,7 @@ void AHordeGameMode::RestartRun()
 	Chords->ResetForRun();
 	Slashes->ResetForRun();
 	Abilities->ResetForRun();
+	Meadow->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
 	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }

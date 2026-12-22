@@ -18,6 +18,7 @@
   - Fire, Burning: tar skade hvert sekund
   - Sound, Resonance: hvert treff lader, og det femte sender ut en sjokkbølge
   - Bloom, Rooted: holder fienden fast, og den blir til en blomst når den dør
+- Living Meadow: gresset svarer på elementet. Fire kommer først: gresset tar fyr, brannen sprer seg og gir fiender Burning, og brent gress er borte en stund. Tallene ligger i Meadow/MeadowSim.h
 - Angrepene kommer fra kroppen, aldri fra våpenet. Våpen er passive og vises bare på Weapon-fanen
 - Aurora er hovedfiguren, og spilleren velger elementet hennes. De andre figurene har ett fast element
 - Ved nytt nivå stopper runden, og spilleren velger ett av tre kort. Hvert kort kan tas flere ganger og blir sterkere
