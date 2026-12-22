@@ -5,7 +5,9 @@
 #include "Components/SceneComponent.h"
 #include "Evner/BlazeManager.h"
 #include "Evner/GardenManager.h"
+#include "Evner/NightManager.h"
 #include "Evner/PetalManager.h"
+#include "Evner/RainManager.h"
 #include "Evner/TeamSim.h"
 #include "GameFramework/PlayerController.h"
 #include "GameText.h"
@@ -32,9 +34,16 @@ namespace AbilityLook
 	const FName FlashpointName(TEXT("Flashpoint"));
 	const FName SafeGardenName(TEXT("SafeGarden"));
 	const FName GoldenHourName(TEXT("GoldenHour"));
+	const FName DrizzleName(TEXT("Drizzle"));
+	const FName StillwaterName(TEXT("Stillwater"));
+	const FName FirstFrostName(TEXT("FirstFrost"));
+	const FName NightfallName(TEXT("Nightfall"));
+	const FName BorrowedTimeName(TEXT("BorrowedTime"));
+	const FName MidnightName(TEXT("Midnight"));
 	/** Automatiske kjoeringer venter til hagen er stor nok til aa synes. */
 	constexpr int32 AutoHarvest = 40;
 	constexpr int32 AutoFlashpoint = 12;
+	constexpr int32 AutoFrost = 12;
 
 	constexpr float PressMemory = 0.15f;
 	constexpr float BurstTime = 0.42f;
@@ -153,6 +162,8 @@ void AAbilityManager::SetUpSlots()
 	const AGardenManager* Garden = GameMode ? GameMode->GetGarden() : nullptr;
 	const ABlazeManager* Blaze = GameMode ? GameMode->GetBlaze() : nullptr;
 	const APetalManager* Petals = GameMode ? GameMode->GetPetals() : nullptr;
+	const ARainManager* Rain = GameMode ? GameMode->GetRain() : nullptr;
+	const ANightManager* Night = GameMode ? GameMode->GetNight() : nullptr;
 	for (int32 Index = 0; Index < NumSlots; ++Index)
 	{
 		FSlot& Slot = Slots[Index];
@@ -164,7 +175,7 @@ void AAbilityManager::SetUpSlots()
 		if (Ability == AbilityLook::TrailName) { Slot.Cooldown.Length = Trail.GetSettings().Cooldown; }
 		else if (Ability == AbilityLook::BurstName) { Slot.Cooldown.Length = Burst.Cooldown; }
 		else if (Ability == AbilityLook::DropName && Chords) { Slot.Cooldown.Length = 0.f; }
-		else if (Ability == AbilityLook::EncoreName && Chords) { 
+		else if (Ability == AbilityLook::EncoreName && Chords)
 		{
 			Slot.Cooldown.Length = Chords->GetSettings().EncoreCooldown;
 			Slot.Cooldown.Uses = Chords->GetSettings().EncoreUses;
@@ -175,6 +186,10 @@ void AAbilityManager::SetUpSlots()
 		else if (Ability == AbilityLook::FlashpointName && Blaze) { Slot.Cooldown.Length = Blaze->GetFlashpoint().Cooldown; }
 		else if (Ability == AbilityLook::SafeGardenName && Petals) { Slot.Cooldown.Length = Petals->GetGarden().Cooldown; }
 		else if (Ability == AbilityLook::GoldenHourName && Petals) { Slot.Cooldown.Length = Petals->GetStorm().Cooldown; }
+		else if (Ability == AbilityLook::StillwaterName && Rain) { Slot.Cooldown.Length = Rain->GetStillwater().Cooldown; }
+		else if (Ability == AbilityLook::FirstFrostName && Rain) { Slot.Cooldown.Length = Rain->GetFrost().Cooldown; }
+		else if (Ability == AbilityLook::BorrowedTimeName && Night) { Slot.Cooldown.Length = Night->GetSettings().Cooldown; }
+		else if (Ability == AbilityLook::MidnightName && Night) { Slot.Cooldown.Length = Night->GetSettings().MidnightCooldown; }
 		else { continue; }
 		Slot.Ability = Ability;
 	}
@@ -275,6 +290,9 @@ bool AAbilityManager::CanUse(FName Ability, bool bAuto) const
 {
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (Ability == AbilityLook::EncoreName) { return GameMode->GetChords()->CanEncore(); }
+	if (Ability == AbilityLook::StillwaterName) { return GameMode->GetRain()->HasRing(); }
+	if (Ability == AbilityLook::FirstFrostName) { return GameMode->GetRain()->HasSoaked(bAuto ? AbilityLook::AutoFrost : 1); }
+	if (Ability == AbilityLook::MidnightName) { return GameMode->GetNight()->GetSaved() > 0.f && !(bAuto && GameMode->GetNight()->IsSaving()); }
 	if (Ability == AbilityLook::FlashpointName) { return GameMode->GetBlaze()->HasBurning(bAuto ? AbilityLook::AutoFlashpoint : 1); }
 	if (Ability == AbilityLook::HarvestName || Ability == AbilityLook::GoldenHourName) { return GameMode->GetGarden()->GetFlowerCount() >= (bAuto ? AbilityLook::AutoHarvest : 1); }
 	// Automatiske kjoeringer bruker resten saa snart det er klart.
@@ -303,6 +321,10 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 	else if (Ability == AbilityLook::FlashpointName) { GameMode->GetBlaze()->Ignite(Position); }
 	else if (Ability == AbilityLook::SafeGardenName) { GameMode->GetPetals()->GrowGarden(Position); }
 	else if (Ability == AbilityLook::GoldenHourName) { GameMode->GetPetals()->RaiseStorm(Position); }
+	else if (Ability == AbilityLook::StillwaterName) { GameMode->GetRain()->CloseRing(); }
+	else if (Ability == AbilityLook::FirstFrostName) { GameMode->GetRain()->Freeze(Position); }
+	else if (Ability == AbilityLook::BorrowedTimeName) { GameMode->GetNight()->BeginSaving(); }
+	else if (Ability == AbilityLook::MidnightName) { GameMode->GetNight()->Strike(); }
 }
 
 void AAbilityManager::UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, bool bAgain)
@@ -326,6 +348,8 @@ void AAbilityManager::UseAssist(FName Ability, const FVector2f& Position, EHorde
 	else if (Ability == AbilityLook::OvergrowthName) { GameMode->GetGarden()->Overgrow(Position, Source); }
 	else if (Ability == AbilityLook::FlashpointName) { GameMode->GetBlaze()->Ignite(Position, Source); }
 	else if (Ability == AbilityLook::SafeGardenName) { GameMode->GetPetals()->GrowGarden(Position, Source); }
+	else if (Ability == AbilityLook::DrizzleName) { GameMode->GetRain()->PourHelper(Position, Source); }
+	else if (Ability == AbilityLook::NightfallName) { GameMode->GetNight()->SpreadHelper(Position, Source); }
 }
 
 void AAbilityManager::ShowSlots(float Speed) const
@@ -355,6 +379,9 @@ void AAbilityManager::ShowSlots(float Speed) const
 		}
 		else if (Slot.Cooldown.Uses > 1) { Ability.Badge = FString::FromInt(Slot.Cooldown.GetUsesLeft()); }
 		else if (Slot.Ability == AbilityLook::HarvestName || Slot.Ability == AbilityLook::GoldenHourName) { Ability.Badge = FString::FromInt(GameMode->GetGarden()->GetFlowerCount()); }
+		// Kanten slaar mens ringen kan sluttes.
+		else if (Slot.Ability == AbilityLook::StillwaterName && GameMode->GetRain()->HasRing()) { Ability.Pulse = FMath::Frac(GameMode->GetRunTime() * 2.f); }
+		else if (Slot.Ability == AbilityLook::MidnightName && GameMode->GetNight()->GetSaved() >= 1.f) { Ability.Badge = GameText::Short(FMath::RoundToInt32(GameMode->GetNight()->GetSaved())); }
 	}
 	Hud->SetAbilities(Shown);
 }
