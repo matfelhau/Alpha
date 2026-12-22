@@ -53,6 +53,8 @@ struct FTrailPoint
 	float Age = 0.f;
 	/** Sporet slutter her. Neste punkt hoerer til et nytt. */
 	bool bEnd = false;
+	/** Nummeret i rekken. Til tegning, for plassen i listen endrer seg naar de eldste forsvinner. */
+	int32 Number = 0;
 };
 
 /** Ren simulering av sporet bak spilleren. */
@@ -77,7 +79,7 @@ public:
 	const FTrailSettings& GetSettings() const { return Settings; }
 
 private:
-	void AddPoint(const FVector2f& Position, float Age, bool bEnd) { Points.Add({ Position, Age, bEnd }); }
+	void AddPoint(const FVector2f& Position, float Age, bool bEnd) { Points.Add({ Position, Age, bEnd, Next++ }); }
 
 	FTrailSettings Settings;
 	TArray<FTrailPoint> Points;
@@ -86,4 +88,5 @@ private:
 	float LayLeft = 0.f;
 	/** Tilbakelagt siden forrige punkt. */
 	float SincePoint = 0.f;
+	int32 Next = 0;
 };
