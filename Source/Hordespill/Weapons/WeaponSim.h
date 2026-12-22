@@ -34,12 +34,16 @@ namespace WeaponRules
 	constexpr float ExecuteBelow = 0.15f;
 	constexpr float PushFactor = 6.f;
 	constexpr int32 WaveEvery = 3;
+	/** Heartbreaker hos Lyric, saa lenge kjeden til Drop er full. */
+	constexpr int32 WideEveryFullChain = 2;
+	/** Last Harvest hos Juniper: rekkevidden til hver blomst i Harvest. */
+	constexpr float HarvestArea = 1.25f;
 
 	/** None for vaapen som ikke har en effekt i spillet ennaa. */
 	HORDESPILL_API EWeaponEffect GetEffect(FName Weapon);
 	/** Teksten paa Weapon-siden. Tom for None. */
 	HORDESPILL_API FString GetText(EWeaponEffect Effect);
-	/** Det vaapenet gir i tillegg til figuren det er signaturen til. Tom til evnen det gjelder finnes. */
+	/** Det vaapenet gir i tillegg til figuren det er signaturen til. Tom naar vaapenet ikke gir noe ekstra. */
 	HORDESPILL_API FString GetSignatureText(EWeaponEffect Effect, const FString& Character);
 }
 
@@ -67,12 +71,14 @@ public:
 	/** Virker fra neste grunnangrep, og ut runden. */
 	void SetFusion(EHordeFusion InFusion) { Fusion = InFusion; }
 	EWeaponEffect GetEffect() const { return Effect; }
-	/** Kalles en gang naar et grunnangrep starter. */
-	FWeaponAttack NextAttack();
+	/** Kalles en gang naar et grunnangrep starter. bFullChain: kjeden til Drop er full. */
+	FWeaponAttack NextAttack(bool bFullChain = false);
 	/** Andelen av fullt liv spilleren faar etter et sveip som drepte Kills. */
 	float GetSweepHeal(int32 Kills) const;
 	/** Faktor paa dyttet i grunnangrepet. */
 	float GetKnockback() const { return Effect == EWeaponEffect::Push ? WeaponRules::PushFactor : 1.f; }
+	/** Faktor paa rekkevidden til blomstene i Harvest. */
+	float GetHarvestArea() const { return bSignature && Effect == EWeaponEffect::Execute ? WeaponRules::HarvestArea : 1.f; }
 	/** Det horden trenger for aa regne ut treffene. */
 	FHordeHitBonus GetHitBonus() const;
 

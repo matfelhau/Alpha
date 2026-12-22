@@ -183,6 +183,8 @@ namespace GameText
 	inline const TCHAR* const WeaponFullCircleFifth = TEXT("Every fifth basic attack hits all the way around you.");
 	inline FString WeaponSweepHeal(int32 Enemies) { return FString::Printf(TEXT("Heal a little when one sweep defeats %d or more enemies."), Enemies); }
 	inline const TCHAR* const WeaponFirstHit = TEXT("Your first hit on each enemy deals double damage.");
+	inline FString WeaponFullChain(const FString& Character) { return FString::Printf(TEXT("With %s: while the Drop chain is full, every second attack reaches twice as far."), *Character); }
+	inline FString WeaponHarvest(const FString& Character, int32 Percent) { return FString::Printf(TEXT("With %s: every flower in Harvest reaches %d%% farther."), *Character, Percent); }
 	inline FString WeaponWave(const FString& Character) { return FString::Printf(TEXT("With %s: every third sweep sends a wave of the chosen element through the horde."), *Character); }
 	inline FString WeaponExecute(int32 Percent) { return FString::Printf(TEXT("Basic attacks instantly defeat enemies below %d%% health, except bosses."), Percent); }
 	inline const TCHAR* const WeaponPush = TEXT("Your sound rings push enemies far back.");
