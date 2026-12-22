@@ -24,7 +24,6 @@ public:
 	virtual void DrawHUD() override;
 	/** Evnene med egen tast, i rekkefoelgen de skal staa. Settes hver rute av den som eier dem. Tom liste viser ingen. */
 	void SetAbilities(const TArray<FRundeEvne>& Abilities);
-	/** Hjelperne paa laget. Settes hver rute, som evnene. */
 
 protected:
 	virtual void BeginPlay() override;
