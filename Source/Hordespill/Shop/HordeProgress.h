@@ -19,6 +19,8 @@ public:
 	virtual void Deinitialize() override;
 	/** Leser framgangen herfra, og lagrer den her etterpaa. */
 	void Open(const FProgressStore& InStore);
+	/** Det samme for statistikken. */
+	void OpenHistory(const FStatStore& InStore);
 
 	const FWallet& GetWallet() const { return Wallet; }
 	const FRecordBook& GetRecords() const { return History.Records; }
@@ -32,7 +34,7 @@ public:
 	/** Starlight som ikke kommer fra en runde, f.eks. fra et maal. false uten aa endre noe hvis det ikke kan lagres. */
 	bool Grant(int32 Starlight);
 	/** Siste forsoek paa aa lagre gikk ikke. Spilleren skal faa vite det. */
-	bool HasSaveFailed() const { return bSaveFailed; }
+	bool HasSaveFailed() const { return bSaveFailed || bHistoryFailed; }
 
 	/** Kortene runden skal starte med. */
 	const TArray<EHordeUpgrade>& BeginRun();
@@ -48,15 +50,19 @@ private:
 	/** Lagrer Next, og lar den gjelde bare hvis det gikk. */
 	bool Commit(const FWallet& Next);
 	bool Save(const FWallet& Next);
+	/** Skriver hele historikken, saa et nytt forsoek aldri teller en runde to ganger. */
+	void SaveHistory();
+	/** Proever det som ikke lot seg lagre sist, en gang til. */
+	void Retry();
 
 	TOptional<FProgressStore> Store;
 	FWallet Wallet;
 	/** Har sin egen fil, se UStatSaveGame. */
+	TOptional<FStatStore> HistoryStore;
 	FRunHistory History;
-	/** Filen til History. Tom naar den ikke skal lagres. */
-	FString HistorySlot;
 	float BestBeforeRun = 0.f;
 	TArray<EHordeUpgrade> RunBoons;
 	int32 LastReward = 0;
 	bool bSaveFailed = false;
+	bool bHistoryFailed = false;
 };

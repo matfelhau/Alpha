@@ -26,15 +26,14 @@ void UHordeProgress::Initialize(FSubsystemCollectionBase& Collection)
 	else
 	{
 		Open(FProgressStore(SlotName));
-		HistorySlot = StatSlot;
-		History = UStatSaveGame::Read(HistorySlot);
+		OpenHistory(FStatStore(StatSlot));
 	}
 }
 
 void UHordeProgress::Deinitialize()
 {
-	// Siste sjanse for en rundepremie som ikke ble lagret.
-	if (bSaveFailed) { Save(Wallet); }
+	// Siste sjanse for en rundepremie eller en runde som ikke ble lagret.
+	Retry();
 	Super::Deinitialize();
 }
 
@@ -43,6 +42,21 @@ void UHordeProgress::Open(const FProgressStore& InStore)
 	Store = InStore;
 	Wallet = Store->Read();
 	bSaveFailed = false;
+}
+
+void UHordeProgress::OpenHistory(const FStatStore& InStore)
+{
+	HistoryStore = InStore;
+	History = HistoryStore->Read();
+	bHistoryFailed = false;
+}
+
+void UHordeProgress::SaveHistory() { bHistoryFailed = HistoryStore.IsSet() && !HistoryStore->Write(History); }
+
+void UHordeProgress::Retry()
+{
+	if (bSaveFailed) { Save(Wallet); }
+	if (bHistoryFailed) { SaveHistory(); }
 }
 
 bool UHordeProgress::Save(const FWallet& Next)
@@ -55,6 +69,7 @@ bool UHordeProgress::Commit(const FWallet& Next)
 {
 	if (!Save(Next)) { return false; }
 	Wallet = Next;
+	Retry();
 	return true;
 }
 
@@ -79,8 +94,8 @@ bool UHordeProgress::Grant(int32 Starlight)
 
 const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 {
-	// En premie fra forrige runde kan vente paa aa bli lagret.
-	if (bSaveFailed) { Save(Wallet); }
+	// En premie eller en runde fra sist kan vente paa aa bli lagret.
+	Retry();
 	RunBoons = Wallet.GetBoons();
 	BestBeforeRun = History.Records.Longest.Seconds;
 	return RunBoons;
@@ -91,8 +106,8 @@ void UHordeProgress::EndRun(const FRunRecord& Run)
 	const FDateTime Now = FDateTime::Now();
 	const bool bRecorded = History.Records.Add(Run, Now);
 	const bool bCounted = History.Stats.Add(Run, Now);
-	// Gaar det ikke naa, er runden med neste gang.
-	if ((bRecorded || bCounted) && !HistorySlot.IsEmpty()) { UStatSaveGame::Write(HistorySlot, History); }
+	// Gaar det ikke naa, proeves det igjen foer neste runde.
+	if (bRecorded || bCounted || bHistoryFailed) { SaveHistory(); }
 
 	LastReward = FWallet::GetReward(Run.Seconds);
 	Wallet.Earn(LastReward);
@@ -105,8 +120,9 @@ void UHordeProgress::EndRun(const FRunRecord& Run)
 void UHordeProgress::ShowSample()
 {
 	Store.Reset();
-	HistorySlot.Reset();
+	HistoryStore.Reset();
 	bSaveFailed = false;
+	bHistoryFailed = false;
 	Wallet = FWallet();
 	Wallet.Starlight = 1240;
 	Wallet.Moonglass = 300;

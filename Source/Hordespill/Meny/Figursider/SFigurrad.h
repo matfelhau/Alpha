@@ -25,9 +25,9 @@ public:
 	virtual void DrawBehind(const RundeTegning::FPen&) const override {}
 	virtual void Draw(const RundeTegning::FPen& Pen) const override;
 	virtual TArray<FSidefelt> GetFields() const override;
-	virtual void Press(const FSidefelt& Field) override { Open(Field.Index); }
+	virtual void Press(const FSidefelt& Field) override { OpenPage(Field.Index); }
 	/** Nummeret fra 0. false naar det ikke finnes. */
-	bool Open(int32 Index);
+	bool OpenPage(int32 Index);
 
 private:
 	static float GetX(int32 Index, int32 Count) { return Size.X * 0.5f + 92.f * (Index - 0.5f * (Count - 1)); }
