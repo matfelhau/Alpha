@@ -67,7 +67,15 @@ bool FRosterListTest::RunTest(const FString&)
 	TestTrue(TEXT("Med laant angrep kan den proeves"), UHordeRoster::IsPlayable(Undecided));
 	Undecided.bReady = false;
 	TestFalse(TEXT("Men ikke foer angrepet virker"), UHordeRoster::IsPlayable(Undecided));
-	for (const TCHAR* Id : { TEXT("tamsin"), TEXT("isolde"), TEXT("sable"), TEXT("clementine") })
+	for (const TCHAR* Id : { TEXT("tamsin"), TEXT("clementine") })
+	{
+		const FHordeCharacter* New = Roster.Find(Id);
+		if (!TestNotNull(FString(Id) + TEXT(" finnes"), New)) { continue; }
+		TestFalse(FString(Id) + TEXT(" har egne evner"), New->bUndecided);
+		TestEqual(FString(Id) + TEXT(" har angrep, Q og E"), New->Abilities.Num(), 3);
+		TestEqual(FString(Id) + TEXT(" kan hjelpe i laget"), TeamRules::GetAssist(New->Abilities).IsNone(), false);
+	}
+	for (const TCHAR* Id : { TEXT("isolde"), TEXT("sable") })
 	{
 		const FHordeCharacter* New = Roster.Find(Id);
 		if (!TestNotNull(FString(Id) + TEXT(" finnes"), New)) { continue; }

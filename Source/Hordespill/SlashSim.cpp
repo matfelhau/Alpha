@@ -33,6 +33,20 @@ FSlashSettings SlashNumbers::GetReap()
 	return Reap;
 }
 
+FSlashSettings SlashNumbers::GetKick()
+{
+	FSlashSettings Kick;
+	Kick.Damage = 8.f;
+	Kick.Knockback = 300.f;
+	Kick.Radius = 300.f;
+	Kick.Arc = 120.f;
+	Kick.Interval = 0.5f;
+	Kick.Steps = { { 5.f / 30.f, 1.f } };
+	Kick.FullTime = 0.4f;
+	Kick.HeavyEvery = 0;
+	return Kick;
+}
+
 FSlashSettings SlashNumbers::WithFactors(FSlashSettings Settings, const FUpgradeFactors& Factors)
 {
 	Settings.Damage *= Factors.Damage;

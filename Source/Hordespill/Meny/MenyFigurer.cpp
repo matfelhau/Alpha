@@ -35,11 +35,17 @@ namespace
 				{ TEXT("Reap"), TEXT("Reap"), TEXT("Sweeps a wide crescent of Bloom. Enemies it kills turn into flowers."), true },
 				{ TEXT("Overgrowth"), TEXT("Overgrowth"), TEXT("Her garden spreads and roots enemies in place."), true },
 				{ TEXT("Harvest"), TEXT("Harvest"), TEXT("Every flower explodes in a chain reaction."), true } } },
-			// Element og evner er ikke bestemt. Tekstene er forslag, og angrepet er laant.
-			{ TEXT("tamsin"), TEXT("A spark in the ashes."), { Borrowed } },
+			{ TEXT("tamsin"), TEXT("A spark in the ashes."), {
+				{ TEXT("FlareKick"), TEXT("Flare Kick"), TEXT("Kicks out an arc of fire through enemies in front of her."), true },
+				{ TEXT("WildfireDash"), TEXT("Wildfire Dash"), TEXT("Dashes through the horde and sets everything she passes on fire."), true },
+				{ TEXT("Flashpoint"), TEXT("Flashpoint"), TEXT("Every Burning enemy explodes. More fires, bigger blast."), true } } },
+			{ TEXT("clementine"), TEXT("Sunlight follows her."), {
+				{ TEXT("PetalRing"), TEXT("Petal Ring"), TEXT("Petals circle outward. Enemies they defeat turn into flowers."), true },
+				{ TEXT("SafeGarden"), TEXT("Safe Garden"), TEXT("Grows a garden that heals her and roots enemies at its edge."), true },
+				{ TEXT("GoldenHour"), TEXT("Golden Hour"), TEXT("Every flower joins a golden storm that sweeps through the horde."), true } } },
+			// Evnene til disse to er ikke bygget ennaa, og angrepet er laant.
 			{ TEXT("isolde"), TEXT("Calm as the first snow."), { Borrowed } },
 			{ TEXT("sable"), TEXT("Never seen, always near."), { Borrowed } },
-			{ TEXT("clementine"), TEXT("Sunlight follows her."), { Borrowed } },
 		};
 		return Texts;
 	}
@@ -50,6 +56,8 @@ namespace
 		{
 		case EHordeHold::Guitar: return TEXT("Axe Guitar");
 		case EHordeHold::Pole: return TEXT("Scythe");
+		case EHordeHold::TwinSabres: return TEXT("Twin Sabres");
+		case EHordeHold::Parasol: return TEXT("Parasol");
 		default: return TEXT("Sword");
 		}
 	}

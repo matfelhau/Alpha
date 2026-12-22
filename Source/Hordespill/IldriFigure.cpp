@@ -569,7 +569,8 @@ void UIldriFigure::SetUpThrow(const FHordeCharacter& Character)
 
 void UIldriFigure::UpdateThrow(const FIldriFigureState& State, float DeltaSeconds)
 {
-	if (State.Sweep >= 0) { UpdateSweep(State, DeltaSeconds); return; }
+	// Uten egne sveip brukes kastet.
+	if (State.Sweep >= 0 && Anim->Sweeps.Num() > 0) { UpdateSweep(State, DeltaSeconds); return; }
 	if (!Anim->Cast) { return; }
 	Anim->CastOld = Anim->CastNew = Anim->Cast;
 	Anim->CastTwist = 0.f;

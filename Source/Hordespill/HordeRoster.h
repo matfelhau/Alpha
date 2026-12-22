@@ -23,6 +23,9 @@ enum class EHordeHold : uint8
 	Pole,
 	/** Om halsen. */
 	Guitar,
+	/** Tamsin og Clementine. Ingen vaapen av disse typene er laget ennaa. */
+	TwinSabres,
+	Parasol,
 };
 
 /** Faktorer paa angrepet. 1 = uendret. */
