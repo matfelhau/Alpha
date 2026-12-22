@@ -999,20 +999,36 @@ TSharedRef<SWidget> SMenyRot::BuildAwakening(int32 Index)
 
 TSharedRef<SWidget> SMenyRot::BuildEntering()
 {
-	return SNew(SOverlay)
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.f, 0.f, 0.f, 420.f)
-		[
-			// Foerst naar navnet paa figuren er borte.
-			SNew(SBorder)
-			.BorderImage(FCoreStyle::Get().GetBrush("NoBorder"))
-			.Padding(0.f)
-			.ColorAndOpacity_Lambda([this] { return FLinearColor(1.f, 1.f, 1.f, Owner.IsValid() ? FMath::Clamp(Owner->GetTravelProgress() * 6.f - 1.f, 0.f, 1.f) : 0.f); })
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center) [ Text(GameText::Survive, Heading(56.f, 100), Cream()) ]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f) [ Rule(620.f, true) ]
-			]
-		];
+	return Drawn(FVector2D::ZeroVector, [this](const RundeTegning::FPen& Pen)
+	{
+		// Foerst naar navnet paa figuren er borte.
+		const float Shown = Owner.IsValid() ? FMath::Clamp(Owner->GetTravelProgress() * 6.f - 1.f, 0.f, 1.f) : 0.f;
+		if (Shown <= 0.f) { return; }
+		RundeTegning::FPen Soft = Pen;
+		Soft.Fade *= Shown;
+		// Et slankt baand tvers over, som toner ut mot sidene.
+		constexpr float Top = 218.f;
+		constexpr float Tall = 170.f;
+		constexpr float Edge = 0.24f;
+		auto Band = [&Soft](int32 Layer, float Y, float Height, const FLinearColor& Color)
+		{
+			const FLinearColor Gone = Color.CopyWithNewOpacity(0.f);
+			DrawGradient(Soft.Out, Layer, Soft.Geometry, FVector2f(0.f, Y), FVector2f(Soft.W * Edge, Height), Gone, Color, true);
+			DrawBox(Soft.Out, Layer, Soft.Geometry, FVector2f(Soft.W * Edge, Y), FVector2f(Soft.W * (1.f - 2.f * Edge), Height), Color);
+			DrawGradient(Soft.Out, Layer, Soft.Geometry, FVector2f(Soft.W * (1.f - Edge), Y), FVector2f(Soft.W * Edge, Height), Color, Gone, true);
+		};
+		Band(Soft.Layer, Top, Tall, Ink(0.8f * Soft.Fade));
+		for (const float Side : { 0.f, 1.f })
+		{
+			const float Line = Top + Side * Tall;
+			Band(Soft.Layer + 1, Line - 1.25f, 2.5f, Gold(Soft.Fade));
+			Band(Soft.Layer + 1, Line + (Side > 0.f ? -10.f : 9.f), 1.f, Gold(0.45f * Soft.Fade));
+			DrawDiamond(Soft.Out, Soft.Layer + 2, Soft.Geometry, FVector2f(Soft.W * 0.5f, Line), 14.f, Gold(Soft.Fade));
+		}
+		RundeTegning::FPen Words = Soft;
+		Words.Layer += 3;
+		RundeTegning::Put(Words, GameText::Survive, Heading(84.f, 55), Soft.W * 0.5f, Top + Tall * 0.5f, RundeTegning::EAlign::Center, Cream());
+	});
 }
 
 TSharedRef<SWidget> SMenyRot::BuildPaused()
