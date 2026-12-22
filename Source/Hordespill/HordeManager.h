@@ -47,6 +47,8 @@ public:
 	AEffectManager* GetEffects() const { return Effects; }
 
 	virtual void Tick(float DeltaSeconds) override;
+	/** Tar med effektene og blomstene, saa de ikke staar igjen bak menyene. */
+	virtual void SetActorHiddenInGame(bool bNewHidden) override;
 
 protected:
 	virtual void BeginPlay() override;

@@ -218,6 +218,12 @@ void AHordeManager::SetFixedPopulation(int32 Count)
 	Sim.SetPopulation(Count, PlayerPosition);
 }
 
+void AHordeManager::SetActorHiddenInGame(bool bNewHidden)
+{
+	Super::SetActorHiddenInGame(bNewHidden);
+	if (Effects) { Effects->SetActorHiddenInGame(bNewHidden); }
+}
+
 // --- Per rute ---
 
 void AHordeManager::Tick(float DeltaSeconds)
