@@ -42,8 +42,8 @@ namespace SlashLook
 	}
 
 	/** Lager flaten foerste gang, og flytter den siden. Edge gir retningen, loeftet og plassen i M_Bue langs buen, 0..1. */
-	struct FEdge { float Angle; float Lift; float Place; };
-	void DrawArc(UProceduralMeshComponent* Mesh, UMaterialInterface* Material, const FVector& Base, double Inner, double Outer, const FLinearColor& Color, TFunctionRef<FEdge(float)> GetEdge)
+	struct FArcEdge { float Angle; float Lift; float Place; };
+	void DrawArc(UProceduralMeshComponent* Mesh, UMaterialInterface* Material, const FVector& Base, double Inner, double Outer, const FLinearColor& Color, TFunctionRef<FArcEdge(float)> GetEdge)
 	{
 		const bool bBuilt = Mesh->GetNumSections() > 0;
 		// Punktfargene lagres som kvadratrot, alfa er glow / 4.
@@ -53,7 +53,7 @@ namespace SlashLook
 		TArray<int32> Triangles;
 		for (int32 Index = 0; Index <= Segments; ++Index)
 		{
-			const FEdge Edge = GetEdge(static_cast<float>(Index) / Segments);
+			const FArcEdge Edge = GetEdge(static_cast<float>(Index) / Segments);
 			const FVector Out(FMath::Cos(Edge.Angle), FMath::Sin(Edge.Angle), 0.0);
 			const FVector Lift(0.0, 0.0, Edge.Lift);
 			Vertices.Add(Base + Lift + Out * Inner);
@@ -243,7 +243,7 @@ void ASlashManager::Draw(const AIldriPawn* Ildri)
 	DrawPetals(Base, bPetals);
 	DrawArc(Trail, Paint, Base, Radius * InnerShare, Radius, Color, [this](float Along)
 	{
-		return FEdge{ Sim.GetAngle(Along), Sim.IsHeavy() ? HeavyTilt * (1.f - 2.f * Along) : 0.f, Along };
+		return FArcEdge{ Sim.GetAngle(Along), Sim.IsHeavy() ? HeavyTilt * (1.f - 2.f * Along) : 0.f, Along };
 	});
 }
 
@@ -259,6 +259,6 @@ void ASlashManager::DrawWave(const AIldriPawn* Ildri)
 	DrawArc(WaveMesh, WavePaint, Base, Wave.GetRadius() - WaveThickness, Wave.GetRadius(), Color, [this](float Along)
 	{
 		// M_Bue er bredest rundt 0,7. Den brukes speilet, saa boelgen er bredest paa midten og spiss i begge ender.
-		return FEdge{ Wave.GetFacing() + Wave.GetArc() * (Along - 0.5f), 0.f, 0.7f * (1.f - FMath::Abs(2.f * Along - 1.f)) };
+		return FArcEdge{ Wave.GetFacing() + Wave.GetArc() * (Along - 0.5f), 0.f, 0.7f * (1.f - FMath::Abs(2.f * Along - 1.f)) };
 	});
 }
