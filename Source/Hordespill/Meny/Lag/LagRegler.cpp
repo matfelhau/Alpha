@@ -29,21 +29,25 @@ float FDrapsrekke::GetShown() const
 
 // --- Nedtellingen ---
 
-void FNedtelling::Update(float DeltaSeconds, bool bWanted, bool bHeld, bool bInRun, float RunTime)
+void FNedtelling::Update(float DeltaSeconds, bool bWanted, bool bHeld, bool bPaused, bool bInRun, float RunTime)
 {
 	if (!bWanted || !bInRun)
 	{
 		Left = 0.f;
 		bWasHeld = false;
+		bHolding = false;
 		return;
 	}
 	if (bHeld)
 	{
-		if (!bWasHeld) { HeldAt = RunTime; }
-		bWasHeld = true;
+		// Aapnes pausen midt i kortvalget, er det kortene som lukkes til slutt.
+		if (!bHolding) { HeldAt = RunTime; }
+		bHolding = true;
+		bWasHeld = bPaused;
 		Left = 0.f;
 		return;
 	}
+	bHolding = false;
 	if (bWasHeld)
 	{
 		bWasHeld = false;

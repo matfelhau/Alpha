@@ -89,7 +89,6 @@ namespace MenyActorPriv
 		const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
 		UHordeUpgrades* Upgrades = GameMode ? GameMode->GetUpgrades() : nullptr;
 		if (!Upgrades) { return true; }
-		if (Menu.GetMaxed().IsOn()) { Menu.Confirm(); return false; }
 		const bool bShown = Menu.GetFlow().GetSide() == EMenyside::Upgrade;
 		if (!bShown) { Upgrades->AddLevels(1); }
 		const bool bHasFive = Menu.GetOffer().ContainsByPredicate([](const FMenyKort& Card) { return Card.Stars == 5; });
@@ -179,18 +178,9 @@ namespace MenyActorPriv
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
 			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 0, false); } },
 			// Midt i at kortet med 5 stjerner er snudd, og naar alle ligger der.
-			{ TEXT("08_reveal"), 1.45f, [](AMenyActor& Menu) { return OfferCards(Menu, 9, true); } },
+			{ TEXT("08_reveal"), 0.75f, [](AMenyActor& Menu) { return OfferCards(Menu, 9, true); } },
 			{ TEXT("08_upgrade_later"), 1.2f, [](AMenyActor&) { return true; } },
 			{ TEXT("08_flip"), 0.6f, [](AMenyActor& Menu) { Menu.SetFlipping(true); return true; } },
-			{ TEXT("08_maxed"), 1.4f, [](AMenyActor& Menu)
-				{
-					Menu.SetFlipping(false);
-					if (Menu.GetMaxed().IsOn()) { return true; }
-					const AHordeGameMode* GameMode = AHordeGameMode::Get(&Menu);
-					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); }
-					else if (GameMode && GameMode->GetUpgrades()) { GameMode->GetUpgrades()->AddLevels(1); }
-					return false;
-				} },
 			{ TEXT("08_run_later"), 1.f, [](AMenyActor& Menu)
 				{
 					if (Menu.GetFlow().GetSide() == EMenyside::Upgrade) { Menu.PickCard(0); return false; }
@@ -669,7 +659,8 @@ void AMenyActor::SkipOrCloseChest()
 
 void AMenyActor::PickCard(int32 Index)
 {
-	if (IsLocked() || Flow.GetSide() != EMenyside::Upgrade || SkipCardMoment() || !Offer.IsValidIndex(Index)) { return; }
+	if (IsLocked() || Flow.GetSide() != EMenyside::Upgrade || !Offer.IsValidIndex(Index)) { return; }
+	StopCardMoment();
 	Flow.Mark(Index);
 	// Ett trykk gir ett valg, ogsaa om svaret paa det lar vente paa seg.
 	SideTime = 0.f;
@@ -677,12 +668,10 @@ void AMenyActor::PickCard(int32 Index)
 	OnCardPicked.Broadcast(Index);
 }
 
-bool AMenyActor::SkipCardMoment()
+void AMenyActor::StopCardMoment()
 {
-	const bool bOn = Maxed.IsOn() || Reveal.IsOn();
-	Maxed.Skip();
-	Reveal.Skip();
-	return bOn;
+	Maxed.Stop();
+	Reveal.Stop();
 }
 
 void AMenyActor::ShowMaxed(const FMenyKort& Card)
@@ -708,7 +697,8 @@ const FMenyKort* AMenyActor::GetMarkedCard() const
 
 void AMenyActor::UseCardChoice(EKortvalg Choice)
 {
-	if (IsLocked() || Flow.GetSide() != EMenyside::Upgrade || SkipCardMoment() || !CardChoices.CanUse(Choice, GetMarkedCard())) { return; }
+	if (IsLocked() || Flow.GetSide() != EMenyside::Upgrade || !CardChoices.CanUse(Choice, GetMarkedCard())) { return; }
+	StopCardMoment();
 	const int32 Index = Flow.GetMarked();
 	UE_LOG(LogMeny, Display, TEXT("MENY kortvalg=%d kort=%d"), static_cast<int32>(Choice), Index);
 	OnCardChoice.Broadcast(Choice, Index);
