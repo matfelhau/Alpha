@@ -1,11 +1,18 @@
 [
 	{
+		"version": "v13",
+		"date": "2026-12-22",
+		"title": "The Stolen Bell",
+		"changes": [
+			"Story: play Chapter 1, The Stolen Bell, in four short rounds with goals and stars, and Juniper joins you at the end",
+			"Play now lets you choose between Story and Endless"
+		]
+	},
+	{
 		"version": "v12",
 		"date": "2026-12-22",
 		"title": "Beat your best",
 		"changes": [
-			"Story: play Chapter 1, The Stolen Bell, in four short rounds with goals and stars, and Juniper joins you at the end",
-			"Play now lets you choose between Story and Endless",
 			"Run Quests: three small quests in every run, each worth a little Starlight",
 			"Eight secrets to find, with only a hint to go on",
 			"Haven: a home that grows as you play, with friends to talk to, wishes to grant and a hall for your trophies",
