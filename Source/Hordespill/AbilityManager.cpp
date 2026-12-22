@@ -220,8 +220,8 @@ void AAbilityManager::DrawTrail()
 	FLinearColor Outer;
 	FLinearColor Inner;
 	AbilityLook::GetColors(TrailEffect, Outer, Inner);
-	// Groent forsvinner mot gresset, saa Bloom faar et teppe av lyse kronblader.
-	const FLinearColor Carpet = TrailEffect == EHordeEffect::Rooted ? FMath::Lerp(FLinearColor(ElementLook::Coral), FLinearColor(Hordespill::Cream), 0.55f) : FMath::Lerp(Outer, Inner, 0.25f);
+	// Groent forsvinner mot gresset, saa Bloom faar et teppe av lyse kronblader. Sound er ren rosa, saa de to ikke ligner.
+	const FLinearColor Carpet = TrailEffect == EHordeEffect::Rooted ? FMath::Lerp(FLinearColor(ElementLook::Coral), FLinearColor(Hordespill::Cream), 0.55f) : FMath::Lerp(Outer, Inner, TrailEffect == EHordeEffect::Resonance ? 0.f : 0.25f);
 	for (const FTrailPoint& Point : Points)
 	{
 		// Vokser fort opp, og synker den siste biten saa man ser hvor det snart er trygt.
