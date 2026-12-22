@@ -1,0 +1,38 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Animation/AnimInstance.h"
+#include "IldriAnim.generated.h"
+
+class UAnimSequence;
+
+/** Blander staa, loepe og fall, og legger kastearm og litt stoerre hode oppaa. Uten Blueprint. */
+UCLASS(Transient)
+class HORDESPILL_API UIldriAnim : public UAnimInstance
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY() TObjectPtr<UAnimSequence> Idle;
+	UPROPERTY() TObjectPtr<UAnimSequence> Run;
+	UPROPERTY() TObjectPtr<UAnimSequence> Fall;
+
+	/** 0 = staar, 1 = full fart. */
+	float RunWeight = 0.f;
+	/** 0 = holder flammen, 1 = haanden stoetes fram. */
+	float CastPose = 0.f;
+	/** Sekunder siden doeden, negativ naar hun lever. */
+	float DeathTime = -1.f;
+	double IdleTime = 0.0;
+	double RunTime = 0.0;
+
+	/** Beina som rettes mot flammen, og hodet som forstoerres. Ukjente navn hoppes over. */
+	FName UpperArmBone;
+	FName LowerArmBone;
+	FName HandBone;
+	FName HeadBone;
+	float HeadScale = 1.f;
+
+protected:
+	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;
+};

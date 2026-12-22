@@ -1,0 +1,124 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Pawn.h"
+#include "IldriPawn.generated.h"
+
+class UCameraComponent;
+class UCapsuleComponent;
+class UIldriFigure;
+class UInputAction;
+class UInputMappingContext;
+class UMaterialInstanceDynamic;
+class USceneComponent;
+class UStaticMesh;
+
+/** Spilleren: WASD, kamera skraatt ovenfra, plassholderfigur, liv. */
+UCLASS()
+class HORDESPILL_API AIldriPawn : public APawn
+{
+	GENERATED_BODY()
+
+public:
+	AIldriPawn();
+
+	// --- Laast grensesnitt, brukes av andre filer ---
+	void ResetForRun();
+	/** Ett fiendetreff. Usaarbarhetstid etter treff haandteres her. Returnerer true hvis skaden telte. */
+	bool TakeHit(float Damage, const FVector& From);
+	bool IsAlive() const { return Health > 0.f; }
+	float GetHealth() const { return Health; }
+	float GetMaxHealth() const;
+	/** Haandflaten, der ildkulene starter. */
+	FVector GetMuzzleLocation() const;
+	/** Kalles naar en ildkule skytes, retning i XY. */
+	void NotifyCast(const FVector& Direction);
+	/** Kort kameraristing, Strength 0..1. */
+	void AddCameraKick(float Strength);
+	/** For autotest: styrer bevegelse uten tastatur. */
+	void SetAutopilot(bool bEnabled) { bAutopilot = bEnabled; }
+	void SetInvulnerable(bool bEnabled) { bInvulnerable = bEnabled; }
+
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	void OnRestartPressed();
+	void OnConfirmPressed();
+	void OnQuitPressed();
+	void TryRestartAfterDeath();
+
+	FVector ReadMoveInput() const;
+	FVector AutopilotInput(float DeltaSeconds);
+	void TickMovement(float DeltaSeconds);
+	void TickFacing(float DeltaSeconds);
+	void TickFigure(float DeltaSeconds);
+	void TickPaint();
+	float GetHitFlash() const;
+	void TickCamera(float DeltaSeconds, bool bSnap);
+
+	void BuildFigure();
+	USceneComponent* AddPivot(USceneComponent* Parent, const FVector& Offset);
+	/** Size er ferdig stoerrelse i cm. Paint er indeks i Paints. */
+	void AddPart(USceneComponent* Parent, UStaticMesh* Mesh, int32 Paint, const FVector& Offset, const FVector& Size, const FRotator& Rotation = FRotator::ZeroRotator);
+
+	UPROPERTY() TObjectPtr<UCapsuleComponent> Capsule;
+	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
+
+	UPROPERTY() TObjectPtr<UInputMappingContext> InputMapping;
+	UPROPERTY() TObjectPtr<UInputAction> MoveAction;
+	UPROPERTY() TObjectPtr<UInputAction> RestartAction;
+	UPROPERTY() TObjectPtr<UInputAction> ConfirmAction;
+	UPROPERTY() TObjectPtr<UInputAction> QuitAction;
+
+	/** Null hvis mannequinen mangler; da brukes den enkle figuren under. */
+	UPROPERTY() TObjectPtr<UIldriFigure> Figure;
+
+	// Ledd i den enkle reservefiguren.
+	UPROPERTY() TObjectPtr<USceneComponent> FigureRoot;
+	UPROPERTY() TObjectPtr<USceneComponent> BodyPivot;
+	UPROPERTY() TObjectPtr<USceneComponent> HeadPivot;
+	UPROPERTY() TObjectPtr<USceneComponent> LeftLeg;
+	UPROPERTY() TObjectPtr<USceneComponent> RightLeg;
+	UPROPERTY() TObjectPtr<USceneComponent> LeftArm;
+	UPROPERTY() TObjectPtr<USceneComponent> RightArm;
+	UPROPERTY() TObjectPtr<USceneComponent> FlamePivot;
+	UPROPERTY() TObjectPtr<USceneComponent> LanternPivot;
+	UPROPERTY() TArray<TObjectPtr<USceneComponent>> TailPivots;
+	UPROPERTY() TArray<TObjectPtr<USceneComponent>> CapePivots;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Paints;
+
+	float Health = 100.f;
+	bool bAutopilot = false;
+	bool bInvulnerable = false;
+
+	FVector MoveVelocity = FVector::ZeroVector;
+	FVector AutoDirection = FVector::ZeroVector;
+	float FacingYaw = 0.f;
+	float CastYaw = 0.f;
+	float CastFacingTime = 0.f;
+	float HitProtection = 0.f;
+	float TimeSinceDeath = 0.f;
+
+	// Animasjon.
+	float AnimTime = 0.f;
+	float StridePhase = 0.f;
+	float CastPose = 0.f;
+	float NearCamera = 0.f;
+	float NearPitch = 0.f;
+	float NearYaw = 0.f;
+	float LanternHeat = 0.f;
+	float PaintFlash = 0.f;
+	float Drag = 0.f;
+	float DragRate = 0.f;
+	float Swing = 0.f;
+	float SwingRate = 0.f;
+
+	// Kamera.
+	FVector CameraFocus = FVector::ZeroVector;
+	float ShakeLevel = 0.f;
+	float ShakeTime = 0.f;
+};

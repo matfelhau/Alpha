@@ -7,3 +7,8 @@ DerivedDataCache/
 *.slnx
 *.VC.db
 __pycache__/
+# Epics filer, hentes med Verktoy/hent_figur.ps1
+Content/Characters/
+# Den ferdige figuren, til opphavet er avklart
+Content/Figur/
+Import/

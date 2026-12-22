@@ -1,0 +1,176 @@
+#include "HordeGameMode.h"
+
+#include "ArenaActor.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "FireballManager.h"
+#include "HordeHUD.h"
+#include "HordeManager.h"
+#include "IldriPawn.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
+#include "Widgets/SWindow.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogHordespill, Log, All);
+
+namespace
+{
+	constexpr float BenchWarmup = 6.f;
+	constexpr float BenchMeasure = 10.f;
+}
+
+AHordeGameMode::AHordeGameMode()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
+	DefaultPawnClass = AIldriPawn::StaticClass();
+	HUDClass = AHordeHUD::StaticClass();
+}
+
+void AHordeGameMode::StartPlay()
+{
+	UWorld* World = GetWorld();
+	Arena = World->SpawnActor<AArenaActor>();
+	Horde = World->SpawnActor<AHordeManager>();
+	Fireballs = World->SpawnActor<AFireballManager>();
+	Super::StartPlay();
+
+	// -HordeBench=100,500,1000 maaler bildetid med fast bestand og avslutter.
+	// -HordeShots=3,10,30 tar skjermbilder etter saa mange sekunder. -HordeQuit avslutter etterpaa.
+	FString List;
+	TArray<FString> Parts;
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeBench="), List, false))
+	{
+		List.ParseIntoArray(Parts, TEXT(","));
+		for (const FString& Part : Parts) { BenchCounts.Add(FCString::Atoi(*Part)); }
+	}
+	if (FParse::Value(FCommandLine::Get(), TEXT("HordeShots="), List, false))
+	{
+		List.ParseIntoArray(Parts, TEXT(","));
+		for (const FString& Part : Parts) { ShotTimes.Add(FCString::Atof(*Part)); }
+		ShotTimes.Sort();
+	}
+	bQuitAfterShots = FParse::Param(FCommandLine::Get(), TEXT("HordeQuit"));
+	// -HordeLogg skriver spillerens posisjon to ganger i sekundet. Automatiske kjoeringer skal ikke stoppe uten fokus.
+	bLogMovement = FParse::Param(FCommandLine::Get(), TEXT("HordeLogg"));
+	bPauseWithoutFocus = BenchCounts.Num() == 0 && ShotTimes.Num() == 0 && !FParse::Param(FCommandLine::Get(), TEXT("HordeAuto")) && FApp::CanEverRender();
+	if (bPauseWithoutFocus && GEngine && GEngine->GameViewport)
+	{
+		if (const TSharedPtr<SWindow> Window = GEngine->GameViewport->GetWindow()) { Window->HACK_ForceToFront(); }
+	}
+}
+
+AHordeGameMode* AHordeGameMode::Get(const UObject* WorldContext)
+{
+	const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	return World ? World->GetAuthGameMode<AHordeGameMode>() : nullptr;
+}
+
+AIldriPawn* AHordeGameMode::GetIldri() const
+{
+	return Cast<AIldriPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+}
+
+void AHordeGameMode::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (bPauseWithoutFocus) { TickFocus(); }
+	if (GetWorld()->IsPaused()) { return; }
+	AIldriPawn* Ildri = GetIldri();
+	if (!Ildri) { return; }
+
+	if (!bFlagsApplied)
+	{
+		bFlagsApplied = true;
+		const bool bBench = BenchCounts.Num() > 0;
+		Ildri->SetAutopilot(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeAuto")));
+		Ildri->SetInvulnerable(bBench || FParse::Param(FCommandLine::Get(), TEXT("HordeGod")));
+	}
+	if (!bRunOver) { RunTime += DeltaSeconds; }
+	MovementLogTime += DeltaSeconds;
+	if (bLogMovement && MovementLogTime >= 0.5f)
+	{
+		MovementLogTime = 0.f;
+		UE_LOG(LogHordespill, Display, TEXT("POSISJON x=%.0f y=%.0f tid=%.1f liv=%.0f slutt=%d"), Ildri->GetActorLocation().X, Ildri->GetActorLocation().Y, RunTime, Ildri->GetHealth(), bRunOver ? 1 : 0);
+	}
+	if (BenchCounts.Num() > 0) { TickBenchmark(DeltaSeconds); }
+	if (ShotTimes.Num() > 0) { TickScreenshots(); }
+}
+
+void AHordeGameMode::NotifyPlayerDied()
+{
+	if (bRunOver) { return; }
+	bRunOver = true;
+	UE_LOG(LogHordespill, Display, TEXT("RUNDE SLUTT tid=%.1f drept=%d levende=%d"), RunTime, Horde->GetKillCount(), Horde->GetAliveCount());
+}
+
+void AHordeGameMode::RestartRun()
+{
+	RunTime = 0.f;
+	bRunOver = false;
+	Horde->ResetForRun();
+	Fireballs->ResetForRun();
+	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }
+	UE_LOG(LogHordespill, Display, TEXT("NY RUNDE"));
+}
+
+void AHordeGameMode::TickBenchmark(float DeltaSeconds)
+{
+	if (BenchIndex < 0)
+	{
+		BenchIndex = 0;
+		BenchTime = 0.f;
+		Horde->SetFixedPopulation(BenchCounts[0]);
+		return;
+	}
+	const float RealDelta = FApp::GetDeltaTime();
+	BenchTime += RealDelta;
+	if (BenchTime > BenchWarmup) { BenchFrames.Add(RealDelta * 1000.f); }
+	if (BenchTime < BenchWarmup + BenchMeasure) { return; }
+
+	BenchFrames.Sort();
+	double Sum = 0.0;
+	for (const float Ms : BenchFrames) { Sum += Ms; }
+	const double Average = Sum / FMath::Max(1, BenchFrames.Num());
+	const float P99 = BenchFrames[FMath::Min(BenchFrames.Num() - 1, FMath::FloorToInt(BenchFrames.Num() * 0.99f))];
+	UE_LOG(LogHordespill, Display, TEXT("BENCH maal=%d levende=%d snittFPS=%.1f snittMs=%.2f p99Ms=%.2f ruter=%d"),
+		BenchCounts[BenchIndex], Horde->GetAliveCount(), 1000.0 / Average, Average, P99, BenchFrames.Num());
+
+	BenchFrames.Reset();
+	BenchTime = 0.f;
+	if (++BenchIndex >= BenchCounts.Num())
+	{
+		BenchCounts.Reset();
+		FPlatformMisc::RequestExit(false);
+		return;
+	}
+	Horde->SetFixedPopulation(BenchCounts[BenchIndex]);
+}
+
+void AHordeGameMode::TickScreenshots()
+{
+	ShotClock += FApp::GetDeltaTime();
+	if (ShotClock < ShotTimes[0]) { return; }
+	const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / FString::Printf(TEXT("Skjermbilder/bilde_%03d.png"), FMath::RoundToInt(ShotTimes[0])));
+	FScreenshotRequest::RequestScreenshot(File, true, false);
+	UE_LOG(LogHordespill, Display, TEXT("SKJERMBILDE %s levende=%d drept=%d liv=%.0f"), *File, Horde->GetAliveCount(), Horde->GetKillCount(), GetIldri()->GetHealth());
+	ShotTimes.RemoveAt(0);
+	if (ShotTimes.Num() == 0 && bQuitAfterShots)
+	{
+		FTimerHandle Handle;
+		GetWorldTimerManager().SetTimer(Handle, [] { FPlatformMisc::RequestExit(false); }, 2.f, false);
+	}
+}
+
+void AHordeGameMode::TickFocus()
+{
+	const bool bShouldPause = !FApp::HasFocus();
+	if (bShouldPause == GetWorld()->IsPaused()) { return; }
+	UGameplayStatics::SetGamePaused(this, bShouldPause);
+	UE_LOG(LogHordespill, Display, TEXT("%s"), bShouldPause ? TEXT("PAUSE uten fokus") : TEXT("FORTSETTER med fokus"));
+}
