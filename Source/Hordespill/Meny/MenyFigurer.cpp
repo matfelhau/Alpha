@@ -104,6 +104,13 @@ int32 MenyFigurer::GetSelected(const UObject* WorldContext)
 	return FMath::Max(Index, 0);
 }
 
+int32 MenyFigurer::GetCover()
+{
+	const FHordeCharacter* Character = UHordeRoster::Get().Find(UHordeRoster::Get().GetCover());
+	if (!Character || !UHordeRoster::HasModel(*Character)) { return INDEX_NONE; }
+	return All().IndexOfByPredicate([Character](const FMenyFigur& Figure) { return Figure.Id == Character->Id; });
+}
+
 FString MenyFigurer::GetElementName(EHordeElement Element)
 {
 	switch (Element)

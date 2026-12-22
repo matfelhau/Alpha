@@ -12,7 +12,6 @@ namespace GameText
 
 	// Maalerne under spillet
 	inline const TCHAR* const Kills = TEXT("Kills");
-	inline const TCHAR* const Enemies = TEXT("Enemies");
 	inline const TCHAR* const Level = TEXT("Level");
 	inline const TCHAR* const Time = TEXT("Time");
 	inline FString LevelNumber(int32 Number) { return FString::Printf(TEXT("Level %d"), Number); }
@@ -23,6 +22,9 @@ namespace GameText
 	inline const TCHAR* const Bellwether = TEXT("The Bellwether");
 	inline const TCHAR* const MotherLantern = TEXT("Mother Lantern");
 	inline FString BossArrives(const FString& Name) { return FString::Printf(TEXT("%s approaches"), *Name); }
+
+	/** «The Bellwether in 1:18» under tiden. */
+	inline const TCHAR* const BossIn = TEXT("in");
 
 	// Hint i starten
 	inline const TCHAR* const MoveHint = TEXT("WASD or arrow keys to move   \u2022   Attacks fire on their own");

@@ -47,8 +47,7 @@ public:
 	const FMenyFlyt& GetFlow() const { return Flow; }
 	/** Tittel, hovedmeny, figurer eller paa vei inn: runden staar stille. */
 	bool IsBeforeRun() const;
-	/** Maalerne og hintene fra runden skal ikke skinne gjennom kortene og innstillingene. */
-	bool IsHidingMeters() const { return IsBeforeRun() || (Flow.IsHoldingRun() && Flow.GetSide() != EMenyside::Paused); }
+	bool IsHidingMeters() const { return Flow.IsHidingMeters() || bLeavePending; }
 	/** Pausemenyen eller oppgraderingskortene er oppe: runden er i gang, men staar stille. */
 	bool IsPaused() const { return Flow.IsHoldingRun(); }
 	/** Sekunder paa denne skjermen. */
@@ -115,6 +114,8 @@ private:
 	void TickPodium(float DeltaSeconds);
 	void BuildPodium(const FString& WeaponModel);
 	void ClearPodium();
+	/** Figuren paa forsiden, eller INDEX_NONE naar den valgte skal staa der. Blir med de foerste rutene inn i runden. */
+	int32 GetCoverNow() const;
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
 	void OpenSettings();
