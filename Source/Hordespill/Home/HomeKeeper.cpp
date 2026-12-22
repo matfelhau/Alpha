@@ -130,6 +130,16 @@ void UHomeKeeper::TogglePin(FName Goal)
 	if (Data.Goals.TogglePin(Goal)) { Save(); }
 }
 
+bool UHomeKeeper::Accept(FName Goal)
+{
+	const FGoal* Wish = GoalRules::Find(Goal);
+	const FGoalBook Before = Data.Goals;
+	if (!Wish || !GoalRules::Accept(*Wish, GetFacts(), Data.Goals)) { return false; }
+	if (Save()) { return true; }
+	Data.Goals = Before;
+	return false;
+}
+
 void UHomeKeeper::RefreshNews()
 {
 	Items.Reset();

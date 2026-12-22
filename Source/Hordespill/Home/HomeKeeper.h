@@ -30,6 +30,8 @@ public:
 	/** Krysser av maalet og legger Starlight i lommeboken. false uten aa endre noe hvis det ikke er klart, eller ikke kan lagres. */
 	bool Claim(FName Goal);
 	void TogglePin(FName Goal);
+	/** Tar imot et oenske fra en figur, saa det begynner aa telle. false uten aa endre noe hvis det ikke gaar, eller ikke kan lagres. */
+	bool Accept(FName Goal);
 
 	/** Ser etter nyheter paa nytt. Kalles naar hovedmenyen aapnes. */
 	void RefreshNews();
