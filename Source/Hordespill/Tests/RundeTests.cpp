@@ -68,6 +68,20 @@ bool FRundeToBosserTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRundeHjelperTest, "Hordespill.Runde.HjelperenSierNaarHunErKlar", RundeTest::Flags)
+bool FRundeHjelperTest::RunTest(const FString&)
+{
+	FRundeHjelper Helper;
+	Helper.Ability.Cooldown = 15.f;
+	Helper.Ability.Left = 5.2f;
+	TestEqual(TEXT("Hele sekunder, rundet opp"), Helper.GetStatus(), FString(TEXT("6 s")));
+	Helper.Ability.Left = 0.01f;
+	TestEqual(TEXT("Aldri 0 mens hun venter"), Helper.GetStatus(), FString(TEXT("1 s")));
+	Helper.Ability.Left = 0.f;
+	TestEqual(TEXT("Klar"), Helper.GetStatus(), FString(TEXT("Ready")));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRundeEvneTest, "Hordespill.Runde.Ventetid", RundeTest::Flags)
 bool FRundeEvneTest::RunTest(const FString&)
 {

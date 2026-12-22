@@ -185,20 +185,24 @@ void ATeamManager::Enter(int32 Index)
 	GameMode->GetAbilities()->UseAssist(Helper.Ability, FVector2f(FVector2D(Place)), Helper.Element, TeamLook::Sources[Index]);
 }
 
-void ATeamManager::AddShown(TArray<FRundeEvne>& Shown, float Pace) const
+TArray<FRundeHjelper> ATeamManager::GetShown(float Pace) const
 {
+	TArray<FRundeHjelper> Shown;
 	for (int32 Index = 0; Index < Helpers.Num(); ++Index)
 	{
 		const FHelper& Helper = Helpers[Index];
-		FRundeEvne& Ability = Shown.AddDefaulted_GetRef();
-		Ability.Icon = Helper.Ability;
-		Ability.Key = TeamLook::Keys[Index];
-		Ability.Cooldown = Helper.Cooldown.Length / Pace;
-		Ability.Left = Helper.Cooldown.Left / Pace;
-		// Fornavnet er nok, og faar plass.
-		if (!Helper.Name.Split(TEXT(" "), &Ability.Helper, nullptr)) { Ability.Helper = Helper.Name; }
-		Ability.HelperElement = Helper.Element;
+		FRundeHjelper& Card = Shown.AddDefaulted_GetRef();
+		Card.Id = Helper.Id;
+		Card.Element = Helper.Element;
+		// Navnene i figurlisten er de som staar i menyene.
+		Card.AbilityName = Helper.Ability.ToString();
+		Card.Ability.Icon = Helper.Ability;
+		Card.Ability.Key = TeamLook::Keys[Index];
+		Card.Ability.Cooldown = Helper.Cooldown.Length / Pace;
+		Card.Ability.Left = Helper.Cooldown.Left / Pace;
+		if (Helper.Age >= 0.f) { Card.Helping = FMath::Clamp(1.f - Helper.Age / TeamRules::StayTime, 0.f, 1.f); }
 	}
+	return Shown;
 }
 
 void ATeamManager::AddDamage(TArray<TPair<FString, double>>& Damage) const

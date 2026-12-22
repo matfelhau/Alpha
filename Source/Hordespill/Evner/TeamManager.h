@@ -8,7 +8,7 @@
 #include "TeamManager.generated.h"
 
 class UIldriFigure;
-struct FRundeEvne;
+struct FRundeHjelper;
 
 /** Hjelperne i runden. Hun dukker opp ved siden av spilleren, bruker evnen sin gjennom AAbilityManager og forsvinner. */
 UCLASS()
@@ -22,8 +22,8 @@ public:
 	void ResetForRun();
 	/** Tasten til hjelper 0 eller 1. */
 	void Press(int32 Helper);
-	/** Rutene paa skjermen. Pace er farten paa ventetiden. */
-	void AddShown(TArray<FRundeEvne>& Shown, float Pace) const;
+	/** Bildene paa skjermen. Pace er farten paa ventetiden. */
+	TArray<FRundeHjelper> GetShown(float Pace) const;
 	/** Navn og skade for hver hjelper, til resultatet. */
 	void AddDamage(TArray<TPair<FString, double>>& Damage) const;
 

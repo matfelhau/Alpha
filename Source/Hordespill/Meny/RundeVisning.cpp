@@ -1,5 +1,7 @@
 #include "RundeVisning.h"
 
+#include "../GameText.h"
+
 void FRundeTidslinje::Update(float InRunTime, TConstArrayView<FRundeBoss> Upcoming)
 {
 	// Ny runde, eller nye bosser etter en pause: linjen begynner her. Flyttes bare tidspunktet, blir starten staaende.
@@ -58,6 +60,11 @@ FString RundeTekst::Grouped(int32 Number)
 	FString Digits = FString::FromInt(FMath::Max(0, Number));
 	for (int32 Place = Digits.Len() - 3; Place > 0; Place -= 3) { Digits.InsertAt(Place, TEXT(',')); }
 	return Digits;
+}
+
+FString FRundeHjelper::GetStatus() const
+{
+	return Ability.IsReady() ? FString(GameText::HelperReady) : GameText::HelperWait(Ability.GetSeconds());
 }
 
 TArray<FVector2f> RundeForm::GetBorder(const FVector2f& Center, float Radius, float Fraction)

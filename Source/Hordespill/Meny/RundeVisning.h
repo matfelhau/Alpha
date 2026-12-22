@@ -16,15 +16,27 @@ struct FRundeEvne
 	FString Badge;
 	/** Paa vei mot slaget, 0..1, der 1 er naa. Under null for evner uten takt. */
 	float Pulse = -1.f;
-	/** Navnet paa hjelperen evnen tilhoerer, og elementet hennes. Tom for spillerens egne. */
-	FString Helper;
-	EHordeElement HelperElement = EHordeElement::Fire;
 
 	bool IsReady() const { return Left <= 0.f; }
 	/** Hvor mye av ventetiden som er gaatt, 0..1. */
 	float GetProgress() const { return Cooldown > 0.f ? FMath::Clamp(1.f - Left / Cooldown, 0.f, 1.f) : 1.f; }
 	/** Hele sekunder som gjenstaar. Viser aldri 0 mens den venter. */
 	int32 GetSeconds() const { return IsReady() ? 0 : FMath::Max(1, FMath::CeilToInt32(Left)); }
+};
+
+/** En hjelper paa laget, vist med bilde. */
+struct FRundeHjelper
+{
+	/** Id i figurlisten, til bildet. */
+	FName Id;
+	EHordeElement Element = EHordeElement::Fire;
+	/** Evnen hun hjelper med, slik den staar paa skjermen. */
+	FString AbilityName;
+	FRundeEvne Ability;
+	/** 1 idet hun kommer, og ned til 0 naar hun er borte igjen. */
+	float Helping = 0.f;
+
+	FString GetStatus() const;
 };
 
 struct FRundePowerup
@@ -82,6 +94,7 @@ struct FRundeVisning
 	float LevelFlash = 0.f;
 	EHordeElement Element = EHordeElement::Fire;
 	TArray<FRundeEvne> Abilities;
+	TArray<FRundeHjelper> Helpers;
 	TArray<FRundePowerup> Powerups;
 
 	int32 Kills = 0;

@@ -1,6 +1,7 @@
 #include "SRundeHud.h"
 
 #include "../GameText.h"
+#include "HjelperBilder.h"
 #include "MenyFigurer.h"
 #include "MenyStil.h"
 #include "Rendering/DrawElements.h"
@@ -41,7 +42,6 @@ namespace RundeHudPriv
 			// Trekker seg sammen og treffer kanten paa slaget.
 			DrawDiamondLine(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center, Radius + 34.f * (1.f - Ability.Pulse), Cream((0.2f + 0.8f * Ability.Pulse) * Pen.Fade), 2.f);
 		}
-		if (!Ability.Helper.IsEmpty()) { Put(Pen, Ability.Helper, Heading(17.f, 20), Center.X, Center.Y - 80.f, EAlign::Center, Cream()); }
 		if (!Ability.Badge.IsEmpty())
 		{
 			const FVector2f Badge = Center + FVector2f(42.f, -42.f);
@@ -68,8 +68,7 @@ namespace RundeHudPriv
 		{
 			// Annenhver til venstre og hoeyre for linjene.
 			const float Side = Index % 2 == 0 ? -1.f : 1.f;
-			const FRundeEvne& Ability = View.Abilities[Index];
-			DrawAbility(Pen, Ability, FVector2f(X + Side * (Width * 0.5f + 86.f + 150.f * (Index / 2)), Y - 4.f), Ability.Helper.IsEmpty() ? Tint : MenyFigurer::GetTint(Ability.HelperElement));
+			DrawAbility(Pen, View.Abilities[Index], FVector2f(X + Side * (Width * 0.5f + 86.f + 150.f * (Index / 2)), Y - 4.f), Tint);
 		}
 		DrawElement(Pen.Out, Pen.Layer + 1, Pen.Geometry, FVector2f(X, Y - 52.f), 31.f, MenyFigurer::GetElementName(View.Element), Tint.CopyWithNewOpacity(Pen.Fade));
 
@@ -198,6 +197,7 @@ int32 SRundeHud::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 	DrawVeils(Pen);
 	DrawCluster(Pen, *View);
 	DrawPowerups(Pen, *View);
+	HjelperBilder::Draw(Pen, View->Helpers);
 	Put(Pen, RundeTekst::Clock(View->RunTime), Body(40.5f, EWeight::Medium, 30), Pen.W * 0.5f, 47.f, EAlign::Center, Cream());
 	if (View->BossShown > 0.f) { DrawBoss(Pen, *View); }
 	else { DrawTimeline(Pen, View->Timeline); }
