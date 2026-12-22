@@ -131,12 +131,14 @@ void AFireballManager::Tick(float DeltaSeconds)
 	if (!bFighting) { Sim.FadeOutBalls(); }
 
 	const EHordeEffect Effect = Ildri ? EffectFor(Ildri->GetElement()) : EHordeEffect::None;
-	const FFireballStepResult Result = Sim.Step(DeltaSeconds, [Horde, Effect](const FVector& Start, const FVector& End)
+	const FUpgradeFactors Factors = GameMode ? GameMode->GetFactors() : FUpgradeFactors();
+	SizeFactor = Factors.Area;
+	const FFireballStepResult Result = Sim.Step(DeltaSeconds, [Horde, Effect, &Factors](const FVector& Start, const FVector& End)
 	{
 		FFireballHit Out;
 		if (Horde)
 		{
-			const FHordeHit Hit = Horde->HitAlongSegment(Start, End, Hordespill::FireballRadius, Hordespill::FireballDamage, FireballLook::Knockback, Effect);
+			const FHordeHit Hit = Horde->HitAlongSegment(Start, End, Hordespill::FireballRadius * Factors.Area, Hordespill::FireballDamage * Factors.Damage, FireballLook::Knockback, Effect);
 			Out.bHit = Hit.bHit;
 			Out.bKilled = Hit.bKilled;
 			Out.Location = Hit.Location;
@@ -149,7 +151,7 @@ void AFireballManager::Tick(float DeltaSeconds)
 		Ildri->AddCameraKick(Result.Kills > 0 ? FireballLook::KillKick : FireballLook::HitKick);
 	}
 	// Etter flyttingen, saa en ny kule vises i haanden foerst.
-	if (bFighting && UHordeSelection::HasAbility(this, TEXT("Fireball"))) { TryShoot(DeltaSeconds, *Ildri, *Horde); }
+	if (bFighting && UHordeSelection::HasAbility(this, TEXT("Fireball"))) { TryShoot(DeltaSeconds, Factors.AttackSpeed, *Ildri, *Horde); }
 
 	UpdateLight(DeltaSeconds, Result);
 	DrawAll();
@@ -170,14 +172,14 @@ void AFireballManager::LinkTickOrder(AIldriPawn* Ildri, AHordeManager* Horde)
 	}
 }
 
-void AFireballManager::TryShoot(float DeltaSeconds, AIldriPawn& Ildri, const AHordeManager& Horde)
+void AFireballManager::TryShoot(float DeltaSeconds, float AttackSpeed, AIldriPawn& Ildri, const AHordeManager& Horde)
 {
 	const FVector Body = Ildri.GetActorLocation();
 	FVector Target = FVector::ZeroVector;
 	FVector TargetVelocity = FVector::ZeroVector;
 	const bool bHasTarget = Horde.FindNearest(Body, Hordespill::FireballRange, Target, TargetVelocity);
-	const bool bShoot = Sim.TickTrigger(DeltaSeconds, bHasTarget);
-	Ildri.SetTimeToCast(bHasTarget ? Sim.GetCooldown() : 100.f);
+	const bool bShoot = Sim.TickTrigger(DeltaSeconds * AttackSpeed, bHasTarget);
+	Ildri.SetTimeToCast(bHasTarget ? Sim.GetCooldown() / AttackSpeed : 100.f);
 	if (!bShoot) { return; }
 
 	const FVector Muzzle = Ildri.GetMuzzleLocation();
@@ -255,7 +257,7 @@ void AFireballManager::DrawBalls(const FVector& CameraLocation)
 		// Vokser ut av haanden, krymper naar den doer ut.
 		const float Grow = FMath::Min(1.f, 0.5f + Ball.Age / 0.1f);
 		const float Flicker = 1.f + 0.08f * FMath::Sin(Ball.Age * 47.f + Ball.Phase);
-		const float Radius = BallRadius * Grow * Ball.Fade;
+		const float Radius = BallRadius * SizeFactor * Grow * Ball.Fade;
 		const FQuat Rotation = FRotationMatrix::MakeFromX(Ball.Direction).ToQuat();
 		const FVector Side(-Ball.Direction.Y, Ball.Direction.X, 0.0);
 		// Materialet er ugjennomsiktig: lagene skyves mot kamera saa de ses som ringer i hverandre.

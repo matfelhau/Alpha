@@ -1,0 +1,102 @@
+#include "RundeResultat.h"
+
+#include "../BossManager.h"
+#include "../GameText.h"
+#include "../HordeGameMode.h"
+#include "../HordeManager.h"
+#include "../IldriPawn.h"
+#include "../PickupManager.h"
+#include "../Upgrades/HordeUpgrades.h"
+#include "MenyActor.h"
+#include "MenyFigurer.h"
+
+TArray<FRundeAndel> RundeResultat::GetShares(const TArray<TPair<FString, double>>& Damage)
+{
+	struct FPart
+	{
+		FString Name;
+		double Exact = 0.0;
+		int32 Percent = 0;
+	};
+	double Sum = 0.0;
+	for (const TPair<FString, double>& Entry : Damage) { Sum += FMath::Max(0.0, Entry.Value); }
+	TArray<FRundeAndel> Shares;
+	if (Sum <= 0.0) { return Shares; }
+
+	TArray<FPart> Parts;
+	int32 Missing = 100;
+	for (const TPair<FString, double>& Entry : Damage)
+	{
+		if (Entry.Value <= 0.0) { continue; }
+		FPart& Part = Parts.AddDefaulted_GetRef();
+		Part.Name = Entry.Key;
+		Part.Exact = 100.0 * Entry.Value / Sum;
+		Part.Percent = FMath::FloorToInt32(Part.Exact);
+		Missing -= Part.Percent;
+	}
+	// Prosentene som ble borte i avrundingen, gaar til dem som mistet mest.
+	Parts.StableSort([](const FPart& A, const FPart& B) { return A.Exact - A.Percent > B.Exact - B.Percent; });
+	for (int32 Index = 0; Index < Missing && Index < Parts.Num(); ++Index) { ++Parts[Index].Percent; }
+	Parts.StableSort([](const FPart& A, const FPart& B) { return A.Exact > B.Exact; });
+	for (const FPart& Part : Parts)
+	{
+		if (Part.Percent > 0) { Shares.Add({ Part.Name, Part.Percent }); }
+	}
+	return Shares;
+}
+
+TArray<FString> RundeResultat::Group(const TArray<FString>& Names)
+{
+	TArray<FString> Grouped;
+	for (int32 Index = 0; Index < Names.Num(); ++Index)
+	{
+		if (Names.Find(Names[Index]) != Index) { continue; }
+		int32 Count = 0;
+		for (const FString& Name : Names) { Count += Name == Names[Index] ? 1 : 0; }
+		Grouped.Add(Count > 1 ? GameText::Times(Names[Index], Count) : Names[Index]);
+	}
+	return Grouped;
+}
+
+TArray<FRundePowerup> RundeResultat::GetPowerups(const UHordeUpgrades* Upgrades, EHordeElement Element)
+{
+	TArray<FRundePowerup> Powerups;
+	for (int32 Index = 0; Upgrades && Index < static_cast<int32>(EHordeUpgrade::Count); ++Index)
+	{
+		const EHordeUpgrade Card = static_cast<EHordeUpgrade>(Index);
+		const int32 Level = Upgrades->GetTaken(Card);
+		// Mend virker med en gang og har ingen nivaaer.
+		if (Level <= 0 || FUpgradeSim::GetMaxLevel(Card) == 0) { continue; }
+		const FMenyKort Shown = UHordeUpgrades::MakeCard(Card, Element, Level);
+		FRundePowerup& Powerup = Powerups.AddDefaulted_GetRef();
+		Powerup.Icon = Shown.Icon;
+		Powerup.Name = Shown.Name;
+		Powerup.Level = Level;
+		Powerup.bElement = Card == EHordeUpgrade::Potency;
+	}
+	return Powerups;
+}
+
+FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
+{
+	FRundeResultat Result;
+	Result.Time = GameMode.GetRunTime();
+	if (const AIldriPawn* Player = GameMode.GetIldri()) { Result.Element = Player->GetElement(); }
+	if (const APickupManager* Pickups = GameMode.GetPickups()) { Result.Level = Pickups->GetProgress().GetLevel(); }
+	Result.Powerups = GetPowerups(GameMode.GetUpgrades(), Result.Element);
+	const AHordeManager* Horde = GameMode.GetHorde();
+	if (!Horde) { return Result; }
+	Result.Kills = Horde->GetKillCount();
+	if (const ABossManager* Bosses = Horde->GetBosses()) { Result.Bosses = Group(Bosses->GetDefeatedNames()); }
+
+	const TArray<FMenyEvne> Abilities = MenyFigurer::GetAbilities(UHordeSelection::Get(&GameMode), MenyFigurer::GetSelected(&GameMode));
+	const TCHAR* const Effect = Result.Element == EHordeElement::Sound ? GameText::Resonance : Result.Element == EHordeElement::Bloom ? GameText::Rooted : GameText::Burning;
+	TArray<TPair<FString, double>> Damage;
+	// Skaden horden faar av bossen, er ikke spillerens og er ikke med.
+	Damage.Emplace(Abilities.IsValidIndex(0) ? Abilities[0].Name : FString(GameText::Attack), Horde->GetDamageDone(EHordeDamage::Basic));
+	Damage.Emplace(Abilities.IsValidIndex(1) ? Abilities[1].Name : FString(GameText::Attack), Horde->GetDamageDone(EHordeDamage::Trail));
+	Damage.Emplace(Abilities.IsValidIndex(2) ? Abilities[2].Name : FString(GameText::Attack), Horde->GetDamageDone(EHordeDamage::Burst));
+	Damage.Emplace(FString(Effect), Horde->GetDamageDone(EHordeDamage::Effect));
+	Result.Damage = GetShares(Damage);
+	return Result;
+}

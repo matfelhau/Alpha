@@ -54,6 +54,7 @@ bool FRosterListTest::RunTest(const FString&)
 	TestEqual(TEXT("Lyrics vaapen"), Lyric->DefaultWeapon, FName(TEXT("heartbreaker")));
 	TestEqual(TEXT("Junipers vaapen"), Juniper->DefaultWeapon, FName(TEXT("last-harvest")));
 	TestTrue(TEXT("Aurora kan alltid spilles"), UHordeRoster::IsPlayable(*Aurora));
+	TestTrue(TEXT("Figuren paa forsiden er tom eller i listen"), Roster.GetCover().IsNone() || Roster.Find(Roster.GetCover()) != nullptr);
 	TestNull(TEXT("ukjent id"), Roster.Find(TEXT("finnes-ikke")));
 	return true;
 }
@@ -183,6 +184,7 @@ bool FWeaponRuleTest::RunTest(const FString&)
 		TestEqual(TEXT("fritt valg gir alle"), Free->GetWeaponsFor(Character.Id).Num(), Roster.GetWeapons().Num() + 3);
 	}
 	TestTrue(TEXT("spillet bruker egen type"), Roster.bWeaponsByType);
+	TestFalse(TEXT("vaapen vises ikke paa figurene"), Roster.bShowWeapons);
 	TestEqual(TEXT("ukjent figur faar ingen"), Free->GetWeaponsFor(TEXT("finnes-ikke")).Num(), 0);
 	return true;
 }

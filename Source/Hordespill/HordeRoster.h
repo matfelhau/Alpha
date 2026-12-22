@@ -145,6 +145,17 @@ struct FHordeCharacter
 	UPROPERTY(Config) FName LowerArm;
 };
 
+/** Klippene en figur spiller mellom rundene av Idle paa Characters. */
+USTRUCT()
+struct FHordeIdleActs
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Config) FName Character;
+	/** Slutten paa navnet, etter figurens Idle: «Spark» gir ..._IdleSpark. */
+	UPROPERTY(Config) TArray<FString> Clips;
+};
+
 /** Alle figurene i spillet, i rekkefoelgen de vises. */
 UCLASS(Config = Game, DefaultConfig)
 class HORDESPILL_API UHordeRoster : public UObject
@@ -159,6 +170,10 @@ public:
 	const TArray<FHordeWeapon>& GetWeapons() const { return Weapons; }
 	/** null for ukjent id. */
 	const FHordeWeapon* FindWeapon(FName Id) const;
+	/** Stiene til klippene. Tom hvis figuren ikke har noen. */
+	TArray<FString> GetIdleActs(const FHordeCharacter& Character) const;
+	/** Figuren paa tittelskjermen og i hovedmenyen. None = den som er valgt. */
+	FName GetCover() const { return Cover; }
 
 	/** Modellen finnes paa disk. Alltid false med -HordeReserve, til bilder som kan deles. */
 	static bool HasModel(const FHordeCharacter& Character);
@@ -168,11 +183,15 @@ public:
 
 	/** true: figurene bruker bare vaapen av egen type. false: alle bruker alt. */
 	UPROPERTY(Config) bool bWeaponsByType = true;
+	/** false: vaapnene gir bare virkninger og vises ikke i haanden. */
+	UPROPERTY(Config) bool bShowWeapons = false;
 
 private:
 	friend struct FRosterTestAccess;
 	UPROPERTY(Config) TArray<FHordeCharacter> Characters;
 	UPROPERTY(Config) TArray<FHordeWeapon> Weapons;
+	UPROPERTY(Config) TArray<FHordeIdleActs> IdleActs;
+	UPROPERTY(Config) FName Cover;
 };
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnHordeSelectionChanged, const FHordeCharacter&);

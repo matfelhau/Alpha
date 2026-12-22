@@ -28,6 +28,7 @@ private:
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Bars;
 
 	FChordSim Sim;
+	FChordRhythm Rhythm;
 	TArray<FTransform> Transforms;
 	TArray<float> Data;
 	int32 LastDrawn = 0;

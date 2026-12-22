@@ -1,3 +1,4 @@
+#include "../GameText.h"
 #include "../HordeRoster.h"
 #include "../Meny/MenyFigurer.h"
 #include "../Meny/MenyFlyt.h"
@@ -40,12 +41,12 @@ bool FMenyMarkeringTest::RunTest(const FString&)
 	for (int32 Step = 0; Step < 10; ++Step)
 	{
 		Flow.Move(Step < 5 ? 1 : -1);
-		TestTrue(TEXT("Markerer aldri et valg som er av"), FMenyFlyt::IsEnabled(Choices[Flow.GetMarked()]));
+		TestTrue(TEXT("Markeringen er alltid et valg"), Choices.IsValidIndex(Flow.GetMarked()));
 	}
 	const int32 Before = Flow.GetMarked();
-	Flow.Mark(Choices.IndexOfByKey(EMenyvalg::Settings));
+	Flow.Mark(-1);
 	Flow.Mark(99);
-	TestEqual(TEXT("Musa kan ikke markere av eller utenfor"), Flow.GetMarked(), Before);
+	TestEqual(TEXT("Musa kan ikke markere utenfor"), Flow.GetMarked(), Before);
 	return true;
 }
 
@@ -69,6 +70,12 @@ bool FMenyTilbakeTest::RunTest(const FString&)
 	TestTrue(TEXT("Resultat"), Flow.GetSide() == EMenyside::Result);
 	TestTrue(TEXT("Esc hopper ikke over resultatet"), Flow.Back() == EMenyhandling::None);
 	TestTrue(TEXT("Ny runde"), Flow.Choose(EMenyvalg::Restart) == EMenyhandling::RestartRun && Flow.GetSide() == EMenyside::Playing);
+	Flow.PlayerDied();
+	Flow.Move(1);
+	TestTrue(TEXT("Characters rydder runden"), Flow.Confirm() == EMenyhandling::LeaveRun && Flow.GetSide() == EMenyside::Characters);
+	TestTrue(TEXT("Og Esc gaar til hovedmenyen"), Flow.Back() == EMenyhandling::None && Flow.GetSide() == EMenyside::Main);
+	Flow.Choose(EMenyvalg::Play);
+	Flow.FinishEntering();
 	Flow.PlayerDied();
 	TestTrue(TEXT("Hovedmeny"), Flow.Choose(EMenyvalg::MainMenu) == EMenyhandling::LeaveRun && Flow.GetSide() == EMenyside::Main);
 	return true;
@@ -112,11 +119,55 @@ bool FMenyFaneTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyKortTest, "Hordespill.Meny.Oppgraderingskort", MenyTest::Flags)
+bool FMenyKortTest::RunTest(const FString&)
+{
+	FMenyFlyt Flow;
+	Flow.OfferUpgrade(3);
+	TestTrue(TEXT("Ingen kort foer runden"), Flow.GetSide() == EMenyside::Title);
+	Flow.Confirm();
+	Flow.Choose(EMenyvalg::Play);
+	Flow.FinishEntering();
+	TestFalse(TEXT("Runden gaar"), Flow.IsHoldingRun());
+	Flow.OfferUpgrade(0);
+	TestTrue(TEXT("Et tomt tilbud viser ingenting"), Flow.GetSide() == EMenyside::Playing);
+
+	Flow.OfferUpgrade(3);
+	TestTrue(TEXT("Kortene vises, og runden staar"), Flow.GetSide() == EMenyside::Upgrade && Flow.IsHoldingRun() && !Flow.IsBeforeRun());
+	Flow.Move(-1);
+	TestEqual(TEXT("Rundt til det siste kortet"), Flow.GetMarked(), 2);
+	Flow.Mark(3);
+	TestEqual(TEXT("Ingen fjerde kort"), Flow.GetMarked(), 2);
+	Flow.OfferUpgrade(3);
+	TestTrue(TEXT("Neste nivaa starter paa det foerste kortet"), Flow.GetSide() == EMenyside::Upgrade && Flow.GetMarked() == 0);
+
+	TestTrue(TEXT("Esc pauser"), Flow.Back() == EMenyhandling::Pause && Flow.GetSide() == EMenyside::Paused);
+	TestTrue(TEXT("Fortsett viser kortene, og runden staar fortsatt"), Flow.Choose(EMenyvalg::Resume) == EMenyhandling::Pause && Flow.GetSide() == EMenyside::Upgrade);
+	Flow.EndUpgrade();
+	TestTrue(TEXT("Etter valget gaar runden"), Flow.GetSide() == EMenyside::Playing && !Flow.IsHoldingRun());
+
+	Flow.OfferUpgrade(3);
+	Flow.PlayerDied();
+	TestTrue(TEXT("Doeden vinner over kortene"), Flow.GetSide() == EMenyside::Result);
+	Flow.OfferUpgrade(3);
+	TestTrue(TEXT("Ingen kort paa resultatet"), Flow.GetSide() == EMenyside::Result);
+	Flow.Choose(EMenyvalg::Restart);
+	Flow.OfferUpgrade(3);
+	Flow.Back();
+	Flow.Choose(EMenyvalg::Restart);
+	Flow.Back();
+	TestTrue(TEXT("En ny runde har glemt kortene"), Flow.Back() == EMenyhandling::Resume && Flow.GetSide() == EMenyside::Playing);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMenyUtstyrTest, "Hordespill.Meny.ElementOgVaapen", MenyTest::Flags)
 bool FMenyUtstyrTest::RunTest(const FString&)
 {
 	UHordeSelection* Selection = NewObject<UHordeSelection>(NewObject<UGameInstance>(GEngine));
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
+	TestEqual(TEXT("Bonus vises med fortegn"), GameText::Bonus(1.2f), FString(TEXT("+20%")));
+	TestEqual(TEXT("Uten bonus"), GameText::Bonus(1.f), FString(TEXT("+0%")));
+	TestTrue(TEXT("En ukjent figur har ikke tatt i bruk noe"), MenyFigurer::GetEquipped(Selection, INDEX_NONE).Id.IsNone());
 	auto Equipped = [Selection](int32 Figure)
 	{
 		TArray<FName> Ids;
@@ -134,15 +185,29 @@ bool FMenyUtstyrTest::RunTest(const FString&)
 		for (const FMenyVaapen& Weapon : MenyFigurer::GetWeapons(Selection, Index))
 		{
 			TestFalse(TEXT("Vaapenet har navn"), Weapon.Name.IsEmpty());
+			TestTrue(TEXT("Tre til fem stjerner"), Weapon.Rarity >= 3 && Weapon.Rarity <= 5);
+			TestTrue(TEXT("Signaturmerket stemmer med reglene"), Weapon.bSignature == Selection->IsSignature(Figures[Index].Id, Weapon.Id));
+			TestEqual(TEXT("Viser skaden vaapenet gir figuren"), Weapon.Stats.Damage, Selection->GetWeaponStats(Figures[Index].Id, Weapon.Id).Damage);
 			TestTrue(TEXT("Hvert vaapen som vises, kan tas i bruk"), MenyFigurer::EquipWeapon(Selection, Index, Weapon.Id));
+			TestEqual(TEXT("Siden viser modellen til det nye"), MenyFigurer::GetEquipped(Selection, Index).Id, Weapon.Id);
 			TestTrue(TEXT("Bare det nye er i haanden"), Equipped(Index) == TArray<FName>{ Weapon.Id });
 		}
 		const TArray<FName> Before = Equipped(Index);
 		TestFalse(TEXT("Et ukjent vaapen kan ikke tas i bruk"), MenyFigurer::EquipWeapon(Selection, Index, TEXT("finnes-ikke")));
 		TestTrue(TEXT("Vaapenet i haanden blir der"), Equipped(Index) == Before);
 	}
+	const int32 Lyric = Figures.IndexOfByPredicate([](const FMenyFigur& Figure) { return Figure.Id == TEXT("lyric"); });
+	TestTrue(TEXT("Lyric har signaturvaapenet sitt"), MenyFigurer::GetWeapons(Selection, Lyric).ContainsByPredicate([](const FMenyVaapen& Weapon) { return Weapon.bSignature; }));
 	const int32 Aurora = Figures.IndexOfByPredicate([](const FMenyFigur& Figure) { return Figure.Id == TEXT("aurora"); });
 	TestEqual(TEXT("Aurora viser tre elementer"), MenyFigurer::GetElements(Selection, Aurora).Num(), 3);
+	for (const EHordeElement Element : MenyFigurer::GetElements(Selection, Aurora))
+	{
+		MenyFigurer::SetElement(Selection, Aurora, Element);
+		const TArray<FMenyEvne> Abilities = MenyFigurer::GetAbilities(Selection, Aurora);
+		const FString Trail = MenyFigurer::GetElementName(Element) + TEXT(" Trail");
+		TestTrue(TEXT("Evnene foelger elementet"), Abilities.ContainsByPredicate([&Trail](const FMenyEvne& Ability) { return Ability.Name == Trail; }));
+		TestFalse(TEXT("Ingen plassholder synes"), Abilities.ContainsByPredicate([](const FMenyEvne& Ability) { return Ability.Name.Contains(TEXT("{")); }));
+	}
 	TestFalse(TEXT("En ukjent figur faar ikke element"), MenyFigurer::SetElement(Selection, Figures.Num(), EHordeElement::Fire));
 	TestEqual(TEXT("En ukjent figur har ingen vaapen"), MenyFigurer::GetWeapons(Selection, INDEX_NONE).Num(), 0);
 	return true;

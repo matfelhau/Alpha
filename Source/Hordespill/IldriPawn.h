@@ -30,6 +30,8 @@ public:
 	bool IsAlive() const { return Health > 0.f; }
 	float GetHealth() const { return Health; }
 	float GetMaxHealth() const;
+	/** Fyller paa liv, aldri over fullt og aldri etter doeden. */
+	void Heal(float Amount);
 	/** Elementet i denne runden. Et bytte i menyen gjelder fra neste. */
 	EHordeElement GetElement() const { return Element; }
 	/** Haandflaten, der ildkulene starter. */
@@ -42,9 +44,12 @@ public:
 	void AddCameraKick(float Strength);
 	/** For autotest: styrer bevegelse uten tastatur. */
 	void SetAutopilot(bool bEnabled) { bAutopilot = bEnabled; }
+	bool IsAutopilot() const { return bAutopilot; }
 	void SetInvulnerable(bool bEnabled) { bInvulnerable = bEnabled; }
 	/** Flammen er tegnet for spillkameraet, saa den tennes foerst paa vei inn i runden. */
 	void SetFlameWanted(bool bWanted) { bFlameWanted = bWanted; }
+	/** Egne bevegelser i stedet for bare Idle, til Characters. */
+	void SetLively(bool bWanted) { bLively = bWanted; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -56,6 +61,8 @@ private:
 	void OnRestartPressed();
 	void OnConfirmPressed();
 	void OnQuitPressed();
+	/** Q og E. Se AAbilityManager. */
+	void OnAbilityPressed(int32 Slot);
 	void TryRestartAfterDeath();
 
 	FVector ReadMoveInput() const;
@@ -82,10 +89,12 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> RestartAction;
 	UPROPERTY() TObjectPtr<UInputAction> ConfirmAction;
 	UPROPERTY() TObjectPtr<UInputAction> QuitAction;
+	UPROPERTY() TArray<TObjectPtr<UInputAction>> AbilityActions;
 
 	/** Null hvis mannequinen mangler; da brukes den enkle figuren under. */
 	UPROPERTY() TObjectPtr<UIldriFigure> Figure;
 	bool bFlameWanted = true;
+	bool bLively = false;
 	float FlameLit = 1.f;
 
 	// Ledd i den enkle reservefiguren.

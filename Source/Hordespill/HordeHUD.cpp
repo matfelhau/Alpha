@@ -1,18 +1,24 @@
 #include "HordeHUD.h"
 
+#include "BossManager.h"
 #include "GameText.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "HordeGameMode.h"
 #include "HordeManager.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
 #include "Meny/MenyActor.h"
+#include "Meny/RundeResultat.h"
+#include "Meny/RundeVisning.h"
+#include "Meny/SRundeHud.h"
 #include "Misc/App.h"
 #include "PickupManager.h"
+#include "Upgrades/HordeUpgrades.h"
 
 namespace HordeHUDPriv
 {
@@ -23,12 +29,29 @@ namespace HordeHUDPriv
 	{
 		return FLinearColor(Base).CopyWithNewOpacity(Alpha);
 	}
+}
 
-	FString Clock(float Seconds)
-	{
-		const int32 Total = FMath::Max(0, FMath::FloorToInt32(Seconds));
-		return FString::Printf(TEXT("%02d:%02d"), Total / 60, Total % 60);
-	}
+void AHordeHUD::BeginPlay()
+{
+	Super::BeginPlay();
+	const TSharedRef<FRundeVisning> NewView = MakeShared<FRundeVisning>();
+	View = NewView;
+	if (!FApp::CanEverRender() || !GEngine || !GEngine->GameViewport) { return; }
+	SAssignNew(Meters, SRundeHud, NewView);
+	// Under menyene.
+	GEngine->GameViewport->AddViewportWidgetContent(Meters.ToSharedRef(), 10);
+}
+
+void AHordeHUD::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Meters && GEngine && GEngine->GameViewport) { GEngine->GameViewport->RemoveViewportWidgetContent(Meters.ToSharedRef()); }
+	Meters.Reset();
+	Super::EndPlay(Reason);
+}
+
+void AHordeHUD::SetAbilities(const TArray<FRundeEvne>& Abilities)
+{
+	if (View) { View->Abilities = Abilities; }
 }
 
 void AHordeHUD::DrawHUD()
@@ -36,9 +59,14 @@ void AHordeHUD::DrawHUD()
 	Super::DrawHUD();
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
-	if (!Canvas || !Ildri) { return; }
+	if (!Canvas || !Ildri || !View) { return; }
 	const AMenyActor* Menu = GameMode->GetMenu();
-	if (Menu && Menu->IsBeforeRun()) { return; }
+	const bool bMenuHides = Menu && Menu->IsHidingMeters();
+	// Rundens egen tid staar stille bak menyene, saa toningen bruker den ekte.
+	const float Step = 6.f * static_cast<float>(FMath::Min(FApp::GetDeltaTime(), 0.1));
+	View->Shown = bMenuHides || GameMode->IsRunOver() ? FMath::Max(0.f, View->Shown - Step) : FMath::Min(1.f, View->Shown + Step);
+	CountFps();
+	if (bMenuHides) { return; }
 
 	if (!HudFont)
 	{
@@ -53,7 +81,7 @@ void AHordeHUD::DrawHUD()
 	// Skade ses paa at livet har sunket siden forrige rute.
 	const float Health = Ildri->GetHealth();
 	if (LastHealth >= 0.f && Health < LastHealth) { HurtFlash = 1.f; }
-	else if (Health > LastHealth) { HurtFlash = 0.f; TrailHealth = Health; }
+	else if (Health > LastHealth) { HurtFlash = 0.f; View->TrailHealth = Health; }
 	LastHealth = Health;
 	HurtFlash *= FMath::Exp(-4.f * DeltaSeconds);
 
@@ -76,9 +104,11 @@ void AHordeHUD::DrawHUD()
 	else
 	{
 		DeathTime = 0.f;
-		DrawHealthBar(*Ildri, DeltaSeconds);
-		DrawCounters(*GameMode);
-		DrawExp(*GameMode, DeltaSeconds);
+		ReadPlayer(*GameMode, *Ildri, DeltaSeconds);
+		ReadPowerups(*GameMode);
+		ReadBoss(*GameMode, DeltaSeconds);
+		DrawLevelUp(*GameMode);
+		DrawWarning(*GameMode);
 		DrawHint(GameMode->GetRunTime());
 	}
 	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()))
@@ -87,7 +117,6 @@ void AHordeHUD::DrawHUD()
 		PutText(GameText::Paused, ScreenW * 0.5f, ScreenH * 0.44f, 54.f, HordeHUDPriv::Tinted(Hordespill::Cream, 1.f), true, true);
 		PutText(GameText::ClickToPlay, ScreenW * 0.5f, ScreenH * 0.53f, 22.f, HordeHUDPriv::Tinted(Hordespill::Gold, 1.f), true, false);
 	}
-	DrawFps();
 }
 
 void AHordeHUD::PutText(const FString& Line, float X, float Y, float Size, const FLinearColor& Tint, bool bCentre, bool bBold)
@@ -114,92 +143,93 @@ void AHordeHUD::PutText(const FString& Line, float X, float Y, float Size, const
 	Canvas->DrawItem(Item);
 }
 
-void AHordeHUD::DrawHealthBar(const AIldriPawn& Ildri, float DeltaSeconds)
+void AHordeHUD::ReadPlayer(const AHordeGameMode& GameMode, const AIldriPawn& Ildri, float DeltaSeconds)
 {
-	using namespace HordeHUDPriv;
-	const float MaxHealth = FMath::Max(1.f, Ildri.GetMaxHealth());
-	const float Health = Ildri.GetHealth();
-	if (HurtFlash < 0.35f) { TrailHealth = FMath::Lerp(TrailHealth, Health, 1.f - FMath::Exp(-7.f * DeltaSeconds)); }
-	TrailHealth = FMath::Clamp(TrailHealth, Health, MaxHealth);
-
-	const float Width = 520.f * Unit;
-	const float Height = 26.f * Unit;
-	const float Left = (ScreenW - Width) * 0.5f;
-	const float Top = ScreenH - 78.f * Unit;
-	const float Gold = FMath::Max(1.f, 2.f * Unit);
-	const float Gap = 3.f * Unit;
-	const float Outer = Gold + Gap;
-
-	DrawRect(Tinted(Hordespill::Gold, 1.f), Left - Outer, Top - Outer, Width + 2.f * Outer, Height + 2.f * Outer);
-	DrawRect(Tinted(Hordespill::Navy, 1.f), Left - Gap, Top - Gap, Width + 2.f * Gap, Height + 2.f * Gap);
-	DrawRect(Tinted(Hordespill::Yellow, 1.f), Left, Top, Width * TrailHealth / MaxHealth, Height);
-
-	const float Fill = Width * Health / MaxHealth;
-	const FLinearColor Base = FMath::Lerp(FLinearColor(Hordespill::Red), FLinearColor(Hordespill::Cream), HurtFlash * 0.7f);
-	DrawRect(Base, Left, Top, Fill, Height);
-	DrawRect(Tinted(Hordespill::Orange, 0.75f), Left, Top, Fill, Height * 0.42f);
-
-	const FString Numbers = FString::Printf(TEXT("%d / %d"), FMath::CeilToInt32(Health), FMath::RoundToInt32(MaxHealth));
-	PutText(Numbers, ScreenW * 0.5f, Top + Height * 0.5f, 14.f, Tinted(Hordespill::Cream, 1.f), true, true);
+	View->MaxHealth = FMath::Max(1.f, Ildri.GetMaxHealth());
+	View->Health = Ildri.GetHealth();
+	View->Flash = HurtFlash;
+	if (HurtFlash < 0.35f) { View->TrailHealth = FMath::Lerp(View->TrailHealth, View->Health, 1.f - FMath::Exp(-7.f * DeltaSeconds)); }
+	View->TrailHealth = FMath::Clamp(View->TrailHealth, View->Health, View->MaxHealth);
+	View->Element = Ildri.GetElement();
+	View->RunTime = GameMode.GetRunTime();
+	if (const AHordeManager* Horde = GameMode.GetHorde()) { View->Kills = Horde->GetKillCount(); }
+	if (const APickupManager* Pickups = GameMode.GetPickups())
+	{
+		const FExpProgress& Progress = Pickups->GetProgress();
+		const float Target = Progress.GetFraction();
+		// Glir oppover, men hopper til null ved nytt nivaa.
+		View->Exp = Target < View->Exp ? Target : FMath::Lerp(View->Exp, Target, 1.f - FMath::Exp(-14.f * DeltaSeconds));
+		View->Level = Progress.GetLevel();
+		View->LevelFlash = FMath::Clamp(1.f - Pickups->GetTimeSinceLevelUp() / 0.8f, 0.f, 1.f);
+	}
 }
 
-void AHordeHUD::DrawCounters(const AHordeGameMode& GameMode)
+void AHordeHUD::ReadPowerups(const AHordeGameMode& GameMode)
 {
-	using namespace HordeHUDPriv;
-	PutText(Clock(GameMode.GetRunTime()), ScreenW * 0.5f, 52.f * Unit, 38.f, Tinted(Hordespill::Cream, 1.f), true, true);
+	const UHordeUpgrades* Upgrades = GameMode.GetUpgrades();
+	const int32 Taken = Upgrades ? Upgrades->GetTotalTaken() : 0;
+	if (Taken == PowerupsTaken) { return; }
+	PowerupsTaken = Taken;
+	View->Powerups = RundeResultat::GetPowerups(Upgrades, View->Element);
+}
 
+void AHordeHUD::ReadBoss(const AHordeGameMode& GameMode, float DeltaSeconds)
+{
 	const AHordeManager* Horde = GameMode.GetHorde();
-	if (!Horde) { return; }
-	const float X = 40.f * Unit;
-	const float ValueX = 150.f * Unit;
-	PutText(GameText::Kills, X, 46.f * Unit, 17.f, Tinted(Hordespill::Cream, 1.f), false, false);
-	PutText(FString::FromInt(Horde->GetKillCount()), ValueX, 46.f * Unit, 24.f, Tinted(Hordespill::Cream, 1.f), false, true);
-	PutText(GameText::Enemies, X, 86.f * Unit, 17.f, Tinted(Hordespill::Cream, 1.f), false, false);
-	PutText(FString::FromInt(Horde->GetAliveCount()), ValueX, 86.f * Unit, 24.f, Tinted(Hordespill::Cream, 1.f), false, true);
+	const ABossManager* Bosses = Horde ? Horde->GetBosses() : nullptr;
+	FRundeBoss Next;
+	const bool bWaiting = Bosses && Bosses->GetNextBoss(Next.Name, Next.Time);
+	View->Timeline.Update(View->RunTime, bWaiting ? MakeArrayView(&Next, 1) : TConstArrayView<FRundeBoss>());
+
+	float Health = 0.f;
+	if (!Bosses || !Bosses->GetBossBar(View->BossName, Health))
+	{
+		View->BossShown = 0.f;
+		return;
+	}
+	// Fylles opp naar bossen kommer.
+	if (View->BossShown <= 0.f) { View->BossTrail = 0.f; }
+	View->BossShown = FMath::Min(1.f, View->BossShown + DeltaSeconds * 1.6f);
+	View->BossHealth = FMath::Min(Health, View->BossShown);
+	View->BossTrail = FMath::Max(View->BossHealth, FMath::Lerp(View->BossTrail, View->BossHealth, 1.f - FMath::Exp(-3.5f * DeltaSeconds)));
 }
 
-void AHordeHUD::DrawExp(const AHordeGameMode& GameMode, float DeltaSeconds)
+void AHordeHUD::DrawLevelUp(const AHordeGameMode& GameMode)
 {
 	using namespace HordeHUDPriv;
 	const APickupManager* Pickups = GameMode.GetPickups();
 	if (!Pickups) { return; }
-	const FExpProgress& Progress = Pickups->GetProgress();
 	const float Since = Pickups->GetTimeSinceLevelUp();
-	const float Target = Progress.GetFraction();
-	// Glir oppover, men hopper til null ved nytt nivaa.
-	ShownExp = Target < ShownExp ? Target : FMath::Lerp(ShownExp, Target, 1.f - FMath::Exp(-14.f * DeltaSeconds));
-
-	const float Height = 14.f * Unit;
-	const FLinearColor Blue(FColor(0x5A, 0x9C, 0xFF));
-	const float Flash = FMath::Clamp(1.f - Since / 0.8f, 0.f, 1.f);
-	DrawRect(Tinted(Hordespill::Navy, 0.85f), 0.f, 0.f, ScreenW, Height);
-	DrawRect(FMath::Lerp(Blue, FLinearColor(Hordespill::Yellow), Flash), 0.f, 0.f, ScreenW * FMath::Max(ShownExp, Flash), Height * 0.8f);
-	DrawRect(Tinted(Hordespill::Gold, 1.f), 0.f, Height, ScreenW, FMath::Max(1.f, 2.f * Unit));
-
-	PutText(GameText::LevelNumber(Progress.GetLevel()), ScreenW * 0.5f, 96.f * Unit, 20.f, Tinted(Hordespill::Cream, 1.f), true, true);
 	const float Shout = FMath::Clamp((1.6f - Since) / 0.4f, 0.f, 1.f);
-	if (Shout > 0.f)
-	{
-		const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
-		PutText(GameText::LevelUp(Progress.GetLevel()), ScreenW * 0.5f, ScreenH * 0.27f, 52.f * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
-	}
+	if (Shout <= 0.f) { return; }
+	const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
+	PutText(GameText::LevelUp(Pickups->GetProgress().GetLevel()), ScreenW * 0.5f, ScreenH * 0.27f, 52.f * Pop, Tinted(Hordespill::Yellow, Shout), true, true);
 }
 
-void AHordeHUD::DrawFps()
+void AHordeHUD::DrawWarning(const AHordeGameMode& GameMode)
+{
+	using namespace HordeHUDPriv;
+	const AHordeManager* Horde = GameMode.GetHorde();
+	const ABossManager* Bosses = Horde ? Horde->GetBosses() : nullptr;
+	FString Warning;
+	const float Strength = Bosses ? Bosses->GetAnnouncement(Warning) : 0.f;
+	if (Strength <= 0.f) { return; }
+	const float Pulse = 0.85f + 0.15f * FMath::Sin(static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds(), 1000.0)) * 7.f);
+	const float Y = ScreenH * 0.21f;
+	PutText(Warning, ScreenW * 0.5f, Y, 46.f, Tinted(Hordespill::Orange, Strength * Pulse), true, true);
+	const float Line = 460.f * Unit * Strength;
+	DrawRect(Tinted(Hordespill::Gold, Strength), (ScreenW - Line) * 0.5f, Y + 38.f * Unit, Line, FMath::Max(1.f, 3.f * Unit));
+}
+
+void AHordeHUD::CountFps()
 {
 	// Snitt over et halvt sekund, saa tallet er lesbart.
 	FpsSeconds += static_cast<float>(FApp::GetDeltaTime());
 	++FpsFrames;
-	if (FpsSeconds >= 0.5f)
-	{
-		ShownFps = FMath::RoundToInt32(FpsFrames / FpsSeconds);
-		FpsSeconds = 0.f;
-		FpsFrames = 0;
-	}
-	if (ShownFps > 0)
-	{
-		PutText(GameText::Fps(ShownFps), ScreenW - 60.f * Unit, 28.f * Unit, 12.f, HordeHUDPriv::Tinted(Hordespill::Cream, 0.65f), true, false);
-	}
+	if (FpsSeconds < 0.5f) { return; }
+	View->Fps = FMath::RoundToInt32(FpsFrames / FpsSeconds);
+	FpsSeconds = 0.f;
+	FpsFrames = 0;
 }
 
 void AHordeHUD::DrawHint(float RunTime)
@@ -208,9 +238,9 @@ void AHordeHUD::DrawHint(float RunTime)
 	const float Alpha = FMath::Clamp(HintSeconds - RunTime, 0.f, 1.f);
 	if (Alpha <= 0.f) { return; }
 	PutText(GameText::MoveHint,
-		ScreenW * 0.5f, ScreenH - 158.f * Unit, 18.f, Tinted(Hordespill::Cream, Alpha), true, true);
+		ScreenW * 0.5f, ScreenH - 246.f * Unit, 18.f, Tinted(Hordespill::Cream, Alpha), true, true);
 	PutText(GameText::KeyHint,
-		ScreenW * 0.5f, ScreenH - 124.f * Unit, 14.f, Tinted(Hordespill::Yellow, Alpha), true, false);
+		ScreenW * 0.5f, ScreenH - 212.f * Unit, 14.f, Tinted(Hordespill::Yellow, Alpha), true, false);
 }
 
 void AHordeHUD::DrawEdges(const FLinearColor& Tint, float Strength)
@@ -254,7 +284,7 @@ void AHordeHUD::DrawDeathScreen(const AHordeGameMode& GameMode)
 		PutText(FString::FromInt(Pickups->GetProgress().GetLevel()), CentreX, CentreY + 32.f * Unit, 36.f, Tinted(Hordespill::Cream, Details), true, true);
 	}
 	PutText(GameText::Time, CentreX - ColumnOffset, CentreY - 14.f * Unit, 18.f, Tinted(Hordespill::Gold, Details), true, false);
-	PutText(Clock(GameMode.GetRunTime()), CentreX - ColumnOffset, CentreY + 32.f * Unit, 36.f, Tinted(Hordespill::Cream, Details), true, true);
+	PutText(RundeTekst::Clock(GameMode.GetRunTime()), CentreX - ColumnOffset, CentreY + 32.f * Unit, 36.f, Tinted(Hordespill::Cream, Details), true, true);
 	PutText(GameText::Kills, CentreX + ColumnOffset, CentreY - 14.f * Unit, 18.f, Tinted(Hordespill::Gold, Details), true, false);
 	PutText(FString::FromInt(Kills), CentreX + ColumnOffset, CentreY + 32.f * Unit, 36.f, Tinted(Hordespill::Cream, Details), true, true);
 
