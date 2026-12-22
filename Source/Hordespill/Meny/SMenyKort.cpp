@@ -64,7 +64,7 @@ void SMenyKort::Construct(const FArguments& Args, const FMenyKort& Card)
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 12.f, 0.f, 0.f)
 			[
-				SNew(STextBlock).Text(FText::AsNumber(Args._Number)).Font(Body(16.f, EWeight::Medium)).ColorAndOpacity(Cream(0.6f))
+				SNew(STextBlock).Text(Args._Number > 0 ? FText::AsNumber(Args._Number) : FText::GetEmpty()).Font(Body(16.f, EWeight::Medium)).ColorAndOpacity(Cream(0.6f))
 			]
 		]
 	];

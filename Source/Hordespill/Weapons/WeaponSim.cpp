@@ -7,6 +7,9 @@ EWeaponEffect WeaponRules::GetEffect(FName Weapon)
 	if (Weapon == TEXT("heartbreaker")) { return EWeaponEffect::WideFourth; }
 	if (Weapon == TEXT("dawnless")) { return EWeaponEffect::FullCircleFifth; }
 	if (Weapon == TEXT("wayside")) { return EWeaponEffect::SweepHeal; }
+	if (Weapon == TEXT("first-light")) { return EWeaponEffect::FirstHit; }
+	if (Weapon == TEXT("last-harvest")) { return EWeaponEffect::Execute; }
+	if (Weapon == TEXT("garage-days")) { return EWeaponEffect::Push; }
 	return EWeaponEffect::None;
 }
 
@@ -17,6 +20,9 @@ FString WeaponRules::GetText(EWeaponEffect Effect)
 	case EWeaponEffect::WideFourth: return GameText::WeaponWideFourth;
 	case EWeaponEffect::FullCircleFifth: return GameText::WeaponFullCircleFifth;
 	case EWeaponEffect::SweepHeal: return GameText::WeaponSweepHeal(SweepHealKills);
+	case EWeaponEffect::FirstHit: return GameText::WeaponFirstHit;
+	case EWeaponEffect::Execute: return GameText::WeaponExecute(FMath::RoundToInt32(ExecuteBelow * 100.f));
+	case EWeaponEffect::Push: return GameText::WeaponPush;
 	default: return FString();
 	}
 }
@@ -39,4 +45,12 @@ FWeaponAttack FWeaponSim::NextAttack()
 float FWeaponSim::GetSweepHeal(int32 Kills) const
 {
 	return Effect == EWeaponEffect::SweepHeal && Kills >= WeaponRules::SweepHealKills ? WeaponRules::SweepHealShare : 0.f;
+}
+
+FHordeHitBonus FWeaponSim::GetHitBonus() const
+{
+	FHordeHitBonus Bonus;
+	if (Effect == EWeaponEffect::FirstHit) { Bonus.FirstHit = WeaponRules::FirstHitDamage; }
+	if (Effect == EWeaponEffect::Execute) { Bonus.ExecuteBelow = WeaponRules::ExecuteBelow; }
+	return Bonus;
 }

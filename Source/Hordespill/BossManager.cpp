@@ -43,7 +43,7 @@ namespace BossLook
 	constexpr int32 MaxOrbs = 80;
 	constexpr int32 RingParts = 96;
 	constexpr float FallDuration = 1.2f;
-	constexpr float HoverLift = 110.f;
+	constexpr float HoverLift = 80.f;
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 
 	FVector Around(double Angle, double Radius, double Z) { return FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, Z); }
@@ -424,7 +424,20 @@ void ABossManager::DrawModel(int32 Which)
 	// Modellen vender mot +X med foettene i origo, i full stoerrelse. Hvit er dens egne farger.
 	float Glow = 0.f;
 	const FLinearColor Tint = AEffectManager::TintBody(FLinearColor::White, Pose.bBurning, Pose.Charges, Pose.bRooted, Glow);
-	Push(Models[Which], Pose.Base, Pose.Stretch * 100.0, Pose.Turn * BossLook::Nod(Which == 0 ? 0.12 * Pose.Head : 0.0), Tint, Pose.Flash, Glow);
+	// Bjella og de andre lysende delene blir sterkere mens bossen sikter, saa angrepet varsles paa selve figuren ogsaa.
+	Glow = FMath::Max(Glow, FMath::Clamp((Pose.Light - 1.f) * 0.2f, 0.f, 0.6f));
+	if (Which == 0)
+	{
+		Push(Models[Which], Pose.Base, Pose.Stretch * 100.0, Pose.Turn * BossLook::Nod(0.12 * Pose.Head), Tint, Pose.Flash, Glow);
+		return;
+	}
+	// Mother Lantern er nesten flat. Hun holder vingene mot kameraet, som ser mot +X, og dreier bare litt mot spilleren, saa hun aldri ses fra kanten.
+	const double Heading = BossLook::Yaw(Shown.Facing);
+	const double Turned = UE_DOUBLE_PI - 0.8 * FMath::Sin(Heading);
+	const FQuat Turn = FQuat(FVector::UpVector, Turned) * FQuat(FVector::UpVector, -Heading) * Pose.Turn * BossLook::Nod(-0.3);
+	// Vingeslagene: spennet blir smalere naar vingene er oppe.
+	const FVector Flap(1.0, FMath::Cos(FMath::Clamp(static_cast<double>(Pose.Wings) * 1.2, -1.0, 1.0)), 1.0);
+	Push(Models[Which], Pose.Base, Pose.Stretch * Flap * 100.0, Turn, Tint, Pose.Flash, Glow);
 }
 
 void ABossManager::DrawBellwether()

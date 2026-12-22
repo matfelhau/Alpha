@@ -8,6 +8,21 @@
 namespace WeaponTest
 {
 	constexpr EAutomationTestFlags Flags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
+
+	FHordeHitBonus BonusOf(EWeaponEffect Effect)
+	{
+		FWeaponSim Weapon;
+		Weapon.Reset(Effect);
+		return Weapon.GetHitBonus();
+	}
+
+	/** Ett angrep som treffer alt innen 300 cm fra origo. */
+	void Attack(FHordeSim& Horde, float Damage, EHordeDamage Source = EHordeDamage::Basic)
+	{
+		TBitArray<> Struck;
+		Struck.Init(false, FHordeSim::MaxSlots);
+		Horde.HitInCircle(FVector2f(0.f, 0.f), 300.f, Damage, 0.f, EHordeEffect::None, Struck, [](const FHordeSimHit&) {}, Source);
+	}
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponWideTest, "Hordespill.Vaapen.HeartbreakerHvertFjerdeErBredt", WeaponTest::Flags)
@@ -64,12 +79,93 @@ bool FWeaponHealTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponFirstHitTest, "Hordespill.Vaapen.FirstLightDoblerFoersteTreff", WeaponTest::Flags)
+bool FWeaponFirstHitTest::RunTest(const FString&)
+{
+	FHordeSim Horde(1);
+	Horde.SetHitBonus(WeaponTest::BonusOf(EWeaponEffect::FirstHit));
+	Horde.AddEnemy(FVector2f(200.f, 0.f), EHordeKind::Thornback);
+	const float Full = Horde.GetState(0).Health;
+	WeaponTest::Attack(Horde, 10.f, EHordeDamage::Trail);
+	TestEqual(TEXT("Sporet er ikke et grunnangrep"), Horde.GetState(0).Health, Full - 10.f);
+	WeaponTest::Attack(Horde, 10.f);
+	TestEqual(TEXT("Det foerste treffet er dobbelt"), Horde.GetState(0).Health, Full - 30.f);
+	WeaponTest::Attack(Horde, 10.f);
+	TestEqual(TEXT("Det neste er vanlig"), Horde.GetState(0).Health, Full - 40.f);
+	Horde.AddEnemy(FVector2f(-200.f, 0.f), EHordeKind::Thornback);
+	WeaponTest::Attack(Horde, 10.f);
+	TestEqual(TEXT("Hver fiende har sitt eget foerste treff"), Horde.GetState(1).Health, Full - 20.f);
+
+	Horde.Reset(2);
+	Horde.AddEnemy(FVector2f(200.f, 0.f), EHordeKind::Thornback);
+	WeaponTest::Attack(Horde, 10.f);
+	TestEqual(TEXT("Vaapenet er med inn i neste runde"), Horde.GetState(0).Health, Full - 20.f);
+	Horde.SetHitBonus(WeaponTest::BonusOf(EWeaponEffect::None));
+	Horde.Reset(3);
+	Horde.AddEnemy(FVector2f(200.f, 0.f), EHordeKind::Thornback);
+	WeaponTest::Attack(Horde, 10.f);
+	TestEqual(TEXT("Uten vaapenet er treffet vanlig"), Horde.GetState(0).Health, Full - 10.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponExecuteTest, "Hordespill.Vaapen.LastHarvestDreperSvakeMenIkkeBosser", WeaponTest::Flags)
+bool FWeaponExecuteTest::RunTest(const FString&)
+{
+	auto HealthAfter = [](EHordeKind Kind, float ShareLost, EWeaponEffect Effect, EHordeDamage Source)
+	{
+		FHordeSim Horde(1);
+		Horde.SetHitBonus(WeaponTest::BonusOf(Effect));
+		Horde.AddEnemy(FVector2f(200.f, 0.f), Kind);
+		WeaponTest::Attack(Horde, Horde.GetState(0).MaxHealth * ShareLost, Source);
+		return Horde.GetState(0).Health / Horde.GetState(0).MaxHealth;
+	};
+	TestEqual(TEXT("10 % igjen er doedt"), HealthAfter(EHordeKind::Thornback, 0.9f, EWeaponEffect::Execute, EHordeDamage::Basic), 0.f);
+	TestTrue(TEXT("20 % igjen lever"), HealthAfter(EHordeKind::Thornback, 0.8f, EWeaponEffect::Execute, EHordeDamage::Basic) > 0.15f);
+	TestTrue(TEXT("Bare grunnangrep"), HealthAfter(EHordeKind::Thornback, 0.9f, EWeaponEffect::Execute, EHordeDamage::Trail) > 0.f);
+	TestTrue(TEXT("Uten vaapenet lever den"), HealthAfter(EHordeKind::Thornback, 0.9f, EWeaponEffect::None, EHordeDamage::Basic) > 0.f);
+	TestTrue(TEXT("The Bellwether lever"), HealthAfter(EHordeKind::Bellwether, 0.95f, EWeaponEffect::Execute, EHordeDamage::Basic) > 0.f);
+	TestTrue(TEXT("Mother Lantern lever"), HealthAfter(EHordeKind::MotherLantern, 0.95f, EWeaponEffect::Execute, EHordeDamage::Basic) > 0.f);
+
+	FHordeSim Horde(1);
+	Horde.SetHitBonus(WeaponTest::BonusOf(EWeaponEffect::Execute));
+	Horde.AddEnemy(FVector2f(200.f, 0.f), EHordeKind::Thornback);
+	const float Full = Horde.GetState(0).MaxHealth;
+	WeaponTest::Attack(Horde, Full * 0.9f);
+	TestEqual(TEXT("Ett drap"), Horde.GetKillCount(), 1);
+	TestTrue(TEXT("Skaden telles som livet den mistet"), FMath::IsNearlyEqual(Horde.GetDamageDone(EHordeDamage::Basic), static_cast<double>(Full), 0.01));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponPushTest, "Hordespill.Vaapen.GarageDaysDytterLenger", WeaponTest::Flags)
+bool FWeaponPushTest::RunTest(const FString&)
+{
+	auto Pushed = [](EWeaponEffect Effect)
+	{
+		FWeaponSim Weapon;
+		Weapon.Reset(Effect);
+		FHordeSim Horde(1);
+		Horde.AddEnemy(FVector2f(200.f, 0.f));
+		TBitArray<> Struck;
+		Struck.Init(false, FHordeSim::MaxSlots);
+		Horde.HitInCircle(FVector2f(0.f, 0.f), 300.f, 1.f, FChordSettings().Knockback * Weapon.GetKnockback(), EHordeEffect::None, Struck, [](const FHordeSimHit&) {});
+		// Kort nok til at den ikke rekker aa komme tilbake.
+		for (int32 Frame = 0; Frame < 12; ++Frame) { Horde.Step(1.f / 60.f, FVector2f(0.f, 0.f), true); }
+		return static_cast<float>(Horde.GetPosition(0).X);
+	};
+	TestTrue(TEXT("Minst 60 cm lenger bort"), Pushed(EWeaponEffect::Push) > Pushed(EWeaponEffect::None) + 60.f);
+	TestEqual(TEXT("Andre vaapen dytter som foer"), Pushed(EWeaponEffect::WideFourth), Pushed(EWeaponEffect::None));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWeaponTextTest, "Hordespill.Vaapen.TekstBareForEffekterSomVirker", WeaponTest::Flags)
 bool FWeaponTextTest::RunTest(const FString&)
 {
 	TestTrue(TEXT("Heartbreaker"), WeaponRules::GetEffect(TEXT("heartbreaker")) == EWeaponEffect::WideFourth);
 	TestTrue(TEXT("Dawnless"), WeaponRules::GetEffect(TEXT("dawnless")) == EWeaponEffect::FullCircleFifth);
 	TestTrue(TEXT("Wayside"), WeaponRules::GetEffect(TEXT("wayside")) == EWeaponEffect::SweepHeal);
+	TestTrue(TEXT("First Light"), WeaponRules::GetEffect(TEXT("first-light")) == EWeaponEffect::FirstHit);
+	TestTrue(TEXT("Last Harvest"), WeaponRules::GetEffect(TEXT("last-harvest")) == EWeaponEffect::Execute);
+	TestTrue(TEXT("Garage Days"), WeaponRules::GetEffect(TEXT("garage-days")) == EWeaponEffect::Push);
 	TestTrue(TEXT("Uten vaapen"), WeaponRules::GetEffect(FName()) == EWeaponEffect::None);
 	for (const FHordeWeapon& Weapon : UHordeRoster::Get().GetWeapons())
 	{

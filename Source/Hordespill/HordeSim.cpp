@@ -102,6 +102,8 @@ void FHordeSim::Reset(int32 Seed)
 
 // --- Bestand ---
 
+bool FHordeSim::HasRunRoom() const { return AliveCount < SimMaxRunAlive; }
+
 bool FHordeSim::AddEnemy(const FVector2f& Position, EHordeKind Kind)
 {
 	const FHordeKindStats& Stats = EnemyKinds::Get(Kind);
@@ -583,7 +585,11 @@ bool FHordeSim::Hurt(int32 Index, const FVector2f& Direction, float Damage, floa
 	const float PushLength = SimSplitLength(Push, FVector2f(0.f, 0.f), ClampedDirection);
 	Push = ClampedDirection * FMath::Min(PushLength, SimMaxPush);
 
-	LoseHealth(State, Damage * State.HurtScale, Source);
+	const bool bBasic = Source == EHordeDamage::Basic;
+	const float FirstHit = bBasic && !State.bHitBefore ? HitBonus.FirstHit : 1.f;
+	State.bHitBefore |= bBasic;
+	LoseHealth(State, Damage * State.HurtScale * FirstHit, Source);
+	if (bBasic && State.Health > 0.f && State.Health < State.MaxHealth * HitBonus.ExecuteBelow && !EnemyKinds::IsBoss(State.Kind)) { LoseHealth(State, State.Health, Source); }
 	State.Flash = 1.f;
 	// Store fiender stopper ikke opp for hvert treff.
 	if (!EnemyKinds::IsLarge(State.Kind)) { State.Stun = SimStunTime; }

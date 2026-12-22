@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "../HordeSim.h"
 
 /** Den passive effekten til et vaapen. Vaapenet selv vises ikke i runden. */
 enum class EWeaponEffect : uint8
@@ -12,6 +13,12 @@ enum class EWeaponEffect : uint8
 	FullCircleFifth,
 	/** Wayside: litt liv naar ett sveip dreper mange. */
 	SweepHeal,
+	/** First Light: det foerste treffet paa hver fiende gjoer dobbel skade. */
+	FirstHit,
+	/** Last Harvest: dreper fiender med lite liv igjen, men ikke bosser. */
+	Execute,
+	/** Garage Days: lydringene dytter fiendene langt bort. */
+	Push,
 };
 
 namespace WeaponRules
@@ -22,6 +29,9 @@ namespace WeaponRules
 	/** Saa mange maa ett sveip drepe, og saa stor del av fullt liv gir det. Flere drap gir ikke mer. */
 	constexpr int32 SweepHealKills = 5;
 	constexpr float SweepHealShare = 0.02f;
+	constexpr float FirstHitDamage = 2.f;
+	constexpr float ExecuteBelow = 0.15f;
+	constexpr float PushFactor = 6.f;
 
 	/** None for vaapen som ikke har en effekt i spillet ennaa. */
 	HORDESPILL_API EWeaponEffect GetEffect(FName Weapon);
@@ -48,6 +58,10 @@ public:
 	FWeaponAttack NextAttack();
 	/** Andelen av fullt liv spilleren faar etter et sveip som drepte Kills. */
 	float GetSweepHeal(int32 Kills) const;
+	/** Faktor paa dyttet i grunnangrepet. */
+	float GetKnockback() const { return Effect == EWeaponEffect::Push ? WeaponRules::PushFactor : 1.f; }
+	/** Det horden trenger for aa regne ut treffene. */
+	FHordeHitBonus GetHitBonus() const;
 
 private:
 	EWeaponEffect Effect = EWeaponEffect::None;

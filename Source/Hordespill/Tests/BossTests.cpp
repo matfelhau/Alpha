@@ -380,6 +380,33 @@ bool FBossDodgeTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossLanternViewTest, "Hordespill.Boss.LanternHolderSegIBildet", BossTest::Flags)
+bool FBossLanternViewTest::RunTest(const FString& Parameters)
+{
+	using namespace BossTest;
+	// Kameraet er 2150 cm unna i 45 grader, og hun er rundt 500 cm hoey med svevet. Da synes toppen bare naar hun er mindre enn dette foran spilleren (+X).
+	constexpr float MostAhead = 220.f;
+	for (int32 Seed = 1; Seed <= 4; ++Seed)
+	{
+		FArena Arena(EHordeKind::MotherLantern, 0.f, Seed);
+		int32 Seen = 0;
+		int32 Total = 0;
+		for (int32 Index = 0; Index < 60 * 60; ++Index)
+		{
+			const float Time = static_cast<float>(Index) / 60.f;
+			Arena.PlayerVelocity = FVector2f(FMath::Cos(Time * 0.4f + Seed), FMath::Sin(Time * 0.4f + Seed)) * 150.f;
+			Arena.Step(1.f / 60.f);
+			const int32 Boss = Arena.FindBoss();
+			if (Time < 8.f || Boss == INDEX_NONE) { continue; }
+			const FVector2f Off = Arena.Sim.GetPosition(Boss) - Arena.Player;
+			++Total;
+			Seen += Off.X < MostAhead && Off.X > -650.f && FMath::Abs(Off.Y) < 720.f ? 1 : 0;
+		}
+		TestTrue(FString::Printf(TEXT("Hele henne synes det meste av tiden (%d av %d)"), Seen, Total), Total > 0 && Seen > Total * 3 / 5);
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossLanternTest, "Hordespill.Boss.LanternLanderInneIArenaen", BossTest::Flags)
 bool FBossLanternTest::RunTest(const FString& Parameters)
 {
@@ -516,6 +543,39 @@ bool FBossScheduleTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Stille igjen"), RunTo(177.f), 0);
 	RunTo(181.f);
 	TestEqual(TEXT("Samme foerste boss"), Arena.Sim.GetState(Arena.FindBoss()).MaxHealth, FirstHealth);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBossUnevenTest, "Hordespill.Boss.KommerEnGangVedUjevnBildefrekvens", BossTest::Flags)
+bool FBossUnevenTest::RunTest(const FString& Parameters)
+{
+	using namespace BossTest;
+	const float Rates[] = { 1.f / 240.f, 1.f / 20.f, 1.f / 60.f, 1.f / 10.f, 1.f / 144.f };
+	for (int32 Seed = 0; Seed < 3; ++Seed)
+	{
+		FArena Arena(EHordeKind::Bellwether, 180.f);
+		Arena.Player = FVector2f(2900.f, 2900.f);
+		int32 Arrivals = 0;
+		int32 Before = 0;
+		float ArrivedAt = 0.f;
+		bool bPaused = false;
+		for (int32 Frame = 0; Arena.RunTime < 200.f; ++Frame)
+		{
+			// Pause midt i varselet: klokka staar, saa ingenting skal komme.
+			if (!bPaused && Arena.RunTime > 179.f)
+			{
+				bPaused = true;
+				for (int32 Still = 0; Still < 600; ++Still) { Arena.Step(0.f); }
+				TestEqual(TEXT("Ingen boss under pausen"), Arena.CountBosses(), 0);
+			}
+			Arena.Step(Rates[(Frame + Seed) % UE_ARRAY_COUNT(Rates)]);
+			const int32 Now = Arena.CountBosses();
+			if (Now > Before) { ++Arrivals; ArrivedAt = Arena.RunTime; }
+			Before = Now;
+		}
+		TestEqual(TEXT("Bossen kommer en gang"), Arrivals, 1);
+		TestEqual(TEXT("Til rett tid"), ArrivedAt, 180.f, 0.3f);
+	}
 	return true;
 }
 

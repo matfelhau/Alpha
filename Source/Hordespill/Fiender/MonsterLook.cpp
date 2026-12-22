@@ -42,7 +42,8 @@ namespace MonsterLookPriv
 	};
 
 	const MonsterLook::FModelLook Models[MonsterLook::NumKinds] = {
-		{ TEXT("/Game/Monstre/Gloamling/SM_Gloamling"), 1.f, 0.f, 0.f },
+		// Den vanlige i horden er en stoerre og roligere Skitter. De smaa og raske er sin egen type.
+		{ TEXT("/Game/Monstre/Skitter/SM_Skitter"), 1.35f, 0.f, 0.f },
 		{ TEXT("/Game/Monstre/Skitter/SM_Skitter"), 1.f, 0.f, 0.f },
 		{ TEXT("/Game/Monstre/Thornback/SM_Thornback"), 1.f, 0.f, 0.f },
 		{ TEXT("/Game/Monstre/Lancer/SM_Lancer"), 1.f, 0.f, 0.f },

@@ -90,8 +90,16 @@ namespace GameText
 	inline const TCHAR* const WeaponWideFourth = TEXT("Every fourth basic attack hits twice as wide.");
 	inline const TCHAR* const WeaponFullCircleFifth = TEXT("Every fifth basic attack hits all the way around you.");
 	inline FString WeaponSweepHeal(int32 Enemies) { return FString::Printf(TEXT("Heal a little when one sweep defeats %d or more enemies."), Enemies); }
+	inline const TCHAR* const WeaponFirstHit = TEXT("Your first hit on each enemy deals double damage.");
+	inline FString WeaponExecute(int32 Percent) { return FString::Printf(TEXT("Basic attacks instantly defeat enemies below %d%% health, except bosses."), Percent); }
+	inline const TCHAR* const WeaponPush = TEXT("Your sound rings push enemies far back.");
 	inline const TCHAR* const NoWeapon = TEXT("No weapon yet");
 	inline const TCHAR* const TalentsSoon = TEXT("Upgrading talents is coming soon.");
+	inline const TCHAR* const Upgrade = TEXT("Upgrade");
+	inline const TCHAR* const MaxLevel = TEXT("Max level");
+	inline const TCHAR* const NotEnoughEmbers = TEXT("Not enough Embers");
+	inline FString EmbersCount(int32 Count) { return FString::FormatAsNumber(Count) + TEXT(" Embers"); }
+	inline FString MoreDamage(int32 Percent) { return FString::Printf(TEXT("+%d%% damage"), Percent); }
 	inline const TCHAR* const AwakeningSoon = TEXT("Awakening is coming soon.");
 	inline const TCHAR* const KeysTabs = TEXT("A / D");
 	inline const TCHAR* const HintTabs = TEXT("Tabs");
@@ -126,6 +134,10 @@ namespace GameText
 	inline const TCHAR* const LevelUpTitle = TEXT("Level Up");
 	inline const TCHAR* const ChooseUpgrade = TEXT("Choose an upgrade");
 	inline const TCHAR* const KeysCards = TEXT("1 / 2 / 3");
+	// Kisten fra en boss
+	inline const TCHAR* const BossChest = TEXT("Boss Chest");
+	inline FString BossDefeated(const FString& Name) { return FString::Printf(TEXT("%s Defeated"), *Name); }
+	inline const TCHAR* const Continue = TEXT("Continue");
 	inline const TCHAR* const NewUpgrade = TEXT("New");
 
 	// Powerup-kortene. Percent er det ett nivaa gir.

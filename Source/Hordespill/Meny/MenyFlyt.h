@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 
 /** Skjermene fra spillet aapnes til runden er i gang, og veien tilbake. */
-enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result, Upgrade, Settings, Updates };
+enum class EMenyside : uint8 { Title, Main, Characters, Entering, Playing, Paused, Result, Upgrade, Settings, Updates, Chest };
 
 enum class EMenyvalg : uint8 { Play, Characters, Settings, Updates, Quit, Resume, Restart, MainMenu };
 
@@ -23,7 +23,7 @@ public:
 	/** Skjermene der figuren paa forsiden staar bak menyen. */
 	bool IsShowingCover() const { return IsBeforeRun() && Side != EMenyside::Characters && Side != EMenyside::Entering; }
 	/** Runden er i gang, men skal staa helt stille. */
-	bool IsHoldingRun() const { return Side == EMenyside::Paused || Side == EMenyside::Upgrade || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Paused); }
+	bool IsHoldingRun() const { return Side == EMenyside::Paused || Side == EMenyside::Upgrade || Side == EMenyside::Chest || (Side == EMenyside::Settings && SettingsFrom == EMenyside::Paused); }
 	/** Maalerne og hintene fra runden skal ikke skinne gjennom menyene og kortene. */
 	bool IsHidingMeters() const { return IsBeforeRun() || IsHoldingRun(); }
 	/** Valgene paa skjermen, ovenfra og ned. Tom for skjermer uten liste. */
@@ -55,6 +55,10 @@ public:
 	void OfferUpgrade(int32 Count);
 	/** Alle valgene er tatt. */
 	void EndUpgrade();
+
+	/** En kiste er aapnet. false hvis en annen skjerm er oppe. Kort som kommer mens den vises, venter til den er lukket. */
+	bool OpenChest();
+	void CloseChest();
 
 private:
 	void Show(EMenyside NewSide);
