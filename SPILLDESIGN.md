@@ -29,6 +29,7 @@
 - Klassene Ridder, Nekromant og Jeger, og klassenavn på norsk
 
 ## Forslag, ikke endelig bestemt
+- Tamsin, Isolde, Sable og Clementine er nye figurer. Element, våpen og evner er ikke bestemt. Til da låner de Fireball fra Aurora, så de kan prøves i en runde
 - Grunnangrepet går av seg selv, og hver figur har to evner spilleren utløser
 - Elementer som reagerer med hverandre når flere effekter ligger på samme fiende
 - De første kortene (Upgrades/UpgradeSim.h): Power, Tempo, Reach, Swift, Magnet, Vitality og ett som styrker elementet, med fem nivåer hver

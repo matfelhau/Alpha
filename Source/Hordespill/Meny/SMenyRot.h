@@ -51,6 +51,7 @@ private:
 	/** Innholdet i fanen som vises. */
 	TSharedRef<SWidget> BuildTab(int32 Index, EMenyfane Tab);
 	TSharedRef<SWidget> BuildOverview(int32 Index);
+	TSharedRef<SWidget> BuildSelect(int32 Index);
 	TSharedRef<SWidget> BuildWeapons(int32 Index);
 	TSharedRef<SWidget> BuildTalents(int32 Index);
 	TSharedRef<SWidget> BuildAwakening(int32 Index);

@@ -146,4 +146,43 @@ bool FAbilityDamageSourceTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTrailFirstHitTest, "Hordespill.Evner.SporetHarFullPauseUansettVentetid", AbilityTest::Flags)
+bool FTrailFirstHitTest::RunTest(const FString& Parameters)
+{
+	using namespace AbilityTest;
+	constexpr float Interval = 0.5f;
+	const FVector2f Start(-50.f, 0.f);
+	const FVector2f End(50.f, 0.f);
+	for (const float Fps : { 30.f, 60.f, 300.f })
+	{
+		// Tiden utenfor sporet foer foerste treff skal ikke korte ned pausen etterpaa, verken for en ny fiende eller en som har vaert truffet foer.
+		for (const bool bHitBefore : { false, true })
+		{
+			for (const float Wait : { 0.f, 0.04f, 0.08f, 0.13f, 1.f })
+			{
+				FHordeSim Horde(1);
+				Horde.AddEnemy(FVector2f(0.f, 0.f));
+				Horde.SetEffectStrength(10.f);
+				Horde.ApplyEffect(0, EHordeEffect::Rooted);
+				auto Run = [&Horde, Fps](float Seconds)
+				{
+					for (int32 Frame = 0; Frame < FMath::RoundToInt(Seconds * Fps); ++Frame) { Horde.Step(1.f / Fps, FarAway, true); }
+				};
+				if (bHitBefore)
+				{
+					Horde.HitTrail(Start, End, 40.f, 1.f, Interval, EHordeEffect::None);
+					Run(Interval + 0.1f);
+				}
+				Run(Wait);
+				TestEqual(TEXT("Foerste treff"), Horde.HitTrail(Start, End, 40.f, 1.f, Interval, EHordeEffect::None), 1);
+				Run(0.44f);
+				TestEqual(FString::Printf(TEXT("Beskyttet etter 0,44 s ved %.0f FPS og %.2f s venting"), Fps, Wait), Horde.HitTrail(Start, End, 40.f, 1.f, Interval, EHordeEffect::None), 0);
+				Run(0.1f);
+				TestEqual(TEXT("Kan treffes igjen"), Horde.HitTrail(Start, End, 40.f, 1.f, Interval, EHordeEffect::None), 1);
+			}
+		}
+	}
+	return true;
+}
+
 #endif
