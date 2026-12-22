@@ -11,6 +11,7 @@ class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
 class UStaticMeshComponent;
+struct FRundeResultat;
 
 /** Et kort i oppgraderingsvalget. All tekst paa engelsk. */
 struct FMenyKort
@@ -56,10 +57,9 @@ public:
 	float GetCurtain() const;
 	int32 GetShownFigure() const { return ShownFigure; }
 	bool IsSelected(int32 Index) const;
-	/** Tallene paa resultatskjermen. */
-	float GetRunTime() const;
-	int32 GetKills() const;
-	int32 GetLevel() const;
+	/** Resultatet er lest, og skjermen kan vises. */
+	bool IsResultReady() const { return bResultReady; }
+	const FRundeResultat& GetResult() const { return *Result; }
 
 	// Fra tastatur, mus og kontroller.
 	void Move(int32 Step);
@@ -118,6 +118,8 @@ private:
 	int32 GetCoverNow() const;
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
+	/** Lar henne falle, og bytter saa til figuren i stort format bak et oeyeblikk med svart. */
+	void TickResult();
 	void OpenSettings();
 	void CloseSettings();
 
@@ -135,6 +137,10 @@ private:
 	/** Teller ned mens skjermen gaar til svart og tilbake. Byttet skjer midtveis. */
 	float CurtainTime = 0.f;
 	bool bLeavePending = false;
+	bool bResultReady = false;
+	/** Figuren staar paa den tomme enga bak resultatet, og kameraet er vaart. */
+	bool bResultStaged = false;
+	TSharedPtr<FRundeResultat> Result;
 	int32 ShownFigure = 0;
 	FMenyInnstillinger Settings;
 	/** Slik det var sist det ble tatt i bruk. */

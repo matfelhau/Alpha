@@ -26,6 +26,17 @@ namespace GameText
 	/** «The Bellwether in 1:18» under tiden. */
 	inline const TCHAR* const BossIn = TEXT("in");
 
+	// Resultatet
+	inline const TCHAR* const Powerups = TEXT("Powerups");
+	inline const TCHAR* const Defeated = TEXT("Defeated");
+	/** Brukes bare naar et angrep mangler navn. */
+	inline const TCHAR* const Attack = TEXT("Attack");
+	inline const TCHAR* const Burning = TEXT("Burning");
+	inline const TCHAR* const Resonance = TEXT("Resonance");
+	inline const TCHAR* const Rooted = TEXT("Rooted");
+	inline FString Percent(int32 Number) { return FString::Printf(TEXT("%d%%"), Number); }
+	inline FString Times(const FString& Name, int32 Count) { return FString::Printf(TEXT("%s \u00D7%d"), *Name, Count); }
+
 	// Hint i starten
 	inline const TCHAR* const MoveHint = TEXT("WASD or arrow keys to move   \u2022   Attacks fire on their own");
 	inline const TCHAR* const KeyHint = TEXT("R: new run   \u2022   Esc: pause");

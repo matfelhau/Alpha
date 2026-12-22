@@ -1,4 +1,5 @@
 #include "../Meny/MenyFlyt.h"
+#include "../Meny/RundeResultat.h"
 #include "../Meny/RundeVisning.h"
 #include "Misc/AutomationTest.h"
 
@@ -136,6 +137,39 @@ bool FRundeSkjultTest::RunTest(const FString&)
 	Flow.Back();
 	Flow.EndUpgrade();
 	TestFalse(TEXT("Synlig igjen"), Hidden(Flow));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRundeSkadeTest, "Hordespill.Runde.SkadeIProsent", RundeTest::Flags)
+bool FRundeSkadeTest::RunTest(const FString&)
+{
+	TArray<TPair<FString, double>> Damage;
+	TestEqual(TEXT("Ingen skade gir ingen liste"), RundeResultat::GetShares(Damage).Num(), 0);
+	Damage.Emplace(TEXT("Liten"), 1.0);
+	Damage.Emplace(TEXT("Stor"), 1.0);
+	Damage.Emplace(TEXT("Ingenting"), 0.0);
+	Damage.Emplace(TEXT("Tredje"), 1.0);
+	TArray<FRundeAndel> Shares = RundeResultat::GetShares(Damage);
+	if (!TestEqual(TEXT("Det som ikke gjorde skade, er ikke med"), Shares.Num(), 3)) { return false; }
+	TestEqual(TEXT("Tredeler blir 100 til sammen"), Shares[0].Percent + Shares[1].Percent + Shares[2].Percent, 100);
+
+	Damage[1].Value = 97.0;
+	Damage[3].Value = 0.001;
+	Shares = RundeResultat::GetShares(Damage);
+	if (!TestEqual(TEXT("Under en prosent er ikke med"), Shares.Num(), 2)) { return false; }
+	TestEqual(TEXT("Stoerst foerst"), Shares[0].Name, FString(TEXT("Stor")));
+	TestEqual(TEXT("Fortsatt 100"), Shares[0].Percent + Shares[1].Percent, 100);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRundeBosslisteTest, "Hordespill.Runde.BosserSamles", RundeTest::Flags)
+bool FRundeBosslisteTest::RunTest(const FString&)
+{
+	TestEqual(TEXT("Ingen bosser"), RundeResultat::Group({}).Num(), 0);
+	const TArray<FString> Names = RundeResultat::Group({ TEXT("Ram"), TEXT("Moth"), TEXT("Ram") });
+	if (!TestEqual(TEXT("Hver boss staar en gang"), Names.Num(), 2)) { return false; }
+	TestTrue(TEXT("Med antall"), Names[0].StartsWith(TEXT("Ram")) && Names[0].EndsWith(TEXT("2")));
+	TestEqual(TEXT("Uten antall naar det er en"), Names[1], FString(TEXT("Moth")));
 	return true;
 }
 

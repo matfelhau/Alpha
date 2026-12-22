@@ -27,6 +27,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "RundeResultat.h"
 #include "RundeVisning.h"
 #include "SMenyRot.h"
 #include "UnrealClient.h"
@@ -38,7 +39,7 @@ namespace MenyActorPriv
 	constexpr float Fov = 40.f;
 	constexpr float EnterSeconds = 1.7f;
 	/** Doeden skal synes foer resultatet kommer. */
-	constexpr float ResultLock = 1.4f;
+	constexpr float FallSeconds = 1.1f;
 	/** Et trykk som var paa vei da kortene kom, skal ikke velge et av dem. */
 	constexpr float CardLock = 0.35f;
 	constexpr float CurtainSeconds = 0.7f;
@@ -53,6 +54,8 @@ namespace MenyActorPriv
 		{
 		case EMenyside::Title: return FVector(980.0, 0.0, 142.0);
 		case EMenyside::Characters: return FVector(840.0, 0.03, 112.0); // midt mellom listen og fanene
+		// Figuren i hele hoeyden til hoeyre, med plass til tallene.
+		case EMenyside::Result: return FVector(610.0, 0.62, 106.0);
 		default: return FVector(660.0, 0.36, 106.0);
 		}
 	}
@@ -187,6 +190,7 @@ void AMenyActor::BeginPlay()
 	Super::BeginPlay();
 	ShownFigure = MenyFigurer::GetSelected(this);
 	Shot = MenyActorPriv::GetShot(EMenyside::Title);
+	Result = MakeShared<FRundeResultat>();
 	SAssignNew(Widget, SMenyRot, this);
 	if (GEngine && GEngine->GameViewport) { GEngine->GameViewport->AddViewportWidgetContent(Widget.ToSharedRef(), 50); }
 	SetRunActive(false);
@@ -224,29 +228,11 @@ bool AMenyActor::IsSelected(int32 Index) const
 	return MenyFigurer::GetSelected(this) == Index;
 }
 
-float AMenyActor::GetRunTime() const
-{
-	const AHordeGameMode* GameMode = GetGameMode();
-	return GameMode ? GameMode->GetRunTime() : 0.f;
-}
-
-int32 AMenyActor::GetKills() const
-{
-	const AHordeGameMode* GameMode = GetGameMode();
-	return GameMode && GameMode->GetHorde() ? GameMode->GetHorde()->GetKillCount() : 0;
-}
-
-int32 AMenyActor::GetLevel() const
-{
-	const AHordeGameMode* GameMode = GetGameMode();
-	return GameMode && GameMode->GetPickups() ? GameMode->GetPickups()->GetProgress().GetLevel() : 1;
-}
-
 // --- Valg ---
 
 bool AMenyActor::IsLocked() const
 {
-	return CurtainTime > 0.f || (Flow.GetSide() == EMenyside::Result && SideTime < MenyActorPriv::ResultLock)
+	return CurtainTime > 0.f || (Flow.GetSide() == EMenyside::Result && !bResultReady)
 		|| (Flow.GetSide() == EMenyside::Upgrade && SideTime < MenyActorPriv::CardLock);
 }
 
@@ -415,6 +401,7 @@ void AMenyActor::SyncSide()
 	LastSide = Flow.GetSide();
 	if (LastSide == EMenyside::Settings) { OpenSettings(); }
 	SideTime = 0.f;
+	bResultReady = false;
 	if (LastSide == EMenyside::Characters) { ShownFigure = MenyFigurer::GetSelected(this); }
 	ApplyInput();
 	UE_LOG(LogMeny, Display, TEXT("MENY side=%d"), static_cast<int32>(LastSide));
@@ -433,6 +420,14 @@ void AMenyActor::Handle(EMenyhandling Action)
 	case EMenyhandling::RestartRun:
 		UGameplayStatics::SetGamePaused(this, false);
 		GameMode->RestartRun();
+		if (bResultStaged)
+		{
+			bResultStaged = false;
+			SetRunActive(true);
+			if (AIldriPawn* Pawn = GameMode->GetIldri()) { Player->SetViewTarget(Pawn); }
+			// Byttet er gjort, saa her er bare den siste halvdelen igjen: fra svart til runden.
+			CurtainTime = MenyActorPriv::CurtainSeconds * 0.5f;
+		}
 		break;
 	case EMenyhandling::Pause:
 		UGameplayStatics::SetGamePaused(this, true);
@@ -456,7 +451,7 @@ void AMenyActor::SetRunActive(bool bActive)
 {
 	const AHordeGameMode* GameMode = GetGameMode();
 	if (!GameMode) { return; }
-	for (AActor* Actor : { static_cast<AActor*>(GameMode->GetHorde()), static_cast<AActor*>(GameMode->GetFireballs()), static_cast<AActor*>(GameMode->GetPickups()) })
+	for (AActor* Actor : GameMode->GetRunActors())
 	{
 		if (!Actor) { continue; }
 		Actor->SetActorTickEnabled(bActive);
@@ -508,13 +503,15 @@ void AMenyActor::Tick(float DeltaSeconds)
 		if (bLeavePending && CurtainTime <= MenyActorPriv::CurtainSeconds * 0.5f)
 		{
 			bLeavePending = false;
+			bResultStaged = false;
 			UGameplayStatics::SetGamePaused(this, false);
 			GameMode->RestartRun();
 			SetRunActive(false);
-			Shot = MenyActorPriv::GetShot(EMenyside::Main);
+			Shot = MenyActorPriv::GetShot(Flow.GetSide());
 			Player->SetViewTarget(this);
 		}
 	}
+	if (Flow.GetSide() == EMenyside::Result && !bResultReady) { TickResult(); }
 	if (Flow.GetSide() == EMenyside::Entering && SideTime >= MenyActorPriv::EnterSeconds)
 	{
 		SetRunActive(true);
@@ -529,7 +526,7 @@ void AMenyActor::Tick(float DeltaSeconds)
 	{
 		// Glir tilbake mens kameraet reiser inn, saa runden ser ut akkurat som uten menyer.
 		const float Entering = Flow.GetSide() == EMenyside::Entering ? SideTime / MenyActorPriv::EnterSeconds : 0.f;
-		Landscape->SetMenuSky(IsBeforeRun() && !bLeavePending ? 1.f - Entering : 0.f);
+		Landscape->SetMenuSky(bResultStaged || (IsBeforeRun() && !bLeavePending) ? 1.f - Entering : 0.f);
 	}
 	TickCamera(Delta);
 	TickPodium(Delta);
@@ -538,10 +535,31 @@ void AMenyActor::Tick(float DeltaSeconds)
 	if (Widget) { Widget->Refresh(); }
 }
 
+void AMenyActor::TickResult()
+{
+	using namespace MenyActorPriv;
+	const AHordeGameMode* GameMode = GetGameMode();
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (SideTime < FallSeconds || !GameMode || !Player) { return; }
+	const FHordeCharacter* Character = UHordeRoster::Get().Find(MenyFigurer::All()[MenyFigurer::GetSelected(this)].Id);
+	if (Character && UHordeRoster::HasModel(*Character))
+	{
+		// Teppet gaar for, og figuren byttes inn midtveis. Uten modell vises tallene over runden.
+		if (CurtainTime <= 0.f) { CurtainTime = CurtainSeconds; }
+		if (CurtainTime > CurtainSeconds * 0.5f) { return; }
+		bResultStaged = true;
+		SetRunActive(false);
+		Shot = GetShot(EMenyside::Result);
+		Player->SetViewTarget(this);
+	}
+	*Result = RundeResultat::Read(*GameMode);
+	bResultReady = true;
+}
+
 void AMenyActor::TickCamera(float DeltaSeconds)
 {
-	if (!IsBeforeRun() || bLeavePending || Flow.GetSide() == EMenyside::Entering) { return; }
-	Shot = FMath::Lerp(Shot, MenyActorPriv::GetShot(Flow.GetSide()), static_cast<double>(1.f - FMath::Exp(-3.2f * DeltaSeconds)));
+	if (!bResultStaged && (!IsBeforeRun() || bLeavePending || Flow.GetSide() == EMenyside::Entering)) { return; }
+	Shot = FMath::Lerp(Shot, MenyActorPriv::GetShot(bResultStaged ? EMenyside::Result : Flow.GetSide()), static_cast<double>(1.f - FMath::Exp(-3.2f * DeltaSeconds)));
 	// Svak drift, saa bildet lever ogsaa naar ingenting skjer.
 	const double Sway = FMath::Sin(Clock * 0.35f) * 7.0;
 	const double Lift = FMath::Sin(Clock * 0.27f + 1.f) * 3.5;
@@ -605,13 +623,13 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 {
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
 	FMenyVaapen Weapon;
-	if (Flow.GetSide() == EMenyside::Characters && Flow.GetTab() == EMenyfane::Weapon) { Weapon = MenyFigurer::GetEquipped(UHordeSelection::Get(this), ShownFigure); }
+	if (!bResultStaged && Flow.GetSide() == EMenyside::Characters && Flow.GetTab() == EMenyfane::Weapon) { Weapon = MenyFigurer::GetEquipped(UHordeSelection::Get(this), ShownFigure); }
 	// Uten en modell aa vise blir figuren staaende.
 	const FName WeaponId = Weapon.Model.IsEmpty() ? FName() : Weapon.Id;
 	const int32 Cover = GetCoverNow();
-	const int32 Wanted = Cover != INDEX_NONE ? Cover : ShownFigure;
+	const int32 Wanted = bResultStaged ? MenyFigurer::GetSelected(this) : Cover != INDEX_NONE ? Cover : ShownFigure;
 	const bool bCharacters = Flow.GetSide() == EMenyside::Characters;
-	const bool bShowOther = (Cover != INDEX_NONE && !IsSelected(Cover)) || (bCharacters && Figures.IsValidIndex(Wanted) && (!WeaponId.IsNone() || !Figures[Wanted].bPlayable));
+	const bool bShowOther = bResultStaged || (Cover != INDEX_NONE && !IsSelected(Cover)) || (bCharacters && Figures.IsValidIndex(Wanted) && (!WeaponId.IsNone() || !Figures[Wanted].bPlayable));
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
 		Pawn->SetActorHiddenInGame(bShowOther);
