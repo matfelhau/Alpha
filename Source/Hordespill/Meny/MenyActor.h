@@ -124,6 +124,8 @@ public:
 	void OpenPage(FName Id);
 	/** Rett inn i runden fra hovedmenyen eller en side derfra. */
 	void StartRun();
+	/** Til hovedmenyen fra runden, pausen, resultatet eller en side derfra. ThenPage aapnes oppaa hovedmenyen. */
+	void LeaveRun(FName ThenPage = NAME_None);
 	/** Bygger siden, tillegget eller fanen som er meldt inn, paa nytt. Trengs bare naar delene i den er byttet ut. */
 	void RebuildPage() { Flow.Renew(); }
 	void ShowFigure(int32 Index);
