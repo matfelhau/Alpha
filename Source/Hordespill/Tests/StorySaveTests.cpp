@@ -19,8 +19,9 @@ namespace StorySaveTest
 		virtual bool Load(TArray<uint8>& Bytes, const FString& Name) const override
 		{
 			const TArray<uint8>* Found = Files.Find(Name);
-			if (Found) { Bytes = *Found; }
-			return Found != nullptr;
+			if (!Found || Locked == Name) { return false; }
+			Bytes = *Found;
+			return true;
 		}
 		virtual bool Save(const TArray<uint8>& Bytes, const FString& Name) override
 		{
@@ -31,6 +32,8 @@ namespace StorySaveTest
 
 		TMap<FString, TArray<uint8>> Files;
 		bool bRefuse = false;
+		/** Finnes, men kan ikke leses. */
+		FString Locked;
 	};
 
 	UHordeProgress* Open(const TSharedRef<FMemoryDisk>& Disk)
@@ -88,7 +91,7 @@ bool FStoryFailedSaveTest::RunTest(const FString&)
 	for (int32 Run = 0; Run < Chapter.Runs.Num(); ++Run) { Result = Clear(*Progress, Run, StoryStars::Cleared); }
 	TestTrue(TEXT("Stjernene beholdes, og spilleren faar vite det"), Progress->GetStory().IsChapterDone(0) && Progress->HasSaveFailed() && !Result.Gift.IsSet());
 	Disk->bRefuse = false;
-	TestTrue(TEXT("Neste endring lagrer alt"), Progress->Grant(1));
+	TestTrue(TEXT("Neste endring lagrer alt"), Progress->GrantGoal(TEXT("Runs1"), 1));
 	Progress = Open(Disk);
 	TestTrue(TEXT("Figuren kommer senest ved neste start"), Progress->GetStory().IsChapterDone(0) && Progress->GetSummons().Characters.FindRef(Figure) == 1 && Progress->GetWallet().Starlight == Chapter.Starlight + 1);
 	return true;
@@ -116,6 +119,50 @@ bool FStoryOlderGameTest::RunTest(const FString&)
 	TestTrue(TEXT("Historien er tilbake"), Progress->GetStory().IsChapterDone(0));
 	TestEqual(TEXT("Saldoen er den nyeste"), Progress->GetWallet().Starlight, 50);
 	TestEqual(TEXT("Figuren er ikke gitt en gang til"), Progress->GetSummons().Characters.FindRef(Figure), 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FStoryLockedCopyTest, "Hordespill.Historie.LaastKopiGlemmesIkke", StorySaveTest::Flags)
+bool FStoryLockedCopyTest::RunTest(const FString&)
+{
+	using namespace StorySaveTest;
+	const TSharedRef<FMemoryDisk> Disk = MakeShared<FMemoryDisk>();
+	const FStoryChapter& Chapter = *StoryData::FindChapter(0);
+	const FName Figure(Chapter.Figure);
+	UHordeProgress* Progress = Open(Disk);
+	for (int32 Run = 0; Run < Chapter.Runs.Num(); ++Run) { Clear(*Progress, Run, StoryStars::Cleared); }
+
+	// Versjonen foer historien har tatt vare paa filen, og skrevet sin egen.
+	const FString Newer = UProgressSaveGame::GetNewer(Slot, 3);
+	Disk->Files.Add(Newer, TArray<uint8>(Disk->Files[Slot]));
+	FProgress Older;
+	Older.Wallet.Starlight = 500;
+	Older.Summons = Progress->GetSummons();
+	Older.Summons.Gifts.Reset();
+	FProgressStore(Slot, Disk).Write(Older, 2);
+	const TArray<uint8> Before = Disk->Files[Slot];
+
+	AddExpectedMessage(TEXT("kan ikke hentes ennaa"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 0);
+	Disk->Locked = Newer;
+	Progress = Open(Disk);
+	TestTrue(TEXT("Spilleren faar vite at det ikke lagres"), Progress->HasSaveFailed());
+	FRunRecord Run;
+	Run.Seconds = 600.f;
+	Progress->EndRun(Run);
+	const int32 Reward = Progress->GetLastReward();
+	TestTrue(TEXT("Premien beholdes"), Reward > 0 && Progress->GetWallet().Starlight == 500 + Reward);
+	TestFalse(TEXT("Et kjoep maa vente"), Progress->Buy(EShopItem::BoonPower));
+	TestTrue(TEXT("Filen er uroert"), Disk->Files[Slot] == Before);
+	Clear(*Progress, 0, StoryStars::All);
+
+	Disk->Locked.Reset();
+	Progress->BeginRun();
+	TestFalse(TEXT("Naar kopien kan leses, lagres alt"), Progress->HasSaveFailed());
+	Progress = Open(Disk);
+	TestTrue(TEXT("Historien er der etter en ny start"), Progress->GetStory().IsChapterDone(0));
+	TestEqual(TEXT("sammen med det som ble gjort imens"), Progress->GetStory().GetStars(0, 0), static_cast<int32>(StoryStars::All));
+	TestEqual(TEXT("og den nyeste saldoen"), Progress->GetWallet().Starlight, 500 + Reward);
+	TestEqual(TEXT("Figuren er gitt en gang"), Progress->GetSummons().Characters.FindRef(Figure), 1);
 	return true;
 }
 

@@ -49,7 +49,8 @@ void UHomeKeeper::Initialize(FSubsystemCollectionBase& Collection)
 	bSaving = !FParse::Param(FCommandLine::Get(), TEXT("MenyBilder"));
 	if (bSaving)
 	{
-		Data = HomeStore::Load(HomeStore::GetPath());
+		Collection.InitializeDependency<UHordeProgress>();
+		Load();
 		return;
 	}
 	// Alle hintene er gjort, saa de ikke ligger over de andre bildene.
@@ -58,14 +59,30 @@ void UHomeKeeper::Initialize(FSubsystemCollectionBase& Collection)
 	Data.Goals.Pinned = TEXT("SkitterHunt");
 }
 
+void UHomeKeeper::Load()
+{
+	Data = HomeStore::Load(HomeStore::GetPath(), &bLocked);
+	// Et avbrudd kan ha kommet etter at Starlight var betalt ut, men foer maalet ble krysset av.
+	const UHordeProgress* Progress = UGameInstance::GetSubsystem<UHordeProgress>(GetGameInstance());
+	if (!bLocked && Progress && GoalRules::Settle(Progress->GetPaidGoals(), Data.Goals)) { Save(); }
+}
+
+bool UHomeKeeper::Unlock()
+{
+	if (bLocked) { Load(); }
+	return !bLocked;
+}
+
 bool UHomeKeeper::Save()
 {
-	return !bSaving || HomeStore::Save(HomeStore::GetPath(), Data);
+	return !bSaving || (!bLocked && HomeStore::Save(HomeStore::GetPath(), Data));
 }
 
 void UHomeKeeper::SetHome(const FHomeBook& Home)
 {
-	Data.Home = Home;
+	// Home bygger paa et tomt utgangspunkt naar filen var laast. Det som ligger i filen, gaar foran.
+	const bool bWasLocked = bLocked;
+	if (!Unlock() || !bWasLocked) { Data.Home = Home; }
 	Save();
 }
 
@@ -109,23 +126,26 @@ FSecretFacts UHomeKeeper::GetSecretFacts() const
 bool UHomeKeeper::Claim(FName Goal)
 {
 	UHordeProgress* Progress = UGameInstance::GetSubsystem<UHordeProgress>(GetGameInstance());
-	const FGoalBook Before = Data.Goals;
-	const int32 Starlight = Progress ? GoalRules::Claim(Goal, GetFacts(), Data.Goals) : 0;
-	if (Starlight <= 0) { return false; }
-	// Maalet krysses av foerst, saa det aldri kan gi noe to ganger.
-	if (Save() && Progress->Grant(Starlight)) { return true; }
-	Data.Goals = Before;
+	// Uten filen vet vi ikke hvilke maal som er hentet foer.
+	if (!Progress || !Unlock()) { return false; }
+	FGoalBook Next = Data.Goals;
+	const int32 Starlight = GoalRules::Claim(Goal, GetFacts(), Next);
+	// Starlight og kvitteringen lagres sammen. Blir ikke krysset lagret etterpaa, settes det fra kvitteringen ved neste start.
+	if (Starlight <= 0 || !Progress->GrantGoal(Goal, Starlight)) { return false; }
+	Data.Goals = Next;
 	Save();
-	return false;
+	return true;
 }
 
 void UHomeKeeper::TogglePin(FName Goal)
 {
+	Unlock();
 	if (Data.Goals.TogglePin(Goal)) { Save(); }
 }
 
 bool UHomeKeeper::Accept(FName Goal)
 {
+	if (!Unlock()) { return false; }
 	const FGoal* Wish = GoalRules::Find(Goal);
 	const FGoalBook Before = Data.Goals;
 	if (!Wish || !GoalRules::Accept(*Wish, GetFacts(), Data.Goals)) { return false; }
@@ -136,6 +156,7 @@ bool UHomeKeeper::Accept(FName Goal)
 
 void UHomeKeeper::RefreshNews()
 {
+	Unlock();
 	Items.Reset();
 	for (const FHordeCharacter& Character : UHordeRoster::Get().GetCharacters())
 	{
@@ -172,5 +193,6 @@ FString UHomeKeeper::GetNews(FName Place) const
 
 void UHomeKeeper::MarkSeen(FName Place)
 {
+	Unlock();
 	if (News::MarkSeen(Data.Home, Items, Place)) { Save(); }
 }

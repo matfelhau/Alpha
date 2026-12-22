@@ -25,9 +25,13 @@ public:
 	bool Reply(const FHavenTalk& Talk, int32 Choice);
 
 private:
+	/** Leser filen paa nytt hvis den var laast ved start. false saa lenge den fortsatt er det. */
+	bool Unlock();
 	bool Commit(const FHavenBook& Next);
 
 	FHavenBook Book;
 	/** false i bilder, som skal vise eksempler og aldri roere filen. */
 	bool bSaving = true;
+	/** Filen finnes, men er ikke lest ennaa. Da er boken tom, og skal ikke lagres. */
+	bool bLocked = false;
 };

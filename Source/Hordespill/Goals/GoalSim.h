@@ -118,6 +118,8 @@ namespace GoalRules
 	HORDESPILL_API bool Accept(const FGoal& Goal, const FGoalFacts& Facts, FGoalBook& Book);
 	/** Krysser av maalet og gir Starlight-beloenningen. 0 uten aa endre noe hvis det ikke er klart. */
 	HORDESPILL_API int32 Claim(FName Id, const FGoalFacts& Facts, FGoalBook& Book);
+	/** Krysser av maal som alt er betalt ut. true hvis noe manglet. */
+	HORDESPILL_API bool Settle(TConstArrayView<FName> Paid, FGoalBook& Book);
 }
 
 /** Det festede maalet gjennom en runde. */

@@ -232,6 +232,21 @@ bool FRecordRushTest::RunTest(const FString&)
 	Read = FStatStore(Main, Disk).Read();
 	TestTrue(TEXT("Rekordene kommer tilbake"), Read.Records.Rush.Best == Best && Read.Records.Rush.Character == TEXT("juniper"));
 	TestEqual(TEXT("og runden fra den eldre er med"), Read.Records.GetRuns(), 2);
+
+	// Kopien er laast naar spilleren kommer tilbake. Runden venter i minnet til rekordene er hentet.
+	const TArray<uint8> Older = Disk->Files[Main];
+	AddExpectedMessage(TEXT("kan ikke hentes ennaa"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 0);
+	Disk->Locked = Newer;
+	Progress = NewObject<UHordeProgress>(NewObject<UGameInstance>(GEngine));
+	Progress->OpenHistory(FStatStore(Main, Disk));
+	Progress->BeginRun();
+	Progress->EndRun(Make(TEXT("aurora"), 120.f, 10, 0));
+	TestTrue(TEXT("Ingenting skrives mens kopien er laast"), Progress->HasSaveFailed() && Disk->Files[Main] == Older);
+	Disk->Locked.Reset();
+	Progress->BeginRun();
+	TestFalse(TEXT("Naar den kan leses, lagres alt"), Progress->HasSaveFailed());
+	Read = FStatStore(Main, Disk).Read();
+	TestTrue(TEXT("Baade rekorden og runden er der etter en ny start"), Read.Records.Rush.Best == Best && Read.Records.GetRuns() == 3);
 	return true;
 }
 

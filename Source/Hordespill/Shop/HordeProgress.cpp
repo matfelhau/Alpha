@@ -42,7 +42,7 @@ void UHordeProgress::Open(const FProgressStore& InStore)
 {
 	Store = InStore;
 	Progress = Store->Read();
-	bSaveFailed = false;
+	bSaveFailed = Store->IsWaiting();
 	GiveStoryFigures();
 }
 
@@ -50,14 +50,14 @@ void UHordeProgress::OpenHistory(const FStatStore& InStore)
 {
 	HistoryStore = InStore;
 	History = HistoryStore->Read();
-	bHistoryFailed = false;
+	bHistoryFailed = HistoryStore->IsWaiting();
 }
 
-void UHordeProgress::SaveHistory() { bHistoryFailed = HistoryStore.IsSet() && !HistoryStore->Write(History); }
+void UHordeProgress::SaveHistory() { bHistoryFailed = HistoryStore.IsSet() && !(HistoryStore->Recover(History) && HistoryStore->Write(History)); }
 
 void UHordeProgress::Retry()
 {
-	if (bSaveFailed) { Save(Progress); }
+	if (bSaveFailed) { SaveProgress(); }
 	if (bHistoryFailed) { SaveHistory(); }
 }
 
@@ -67,8 +67,20 @@ bool UHordeProgress::Save(const FProgress& Next)
 	return !bSaveFailed;
 }
 
+void UHordeProgress::SaveProgress()
+{
+	if (Store.IsSet() && !Store->Recover(Progress)) { bSaveFailed = true; }
+	else { Save(Progress); }
+}
+
 bool UHordeProgress::Commit(const FProgress& Next)
 {
+	// Next bygger paa framgang uten historien. Den hentes foerst, og saa kan spilleren proeve igjen.
+	if (Store.IsSet() && Store->IsWaiting())
+	{
+		SaveProgress();
+		return false;
+	}
 	if (!Save(Next)) { return false; }
 	Progress = Next;
 	Retry();
@@ -124,7 +136,7 @@ void UHordeProgress::FinishStory(FStoryResult& Result)
 {
 	Result.Finish = Progress.Story.Finish(Result.Chapter, Result.Run, Result.Stars, Result.Seconds);
 	Progress.Wallet.Earn(Result.Finish.Starlight);
-	Save(Progress);
+	SaveProgress();
 	const FStoryChapter* Chapter = StoryData::FindChapter(Result.Chapter);
 	if (Chapter && Progress.Story.IsChapterDone(Result.Chapter)) { Result.Gift = GiveCharacter(FName(Chapter->Figure)); }
 }
@@ -183,9 +195,11 @@ bool UHordeProgress::UpgradeTalent(FName Figure, int32 Talent)
 	return Next.Talents.Upgrade(Figure, Talent, Next.Wallet.Embers, TalentRules::IsReady(Figure, Talent)) && Commit(Next);
 }
 
-bool UHordeProgress::Grant(int32 Starlight)
+bool UHordeProgress::GrantGoal(FName Goal, int32 Starlight)
 {
+	if (Progress.PaidGoals.Contains(Goal)) { return true; }
 	FProgress Next = Progress;
+	Next.PaidGoals.Add(Goal);
 	Next.Wallet.Earn(Starlight);
 	return Commit(Next);
 }
@@ -220,7 +234,7 @@ void UHordeProgress::EndRun(const FRunRecord& Run, float Factor)
 	const bool bSpend = Run.Seconds >= ShopRules::BoonSeconds && RunBoons.Num() > 0;
 	if (bSpend) { Progress.Wallet.SpendBoons(RunBoons); }
 	RunBoons.Reset();
-	if (LastReward > 0 || LastBonus > 0 || bSpend) { Save(Progress); }
+	if (LastReward > 0 || LastBonus > 0 || bSpend) { SaveProgress(); }
 }
 
 void UHordeProgress::ShowSample()
