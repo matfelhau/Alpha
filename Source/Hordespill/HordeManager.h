@@ -53,6 +53,8 @@ protected:
 private:
 	/** Slipper EXP og planter blomster for alle drap siden sist, uansett aarsak. */
 	void HandleDeaths();
+	/** Lydangrep gjoer hoeyst 4 skade, saa en framtvunget Resonance maa ogsaa det for aa naa fem ladninger. */
+	float PickDamage(float Damage) const { return ForcedEffect == EHordeEffect::Resonance ? FMath::Min(Damage, 4.f) : Damage; }
 	/** Effekten et treff skal gi, eller den som er tvunget fram med -HordeEffekt. */
 	EHordeEffect PickEffect(EHordeEffect Effect) const { return ForcedEffect == EHordeEffect::None ? Effect : ForcedEffect; }
 	/** Alle instansene av en kroppsdel. Fast antall per tegneplass. */

@@ -152,7 +152,7 @@ bool AHordeManager::FindNearest(const FVector& From, float Range, FVector& OutLo
 
 FHordeHit AHordeManager::HitAlongSegment(const FVector& Start, const FVector& End, float Radius, float Damage, float Knockback, EHordeEffect Effect)
 {
-	const FHordeSimHit SimHit = Sim.HitAlongSegment(FVector2f(FVector2D(Start)), FVector2f(FVector2D(End)), Radius, Damage, Knockback, PickEffect(Effect));
+	const FHordeSimHit SimHit = Sim.HitAlongSegment(FVector2f(FVector2D(Start)), FVector2f(FVector2D(End)), Radius, PickDamage(Damage), Knockback, PickEffect(Effect));
 	FHordeHit Hit;
 	Hit.bHit = SimHit.bHit;
 	Hit.bKilled = SimHit.bKilled;
@@ -164,7 +164,7 @@ FHordeHit AHordeManager::HitAlongSegment(const FVector& Start, const FVector& En
 
 void AHordeManager::HitInCircle(const FVector& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, TFunctionRef<void(const FHordeHit&)> OnHit)
 {
-	Sim.HitInCircle(FVector2f(FVector2D(Center)), Radius, Damage, Knockback, PickEffect(Effect), Struck, [&OnHit](const FHordeSimHit& SimHit)
+	Sim.HitInCircle(FVector2f(FVector2D(Center)), Radius, PickDamage(Damage), Knockback, PickEffect(Effect), Struck, [&OnHit](const FHordeSimHit& SimHit)
 	{
 		FHordeHit Hit;
 		Hit.bHit = true;
