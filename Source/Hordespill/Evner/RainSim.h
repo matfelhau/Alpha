@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FrozenSim.h"
 #include "Templates/Function.h"
 
 /** Alle tallene til Drizzle, grunnangrepet: regn over fiendene, og dammer der hun gaar. */
@@ -38,6 +39,9 @@ struct FStillwaterSettings
 	float Damage = 4.f;
 	float Interval = 0.5f;
 };
+
+/** Tallene til First Frost, E-evnen. */
+using FFirstFrostSettings = FFrozenSettings;
 
 struct FPuddle
 {
