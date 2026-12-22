@@ -7,6 +7,7 @@
 #include "../IldriPawn.h"
 #include "../PickupManager.h"
 #include "../Upgrades/HordeUpgrades.h"
+#include "Lag/RundeLagSystem.h"
 #include "MenyActor.h"
 #include "MenyFigurer.h"
 
@@ -81,6 +82,7 @@ FRundeResultat RundeResultat::Read(const AHordeGameMode& GameMode)
 {
 	FRundeResultat Result;
 	Result.Time = GameMode.GetRunTime();
+	if (const URundeLagSystem* Lag = URundeLagSystem::Get(&GameMode)) { Result.BestStreak = Lag->GetBestStreak(); }
 	if (const AIldriPawn* Player = GameMode.GetIldri()) 
 	{
 		Result.Element = Player->GetElement();

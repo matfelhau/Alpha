@@ -13,6 +13,7 @@
 #include "HordeManager.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Meny/Lag/RundeLagSystem.h"
 #include "Meny/MenyActor.h"
 #include "Meny/MenyStil.h"
 #include "Meny/RundePil.h"
@@ -120,7 +121,8 @@ void AHordeHUD::DrawHUD()
 		DrawWarning(*GameMode);
 		DrawHint(GameMode->GetRunTime());
 	}
-	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()))
+	const URundeLagSystem* Lag = URundeLagSystem::Get(this);
+	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()) && !(Lag && Lag->IsCountingDown() && FApp::HasFocus()))
 	{
 		DrawRect(FLinearColor(0.02f, 0.01f, 0.03f, 0.6f), 0.f, 0.f, ScreenW, ScreenH);
 		PutText(GameText::Paused, ScreenW * 0.5f, ScreenH * 0.44f, 54.f, HordeHUDPriv::Tinted(Hordespill::Cream, 1.f), true, true);
