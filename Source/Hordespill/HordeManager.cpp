@@ -150,8 +150,7 @@ void AHordeManager::SetUpKind(EHordeKind Kind)
 		Part.ChargeGlow = 2.5f;
 		Part.bFlash = true;
 		Part.Mesh->SetStaticMesh(Model);
-		// Hvit lar teksturen vaere som den er.
-		SetUpPart(Part, NumSlots, FLinearColor::White, FLinearColor::White);
+		SetUpPart(Part, NumSlots, MonsterLook::GetModel(Kind).Tint, MonsterLook::GetModel(Kind).Tint);
 		return;
 	}
 
@@ -495,7 +494,7 @@ void AHordeManager::SetTint(EHordeKind Kind, int32 Slot, const FHordeEffects& On
 
 	FKindDraw& Look = Kinds[static_cast<int32>(Kind)];
 	const int32 Local = Slot - Look.FirstSlot;
-	FLinearColor Base = FLinearColor::White;
+	FLinearColor Base = MonsterLook::GetModel(Kind).Tint;
 	if (!Look.bModel)
 	{
 		int32 NumParts = 0;
