@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "AbilitySim.h"
 #include "ElementEffects.h"
+#include "Evner/EffektForm.h"
+#include "Evner/EffektMesh.h"
 #include "GameFramework/Actor.h"
 #include "InstancePool.h"
 #include "AbilityManager.generated.h"
@@ -13,6 +15,8 @@ enum class EHordeElement : uint8;
 struct FUpgradeFactors;
 class AIldriPawn;
 class UInstancedStaticMeshComponent;
+class UMaterialInterface;
+class UProceduralMeshComponent;
 
 /**
  * Evnene spilleren utloeser, i to plasser: Q er Abilities[1] i figurlisten, og E er Abilities[2].
@@ -79,14 +83,23 @@ private:
 	void ShowSlots(float Speed) const;
 	void DrawTrail();
 	void DrawBursts();
+	/** Trail og Burst for Fire, Sound og Bloom, med formene i Evner/EffektForm. */
+	void DrawForms();
+	void ShowForm(UProceduralMeshComponent* Mesh);
 	/** Det som staar opp av bakken i sporet og pulsen: flammer, lydstolper eller spirer. */
 	void PushGrowth(const FVector& Ground, double Tall, double Seed, EHordeEffect Effect);
 
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> BallMesh;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> ConeMesh;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> TrailMesh;
+	/** En per puls som kan vare samtidig. */
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> BurstMeshes;
+	UPROPERTY() TObjectPtr<UMaterialInterface> FormMaterial;
 
 	FInstancePool Balls;
 	FInstancePool Cones;
+	FEffektMesh TrailForm = FEffektMesh(EffektForm::TrailRows);
+	FEffektMesh BurstForm = FEffektMesh(EffektForm::BurstRows);
 	FSlot Slots[NumSlots];
 	FTrailSim Trail;
 	FBurstSettings Burst;

@@ -43,7 +43,8 @@ void SFigurrad::Construct(const FArguments&, const TSharedRef<FFigurrad>& InRow)
 {
 	Row = InRow;
 	SetVisibility(EVisibility::SelfHitTestInvisible);
-	ChildSlot.HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 78.f)
+	// Litt til venstre for midten, saa sju valg ikke naar bort til knappen i feltet til hoeyre.
+	ChildSlot.HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 96.f, 78.f)
 	[
 		SNew(SFigurside, InRow).Stage(FFigurrad::Size)
 	];

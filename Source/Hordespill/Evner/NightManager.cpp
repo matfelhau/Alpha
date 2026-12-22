@@ -83,7 +83,7 @@ void ANightManager::Save(const FHordeSim& Sim, const TBitArray<>& Struck, const 
 	for (int32 Index = 0; Index < Sim.Num(); ++Index)
 	{
 		const int32 Slot = Sim.GetState(Index).Slot;
-		if (Struck[Slot] && !Before[Slot] && Sim.IsAlive(Index)) { Borrow.Save(Slot, Damage); }
+		if (Sim.IsAlive(Index) && Struck[Slot] && !Before[Slot]) { Borrow.Save(Slot, Damage); }
 	}
 }
 
