@@ -296,6 +296,16 @@ namespace GameText
 	inline const TCHAR* const Mend = TEXT("Mend");
 	inline FString MendText(int32 Percent) { return FString::Printf(TEXT("Restore %d%% of your health."), Percent); }
 
+	// Settene. Se Upgrades/CardSets.h.
+	inline const TCHAR* const SetAttack = TEXT("Attack");
+	inline const TCHAR* const SetSpeed = TEXT("Speed");
+	inline const TCHAR* const SetLife = TEXT("Life");
+	inline FString SetAttackGives(int32 Percent) { return FString::Printf(TEXT("+%d%% damage"), Percent); }
+	inline FString SetSpeedGives(int32 Percent) { return FString::Printf(TEXT("+%d%% attack speed"), Percent); }
+	inline FString SetLifeGives(int32 Percent) { return FString::Printf(TEXT("+%d%% max health"), Percent); }
+	inline FString MoreToGo(int32 Cards) { return FString::Printf(TEXT("%d more to go"), Cards); }
+	inline FString SetComplete(const TCHAR* Name) { return FString::Printf(TEXT("%s set complete"), Name); }
+
 	// Fusion-kortene. Se Upgrades/FusionRules.h.
 	inline const TCHAR* const Daybreak = TEXT("Daybreak");
 	inline const TCHAR* const DaybreakText = TEXT("Every sweep sends a wave in all directions.");
