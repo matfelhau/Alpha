@@ -1,5 +1,6 @@
 #include "MenyActor.h"
 
+#include "Algo/Sort.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/CollisionProfile.h"
@@ -34,6 +35,8 @@ namespace MenyActorPriv
 	constexpr float EnterSeconds = 1.7f;
 	/** Doeden skal synes foer resultatet kommer. */
 	constexpr float ResultLock = 1.4f;
+	/** Et trykk som var paa vei da kortene kom, skal ikke velge et av dem. */
+	constexpr float CardLock = 0.35f;
 	constexpr float CurtainSeconds = 0.7f;
 	constexpr float OpenSeconds = 1.4f;
 
@@ -43,7 +46,7 @@ namespace MenyActorPriv
 		switch (Side)
 		{
 		case EMenyside::Title: return FVector(980.0, 0.0, 142.0);
-		case EMenyside::Characters: return FVector(700.0, -0.06, 108.0);
+		case EMenyside::Characters: return FVector(840.0, 0.1, 112.0); // vaapenet skal faa plass mellom listen og fanene
 		default: return FVector(660.0, 0.36, 106.0);
 		}
 	}
@@ -66,13 +69,22 @@ namespace MenyActorPriv
 			{ TEXT("04_characters_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); return true; } },
 			{ TEXT("05_characters_3"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
 			{ TEXT("05_tab_weapon"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); Menu.ShowTab(EMenyfane::Weapon); return true; } },
+			{ TEXT("05_tab_weapon_2"), 3.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); return true; } },
 			{ TEXT("05_element_sound"), 1.5f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.ShowTab(EMenyfane::Overview); Menu.MoveOption(1); return true; } },
 			{ TEXT("05_element_bloom"), 1.5f, [](AMenyActor& Menu) { Menu.MoveOption(1); return true; } },
 			{ TEXT("05_tab_talents"), 3.f, [](AMenyActor& Menu) { Menu.MoveOption(1); Menu.ShowTab(EMenyfane::Talents); return true; } },
 			{ TEXT("05_tab_awakening"), 1.5f, [](AMenyActor& Menu) { Menu.ShowTab(EMenyfane::Awakening); return true; } },
 			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Play); return true; } },
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
-			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu) { Menu.Back(); return true; } },
+			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu)
+				{
+					Menu.SetOffer({
+						{ TEXT("Reach"), TEXT("Reach"), TEXT("Your attacks reach farther."), 1, 5 },
+						{ TEXT("Tempo"), TEXT("Tempo"), TEXT("You attack more often."), 0, 5 },
+						{ TEXT("Vitality"), TEXT("Vitality"), TEXT("You have more health."), 4, 5 } });
+					return true;
+				} },
+			{ TEXT("08_paused"), 1.5f, [](AMenyActor& Menu) { Menu.SetOffer({}); Menu.Back(); return true; } },
 			{ TEXT("09_result"), 4.f, [](AMenyActor& Menu)
 				{
 					if (Menu.IsPaused()) { Menu.Back(); }
@@ -154,7 +166,7 @@ AHordeGameMode* AMenyActor::GetGameMode() const
 
 bool AMenyActor::IsBeforeRun() const
 {
-	return Flow.GetSide() < EMenyside::Playing || bLeavePending;
+	return Flow.IsBeforeRun() || bLeavePending;
 }
 
 float AMenyActor::GetCurtain() const
@@ -192,7 +204,8 @@ int32 AMenyActor::GetLevel() const
 
 bool AMenyActor::IsLocked() const
 {
-	return CurtainTime > 0.f || (Flow.GetSide() == EMenyside::Result && SideTime < MenyActorPriv::ResultLock);
+	return CurtainTime > 0.f || (Flow.GetSide() == EMenyside::Result && SideTime < MenyActorPriv::ResultLock)
+		|| (Flow.GetSide() == EMenyside::Upgrade && SideTime < MenyActorPriv::CardLock);
 }
 
 void AMenyActor::Move(int32 Step)
@@ -210,6 +223,7 @@ void AMenyActor::Confirm()
 {
 	if (IsLocked()) { return; }
 	if (Flow.GetSide() == EMenyside::Characters) { SelectShownFigure(); return; }
+	if (Flow.GetSide() == EMenyside::Upgrade) { PickCard(Flow.GetMarked()); return; }
 	Handle(Flow.Confirm());
 	SyncSide();
 }
@@ -271,8 +285,32 @@ void AMenyActor::MoveOption(int32 Step)
 
 void AMenyActor::NotifyPlayerDied()
 {
+	const bool bHeld = Flow.IsHoldingRun();
 	Flow.PlayerDied();
 	SyncSide();
+	// Doeden vinner over kortene, og hun skal rekke aa falle.
+	if (bHeld) { UGameplayStatics::SetGamePaused(this, false); }
+}
+
+void AMenyActor::SetOffer(const TArray<FMenyKort>& Cards)
+{
+	Offer = Cards;
+	++OfferNumber;
+	if (Offer.Num() > 0) { Flow.OfferUpgrade(Offer.Num()); }
+	else { Flow.EndUpgrade(); }
+	SyncSide();
+	if (Flow.GetSide() == EMenyside::Upgrade) { SideTime = 0.f; }
+	if (Flow.GetSide() == EMenyside::Playing || Flow.GetSide() == EMenyside::Upgrade) { UGameplayStatics::SetGamePaused(this, Flow.IsHoldingRun()); }
+}
+
+void AMenyActor::PickCard(int32 Index)
+{
+	if (IsLocked() || Flow.GetSide() != EMenyside::Upgrade || !Offer.IsValidIndex(Index)) { return; }
+	Flow.Mark(Index);
+	// Ett trykk gir ett valg, ogsaa om svaret paa det lar vente paa seg.
+	SideTime = 0.f;
+	UE_LOG(LogMeny, Display, TEXT("MENY kort=%s"), *Offer[Index].Name);
+	OnCardPicked.Broadcast(Index);
 }
 
 void AMenyActor::SyncSide()
@@ -417,6 +455,7 @@ void AMenyActor::TickCamera(float DeltaSeconds)
 void AMenyActor::ClearPodium()
 {
 	PodiumFigure = INDEX_NONE;
+	PodiumWeapon = NAME_None;
 	Podium->SetVisibility(false);
 	Podium->SetStaticMesh(nullptr);
 	if (!Preview) { return; }
@@ -428,8 +467,16 @@ void AMenyActor::ClearPodium()
 	Preview = nullptr;
 }
 
-void AMenyActor::BuildPodium()
+void AMenyActor::BuildPodium(const FString& WeaponModel)
 {
+	if (!PodiumWeapon.IsNone())
+	{
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *WeaponModel);
+		Podium->SetStaticMesh(Mesh);
+		Podium->SetVisibility(Mesh != nullptr);
+		Podium->SetRenderCustomDepth(true);
+		return;
+	}
 	const FMenyFigur& Figure = MenyFigurer::All()[PodiumFigure];
 	const FHordeCharacter* Character = UHordeRoster::Get().Find(Figure.Id);
 	if (Character && UHordeRoster::HasModel(*Character))
@@ -440,6 +487,8 @@ void AMenyActor::BuildPodium()
 		Preview->SetWorldLocation(FVector::ZeroVector);
 		if (Preview->Build(*Character))
 		{
+			// Vaapen vises bare alene paa Weapon.
+			Preview->SetWeapon(nullptr);
 			// Tegneseriestilen med en gang, landskapet merker nye deler bare to ganger i sekundet.
 			ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Part) { Part->SetRenderCustomDepth(true); });
 			return;
@@ -447,30 +496,32 @@ void AMenyActor::BuildPodium()
 		Preview->DestroyComponent();
 		Preview = nullptr;
 	}
-	UStaticMesh* Mesh = !Figure.WeaponMesh.IsEmpty() ? LoadObject<UStaticMesh>(nullptr, *Figure.WeaponMesh) : nullptr;
-	Podium->SetStaticMesh(Mesh);
-	Podium->SetVisibility(Mesh != nullptr);
 }
 
 void AMenyActor::TickPodium(float DeltaSeconds)
 {
 	const TArray<FMenyFigur>& Figures = MenyFigurer::All();
-	const bool bShowOther = Flow.GetSide() == EMenyside::Characters && Figures.IsValidIndex(ShownFigure) && !Figures[ShownFigure].bPlayable;
+	FMenyVaapen Weapon;
+	if (Flow.GetSide() == EMenyside::Characters && Flow.GetTab() == EMenyfane::Weapon) { Weapon = MenyFigurer::GetEquipped(UHordeSelection::Get(this), ShownFigure); }
+	// Uten en modell aa vise blir figuren staaende.
+	const FName WeaponId = Weapon.Model.IsEmpty() ? FName() : Weapon.Id;
+	const bool bShowOther = Flow.GetSide() == EMenyside::Characters && Figures.IsValidIndex(ShownFigure) && (!WeaponId.IsNone() || !Figures[ShownFigure].bPlayable);
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
 		Pawn->SetActorHiddenInGame(bShowOther);
-		Pawn->SetFlameWanted(Flow.GetSide() >= EMenyside::Entering);
+		Pawn->SetFlameWanted(Flow.GetSide() == EMenyside::Entering || !Flow.IsBeforeRun());
 	}
 	if (!bShowOther)
 	{
 		if (PodiumFigure != INDEX_NONE) { ClearPodium(); }
 		return;
 	}
-	if (PodiumFigure != ShownFigure)
+	if (PodiumFigure != ShownFigure || PodiumWeapon != WeaponId)
 	{
 		ClearPodium();
 		PodiumFigure = ShownFigure;
-		BuildPodium();
+		PodiumWeapon = WeaponId;
+		BuildPodium(Weapon.Model);
 	}
 	if (Preview)
 	{
@@ -484,8 +535,17 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	{
 		// Vaapenet svever paa skraa og snur seg sakte, uansett hvor stort det er lagret.
 		const FBoxSphereBounds Bounds = Mesh->GetBounds();
+		// Lengste side opp og den nest lengste paa tvers av bildet, saa vaapenet alltid vises fra bredsiden.
+		const FVector Extent = Bounds.BoxExtent;
+		int32 Order[] = { 0, 1, 2 };
+		Algo::Sort(Order, [&Extent](int32 A, int32 B) { return Extent[A] > Extent[B]; });
+		FVector Long = FVector::ZeroVector;
+		FVector Wide = FVector::ZeroVector;
+		Long[Order[0]] = 1.0;
+		Wide[Order[1]] = 1.0;
+		const FQuat Upright = FRotationMatrix::MakeFromZY(Long, Wide).ToQuat().Inverse();
 		const double Scale = 190.0 / FMath::Max(Bounds.BoxExtent.GetMax() * 2.0, 0.01);
-		const FQuat Rotation = FQuat(FRotator(0.0, 0.0, 18.0)) * FQuat(FRotator(0.0, 180.0 + 32.0 * FMath::Sin(Clock * 0.6), 0.0));
+		const FQuat Rotation = FQuat(FRotator(0.0, 0.0, 18.0)) * FQuat(FRotator(0.0, 32.0 * FMath::Sin(Clock * 0.6), 0.0)) * Upright;
 		Podium->SetWorldScale3D(FVector(Scale));
 		Podium->SetWorldLocationAndRotation(FVector(0.0, 0.0, 122.0 + 5.0 * FMath::Sin(Clock * 1.3)) - Rotation.RotateVector(Bounds.Origin * Scale), Rotation);
 	}

@@ -53,6 +53,8 @@ private:
 	TSharedRef<SWidget> BuildEntering();
 	TSharedRef<SWidget> BuildPaused();
 	TSharedRef<SWidget> BuildResult();
+	TSharedRef<SWidget> BuildUpgrade();
+	TSharedRef<SWidget> BuildCards();
 	TSharedRef<SWidget> BuildList(EMenyside Side, float Width);
 	TSharedRef<SWidget> BuildNumber(const TCHAR* Label, TFunction<FString(const AMenyActor&)> Value);
 	TSharedRef<SWidget> BuildHint(const TCHAR* Key, const TCHAR* Meaning);
@@ -61,6 +63,8 @@ private:
 
 	TWeakObjectPtr<AMenyActor> Owner;
 	TArray<FPage> Pages;
+	TSharedPtr<SBox> Cards;
+	int32 CardsNumber = INDEX_NONE;
 	TSharedPtr<SBox> Details;
 	int32 DetailsFigure = INDEX_NONE;
 	float DetailsShown = 0.f;

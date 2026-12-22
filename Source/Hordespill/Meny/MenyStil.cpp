@@ -120,3 +120,80 @@ void MenyStil::DrawElement(FSlateWindowElementList& Out, int32 Layer, const FGeo
 	}
 	Lines(Out, Layer + 1, Geometry, Points, Tint, Thick);
 }
+
+void MenyStil::DrawUpgrade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Center, float Radius, FName Icon, const FLinearColor& Tint)
+{
+	DrawDiamond(Out, Layer, Geometry, Center, Radius, Ink(0.75f * Tint.A));
+	DrawDiamondLine(Out, Layer + 1, Geometry, Center, Radius, Tint, 1.5f);
+	const float R = Radius * 0.42f;
+	const float Thick = FMath::Max(1.5f, Radius * 0.06f);
+	auto Stroke = [&](const TArray<FVector2f>& Points)
+	{
+		TArray<FVector2f> Placed;
+		for (const FVector2f& Point : Points) { Placed.Add(Center + Point * R); }
+		Lines(Out, Layer + 1, Geometry, Placed, Tint, Thick);
+	};
+	auto Arc = [&](const FVector2f& Middle, float Size, float From, float To)
+	{
+		TArray<FVector2f> Points;
+		for (int32 Step = 0; Step <= 32; ++Step)
+		{
+			const float Angle = UE_TWO_PI * FMath::Lerp(From, To, Step / 32.f);
+			Points.Add(Middle + FVector2f(FMath::Sin(Angle), -FMath::Cos(Angle)) * Size);
+		}
+		Stroke(Points);
+	};
+	using P = FVector2f;
+	if (Icon == TEXT("Reach"))
+	{
+		Stroke({ P(-1.f, 0.f), P(1.f, 0.f) });
+		Stroke({ P(-0.6f, -0.4f), P(-1.f, 0.f), P(-0.6f, 0.4f) });
+		Stroke({ P(0.6f, -0.4f), P(1.f, 0.f), P(0.6f, 0.4f) });
+	}
+	else if (Icon == TEXT("Tempo"))
+	{
+		Arc(P(0.f, 0.f), 0.95f, 0.f, 1.f);
+		Stroke({ P(0.f, -0.6f), P(0.f, 0.f), P(0.42f, 0.25f) });
+	}
+	else if (Icon == TEXT("Power"))
+	{
+		Stroke({ P(0.f, -1.1f), P(0.25f, -0.25f), P(1.1f, 0.f), P(0.25f, 0.25f), P(0.f, 1.1f), P(-0.25f, 0.25f), P(-1.1f, 0.f), P(-0.25f, -0.25f), P(0.f, -1.1f) });
+	}
+	else if (Icon == TEXT("Swift"))
+	{
+		for (const float X : { -0.75f, -0.1f, 0.55f }) { Stroke({ P(X - 0.2f, -0.7f), P(X + 0.4f, 0.f), P(X - 0.2f, 0.7f) }); }
+	}
+	else if (Icon == TEXT("Magnet"))
+	{
+		Arc(P(0.f, 0.1f), 0.8f, 0.25f, 0.75f);
+		for (const float X : { -0.8f, 0.8f })
+		{
+			Stroke({ P(X, 0.1f), P(X, -0.9f) });
+			Stroke({ P(X - 0.22f, -0.5f), P(X + 0.22f, -0.5f) });
+		}
+	}
+	else if (Icon == TEXT("Vitality"))
+	{
+		TArray<FVector2f> Heart;
+		for (int32 Step = 0; Step <= 48; ++Step)
+		{
+			const float Angle = UE_TWO_PI * Step / 48.f;
+			const float X = FMath::Pow(FMath::Sin(Angle), 3.f);
+			const float Y = (13.f * FMath::Cos(Angle) - 5.f * FMath::Cos(2.f * Angle) - 2.f * FMath::Cos(3.f * Angle) - FMath::Cos(4.f * Angle)) / 16.f;
+			Heart.Add(P(X, -Y));
+		}
+		Stroke(Heart);
+	}
+	else if (Icon == TEXT("Potency"))
+	{
+		// Draape med et pluss i.
+		Stroke({ P(-0.62f, 0.05f), P(0.f, -1.1f), P(0.62f, 0.05f) });
+		Arc(P(0.f, 0.35f), 0.69f, 0.18f, 0.82f);
+		Stroke({ P(-0.28f, 0.35f), P(0.28f, 0.35f) });
+		Stroke({ P(0.f, 0.07f), P(0.f, 0.63f) });
+	}
+	else
+	{
+		DrawDiamond(Out, Layer + 1, Geometry, Center, R * 0.6f, Tint);
+	}
+}
