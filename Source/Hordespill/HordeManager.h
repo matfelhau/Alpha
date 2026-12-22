@@ -23,6 +23,8 @@ struct FHordeHit
 	bool bHit = false;
 	bool bKilled = false;
 	FVector Location = FVector::ZeroVector;
+	/** Plassen i GetSim(). Settes i HitInCircle, og gjelder bare mens OnHit kjoerer. */
+	int32 Index = INDEX_NONE;
 };
 
 /** Hvor mange ganger dette har skjedd i runden. Simuleringen toemmer listene sine hvert bilde, saa lydene leser disse. */

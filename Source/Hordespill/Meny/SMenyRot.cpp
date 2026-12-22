@@ -557,7 +557,7 @@ TSharedRef<SWidget> SMenyRot::BuildList(EMenyside Side, float Width)
 	const TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
 	for (int32 Index = 0; Index < FMenyFlyt::GetChoices(Side).Num(); ++Index)
 	{
-		List->AddSlot().AutoHeight().Padding(0.f, 3.f) [ BuildChoice(Side, Index, Width) ];
+		List->AddSlot().AutoHeight().Padding(0.f, MenyMelding::RowGap * 0.5f) [ BuildChoice(Side, Index, Width) ];
 	}
 	return List;
 }
@@ -591,7 +591,7 @@ TSharedRef<SWidget> SMenyRot::BuildChoice(EMenyside Side, int32 Index, float Wid
 			})
 		];
 	}
-	return SNew(SBox).WidthOverride(Width).HeightOverride(64.f) [ Whole ];
+	return SNew(SBox).WidthOverride(Width).HeightOverride(MenyMelding::GetRowHeight(FMenyFlyt::GetChoices(Side).Num())) [ Whole ];
 }
 
 TSharedRef<SWidget> SMenyRot::BuildTitle()
