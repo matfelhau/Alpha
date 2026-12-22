@@ -3,7 +3,7 @@
 #include "../../GameText.h"
 #include "../MenyFigurer.h"
 #include "../MenyStil.h"
-#include "../RundeLag.h"
+#include "../HudLag.h"
 #include "../RundeTegning.h"
 #include "../RundeVisning.h"
 #include "Framework/Application/SlateApplication.h"
