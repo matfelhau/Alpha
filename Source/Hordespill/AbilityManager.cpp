@@ -1,9 +1,12 @@
 #include "AbilityManager.h"
 
 #include "BossManager.h"
+#include "Camera/PlayerCameraManager.h"
 #include "ChordManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "Engine/CollisionProfile.h"
+#include "Engine/World.h"
 #include "Evner/BlazeManager.h"
 #include "Evner/GardenManager.h"
 #include "Evner/InkManager.h"
@@ -19,9 +22,14 @@
 #include "HordeRoster.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Meny/InnstillingLagring.h"
 #include "Meadow/MeadowManager.h"
+#include "Materials/MaterialInterface.h"
 #include "Meny/RundeVisning.h"
 #include "Misc/App.h"
+#include "ProceduralMeshComponent.h"
+#include "Talents/RunTalents.h"
+#include "Talents/TalentEffects.h"
 #include "Upgrades/UpgradeSim.h"
 
 namespace AbilityLook
@@ -94,6 +102,27 @@ namespace AbilityLook
 			break;
 		}
 	}
+
+	float GetBurstTime(EHordeEffect Effect) { return EffektForm::HasBurst(Effect) ? EffektForm::BurstTime : BurstTime; }
+
+	UProceduralMeshComponent* MakeForm(AActor& Owner, const FName& Name)
+	{
+		UProceduralMeshComponent* Mesh = Owner.CreateDefaultSubobject<UProceduralMeshComponent>(Name);
+		Mesh->SetupAttachment(Owner.GetRootComponent());
+		Mesh->SetMobility(EComponentMobility::Movable);
+		// Punktene staar i verden.
+		Mesh->SetUsingAbsoluteLocation(true);
+		Mesh->SetUsingAbsoluteRotation(true);
+		Mesh->SetUsingAbsoluteScale(true);
+		Mesh->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+		Mesh->SetGenerateOverlapEvents(false);
+		Mesh->SetCanEverAffectNavigation(false);
+		Mesh->SetCastShadow(false);
+		Mesh->SetRenderCustomDepth(true);
+		Mesh->bReceivesDecals = false;
+		Mesh->SetVisibility(false);
+		return Mesh;
+	}
 }
 
 AAbilityManager::AAbilityManager()
@@ -102,6 +131,8 @@ AAbilityManager::AAbilityManager()
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Rot"));
 	BallMesh = FInstancePool::Make(*this, TEXT("EvneKuler"));
 	ConeMesh = FInstancePool::Make(*this, TEXT("EvneKjegler"));
+	TrailMesh = AbilityLook::MakeForm(*this, TEXT("SporForm"));
+	for (int32 Index = 0; Index < AbilityLook::MaxBursts; ++Index) { BurstMeshes.Add(AbilityLook::MakeForm(*this, *FString::Printf(TEXT("PulsForm%d"), Index))); }
 }
 
 void AAbilityManager::BeginPlay()
@@ -109,6 +140,7 @@ void AAbilityManager::BeginPlay()
 	Super::BeginPlay();
 	Balls.SetUp(BallMesh, TEXT("/Engine/BasicShapes/Sphere.Sphere"), AbilityLook::MaxParts);
 	Cones.SetUp(ConeMesh, TEXT("/Engine/BasicShapes/Cone.Cone"), AbilityLook::MaxParts);
+	FormMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materialer/M_ToonVertex.M_ToonVertex"));
 }
 
 void AAbilityManager::ResetForRun()
@@ -116,14 +148,52 @@ void AAbilityManager::ResetForRun()
 	Moments.Reset();
 	Trail.Reset();
 	Bursts.Reset();
+	Repeat.Reset();
 	for (float& Time : Pressed) { Time = 0.f; }
 	// Figuren kan vaere byttet, og velges foerst naar runden er i gang.
 	bSlotsReady = false;
 }
 
+void AAbilityManager::SetUpTalents()
+{
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (!Selection || !GameMode) { return; }
+	auto LevelOf = [this](FName Ability) { return RunTalents::GetLevel(this, Ability); };
+	const TArray<FName>& Abilities = Selection->GetSelected().Abilities;
+	BasicLevel = Abilities.Num() > 0 ? LevelOf(Abilities[0]) : 1;
+
+	// Fra grunntallene hver gang, saa ingenting blir med fra forrige runde.
+	FTrailSettings Laying;
+	TalentEffects::ApplyTrail(Laying, LevelOf(AbilityLook::TrailName));
+	Trail.SetSettings(Laying);
+	Burst = FBurstSettings();
+	TalentEffects::ApplyBurst(Burst, LevelOf(AbilityLook::BurstName));
+	if (AChordManager* Chords = GameMode->GetChords())
+	{
+		FChordSettings Rings;
+		FDropSettings Beats;
+		TalentEffects::ApplyChord(Rings, LevelOf(TEXT("PowerChord")));
+		TalentEffects::ApplyEncore(Rings, LevelOf(AbilityLook::EncoreName));
+		TalentEffects::ApplyDrop(Beats, LevelOf(AbilityLook::DropName));
+		Chords->SetSettings(Rings, Beats);
+	}
+	FOvergrowthSettings Vines;
+	TalentEffects::ApplyOvergrowth(Vines, LevelOf(AbilityLook::OvergrowthName));
+	if (AGardenManager* Garden = GameMode->GetGarden())
+	{
+		FHarvestSettings Harvesting;
+		TalentEffects::ApplyHarvest(Harvesting, LevelOf(AbilityLook::HarvestName));
+		Garden->SetSettings(Vines, Harvesting);
+	}
+	if (AHordeManager* Horde = GameMode->GetHorde()) { Horde->GetSim().SetRootedDamage(Vines.RootedDamage); }
+}
+
 void AAbilityManager::SetUpSlots()
 {
 	bSlotsReady = true;
+	// Foerst, for ventetidene leses under.
+	SetUpTalents();
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AChordManager* Chords = GameMode ? GameMode->GetChords() : nullptr;
@@ -144,7 +214,11 @@ void AAbilityManager::SetUpSlots()
 		if (Ability == AbilityLook::TrailName) { Slot.Cooldown.Length = Trail.GetSettings().Cooldown; }
 		else if (Ability == AbilityLook::BurstName) { Slot.Cooldown.Length = Burst.Cooldown; }
 		else if (Ability == AbilityLook::DropName && Chords) { Slot.Cooldown.Length = 0.f; }
-		else if (Ability == AbilityLook::EncoreName && Chords) { Slot.Cooldown.Length = Chords->GetSettings().EncoreCooldown; }
+		else if (Ability == AbilityLook::EncoreName && Chords)
+		{
+			Slot.Cooldown.Length = Chords->GetSettings().EncoreCooldown;
+			Slot.Cooldown.Uses = Chords->GetSettings().EncoreUses;
+		}
 		else if (Ability == AbilityLook::OvergrowthName && Garden) { Slot.Cooldown.Length = Garden->GetOvergrowth().Cooldown; }
 		else if (Ability == AbilityLook::HarvestName && Garden) { Slot.Cooldown.Length = Garden->GetHarvest().Cooldown; }
 		else if (Ability == AbilityLook::DashName && Blaze) { Slot.Cooldown.Length = Blaze->GetDash().Cooldown; }
@@ -170,7 +244,7 @@ void AAbilityManager::Press(int32 Slot)
 void AAbilityManager::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	AIldriPawn* Ildri = GameMode ? GameMode->GetIldri() : nullptr;
 	AHordeManager* Horde = GameMode ? GameMode->GetHorde() : nullptr;
 	if (!Ildri || !Horde) { return; }
@@ -188,7 +262,29 @@ void AAbilityManager::Tick(float DeltaSeconds)
 	const FUpgradeFactors& Factors = GameMode->GetFactors();
 	TrailScale = Factors.Area;
 	const bool bFighting = Ildri->IsAlive() && !GameMode->IsRunOver();
-	if (!bFighting) { Trail.End(); }
+	if (!bFighting)
+	{
+		Trail.End();
+		Repeat.Reset();
+	}
+	if (Repeat.IsSet())
+	{
+		Repeat->Left -= DeltaSeconds;
+		if (Repeat->Left <= 0.f)
+		{
+			const FBurstRepeat Again = Repeat.GetValue();
+			Repeat.Reset();
+			UseBurst(Again.Position, Again.Effect, *Ildri, *Horde, Factors, Again.Source, Again.Crit, true);
+		}
+	}
+	Trail.Follow(DeltaSeconds, [this, Horde](const FVector2f& From, FVector2f& OutEnemy)
+	{
+		FVector Place = FVector::ZeroVector;
+		FVector Velocity = FVector::ZeroVector;
+		if (!Horde->FindNearest(FVector(FVector2D(From), 0.0), Trail.GetSettings().FollowSight, Place, Velocity)) { return false; }
+		OutEnemy = FVector2f(FVector2D(Place));
+		return true;
+	});
 	Trail.Step(DeltaSeconds, FVector2f(FVector2D(Ildri->GetActorLocation())), [&](const FVector2f& Start, const FVector2f& End)
 	{
 		if (!bFighting) { return; }
@@ -214,7 +310,7 @@ void AAbilityManager::Tick(float DeltaSeconds)
 		if (bFighting && (Pressed[Index] > 0.f || Ildri->IsAutopilot()) && CanUse(Slot.Ability, Ildri->IsAutopilot()) && Slot.Cooldown.TryUse())
 		{
 			Pressed[Index] = 0.f;
-			UseSlot(Index, *Ildri, *Horde, Factors);
+			UseSlot(Index, *Ildri, *Horde, Factors, GameMode->RollCrit());
 		}
 		Pressed[Index] = FMath::Max(0.f, Pressed[Index] - DeltaSeconds);
 	}
@@ -225,12 +321,13 @@ void AAbilityManager::Tick(float DeltaSeconds)
 	Cones.Begin();
 	DrawTrail();
 	DrawBursts();
+	DrawForms();
 	Balls.Flush();
 	Cones.Flush();
 	for (int32 Index = Bursts.Num() - 1; Index >= 0; --Index)
 	{
 		Bursts[Index].Age += DeltaSeconds;
-		if (Bursts[Index].Age >= AbilityLook::BurstTime) { Bursts.RemoveAt(Index, EAllowShrinking::No); }
+		if (Bursts[Index].Age >= AbilityLook::GetBurstTime(Bursts[Index].Effect)) { Bursts.RemoveAt(Index, EAllowShrinking::No); }
 	}
 }
 
@@ -248,9 +345,9 @@ bool AAbilityManager::CanUse(FName Ability, bool bAuto) const
 	return true;
 }
 
-void AAbilityManager::UseSlot(int32 Slot, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors)
+void AAbilityManager::UseSlot(int32 Slot, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, float Crit)
 {
-	Use(Slots[Slot].Ability, Ildri, Horde, Factors);
+	Use(Slots[Slot].Ability, Ildri, Horde, Factors, Crit);
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const ABossManager* Bosses = Horde.GetBosses();
 	// Ankomsten til en boss fyller skjermen selv, og fartsmaalinger skal gaa i jevn fart.
@@ -258,7 +355,7 @@ void AAbilityManager::UseSlot(int32 Slot, AIldriPawn& Ildri, AHordeManager& Hord
 	Moments.Use(Slots[Slot].Ability, Slot == NumSlots - 1, bCanFreeze);
 }
 
-void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors)
+void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, float Crit)
 {
 	const FVector2f Position(FVector2D(Ildri.GetActorLocation()));
 	const EHordeEffect Effect = EffectFor(Ildri.GetElement());
@@ -270,7 +367,7 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 	}
 	else if (Ability == AbilityLook::BurstName)
 	{
-		UseBurst(Position, Effect, Ildri, Horde, Factors, EHordeDamage::Burst);
+		UseBurst(Position, Effect, Ildri, Horde, Factors, EHordeDamage::Burst, Crit);
 	}
 	else if (Ability == AbilityLook::DropName) { GameMode->GetChords()->PressDrop(); }
 	else if (Ability == AbilityLook::EncoreName) { GameMode->GetChords()->PlayEncore(); }
@@ -288,9 +385,10 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 	else if (Ability == AbilityLook::FinalPageName) { GameMode->GetInk()->TurnPage(Position); }
 }
 
-void AAbilityManager::UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source)
+void AAbilityManager::UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, float Crit, bool bAgain)
 {
-	const int32 Hits = Horde.HitBurst(Position, Burst.Radius * Factors.Area, Burst.Damage * Factors.Damage, Burst.Bonus * Factors.Damage, Burst.Knockback, Effect, Source);
+	if (!bAgain && Burst.RepeatDelay > 0.f) { Repeat = FBurstRepeat{ Position, Effect, Source, Burst.RepeatDelay, Crit }; }
+	const int32 Hits = Horde.HitBurst(Position, Burst.Radius * Factors.Area, Burst.Damage * Factors.Damage * Crit, Burst.Bonus * Factors.Damage * Crit, Burst.Knockback, Effect, Source);
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (AMeadowManager* Meadow = GameMode ? GameMode->GetMeadow() : nullptr) { Meadow->Strike(Position, Burst.Radius * Factors.Area, Effect, AMeadowManager::AbilityHeat); }
 	if (Bursts.Num() >= AbilityLook::MaxBursts) { Bursts.RemoveAt(0, EAllowShrinking::No); }
@@ -321,7 +419,7 @@ void AAbilityManager::ShowSlots(float Speed) const
 	AHordeHUD* Hud = Player ? Player->GetHUD<AHordeHUD>() : nullptr;
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (!Hud || !GameMode) { return; }
-	static const TCHAR* const Keys[NumSlots] = { TEXT("Q"), TEXT("E") };
+	const FMenyTaster& Keys = UInnstillingLagring::GetCurrentKeys();
 	const float Pace = FMath::Max(0.01f, Speed);
 	TArray<FRundeEvne> Shown;
 	for (int32 Index = 0; Index < NumSlots; ++Index)
@@ -330,9 +428,9 @@ void AAbilityManager::ShowSlots(float Speed) const
 		if (!Slot.IsUsed()) { continue; }
 		FRundeEvne& Ability = Shown.AddDefaulted_GetRef();
 		Ability.Icon = Slot.Ability;
-		Ability.Key = Keys[Index];
+		Ability.Key = Keys.GetName(static_cast<EMenytast>(static_cast<int32>(EMenytast::Ability1) + Index), false);
 		Ability.Cooldown = Slot.Cooldown.Length / Pace;
-		Ability.Left = Slot.Cooldown.Left / Pace;
+		Ability.Left = Slot.Cooldown.GetWait() / Pace;
 		if (Slot.Ability == AbilityLook::DropName)
 		{
 			const FBeatClock& Beat = GameMode->GetBeat();
@@ -340,6 +438,7 @@ void AAbilityManager::ShowSlots(float Speed) const
 			if (Chain > 0) { Ability.Badge = GameText::Chain(Chain); }
 			Ability.Pulse = 1.f - Beat.GetTimeToNext() / Beat.GetBeatLength();
 		}
+		else if (Slot.Cooldown.Uses > 1) { Ability.Badge = FString::FromInt(Slot.Cooldown.GetUsesLeft()); }
 		else if (Slot.Ability == AbilityLook::HarvestName || Slot.Ability == AbilityLook::GoldenHourName) { Ability.Badge = FString::FromInt(GameMode->GetGarden()->GetFlowerCount()); }
 		// Kanten slaar mens ringen kan sluttes.
 		else if (Slot.Ability == AbilityLook::StillwaterName && GameMode->GetRain()->HasRing()) { Ability.Pulse = FMath::Frac(GameMode->GetRunTime() * 2.f); }
@@ -429,6 +528,7 @@ void AAbilityManager::PushGrowth(const FVector& Ground, double Tall, double Seed
 void AAbilityManager::DrawTrail()
 {
 	using namespace ElementLook;
+	if (EffektForm::HasTrail(TrailEffect)) { return; }
 	const TArray<FTrailPoint>& Points = Trail.GetPoints();
 	const FTrailSettings& Settings = Trail.GetSettings();
 	FLinearColor Outer;
@@ -442,7 +542,7 @@ void AAbilityManager::DrawTrail()
 		const double Strength = FMath::Min(1.f, Point.Age / 0.12f) * FMath::Clamp((Settings.Life - Point.Age) / 0.6f, 0.f, 1.f);
 		const FVector Ground(Point.Position.X, Point.Position.Y, 0.0);
 		// Fast tilfeldig tall per sted, saa ingenting hopper naar de eldste punktene fjernes.
-		const double Seed = FMath::Frac(Point.Position.X * 0.0137f + Point.Position.Y * 0.0213f) * UE_DOUBLE_TWO_PI;
+		const double Seed = FMath::Frac(Point.Home.X * 0.0137f + Point.Home.Y * 0.0213f) * UE_DOUBLE_TWO_PI;
 		const double Width = Settings.Radius * TrailScale * 2.0 * (0.55 + 0.45 * Strength);
 		// Flat glo paa bakken viser hvor bredt sporet er.
 		Balls.Push(Ground + FVector(0.0, 0.0, 1.0), FVector(Width, Width, 7.0 * Strength), FQuat::Identity, Carpet, 0.5f);
@@ -459,6 +559,7 @@ void AAbilityManager::DrawBursts()
 	using namespace ElementLook;
 	for (const FBurstLook& Look : Bursts)
 	{
+		if (EffektForm::HasBurst(Look.Effect)) { continue; }
 		FLinearColor Outer;
 		FLinearColor Inner;
 		AbilityLook::GetColors(Look.Effect, Outer, Inner);
@@ -476,5 +577,47 @@ void AAbilityManager::DrawBursts()
 			if (Part % 2 == 0) { PushGrowth(Center + Around(Angle, Radius * 0.86, 10.0), 120.0 * Fade, Part, Look.Effect); }
 			if (Part % 4 == 0) { PushGrowth(Center + Around(Angle + 0.2, Radius * 0.5, 0.0), 80.0 * Fade, Part + 0.5, Look.Effect); }
 		}
+	}
+}
+
+void AAbilityManager::ShowForm(UProceduralMeshComponent* Mesh)
+{
+	const FEffektMesh& Form = Mesh == TrailMesh ? TrailForm : BurstForm;
+	const bool bShow = !Form.IsEmpty();
+	Mesh->SetVisibility(bShow);
+	if (!bShow) { return; }
+	// Antallet punkter er alltid det samme, saa bare plassene og fargene flyttes over.
+	if (Mesh->GetNumSections() > 0)
+	{
+		Mesh->UpdateMeshSection(0, Form.GetPlaces(), {}, {}, Form.GetColors(), {});
+		return;
+	}
+	TArray<int32> Triangles;
+	FEffektMesh::FillTriangles(Form.GetMaxRows(), Triangles);
+	TArray<FVector> Normals;
+	Normals.Init(FVector::UpVector, Form.GetPlaces().Num());
+	Mesh->CreateMeshSection(0, Form.GetPlaces(), Triangles, Normals, {}, Form.GetColors(), {}, false);
+	Mesh->SetMaterial(0, FormMaterial);
+}
+
+void AAbilityManager::DrawForms()
+{
+	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	const FVector Eye = Controller && Controller->PlayerCameraManager ? Controller->PlayerCameraManager->GetCameraLocation() : FVector(-1500.0, 0.0, 1500.0);
+	TrailForm.Begin(Eye);
+	EffektForm::DrawTrail(TrailForm, TrailEffect, Trail.GetPoints(), Trail.GetSettings().Life, TrailScale, Clock);
+	if (TrailForm.HasShapes() || TrailMesh->IsVisible())
+	{
+		TrailForm.End();
+		ShowForm(TrailMesh);
+	}
+	for (int32 Index = 0; Index < BurstMeshes.Num(); ++Index)
+	{
+		const bool bUsed = Bursts.IsValidIndex(Index) && EffektForm::HasBurst(Bursts[Index].Effect);
+		if (!bUsed && !BurstMeshes[Index]->IsVisible()) { continue; }
+		BurstForm.Begin(Eye);
+		if (bUsed) { EffektForm::DrawBurst(BurstForm, Bursts[Index].Effect, Bursts[Index].Center, Bursts[Index].Radius, Bursts[Index].Age, Clock); }
+		BurstForm.End();
+		ShowForm(BurstMeshes[Index]);
 	}
 }

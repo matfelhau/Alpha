@@ -5,16 +5,19 @@
 #include "KortOeyeblikk.h"
 #include "MenyFlyt.h"
 #include "MenyInnstillinger.h"
+#include "Styling/SlateBrush.h"
 #include "TalentVisning.h"
 #include "MenyActor.generated.h"
 
 class AHordeGameMode;
+class FMenyTaster;
 class FNavigationConfig;
 class SMenyRot;
 class UCameraComponent;
 class UIldriFigure;
 class UStaticMeshComponent;
 enum class EHordeElement : uint8;
+class UTexture2D;
 struct FMenyUtsnitt;
 struct FRundeResultat;
 
@@ -91,6 +94,10 @@ public:
 	bool IsPaused() const { return Flow.IsHoldingRun(); }
 	/** Sekunder paa denne skjermen. */
 	float GetSideTime() const { return SideTime; }
+	/** Saa lenge veien inn i runden tar. Lengre naar noe er meldt inn paa Entering, saa det kan leses. */
+	static float GetEnterSeconds();
+	/** 0..1 paa vei inn i runden. */
+	float GetEnterProgress() const { return Flow.GetSide() == EMenyside::Entering ? FMath::Clamp(SideTime / GetEnterSeconds(), 0.f, 1.f) : 0.f; }
 	/** 0..1, svart over alt. */
 	float GetCurtain() const;
 	int32 GetShownFigure() const { return ShownFigure; }
@@ -121,13 +128,21 @@ public:
 	void MoveTab(int32 Step) { Flow.MoveTab(Step); }
 	void ShowTab(EMenyfane Tab) { Flow.ShowTab(Tab); }
 	void ShowRun(bool bShow) { Flow.ShowRun(bShow); }
+	void ShowSettingsTab(EMenyinnstillingsfane Tab) { Flow.ShowSettingsTab(Tab); }
+	void SetKeys(const FMenyTaster& Keys);
+	/** Plassen til delene av skjermen under runden. Gjelder med en gang, og lagres naar siden lukkes. */
+	void SetPlaces(const FHudPlass& Places);
+	/** Bakgrunnen til forhaandsvisningen i Settings. null naar filen ikke er paa plass. */
+	const FSlateBrush* GetPreviewImage();
 	const FMenyInnstillinger& GetSettings() const { return Settings; }
 	/** Skjerm og grafikk som er endret, men ikke tatt i bruk. */
 	bool HasPendingVideo() const { return !Settings.HasSameVideo(InUse); }
 	void ChangeSetting(EMenyinnstilling Row, int32 Step);
-	/** Volum gjelder med en gang. */
+	/** Volum og risting. Gjelder med en gang. */
 	void SetVolume(EMenyinnstilling Row, int32 Percent);
 	void ApplyVideo();
+	/** Tar i bruk en kvalitet fra Compare Graphics, og gaar tilbake til Settings. */
+	void UseQuality(int32 Level);
 	/** Talents til figuren som vises. */
 	FTalentVisning GetTalents() const;
 	void MarkTalent(int32 Index);
@@ -216,10 +231,15 @@ private:
 	void TickResult();
 	void OpenSettings();
 	void CloseSettings();
+	/** Tar i bruk alt som ikke er skjerm og grafikk. */
+	void UseSettings();
 
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Podium;
 	UPROPERTY() TObjectPtr<UIldriFigure> Preview;
+	UPROPERTY() TObjectPtr<UTexture2D> PreviewImage;
+	FSlateBrush PreviewBrush;
+	bool bPreviewLoaded = false;
 
 	TSharedPtr<SMenyRot> Widget;
 	/** Slik Unreal hadde det, settes tilbake naar menyen er borte. */
@@ -243,9 +263,9 @@ private:
 	TSharedPtr<FRundeResultat> Result;
 	int32 ShownFigure = 0;
 	int32 ShownTalent = 0;
-	/** Tomme til lagringen fra shoppen (#46) er her. Da eier den begge. */
-	FTalentBook TalentBook;
-	int32 TalentEmbers = 0;
+	/** Bare til bilder. Ellers eier UHordeProgress begge. */
+	FTalentBook SampleTalents;
+	int32 SampleEmbers = 0;
 	bool bTalentSample = false;
 	FMenyInnstillinger Settings;
 	/** Slik det var sist det ble tatt i bruk. */

@@ -24,17 +24,19 @@ class HORDESPILL_API UHordeUpgrades : public UObject
 public:
 	/** Null i automatiske kjoeringer. Da velges kortene av seg selv, saa runden aldri stopper. */
 	void SetMenu(AMenyActor* InMenu);
-	void ResetForRun();
+	/** Boons er kort runden starter med paa nivaa 1. */
+	void ResetForRun(TConstArrayView<EHordeUpgrade> Boons = {});
 	void AddLevels(int32 Levels);
 	/** Valgene som venter, forsvinner. Resultatet skal vises i stedet. */
 	void NotifyPlayerDied() { Sim.DropChoices(); }
 
-	/** Kortene og vaapenet samlet. */
+	/** Kortene, vaapenet og figuren samlet. */
 	const FUpgradeFactors& GetFactors() const { return Factors; }
 	/** Den passive effekten til vaapenet. Grunnangrepene teller her. */
 	FWeaponSim& GetWeapon() { return Weapon; }
 	int32 GetTaken(EHordeUpgrade Card) const { return Sim.GetTaken(Card); }
 	int32 GetTotalTaken() const;
+	const FCardSets& GetSets() const { return Sim.GetSets(); }
 	/** Element nummer to i denne runden. false naar spilleren ikke har tatt noe. */
 	bool GetSecondElement(EHordeElement& OutElement) const;
 	/** De som kan bli nummer to for en med Own. */
@@ -68,14 +70,18 @@ private:
 	void Fuse();
 	void OnChoice(EKortvalg Choice, int32 Index);
 	void OnPicked(int32 Index);
-	/** Tar kortet og lar det virke. true naar det naadde toppen. */
-	bool Take(int32 Index);
+	/** Tar kortet og lar det virke. true naar det naadde toppen. bByPlayer er false naar Auto Pick valgte. */
+	bool Take(int32 Index, bool bByPlayer = true);
+	/** Forteller statistikken hvilke kort som ligger framme. */
+	void CountOffer();
 	void ShowOffer();
 	/** Tar kortene etter listen til spilleren, uten aa stoppe runden. */
 	void PickForPlayer();
 	/** Lar nivaaene virke. MendLevels er nivaaer paa Mend. */
 	void Apply(int32 MendLevels);
 	EHordeElement GetElement() const;
+	/** Navnet statistikken har paa kortet. */
+	FName GetKey(const FUpgradeOffer& Offer) const;
 	void UpdateFactors();
 	void SetSecond(int32 Choice);
 	AHordeGameMode* GetGameMode() const;
@@ -85,6 +91,8 @@ private:
 	FUpgradeFactors Factors;
 	FWeaponSim Weapon;
 	TArray<EHordeElement> SecondChoices;
+	/** Da tilbudet ble vist, i ekte tid. */
+	double OfferedAt = 0.0;
 	/** Plassen i SecondChoices, eller INDEX_NONE. */
 	int32 Second = INDEX_NONE;
 	/** Oppskriften til figuren og vaapenet i denne runden, eller null. */

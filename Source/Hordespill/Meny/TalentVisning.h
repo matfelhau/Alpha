@@ -30,6 +30,8 @@ struct FTalentVisning
 	int32 Embers = 0;
 	int32 Price = 0;
 	ETalentAnswer Answer = ETalentAnswer::NotMade;
+	/** Siste kjoep ble ikke lagret, og gjelder derfor ikke. */
+	bool bSaveFailed = false;
 
 	/** Embers vises foerst naar figuren har noe aa bruke dem paa. */
 	bool HasPrices() const { return Rows.ContainsByPredicate([](const FTalentRad& Row) { return Row.bReady; }); }
