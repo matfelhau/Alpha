@@ -31,6 +31,14 @@ namespace GameText
 	inline FString BossPhase(int32 Phase, int32 Phases) { return FString::Printf(TEXT("Phase %d of %d"), Phase, Phases); }
 	inline FString BossArrives(const FString& Name) { return FString::Printf(TEXT("%s approaches"), *Name); }
 
+	inline const TCHAR* const Boss = TEXT("BOSS");
+	inline const TCHAR* const BossDefeatedTitle = TEXT("Boss Defeated");
+	inline FString BossTime(const FString& Name, const FString& Taken) { return FString::Printf(TEXT("%s in %s"), *Name, *Taken); }
+	inline FString BossReward(int32 Amount) { return FString::Printf(TEXT("%d EXP and a chest"), Amount); }
+	inline FString SecondsLeft(int32 Seconds) { return FString::Printf(TEXT("%d s"), Seconds); }
+	inline const TCHAR* const NewEnemy = TEXT("New enemy");
+	inline const TCHAR* const InsideChest = TEXT("Inside this chest");
+
 	/** «The Bellwether in 1:18» under tiden. */
 	inline const TCHAR* const BossIn = TEXT("in");
 
@@ -52,8 +60,6 @@ namespace GameText
 	inline const TCHAR* const BestStreak = TEXT("Best streak");
 	inline const TCHAR* const GetReady = TEXT("Get ready");
 	inline const TCHAR* const Exp = TEXT("EXP");
-	inline const TCHAR* const Health = TEXT("Health");
-	inline const TCHAR* const BossChest = TEXT("Boss Chest");
 	inline FString Gained(int32 Amount) { return FString::Printf(TEXT("+%d"), Amount); }
 	inline const TCHAR* const Countdown = TEXT("Countdown after a pause");
 	inline const TCHAR* const PickupFeed = TEXT("Pickup feed");
@@ -74,6 +80,10 @@ namespace GameText
 	inline const TCHAR* const Burning = TEXT("Burning");
 	inline const TCHAR* const Resonance = TEXT("Resonance");
 	inline const TCHAR* const Rooted = TEXT("Rooted");
+	inline const TCHAR* const Soaked = TEXT("Soaked");
+	inline const TCHAR* const Echo = TEXT("Echo");
+	inline const TCHAR* const Crushed = TEXT("Crushed");
+	inline const TCHAR* const Magnetized = TEXT("Magnetized");
 	inline FString Percent(int32 Number) { return FString::Printf(TEXT("%d%%"), Number); }
 	inline FString Times(const FString& Name, int32 Count) { return FString::Printf(TEXT("%s \u00D7%d"), *Name, Count); }
 
@@ -89,6 +99,7 @@ namespace GameText
 	inline const TCHAR* const UnitSeconds = TEXT(" s");
 	inline const TCHAR* const UnitPerSecond = TEXT(" / s");
 	inline const TCHAR* const UnitSpeed = TEXT(" m/s");
+	inline const TCHAR* const UnitPercent = TEXT("%");
 	inline const TCHAR* const UnitMeters = TEXT(" m");
 	inline const TCHAR* const Summary = TEXT("Summary");
 	inline const TCHAR* const YourRun = TEXT("Your run");
@@ -229,8 +240,26 @@ namespace GameText
 	inline FString PotencySoundText(int32 Percent) { return FString::Printf(TEXT("Resonance shockwaves deal %d%% more damage."), Percent); }
 	inline const TCHAR* const PotencyBloom = TEXT("Deep Roots");
 	inline FString PotencyBloomText(int32 Percent) { return FString::Printf(TEXT("Roots hold enemies %d%% longer."), Percent); }
+	inline const TCHAR* const PotencyWater = TEXT("Undertow");
+	inline FString PotencyWaterText(int32 Percent) { return FString::Printf(TEXT("Soaked slows and pushes enemies %d%% more."), Percent); }
+	inline const TCHAR* const PotencyTime = TEXT("Second Chance");
+	inline FString PotencyTimeText(int32 Percent) { return FString::Printf(TEXT("Echoes deal %d%% more damage."), Percent); }
+	inline const TCHAR* const PotencyGravity = TEXT("Critical Mass");
+	inline FString PotencyGravityText(int32 Percent) { return FString::Printf(TEXT("Crushed enemies in a crowd take %d%% more bonus damage."), Percent); }
+	inline const TCHAR* const PotencyMagnetism = TEXT("Sharp Scrap");
+	inline FString PotencyMagnetismText(int32 Percent) { return FString::Printf(TEXT("Scrap pulled in by Magnetized enemies deals %d%% more damage."), Percent); }
+	inline FString SecondElementText(const TCHAR* Effect) { return FString::Printf(TEXT("Add a second element. Your attacks also apply %s."), Effect); }
+	inline FString BothEffects(const TCHAR* First, const TCHAR* Second) { return FString::Printf(TEXT("%s + %s"), First, Second); }
 	inline const TCHAR* const Mend = TEXT("Mend");
 	inline FString MendText(int32 Percent) { return FString::Printf(TEXT("Restore %d%% of your health."), Percent); }
+
+	// Fusion-kortene. Se Upgrades/FusionRules.h.
+	inline const TCHAR* const Daybreak = TEXT("Daybreak");
+	inline const TCHAR* const DaybreakText = TEXT("Every sweep sends a wave in all directions.");
+	inline const TCHAR* const WallOfSound = TEXT("Wall of Sound");
+	inline const TCHAR* const WallOfSoundText = TEXT("Every ring is followed by two echoes.");
+	inline const TCHAR* const WildGarden = TEXT("Wild Garden");
+	inline const TCHAR* const WildGardenText = TEXT("Reap goes all the way around you and reaches farther.");
 
 	// Valutaene og shoppen
 	inline const TCHAR* const Shop = TEXT("Shop");

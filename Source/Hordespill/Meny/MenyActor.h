@@ -19,7 +19,7 @@ struct FRundeResultat;
 /** Et kort i oppgraderingsvalget. All tekst paa engelsk. */
 struct FMenyKort
 {
-	/** Tegnet paa kortet: Reach, Tempo, Power, Swift, Magnet, Vitality eller Potency. Andre faar en ruter. */
+	/** Tegnet paa kortet: Reach, Tempo, Power, Swift, Magnet, Vitality, Potency eller Fusion. Andre faar en ruter. */
 	FName Icon;
 	FString Name;
 	FString Text;
