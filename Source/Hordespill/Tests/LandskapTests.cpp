@@ -25,6 +25,14 @@ bool FLandskapEdgeTest::RunTest(const FString&)
 {
 	float Steepest = 0.f;
 	float HighestBehind = 0.f;
+	// Langs sidene, der hoeyden dempes mot kameraet.
+	for (float X = -9000.f; X <= 9000.f; X += 50.f)
+	{
+		for (const float Y : { -7000.f, -4500.f, 4500.f, 7000.f })
+		{
+			Steepest = FMath::Max(Steepest, FMath::Abs(Landskap::Height(X + 50.f, Y) - Landskap::Height(X, Y)));
+		}
+	}
 	for (float Along = -9000.f; Along <= 9000.f; Along += 150.f)
 	{
 		for (float Out = 0.f; Out < 9000.f; Out += 50.f)

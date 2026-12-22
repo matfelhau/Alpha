@@ -43,7 +43,7 @@ float Landskap::Height(float X, float Y)
 	const float Rise = FMath::SmoothStep(150.f, 4500.f, Out);
 	const float Hills = 420.f + 520.f * FMath::PerlinNoise2D(FVector2D(X, Y) / 2600.0) + 160.f * FMath::PerlinNoise2D(FVector2D(X, Y) / 900.0);
 	// Kameraet staar paa -X-siden. Der maa bakken holde seg lav.
-	const float Low = X < -LandskapPriv::Edge ? 0.25f : 1.f;
+	const float Low = FMath::Lerp(0.25f, 1.f, FMath::SmoothStep(-LandskapPriv::Edge, 0.f, X));
 	return Rise * Hills * Low;
 }
 
