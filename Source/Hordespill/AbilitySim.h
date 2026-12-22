@@ -99,8 +99,11 @@ public:
 	/** Gjelder ogsaa sporet som alt ligger. */
 	void SetSettings(const FTrailSettings& InSettings) { Settings = InSettings; }
 	bool IsLaying() const { return LayLeft > 0.f; }
-	/** Eldste foerst. */
+	/** Eldste foerst. Alt som staar her, skader. */
 	const TArray<FTrailPoint>& GetPoints() const { return Points; }
+	/** Det som har brent ut, til gloerne etter det. Skader ingen. Forsvinner EmberTime etter at skaden sluttet. */
+	const TArray<FTrailPoint>& GetEmbers() const { return Embers; }
+	static constexpr float EmberTime = 1.4f;
 	const FTrailSettings& GetSettings() const { return Settings; }
 
 private:
@@ -108,6 +111,7 @@ private:
 
 	FTrailSettings Settings;
 	TArray<FTrailPoint> Points;
+	TArray<FTrailPoint> Embers;
 	/** Enden av sporet akkurat naa. */
 	FVector2f Head = FVector2f(0.f, 0.f);
 	float LayLeft = 0.f;
