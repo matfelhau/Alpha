@@ -144,6 +144,7 @@ private:
 	int32 GetCoverNow() const;
 	void TickPhotos(float DeltaSeconds);
 	bool IsLocked() const;
+	bool HasChosenFigure() const;
 	/** Lar henne falle, og bytter saa til figuren i stort format bak et oeyeblikk med svart. */
 	void TickResult();
 	void OpenSettings();
@@ -157,6 +158,7 @@ private:
 	FMenyFlyt Flow;
 	EMenyside LastSide = EMenyside::Title;
 	bool bReady = false;
+	bool bPointerLoaded = false;
 	float SideTime = 0.f;
 	float OpenTime = 0.f;
 	float Clock = 0.f;

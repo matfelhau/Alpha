@@ -24,6 +24,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "InnstillingLagring.h"
 #include "MenyFigurer.h"
+#include "MenyPeker.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -32,6 +33,7 @@
 #include "RundeVisning.h"
 #include "SMenyRot.h"
 #include "UnrealClient.h"
+#include "Widgets/SViewport.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogMeny, Log, All);
 
@@ -115,7 +117,10 @@ namespace MenyActorPriv
 			{ TEXT("05_tab_talents_bought"), 0.5f, [](AMenyActor& Menu) { Menu.Confirm(); return true; } },
 			{ TEXT("05_tab_talents_max"), 0.5f, [](AMenyActor& Menu) { Menu.ShowSampleTalents({ 3, 5, 1 }, 0); return true; } },
 			{ TEXT("05_tab_awakening"), 1.5f, [](AMenyActor& Menu) { Menu.ShowTab(EMenyfane::Awakening); return true; } },
-			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.Back(); Menu.Choose(EMenyvalg::Play); return true; } },
+			// Hovedmenyen skal vise den som er valgt, ikke startfiguren.
+			{ TEXT("05_main_lyric"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(1); Menu.SelectShownFigure(); Menu.Back(); return true; } },
+			{ TEXT("05_main_juniper"), 2.f, [](AMenyActor& Menu) { Menu.ShowFigure(2); Menu.SelectShownFigure(); return true; } },
+			{ TEXT("06_entering"), 0.9f, [](AMenyActor& Menu) { Menu.ShowFigure(0); Menu.SelectShownFigure(); Menu.Choose(EMenyvalg::Play); return true; } },
 			{ TEXT("07_run"), 7.f, [](AMenyActor&) { return true; } },
 			{ TEXT("08_upgrade"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 0, false); } },
 			{ TEXT("08_upgrade_later"), 1.5f, [](AMenyActor& Menu) { return OfferCards(Menu, 9, true); } },
@@ -233,7 +238,7 @@ float AMenyActor::GetCurtain() const
 	using namespace MenyActorPriv;
 	const float Opening = 1.f - FMath::SmoothStep(0.3f, OpenSeconds, OpenTime);
 	const float Swap = CurtainTime > 0.f ? FMath::Clamp(2.2f * (1.f - FMath::Abs(2.f * CurtainTime / CurtainSeconds - 1.f)), 0.f, 1.f) : 0.f;
-	const bool bSwapping = Flow.GetSide() == EMenyside::Entering && MenyFigurer::GetCover() != INDEX_NONE && !IsSelected(MenyFigurer::GetCover());
+	const bool bSwapping = Flow.GetSide() == EMenyside::Entering && !HasChosenFigure() && MenyFigurer::GetCover() != INDEX_NONE && !IsSelected(MenyFigurer::GetCover());
 	const float Entering = bSwapping ? FMath::Clamp(1.3f * (1.f - FMath::Abs(SideTime / CoverSwap - 1.f)), 0.f, 1.f) : 0.f;
 	return FMath::Max3(Opening, Swap, Entering);
 }
@@ -583,10 +588,27 @@ void AMenyActor::ApplyInput()
 	// Runden eier tastene bare mens den spilles, saa WASD ikke flytter figuren bak en meny.
 	const bool bPlaying = Flow.GetSide() == EMenyside::Playing;
 	Player->FlushPressedKeys();
-	Player->SetShowMouseCursor(!bPlaying);
+	Player->SetShowMouseCursor(true);
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (Viewport)
+	{
+		if (!bPointerLoaded)
+		{
+			bPointerLoaded = true;
+			if (!MenyPeker::Load(*Viewport)) { UE_LOG(LogMeny, Warning, TEXT("MENY fant ikke musepekeren i Content/Meny/Peker")); }
+		}
+		MenyPeker::Refresh(*Viewport);
+	}
+	// Den lyse pekeren er lettest aa finne igjen i horden.
+	Player->CurrentMouseCursor = bPlaying ? EMouseCursor::Hand : EMouseCursor::Default;
 	if (bPlaying)
 	{
-		Player->SetInputMode(FInputModeGameOnly());
+		// Musa styrer ingenting i runden, men skal synes. Klikk skal verken skjule den eller ta tastene fra spillet.
+		FInputModeGameAndUI Run;
+		if (Viewport) { Run.SetWidgetToFocus(Viewport->GetGameViewportWidget()); }
+		Run.SetLockMouseToViewportBehavior(EMouseLockMode::LockInFullscreen);
+		Run.SetHideCursorDuringCapture(false);
+		Player->SetInputMode(Run);
 		return;
 	}
 	FInputModeUIOnly Mode;
@@ -729,10 +751,17 @@ void AMenyActor::BuildPodium(const FString& WeaponModel)
 	}
 }
 
+bool AMenyActor::HasChosenFigure() const
+{
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	return Selection && Selection->HasChosen();
+}
+
 int32 AMenyActor::GetCoverNow() const
 {
 	if (bLeavePending) { return INDEX_NONE; }
-	const bool bWanted = Flow.IsShowingCover() || (Flow.GetSide() == EMenyside::Entering && SideTime < MenyActorPriv::CoverSwap);
+	const bool bChosen = HasChosenFigure();
+	const bool bWanted = Flow.IsShowingCover(bChosen) || (!bChosen && Flow.GetSide() == EMenyside::Entering && SideTime < MenyActorPriv::CoverSwap);
 	return bWanted ? MenyFigurer::GetCover() : INDEX_NONE;
 }
 
@@ -752,7 +781,7 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	{
 		// Shoppen har varene i midten, og figuren ville staatt bak dem.
 		Pawn->SetActorHiddenInGame(bShowOther || Flow.GetSide() == EMenyside::Shop);
-		Pawn->SetLively((bCharacters || Cover != INDEX_NONE) && !bShowOther);
+		Pawn->SetLively((bCharacters || Cover != INDEX_NONE || (Flow.HasFigureBehind() && !bLeavePending)) && !bShowOther);
 		Pawn->SetFlameWanted(Flow.GetSide() == EMenyside::Entering || !Flow.IsBeforeRun());
 	}
 	if (!bShowOther)
