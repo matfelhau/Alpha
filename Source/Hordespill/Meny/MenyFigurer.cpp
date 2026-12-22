@@ -117,6 +117,7 @@ FString MenyFigurer::GetElementName(EHordeElement Element)
 	case EHordeElement::Time: return TEXT("Time");
 	case EHordeElement::Gravity: return TEXT("Gravity");
 	case EHordeElement::Magnetism: return TEXT("Magnetism");
+	case EHordeElement::Ink: return TEXT("Ink");
 	default: return TEXT("Fire");
 	}
 }
@@ -131,6 +132,7 @@ const TCHAR* MenyFigurer::GetEffectName(EHordeElement Element)
 	case EHordeElement::Time: return GameText::Echo;
 	case EHordeElement::Gravity: return GameText::Crushed;
 	case EHordeElement::Magnetism: return GameText::Magnetized;
+	case EHordeElement::Ink: return GameText::Inked;
 	default: return GameText::Burning;
 	}
 }
@@ -145,6 +147,7 @@ FLinearColor MenyFigurer::GetTint(EHordeElement Element)
 	case EHordeElement::Time: return FLinearColor(FColor(0xBB, 0x9A, 0xFF));
 	case EHordeElement::Gravity: return FLinearColor(FColor(0x8C, 0x7B, 0xD9));
 	case EHordeElement::Magnetism: return FLinearColor(FColor(0x62, 0xE3, 0xCF));
+	case EHordeElement::Ink: return FLinearColor(FColor(0xF0, 0x5A, 0x66));
 	default: return FLinearColor(FColor(0xFF, 0x96, 0x55));
 	}
 }

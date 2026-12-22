@@ -8,6 +8,7 @@
 #include "../HordeManager.h"
 #include "../IldriPawn.h"
 #include "Engine/Texture2D.h"
+#include "MenyFigurer.h"
 #include "MenyStil.h"
 #include "Misc/App.h"
 #include "Misc/PackageName.h"
@@ -120,20 +121,21 @@ namespace BossLagPriv
 
 	void DrawBossEffects(const FPen& Pen, const FHordeEffects& On)
 	{
-		const int32 Num = (On.Burn > 0.f ? 1 : 0) + (On.Charges > 0 ? 1 : 0) + (On.Root > 0.f ? 1 : 0);
+		struct FShown { EHordeElement Element; float Left; };
+		TArray<FShown, TInlineAllocator<8>> Shown;
+		for (const FShown& One : { FShown{ EHordeElement::Fire, On.Burn }, FShown{ EHordeElement::Sound, static_cast<float>(On.Charges) }, FShown{ EHordeElement::Bloom, On.Root }, FShown{ EHordeElement::Water, On.Soak },
+			FShown{ EHordeElement::Time, On.Echo }, FShown{ EHordeElement::Gravity, On.Crush }, FShown{ EHordeElement::Magnetism, On.Magnet }, FShown{ EHordeElement::Ink, On.Ink } })
+		{
+			if (One.Left > 0.f) { Shown.Add(One); }
+		}
 		constexpr float Apart = 230.f;
-		float X = Pen.W * 0.5f - 60.f - Apart * 0.5f * static_cast<float>(Num - 1);
-		if (On.Burn > 0.f)
+		float X = Pen.W * 0.5f - 60.f - Apart * 0.5f * static_cast<float>(Shown.Num() - 1);
+		for (const FShown& One : Shown)
 		{
-			DrawEffect(Pen, X, TEXT("Fire"), GameText::Burning, GameText::SecondsLeft(FMath::CeilToInt32(On.Burn)), FLinearColor(FColor(0xFF, 0x8A, 0x4C)));
+			const FString Value = One.Element == EHordeElement::Sound ? FString::Printf(TEXT("%d / %d"), On.Charges, ElementEffects::MaxCharges) : GameText::SecondsLeft(FMath::CeilToInt32(One.Left));
+			DrawEffect(Pen, X, MenyFigurer::GetElementName(One.Element), MenyFigurer::GetEffectName(One.Element), Value, MenyFigurer::GetTint(One.Element));
 			X += Apart;
 		}
-		if (On.Charges > 0)
-		{
-			DrawEffect(Pen, X, TEXT("Sound"), GameText::Resonance, FString::Printf(TEXT("%d / %d"), On.Charges, ElementEffects::MaxCharges), FLinearColor(FColor(0xF0, 0x6A, 0xC0)));
-			X += Apart;
-		}
-		if (On.Root > 0.f) { DrawEffect(Pen, X, TEXT("Bloom"), GameText::Rooted, GameText::SecondsLeft(FMath::CeilToInt32(On.Root)), FLinearColor(FColor(0x8C, 0xE0, 0x8A))); }
 	}
 
 	struct FTough
