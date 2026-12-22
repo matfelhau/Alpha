@@ -13,6 +13,7 @@ FMenyInnstillinger UInnstillingLagring::Read() const
 	Values.Master = MasterVolume;
 	Values.Music = MusicVolume;
 	Values.Effects = EffectsVolume;
+	Values.DamageNumbers = GetDamageNumbers();
 	switch (GetFullscreenMode())
 	{
 	case EWindowMode::Fullscreen: Values.Window = EMenyvindu::Fullscreen; break;
@@ -31,7 +32,7 @@ void UInnstillingLagring::SetVolumes(const FMenyInnstillinger& Wanted)
 	MasterVolume = Wanted.Master;
 	MusicVolume = Wanted.Music;
 	EffectsVolume = Wanted.Effects;
-	LimitVolumes();
+	LimitValues();
 	OnVolumeChanged.Broadcast();
 }
 
@@ -52,7 +53,7 @@ void UInnstillingLagring::ApplyVideo(const FMenyInnstillinger& Wanted)
 void UInnstillingLagring::LoadSettings(bool bForceReload)
 {
 	Super::LoadSettings(bForceReload);
-	LimitVolumes();
+	LimitValues();
 }
 
 void UInnstillingLagring::SetToDefaults()
@@ -62,11 +63,14 @@ void UInnstillingLagring::SetToDefaults()
 	MasterVolume = Defaults.Master;
 	MusicVolume = Defaults.Music;
 	EffectsVolume = Defaults.Effects;
+	DamageNumbers = static_cast<int32>(Defaults.DamageNumbers);
 }
 
-void UInnstillingLagring::LimitVolumes()
+void UInnstillingLagring::LimitValues()
 {
 	MasterVolume = FMath::Clamp(MasterVolume, 0, 100);
 	MusicVolume = FMath::Clamp(MusicVolume, 0, 100);
 	EffectsVolume = FMath::Clamp(EffectsVolume, 0, 100);
+	// Et ukjent valg blir det vanlige.
+	if (DamageNumbers < 0 || DamageNumbers > static_cast<int32>(EMenyskadetall::Off)) { DamageNumbers = 0; }
 }

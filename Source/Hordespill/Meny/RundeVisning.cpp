@@ -80,3 +80,21 @@ TArray<FVector2f> RundeForm::GetBorder(const FVector2f& Center, float Radius, fl
 	}
 	return Points;
 }
+
+void FRundeBosslinje::Update(float InHealth, TConstArrayView<float> InMarks, float DeltaSeconds)
+{
+	if (Shown <= 0.f) { Trail = 0.f; }
+	if (Marks.Num() != InMarks.Num()) { Marks = TArray<float>(InMarks); }
+	Shown = FMath::Min(1.f, Shown + DeltaSeconds * 1.6f);
+	Health = FMath::Min(InHealth, Shown);
+	Trail = FMath::Max(Health, FMath::Lerp(Trail, Health, 1.f - FMath::Exp(-3.5f * DeltaSeconds)));
+	Percent = FMath::Clamp(FMath::CeilToInt32(InHealth * 100.f - 0.001f), 1, 100);
+	Phase = 1;
+	for (const float Mark : Marks) { if (InHealth < Mark) { ++Phase; } }
+}
+
+void FRundeBosslinje::Hide()
+{
+	Shown = 0.f;
+	AttackShown = 0.f;
+}

@@ -244,21 +244,40 @@ bool FUpgradeStarsTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUpgradeGrantTest, "Hordespill.Powerups.KisteGirRiktigAntall", UpgradeTest::Flags)
 bool FUpgradeGrantTest::RunTest(const FString&)
 {
-	FUpgradeSim Sim;
-	Sim.Reset(11);
-	TestEqual(TEXT("Fem i kisten"), Sim.GrantRandom(5).Num(), 5);
-	TestFalse(TEXT("Kisten gir ikke noe valg"), Sim.IsChoosing());
-	auto Sum = [&Sim]
+	auto Sum = [](const FUpgradeSim& Sim)
 	{
 		int32 Levels = 0;
 		for (int32 Index = 0; Index < UpgradeTest::NumLeveled; ++Index) { Levels += Sim.GetTaken(static_cast<EHordeUpgrade>(Index)); }
 		return Levels;
 	};
-	TestEqual(TEXT("Ett nivaa hver"), Sum(), 5);
+	int32 WithMore = 0;
+	for (int32 Seed = 1; Seed <= 200; ++Seed)
+	{
+		FUpgradeSim Sim;
+		Sim.Reset(Seed);
+		const TArray<FUpgradeOffer> Gifts = Sim.GrantRandom(5);
+		TestEqual(TEXT("Fem i kisten"), Gifts.Num(), 5);
+		TestFalse(TEXT("Kisten gir ikke noe valg"), Sim.IsChoosing());
+		int32 Levels = 0;
+		for (int32 Index = 0; Index < Gifts.Num(); ++Index)
+		{
+			Levels += Gifts[Index].GetLevels();
+			TestTrue(TEXT("3 til 5 stjerner"), Gifts[Index].Stars >= 3 && Gifts[Index].Stars <= 5);
+			for (int32 Other = 0; Other < Index; ++Other) { TestTrue(TEXT("Fem ulike kort"), Gifts[Other].Card != Gifts[Index].Card); }
+		}
+		TestEqual(TEXT("Nivaaene foelger stjernene"), Sum(Sim), Levels);
+		WithMore += Levels > 5 ? 1 : 0;
+	}
+	// 1 - 0,75^5 = 76 % av kistene med fem.
+	TestTrue(TEXT("Stjernene er med"), WithMore > 120 && WithMore < 185);
+
+	FUpgradeSim Sim;
+	Sim.Reset(11);
 	const int32 Total = UpgradeTest::NumLeveled * UpgradeRules::MaxLevel;
-	const TArray<EHordeUpgrade> Rest = Sim.GrantRandom(Total - 5 + 2);
-	TestEqual(TEXT("Taket holdes"), Sum(), Total);
-	TestTrue(TEXT("Resten er liv"), Sim.GetTaken(EHordeUpgrade::Mend) == 2 && Rest.Last() == EHordeUpgrade::Mend);
+	const TArray<FUpgradeOffer> Rest = Sim.GrantRandom(Total + 2);
+	TestEqual(TEXT("Taket holdes"), Sum(Sim), Total);
+	for (int32 Index = 0; Index < UpgradeTest::NumLeveled; ++Index) { TestEqual(TEXT("Hvert kort paa topp"), Sim.GetTaken(static_cast<EHordeUpgrade>(Index)), UpgradeRules::MaxLevel); }
+	TestTrue(TEXT("Resten er liv"), Sim.GetTaken(EHordeUpgrade::Mend) >= 2 && Rest.Last().Card == EHordeUpgrade::Mend);
 	TestEqual(TEXT("Null gir ingenting"), Sim.GrantRandom(0).Num(), 0);
 	return true;
 }

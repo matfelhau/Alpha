@@ -6,9 +6,9 @@ void FDropSim::Reset()
 	LastBeat = 0;
 }
 
-EDropPress FDropSim::Press(const FBeatClock& Clock)
+EDropPress FDropSim::Press(const FBeatClock& Clock, float DeltaSeconds)
 {
-	const float Late = Clock.GetAge();
+	const float Late = FMath::Max(0.f, Clock.GetAge() - DeltaSeconds);
 	const float Early = Clock.GetTimeToNext();
 	const int64 Nearest = Early < Late ? Clock.GetBeat() + 1 : Clock.GetBeat();
 	if (FMath::Min(Late, Early) > Settings.Window)
@@ -24,12 +24,14 @@ EDropPress FDropSim::Press(const FBeatClock& Clock)
 
 bool FDropSim::Step(float DeltaSeconds, const FBeatClock& Clock)
 {
+	// I et saa langt hakk fikk hun aldri sjansen til aa trykke, og da holder kjeden.
+	const bool bHitch = DeltaSeconds > 2.f * Settings.Window;
+	const float Late = bHitch ? Clock.GetAge() : Clock.GetAge() - DeltaSeconds;
 	// Det siste slaget det er for sent aa treffe.
-	const int64 Closed = Clock.GetAge() > Settings.Window ? Clock.GetBeat() : Clock.GetBeat() - 1;
+	const int64 Closed = Late > Settings.Window ? Clock.GetBeat() : Clock.GetBeat() - 1;
 	if (Closed <= LastBeat) { return false; }
 	LastBeat = Closed;
-	// I et saa langt hakk fikk hun aldri sjansen til aa trykke, og da holder kjeden.
-	if (Chain == 0 || DeltaSeconds > 2.f * Settings.Window) { return false; }
+	if (Chain == 0 || bHitch) { return false; }
 	Chain = 0;
 	return true;
 }

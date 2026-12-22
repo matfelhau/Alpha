@@ -123,30 +123,61 @@ bool FRundeTallTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRundeBosslinjeTest, "Hordespill.Runde.LivlinjaTilBossen", RundeTest::Flags)
+bool FRundeBosslinjeTest::RunTest(const FString& Parameters)
+{
+	const float Marks[] = { 0.5f };
+	FRundeBosslinje Boss;
+	TestEqual(TEXT("Skjult uten boss"), Boss.Shown, 0.f);
+	Boss.Update(1.f, MakeArrayView(Marks, 1), 0.1f);
+	TestTrue(TEXT("Fylles opp"), Boss.Health > 0.f && Boss.Health < 0.5f);
+	TestEqual(TEXT("Men prosenten er den ekte"), Boss.GetPercent(), 100);
+	for (int32 Frame = 0; Frame < 60; ++Frame) { Boss.Update(1.f, MakeArrayView(Marks, 1), 1.f / 60.f); }
+	TestEqual(TEXT("Full"), Boss.Health, 1.f);
+	TestEqual(TEXT("Foerste fase"), Boss.Phase, 1);
+	TestEqual(TEXT("Av to"), Boss.GetPhases(), 2);
+
+	Boss.Update(0.58f, MakeArrayView(Marks, 1), 1.f / 60.f);
+	TestEqual(TEXT("58 prosent"), Boss.GetPercent(), 58);
+	TestTrue(TEXT("Etterslepet henger igjen"), Boss.Trail > 0.9f);
+	TestEqual(TEXT("Fortsatt foerste fase"), Boss.Phase, 1);
+	Boss.Update(0.49f, MakeArrayView(Marks, 1), 1.f / 60.f);
+	TestEqual(TEXT("Andre fase"), Boss.Phase, 2);
+	Boss.Update(0.0001f, MakeArrayView(Marks, 1), 1.f / 60.f);
+	TestEqual(TEXT("Aldri null mens den lever"), Boss.GetPercent(), 1);
+
+	Boss.AttackShown = 1.f;
+	Boss.Hide();
+	TestTrue(TEXT("Alt forsvinner naar den er slaatt"), Boss.Shown <= 0.f && Boss.AttackShown <= 0.f);
+	Boss.Update(1.f, MakeArrayView(Marks, 1), 0.1f);
+	TestTrue(TEXT("Neste boss fyller opp fra bunnen"), Boss.Health < 0.5f && Boss.Trail < 0.5f && Boss.Phase == 1);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRundeSkjultTest, "Hordespill.Runde.SkjultBakMenyene", RundeTest::Flags)
 bool FRundeSkjultTest::RunTest(const FString&)
 {
 	auto Hidden = [](const FMenyFlyt& State) { return State.IsHidingMeters(); };
 	FMenyFlyt Flow;
-	TestTrue(TEXT("Tittelen"), Hidden(Flow) && Flow.IsShowingCover(false));
+	TestTrue(TEXT("Tittelen"), Hidden(Flow) && Flow.IsShowingCover());
 	Flow.Confirm();
-	TestTrue(TEXT("Hovedmenyen"), Hidden(Flow) && Flow.IsShowingCover(false));
+	TestTrue(TEXT("Hovedmenyen"), Hidden(Flow) && !Flow.IsShowingCover());
 	Flow.Choose(EMenyvalg::Characters);
-	TestTrue(TEXT("Characters viser figuren man blar til"), Hidden(Flow) && !Flow.IsShowingCover(false));
+	TestTrue(TEXT("Characters viser figuren man blar til"), Hidden(Flow) && !Flow.IsShowingCover());
 	Flow.Back();
 	Flow.Choose(EMenyvalg::Settings);
-	TestTrue(TEXT("Settings fra hovedmenyen"), Hidden(Flow) && Flow.IsShowingCover(false));
+	TestTrue(TEXT("Settings fra hovedmenyen"), Hidden(Flow) && !Flow.IsShowingCover());
 	Flow.Back();
 	Flow.Choose(EMenyvalg::Play);
-	TestTrue(TEXT("Paa vei inn"), Hidden(Flow) && !Flow.IsShowingCover(false));
+	TestTrue(TEXT("Paa vei inn"), Hidden(Flow) && !Flow.IsShowingCover());
 	Flow.FinishEntering();
-	TestTrue(TEXT("Synlig i runden"), !Hidden(Flow) && !Flow.IsShowingCover(false));
+	TestTrue(TEXT("Synlig i runden"), !Hidden(Flow) && !Flow.IsShowingCover());
 	Flow.OfferUpgrade(3);
 	TestTrue(TEXT("Bak kortene"), Hidden(Flow));
 	Flow.Back();
 	TestTrue(TEXT("Bak pausen"), Hidden(Flow));
 	Flow.Choose(EMenyvalg::Settings);
-	TestTrue(TEXT("Settings fra pausen viser ikke forsiden"), Hidden(Flow) && !Flow.IsShowingCover(false));
+	TestTrue(TEXT("Settings fra pausen viser ikke forsiden"), Hidden(Flow) && !Flow.IsShowingCover());
 	Flow.Back();
 	Flow.Back();
 	Flow.EndUpgrade();
@@ -158,13 +189,12 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRundeForsideTest, "Hordespill.Runde.ForsidenFo
 bool FRundeForsideTest::RunTest(const FString&)
 {
 	FMenyFlyt Flow;
-	TestTrue(TEXT("Tittelen viser alltid forsiden"), Flow.IsShowingCover(true) && Flow.IsShowingCover(false));
+	TestTrue(TEXT("Tittelen viser forsiden"), Flow.IsShowingCover());
 	Flow.Confirm();
-	TestTrue(TEXT("Hovedmenyen foer noe er valgt"), Flow.IsShowingCover(false));
-	TestFalse(TEXT("Hovedmenyen viser den spilleren har valgt"), Flow.IsShowingCover(true));
-	TestTrue(TEXT("Den valgte staar der fortsatt"), Flow.HasFigureBehind());
+	TestFalse(TEXT("Hovedmenyen viser den spilleren skal spille"), Flow.IsShowingCover());
+	TestTrue(TEXT("En figur staar der fortsatt"), Flow.HasFigureBehind());
 	Flow.Choose(EMenyvalg::Settings);
-	TestFalse(TEXT("Det samme i Settings"), Flow.IsShowingCover(true));
+	TestTrue(TEXT("Det samme i Settings"), !Flow.IsShowingCover() && Flow.HasFigureBehind());
 	return true;
 }
 
@@ -187,6 +217,8 @@ bool FRundeSkadeTest::RunTest(const FString&)
 	if (!TestEqual(TEXT("Under en prosent er ikke med"), Shares.Num(), 2)) { return false; }
 	TestEqual(TEXT("Stoerst foerst"), Shares[0].Name, FString(TEXT("Stor")));
 	TestEqual(TEXT("Fortsatt 100"), Shares[0].Percent + Shares[1].Percent, 100);
+	TestEqual(TEXT("Den faktiske skaden foelger med"), Shares[0].Amount, 97.0, 0.001);
+	TestEqual(TEXT("Ogsaa for den minste"), Shares[1].Amount, 1.0, 0.001);
 	return true;
 }
 

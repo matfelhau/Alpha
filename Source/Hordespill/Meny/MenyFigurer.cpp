@@ -1,4 +1,5 @@
 #include "MenyFigurer.h"
+#include "../Weapons/WeaponSim.h"
 
 namespace
 {
@@ -20,6 +21,7 @@ namespace
 	const TArray<FFigureText>& GetTexts()
 	{
 		// Sett bReady naar evnen virker i spillet.
+		const FAbilityText Borrowed = { TEXT("Fireball"), TEXT("Fireball"), TEXT("Hurls fire at the nearest enemy."), true };
 		static const TArray<FFigureText> Texts = {
 			{ TEXT("aurora"), TEXT("Three elements, one will."), {
 				{ TEXT("RadiantArc"), TEXT("Radiant Arc"), TEXT("Sweeps an arc of her element through nearby enemies. Every third sweep is wider and stronger."), true },
@@ -33,6 +35,11 @@ namespace
 				{ TEXT("Reap"), TEXT("Reap"), TEXT("Sweeps a wide crescent of Bloom. Enemies it kills turn into flowers."), true },
 				{ TEXT("Overgrowth"), TEXT("Overgrowth"), TEXT("Her garden spreads and roots enemies in place."), true },
 				{ TEXT("Harvest"), TEXT("Harvest"), TEXT("Every flower explodes in a chain reaction."), true } } },
+			// Element og evner er ikke bestemt. Tekstene er forslag, og angrepet er laant.
+			{ TEXT("tamsin"), TEXT("A spark in the ashes."), { Borrowed } },
+			{ TEXT("isolde"), TEXT("Calm as the first snow."), { Borrowed } },
+			{ TEXT("sable"), TEXT("Never seen, always near."), { Borrowed } },
+			{ TEXT("clementine"), TEXT("Sunlight follows her."), { Borrowed } },
 		};
 		return Texts;
 	}
@@ -46,19 +53,6 @@ namespace
 		default: return TEXT("Sword");
 		}
 	}
-
-	struct FPassiveText
-	{
-		const TCHAR* Id;
-		const TCHAR* Text;
-		bool bReady;
-	};
-
-	/** Forslag. Vises foerst naar bReady er satt, og det gjoeres naar effekten virker i spillet. */
-	const FPassiveText Passives[] = {
-		{ TEXT("heartbreaker"), TEXT("With Lyric: once every 10 seconds, a missed beat doesn't break her Drop chain."), false },
-		{ TEXT("last-harvest"), TEXT("With Juniper: some flowers grow back after Harvest."), false },
-	};
 
 	const FHordeCharacter* FindCharacter(int32 Figure)
 	{
@@ -177,12 +171,11 @@ TArray<FMenyVaapen> MenyFigurer::GetWeapons(UHordeSelection* Selection, int32 Fi
 		Entry.Name = Weapon->Name;
 		Entry.Kind = GetWeaponKind(Weapon->Hold);
 		Entry.bEquipped = Weapon == InHand;
-		for (const FPassiveText& Passive : Passives)
-		{
-			if (Passive.bReady && Weapon->Id == Passive.Id) { Entry.Passive = Passive.Text; }
-		}
+		Entry.Passive = WeaponRules::GetText(WeaponRules::GetEffect(Weapon->Id));
 		Entry.Rarity = Weapon->Rarity;
 		Entry.bSignature = Weapon->SignatureOf == Character->Id;
+		const FString Extra = Entry.bSignature ? WeaponRules::GetSignatureText(WeaponRules::GetEffect(Weapon->Id), Character->Name) : FString();
+		if (!Extra.IsEmpty()) { Entry.Passive += TEXT("\n") + Extra; }
 		Entry.Stats = Selection ? Selection->GetWeaponStats(Character->Id, Weapon->Id) : Weapon->Stats;
 		if (UHordeRoster::HasWeaponModel(*Weapon)) { Entry.Model = Weapon->Model; }
 	}

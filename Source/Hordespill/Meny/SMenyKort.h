@@ -11,7 +11,7 @@ class SMenyKort : public SCompoundWidget
 public:
 	SLATE_BEGIN_ARGS(SMenyKort) : _Marked(false), _Number(1) {}
 		SLATE_ATTRIBUTE(bool, Marked)
-		/** Tasten som velger kortet. */
+		/** Tasten som velger kortet. 0 = kortet bare vises. */
 		SLATE_ARGUMENT(int32, Number)
 		SLATE_EVENT(FSimpleDelegate, OnMark)
 		SLATE_EVENT(FSimpleDelegate, OnPress)

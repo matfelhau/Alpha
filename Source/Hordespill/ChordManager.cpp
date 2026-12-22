@@ -10,6 +10,7 @@
 #include "IldriPawn.h"
 #include "LandskapActor.h"
 #include "Materials/MaterialInterface.h"
+#include "Upgrades/HordeUpgrades.h"
 
 namespace ChordLook
 {
@@ -77,7 +78,7 @@ void AChordManager::PressDrop()
 {
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (!GameMode) { return; }
-	switch (Drop.Press(GameMode->GetBeat()))
+	switch (Drop.Press(GameMode->GetBeat(), GetWorld()->GetDeltaSeconds()))
 	{
 	case EDropPress::Hit:
 		HitFlash = 1.f;
@@ -115,11 +116,12 @@ void AChordManager::Tick(float DeltaSeconds)
 
 	const FChordSettings& Settings = Sim.GetSettings();
 	const FUpgradeFactors& Factors = GameMode->GetFactors();
+	const float Knockback = Settings.Knockback * GameMode->GetUpgrades()->GetWeapon().GetKnockback();
 	bool bHit = false;
 	bool bKilled = false;
 	auto Strike = [&](FChordRing& Ring, float Radius)
 	{
-		Horde->HitInCircle(FVector(FVector2D(Ring.Center), 0.0), Radius, Sim.GetDamage(Factors, Ring.Power), Settings.Knockback, EHordeEffect::Resonance, Ring.Struck, [&](const FHordeHit& Hit)
+		Horde->HitInCircle(FVector(FVector2D(Ring.Center), 0.0), Radius, Sim.GetDamage(Factors, Ring.Power), Knockback, EHordeEffect::Resonance, Ring.Struck, [&](const FHordeHit& Hit)
 		{
 			bHit = true;
 			bKilled |= Hit.bKilled;
@@ -138,7 +140,8 @@ void AChordManager::Tick(float DeltaSeconds)
 		Ildri->SetTimeToCast(Beat.GetTimeToNext());
 		Rhythm.Advance(Beat, Factors.AttackSpeed, [&](int32 BeatsBack, float Age)
 		{
-			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area * Drop.GetArea(), Drop.GetDamage());
+			const float WeaponArea = GameMode->GetUpgrades()->GetWeapon().NextAttack().Area;
+			Sim.Play(FVector2f(FVector2D(Ildri->GetActorLocation())), Beat.GetBeat() - BeatsBack, Age, Factors.Area * WeaponArea * Drop.GetArea(), Drop.GetDamage());
 			Ildri->NotifyCast(FVector::ZeroVector);
 		});
 	}

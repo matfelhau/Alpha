@@ -3,6 +3,7 @@
 #include "HordeRoster.h"
 #include "HordeSim.h"
 #include "Upgrades/UpgradeSim.h"
+#include "Weapons/WeaponSim.h"
 
 FSlashSettings SlashNumbers::GetArc(EHordeElement Element)
 {
@@ -83,6 +84,12 @@ bool FSlashSim::TickTrigger(float DeltaSeconds, bool bHasTarget, const FVector2f
 	return true;
 }
 
+void FSlashSim::Strengthen(const FWeaponAttack& Attack)
+{
+	Swing.Radius *= Attack.Area;
+	if (Attack.bFullCircle) { Swing.Arc = 360.f; }
+}
+
 bool FSlashSim::Advance(float DeltaSeconds)
 {
 	Age = FMath::Min(Age + FMath::Max(0.f, DeltaSeconds) * Rate, 1000.f);
@@ -93,8 +100,13 @@ bool FSlashSim::Advance(float DeltaSeconds)
 
 bool FSlashSim::IsInArc(const FVector2f& Offset, float EnemyRadius) const
 {
+	return SlashNumbers::IsInArc(Offset, EnemyRadius, Facing, GetArc());
+}
+
+bool SlashNumbers::IsInArc(const FVector2f& Offset, float EnemyRadius, float Facing, float Arc)
+{
 	const float Distance = Offset.Size();
 	if (Distance <= EnemyRadius) { return true; }
 	const float HalfWidth = FMath::Asin(FMath::Min(1.f, EnemyRadius / Distance));
-	return FMath::Abs(FMath::FindDeltaAngleRadians(Facing, FMath::Atan2(Offset.Y, Offset.X))) - HalfWidth <= GetArc() * 0.5f;
+	return FMath::Abs(FMath::FindDeltaAngleRadians(Facing, FMath::Atan2(Offset.Y, Offset.X))) - HalfWidth <= Arc * 0.5f;
 }
