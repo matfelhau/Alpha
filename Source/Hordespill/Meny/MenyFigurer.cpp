@@ -146,6 +146,19 @@ bool MenyFigurer::SetElement(UHordeSelection* Selection, int32 Figure, EHordeEle
 	return Character && Selection && Selection->SetElement(Character->Id, Element);
 }
 
+FString MenyFigurer::GetAbilityName(FName Id)
+{
+	const FString Wanted = Id.ToString();
+	for (const FFigureText& Figure : GetTexts())
+	{
+		for (const FAbilityText& Ability : Figure.Abilities)
+		{
+			if (Wanted == Ability.Id) { return FString(Ability.Name).Replace(TEXT("{Element} "), TEXT("")); }
+		}
+	}
+	return FString();
+}
+
 TArray<FMenyEvne> MenyFigurer::GetAbilities(UHordeSelection* Selection, int32 Figure)
 {
 	if (!All().IsValidIndex(Figure)) { return {}; }

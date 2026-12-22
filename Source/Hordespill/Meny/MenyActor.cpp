@@ -887,13 +887,14 @@ void AMenyActor::TickPodium(float DeltaSeconds)
 	FMenyUtsnitt View;
 	// En side som styrer utsnittet, faar figuren paa podiet, for spilleren kan ikke dreies herfra.
 	const bool bViewed = IsBeforeRun() && !bLeavePending && ReadView(View);
-	const int32 Wanted = bResultStaged || (bViewed && !Flow.IsBrowsing()) ? MenyFigurer::GetSelected(this) : Cover != INDEX_NONE ? Cover : ShownFigure;
+	const int32 Wanted = bResultStaged || (bViewed && !Flow.IsBrowsing()) ? (bViewed && Figures.IsValidIndex(View.Figure) ? View.Figure : MenyFigurer::GetSelected(this)) : Cover != INDEX_NONE ? Cover : ShownFigure;
 	const bool bCharacters = Flow.IsBrowsing();
-	const bool bShowOther = bResultStaged || bViewed || (Cover != INDEX_NONE && !IsSelected(Cover)) || (bCharacters && Figures.IsValidIndex(Wanted) && (!WeaponId.IsNone() || !IsSelected(Wanted)));
+	const bool bEmpty = bViewed && View.bEmpty;
+	const bool bShowOther = bResultStaged || (bViewed && !bEmpty) || (Cover != INDEX_NONE && !IsSelected(Cover)) || (bCharacters && Figures.IsValidIndex(Wanted) && (!WeaponId.IsNone() || !IsSelected(Wanted)));
 	// Spilleren er alltid den valgte figuren. Alle andre maa settes fram her.
 	if (AIldriPawn* Pawn = GetGameMode()->GetIldri())
 	{
-		Pawn->SetActorHiddenInGame(bShowOther);
+		Pawn->SetActorHiddenInGame(bShowOther || bEmpty);
 		Pawn->SetLively((bCharacters || Cover != INDEX_NONE || (Flow.HasFigureBehind() && !bLeavePending)) && !bShowOther);
 		Pawn->SetFlameWanted(Flow.GetSide() == EMenyside::Entering || !Flow.IsBeforeRun());
 	}

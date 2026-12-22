@@ -20,6 +20,10 @@ struct FMenyUtsnitt
 	FVector Shot = FVector(660.0, 0.36, 106.0);
 	/** Hvor mye figuren er snudd bort fra kameraet, i grader. */
 	float Yaw = 0.f;
+	/** Plassen i MenyFigurer::All(). INDEX_NONE er den spilleren har valgt. */
+	int32 Figure = INDEX_NONE;
+	/** Ingen figur bak siden. */
+	bool bEmpty = false;
 };
 
 /** En hel skjerm. Faar tastene foer menyen, gjennom OnKeyDown paa det Build lager. Esc gaar tilbake av seg selv. */
