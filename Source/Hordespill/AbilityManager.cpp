@@ -1,12 +1,11 @@
 #include "AbilityManager.h"
 
-#include "Camera/PlayerCameraManager.h"
 #include "ChordManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
-#include "Engine/CollisionProfile.h"
 #include "Engine/World.h"
 #include "Evner/BlazeManager.h"
+#include "Evner/EffektFlate.h"
 #include "Evner/GardenManager.h"
 #include "Evner/InkManager.h"
 #include "Evner/NightManager.h"
@@ -102,25 +101,6 @@ namespace AbilityLook
 	}
 
 	float GetBurstTime(EHordeEffect Effect) { return EffektForm::HasBurst(Effect) ? EffektForm::BurstTime : BurstTime; }
-
-	UProceduralMeshComponent* MakeForm(AActor& Owner, const FName& Name)
-	{
-		UProceduralMeshComponent* Mesh = Owner.CreateDefaultSubobject<UProceduralMeshComponent>(Name);
-		Mesh->SetupAttachment(Owner.GetRootComponent());
-		Mesh->SetMobility(EComponentMobility::Movable);
-		// Punktene staar i verden.
-		Mesh->SetUsingAbsoluteLocation(true);
-		Mesh->SetUsingAbsoluteRotation(true);
-		Mesh->SetUsingAbsoluteScale(true);
-		Mesh->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
-		Mesh->SetGenerateOverlapEvents(false);
-		Mesh->SetCanEverAffectNavigation(false);
-		Mesh->SetCastShadow(false);
-		Mesh->SetRenderCustomDepth(true);
-		Mesh->bReceivesDecals = false;
-		Mesh->SetVisibility(false);
-		return Mesh;
-	}
 }
 
 AAbilityManager::AAbilityManager()
@@ -129,8 +109,8 @@ AAbilityManager::AAbilityManager()
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Rot"));
 	BallMesh = FInstancePool::Make(*this, TEXT("EvneKuler"));
 	ConeMesh = FInstancePool::Make(*this, TEXT("EvneKjegler"));
-	TrailMesh = AbilityLook::MakeForm(*this, TEXT("SporForm"));
-	for (int32 Index = 0; Index < AbilityLook::MaxBursts; ++Index) { BurstMeshes.Add(AbilityLook::MakeForm(*this, *FString::Printf(TEXT("PulsForm%d"), Index))); }
+	TrailMesh = EffektFlate::Make(*this, TEXT("SporForm"));
+	for (int32 Index = 0; Index < AbilityLook::MaxBursts; ++Index) { BurstMeshes.Add(EffektFlate::Make(*this, *FString::Printf(TEXT("PulsForm%d"), Index))); }
 }
 
 void AAbilityManager::BeginPlay()
@@ -138,7 +118,7 @@ void AAbilityManager::BeginPlay()
 	Super::BeginPlay();
 	Balls.SetUp(BallMesh, TEXT("/Engine/BasicShapes/Sphere.Sphere"), AbilityLook::MaxParts);
 	Cones.SetUp(ConeMesh, TEXT("/Engine/BasicShapes/Cone.Cone"), AbilityLook::MaxParts);
-	FormMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materialer/M_ToonVertex.M_ToonVertex"));
+	FormMaterial = EffektFlate::LoadMaterial();
 }
 
 void AAbilityManager::ResetForRun()
@@ -565,36 +545,15 @@ void AAbilityManager::DrawBursts()
 	}
 }
 
-void AAbilityManager::ShowForm(UProceduralMeshComponent* Mesh)
-{
-	const FEffektMesh& Form = Mesh == TrailMesh ? TrailForm : BurstForm;
-	const bool bShow = !Form.IsEmpty();
-	Mesh->SetVisibility(bShow);
-	if (!bShow) { return; }
-	// Antallet punkter er alltid det samme, saa bare plassene og fargene flyttes over.
-	if (Mesh->GetNumSections() > 0)
-	{
-		Mesh->UpdateMeshSection(0, Form.GetPlaces(), {}, {}, Form.GetColors(), {});
-		return;
-	}
-	TArray<int32> Triangles;
-	FEffektMesh::FillTriangles(Form.GetMaxRows(), Triangles);
-	TArray<FVector> Normals;
-	Normals.Init(FVector::UpVector, Form.GetPlaces().Num());
-	Mesh->CreateMeshSection(0, Form.GetPlaces(), Triangles, Normals, {}, Form.GetColors(), {}, false);
-	Mesh->SetMaterial(0, FormMaterial);
-}
-
 void AAbilityManager::DrawForms()
 {
-	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
-	const FVector Eye = Controller && Controller->PlayerCameraManager ? Controller->PlayerCameraManager->GetCameraLocation() : FVector(-1500.0, 0.0, 1500.0);
+	const FVector Eye = EffektFlate::GetEye(*GetWorld());
 	TrailForm.Begin(Eye);
 	EffektForm::DrawTrail(TrailForm, TrailEffect, Trail.GetPoints(), Trail.GetSettings().Life, TrailScale, Clock);
 	if (TrailForm.HasShapes() || TrailMesh->IsVisible())
 	{
 		TrailForm.End();
-		ShowForm(TrailMesh);
+		EffektFlate::Show(*TrailMesh, TrailForm, FormMaterial);
 	}
 	for (int32 Index = 0; Index < BurstMeshes.Num(); ++Index)
 	{
@@ -603,6 +562,6 @@ void AAbilityManager::DrawForms()
 		BurstForm.Begin(Eye);
 		if (bUsed) { EffektForm::DrawBurst(BurstForm, Bursts[Index].Effect, Bursts[Index].Center, Bursts[Index].Radius, Bursts[Index].Age, Clock); }
 		BurstForm.End();
-		ShowForm(BurstMeshes[Index]);
+		EffektFlate::Show(*BurstMeshes[Index], BurstForm, FormMaterial);
 	}
 }

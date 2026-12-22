@@ -328,6 +328,18 @@ struct FStoy
 	// Må være lik i Landskap::PathDistance i LandskapActor.cpp, så gresset stopper der jorda begynner.
 	float StiMidt(float2 P) { return 700.0 * sin(P.x / 1300.0) + 220.0 * sin(P.x / 470.0 + 1.0); }
 	float StiAvstand(float2 P) { return abs(P.y - StiMidt(P)) + (Lag(P / 380.0 + 3.0) - 0.5) * 110.0 + (Lag(P / 90.0 + 11.0) - 0.5) * 44.0; }
+	// Hvor svidd det er: 0 = friskt, 0.3 = gyllent, 0.5 = brunt, 0.7 = kull. B er teksturen fra AMeadowManager.
+	// Bakken og gresset bruker samme svar, så stråene står grønne der bakken er grønn.
+	float Svidd(float2 P, float3 B)
+	{
+		[branch] if (B.r <= 0.004) return 0.0;
+		float Kant = (Lag(P / 60.0) - 0.5) * 0.7;
+		float Flekk = (Lag(P / 150.0 + 5.0) - 0.5) * 2.6;
+		// Få og store grønne øyer, mest der det brant for lengst siden.
+		float Oy = smoothstep(0.60, 0.64, Lag(P / 170.0 + 31.0));
+		float D = B.r * lerp(1.0, 0.66, saturate(B.b * 2.0)) + (Kant + Flekk * lerp(0.4, 1.0, saturate(B.b * 2.0))) * saturate(B.r * 2.5);
+		return saturate(D) * (1.0 - Oy * lerp(0.75, 1.0, B.b));
+	}
 };
 FStoy S;
 """
@@ -370,7 +382,7 @@ def bakkefarge(mat, plass, sti):
     return custom(mat, BAKKE_KODE, unreal.CustomMaterialOutputType.CMOT_FLOAT3, inn, "Bakkefarge")
 
 
-# Ilden i gresset, skrevet av AMeadowManager: rød = brent gress, grønn = glød. Svart uten ild, og da er alt som før.
+# Ilden i gresset, skrevet av AMeadowManager: rød = brent gress, grønn = glød, blå = hvor gammel asken er. Svart uten ild, og da er alt som før.
 # Rutenettet må være likt Meadow::HalfSize i MeadowSim.h.
 def brann(mat, plass, kode, beskrivelse, **flere):
     tekstur = node(mat, unreal.MaterialExpressionTextureObjectParameter, -1300, 2300, parameter_name="Brann",
@@ -387,25 +399,32 @@ def lag_bakke():
     mat = hent_materiale("M_Bakke")
     f3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
     plass = verdensplass(mat, -1500, 0)
-    # Ujevn kant, så rutene ikke synes.
+    # x = hvor svidd, y = glød. Rett etter ilden ligger det igjen glødende årer.
     ild = brann(mat, plass, """
-float Ujevn = smoothstep(0.25, 0.75, S.Lag(P.xy / 65.0));
+[branch] if (B.r + B.g <= 0.004) return float2(0.0, 0.0);
 // Stien brenner ikke.
 float Gress = smoothstep(154.0, 162.0, S.StiAvstand(P.xy));
-return Gress * float2(smoothstep(0.15, 0.75, B.r + (Ujevn - 0.5) * 0.5 * saturate(B.r * 6.0)), saturate((B.g - 0.3) / 0.7) * smoothstep(0.35, 0.9, Ujevn));
+float D = S.Svidd(P.xy, B.rgb);
+float Aare = 1.0 - smoothstep(0.0, 0.03, abs(S.Lag(P.xy / 75.0 + 13.0) - 0.5));
+float Fersk = max(B.g, 0.8 * saturate(1.0 - B.b * 5.0) * smoothstep(0.9, 1.0, B.r));
+return Gress * float2(D, B.g * 0.25 + Fersk * Aare * smoothstep(0.4, 0.6, D));
 """, "Brent bakke")
-    # Svidd kant, og ujevn jord med kull og lys aske inni, så store felt ikke blir flate.
+    # Gyllent, brunt og kull i malte trinn, med ujevne grenser.
     koble_ut(custom(mat, STOY_KODE + """
+float D = Ild.r;
+[branch] if (D <= 0.0) return Farge;
 float Korn = S.Lag(P.xy / 14.0);
-float Flekk = smoothstep(0.25, 0.75, S.Lag(P.xy / 130.0 + 5.0));
-float3 Jord = Aske.rgb * lerp(0.65, 1.7, Flekk) * lerp(0.75, 1.25, Korn);
-Jord = lerp(Jord, Lys.rgb, smoothstep(0.62, 0.8, Korn) * Flekk * 0.4);
-float3 Kant = lerp(Farge, Svidd.rgb, 0.8 * smoothstep(0.0, 0.35, Ild.r));
-return lerp(Kant, Jord, smoothstep(0.3, 0.9, Ild.r));
-""", f3, {"P": plass, "Farge": bakkefarge(mat, plass, 1.0), "Ild": ild, "Aske": farge(mat, "Aske", srgb("3A2C28"), 2500, "Brann"),
-          "Svidd": farge(mat, "Svidd", srgb("7A5630"), 2900, "Brann"), "Lys": farge(mat, "LysAske", srgb("8C827C"), 3100, "Brann")},
+float Rufs = D + (Korn - 0.5) * 0.12;
+float Flekk = S.Lag(P.xy / 120.0 + 51.0);
+float3 Ut = lerp(Farge, Gyllen.rgb * lerp(0.75, 1.15, Korn), 0.85 * smoothstep(0.12, 0.36, D));
+Ut = lerp(Ut, Svidd.rgb * lerp(0.8, 1.15, Korn), smoothstep(0.34, 0.50, D));
+float3 Kull = Aske.rgb * lerp(1.0, 1.35, smoothstep(0.48, 0.52, Flekk)) * lerp(0.85, 1.12, Korn);
+Ut = lerp(Ut, Kull, smoothstep(0.54, 0.59, Rufs));
+return Ut * lerp(1.0, 0.68, smoothstep(0.82, 0.86, Rufs));
+""", f3, {"P": plass, "Farge": bakkefarge(mat, plass, 1.0), "Ild": ild, "Aske": farge(mat, "Aske", srgb("42302A"), 2500, "Brann"),
+          "Svidd": farge(mat, "Svidd", srgb("7A5630"), 2900, "Brann"), "Gyllen": farge(mat, "Gyllen", srgb("B08C3C"), 3100, "Brann")},
                     "Bakke med aske"), MP.MP_BASE_COLOR)
-    koble_ut(custom(mat, "return Glo.rgb * (Ild.g * 0.6);", f3, {"Ild": ild, "Glo": farge(mat, "Glo", srgb("FF7A38"), 2700, "Brann")},
+    koble_ut(custom(mat, "return Glo.rgb * Ild.g;", f3, {"Ild": ild, "Glo": farge(mat, "Glo", srgb("FF7A38"), 2700, "Brann")},
                     "Glød i bakken"), MP.MP_EMISSIVE_COLOR)
     konstant(mat, 0.95, MP.MP_ROUGHNESS)
     konstant(mat, 0.1, MP.MP_SPECULAR)
@@ -427,22 +446,26 @@ def lag_gress():
     hoyde = custom(mat, "return saturate((P.z - Fot) / max(Tall, 1.0));", f1, {"P": plass, "Fot": fot, "Tall": tall}, "Hoyde i tua")
     # Regnes per punkt, ikke per piksel. Tuppene er lysere enn bakken.
     bunn = bakkefarge(mat, plass, 0.0)
-    ild = brann(mat, plass, "return B.rg;", "Brent gress")
+    ild = brann(mat, plass, "return float2(S.Svidd(P.xy, B.rgb), B.g * smoothstep(0.1, 0.5, S.Svidd(P.xy, B.rgb)));", "Brent gress")
     roed = farge(mat, "Roed", srgb("E8501E"), 2900, "Brann")
     gul = farge(mat, "Gul", srgb("FFC95C"), 3100, "Brann")
     rgb = custom(mat, """
 float3 Groent = Bunn * lerp(0.62, 1.0, H) + Tupp.rgb * (H * H * 0.36);
-// Flammene farger selve gresset, og foerst til slutt blir det til aske.
-float3 Varm = lerp(Roed.rgb, Gul.rgb, saturate(H * 1.5 - 0.25));
-return lerp(lerp(Groent, Varm, Ild.g * 0.8), Aske.rgb, smoothstep(0.7, 0.95, Ild.r) * (1.0 - Ild.g));
-""", f3, {"Bunn": bunn, "H": hoyde, "Ild": ild, "Aske": farge(mat, "Aske", srgb("3A2C28"), 2500, "Brann"), "Roed": roed, "Gul": gul, "Tupp": farge(mat, "Tupp", srgb("C9DC6A"), 1900, "Bakke")}, "Gressfarge")
+// Samme trinn som i bakken, med lyse tupper.
+float D = Ild.r;
+float3 Ut = lerp(Groent, Gyllen.rgb * lerp(0.6, 1.25, H), 0.9 * smoothstep(0.12, 0.36, D));
+Ut = lerp(Ut, Svidd.rgb * lerp(0.6, 1.3, H), smoothstep(0.34, 0.50, D));
+Ut = lerp(Ut, Aske.rgb * lerp(0.75, 1.5, H), smoothstep(0.54, 0.62, D));
+return lerp(Ut, lerp(Roed.rgb, Gul.rgb, saturate(H * 1.5 - 0.25)), Ild.g * 0.45);
+""", f3, {"Bunn": bunn, "H": hoyde, "Ild": ild, "Aske": farge(mat, "Aske", srgb("42302A"), 2500, "Brann"),
+          "Svidd": farge(mat, "Svidd", srgb("7A5630"), 3300, "Brann"), "Gyllen": farge(mat, "Gyllen", srgb("B08C3C"), 3500, "Brann"), "Roed": roed, "Gul": gul, "Tupp": farge(mat, "Tupp", srgb("C9DC6A"), 1900, "Bakke")}, "Gressfarge")
     mellom = node(mat, unreal.MaterialExpressionVertexInterpolator, -200, 0)
     koble(rgb, mellom, "")
     koble_ut(mellom, MP.MP_BASE_COLOR)
-    # Selve gresset brenner: rødt nederst, gult i tuppene, og det blafrer.
+    # Gresset gløder i ilden. Selve flammene tegnes av AMeadowManager.
     flamme = custom(mat, """
 float Blaff = 0.6 + 0.4 * sin(Tid * 11.0 + P.x * 0.045 + 1.7 * sin(P.y * 0.038 + Tid * 5.0));
-return lerp(Roed.rgb, Gul.rgb, saturate(H * 1.5 - 0.25)) * (Ild.g * Blaff * smoothstep(0.05, 0.5, H));
+return lerp(Roed.rgb, Gul.rgb, saturate(H * 1.5 - 0.25)) * (0.45 * Ild.g * Blaff * smoothstep(0.05, 0.5, H));
 """, f3, {"P": plass, "Tid": node(mat, unreal.MaterialExpressionTime, -1300, 950), "H": hoyde, "Ild": ild,
           "Roed": roed, "Gul": gul}, "Flammer i gresset")
     flammemellom = node(mat, unreal.MaterialExpressionVertexInterpolator, -200, 200)
@@ -462,9 +485,8 @@ float2 Fra = P.xy - Spiller.xy;
 float Avstand = length(Fra);
 Ut += Fra / max(Avstand, 1.0) * saturate(1.0 - Avstand / 120.0) * 38.0;
 float3 Flytt = float3(Ut, -length(Ut) * 0.35) * (H * H);
-// Flammene strekker tuppene litt. Brent gress synker ned til bakken.
-Flytt.z += Ild.g * H * (22.0 + 12.0 * sin(Tid * 9.0 + P.x * 0.05 + P.y * 0.04));
-return lerp(Flytt, float3(0.0, 0.0, Fot - P.z), smoothstep(0.6, 1.0, Ild.r) * 0.96);
+// Svidde strå blir korte, men noen stubber står igjen i kullet.
+return lerp(Flytt, float3(0.0, 0.0, Fot - P.z), 0.60 * smoothstep(0.34, 0.60, Ild.r) + 0.26 * smoothstep(0.66, 0.95, Ild.r));
 """, f3, {"P": plass, "Tid": node(mat, unreal.MaterialExpressionTime, -1300, 900), "H": hoyde, "Fot": fot, "Ild": ild,
           "Spiller": farge(mat, "Spiller", unreal.LinearColor(0, 0, -10000, 0), 2100, "Vind")}, "Vind")
     koble_ut(vind, MP.MP_WORLD_POSITION_OFFSET)

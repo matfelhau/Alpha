@@ -2,13 +2,17 @@
 
 #include "Components/SceneComponent.h"
 #include "Engine/Texture2D.h"
+#include "Evner/EffektFlate.h"
+#include "Evner/EffektForm.h"
 #include "Fiender/MonsterSim.h"
 #include "HordeGameMode.h"
 #include "HordeManager.h"
 #include "HordespillTypes.h"
+#include "IldriPawn.h"
 #include "LandskapActor.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "ProceduralMeshComponent.h"
 #include "TextureResource.h"
 
 namespace MeadowLook
@@ -19,12 +23,16 @@ namespace MeadowLook
 	/** Saa bredt felt rundt et varsel holdes fritt for flammer. */
 	constexpr float LaneClear = 130.f;
 	constexpr float BossCalm = 0.5f;
+	/** Litt mer enn det som synes paa skjermen. */
+	constexpr float FlameReach = 2000.f;
 }
 
 AMeadowManager::AMeadowManager()
+	: Form(EffektForm::FrontRows)
 {
 	PrimaryActorTick.bCanEverTick = true;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Rot"));
+	FlameMesh = EffektFlate::Make(*this, TEXT("Flammer"));
 }
 
 void AMeadowManager::BeginPlay()
@@ -36,6 +44,7 @@ void AMeadowManager::BeginPlay()
 	if (!bHasGrass) { return; }
 
 	Sim.SetGrass([](const FVector2f& Position) { return Landskap::Path(Position.X, Position.Y) < 0.5f; });
+	FlameMaterial = EffektFlate::LoadMaterial();
 	Texture = UTexture2D::CreateTransient(Meadow::GridSize, Meadow::GridSize, PF_B8G8R8A8);
 	Texture->SRGB = false;
 	Texture->Filter = TF_Bilinear;
@@ -93,6 +102,8 @@ void AMeadowManager::Tick(float DeltaSeconds)
 		if (!GameMode->IsRunOver()) { BurnEnemies(*Horde); }
 	}
 	FindWarnings(*Horde);
+	const AIldriPawn* Ildri = GameMode->GetIldri();
+	DrawFlames(Ildri ? Ildri->GetActorLocation() : FVector::ZeroVector, DeltaSeconds);
 
 	TextureClock += DeltaSeconds;
 	if (bTextureDirty && TextureClock >= MeadowLook::TextureInterval) { SendTexture(); }
@@ -135,6 +146,18 @@ float AMeadowManager::GetShown(const FVector2f& Position) const
 	return Calm;
 }
 
+void AMeadowManager::DrawFlames(const FVector& Near, float DeltaSeconds)
+{
+	if (Sim.GetBurningCount() == 0 && !FlameMesh->IsVisible()) { return; }
+	Clock += DeltaSeconds;
+	Sim.GetFlames(FVector2f(FVector2D(Near)), MeadowLook::FlameReach, EffektForm::MaxFront, Flames);
+	for (FMeadowFlame& Flame : Flames) { Flame.Strength *= GetShown(Flame.Place); }
+	Form.Begin(EffektFlate::GetEye(*GetWorld()));
+	EffektForm::DrawFront(Form, Flames, Clock);
+	Form.End();
+	EffektFlate::Show(*FlameMesh, Form, FlameMaterial);
+}
+
 void AMeadowManager::SendTexture()
 {
 	TextureClock = 0.f;
@@ -150,6 +173,7 @@ void AMeadowManager::SendTexture()
 		{
 			Pixels[Cell].R = static_cast<uint8>(FMath::RoundToInt32(Sim.GetBurnt(Cell) * 255.f));
 			Pixels[Cell].G = static_cast<uint8>(FMath::RoundToInt32(Sim.GetFlame(Cell) * GetShown(FMeadowSim::CellCenter(Cell)) * 255.f));
+			Pixels[Cell].B = static_cast<uint8>(FMath::RoundToInt32(Sim.GetAge(Cell) * 255.f));
 		}
 	}
 	if (const AHordeGameMode* GameMode = AHordeGameMode::Get(this))

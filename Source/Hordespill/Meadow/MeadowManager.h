@@ -2,12 +2,15 @@
 
 #include "CoreMinimal.h"
 #include "ElementEffects.h"
+#include "Evner/EffektMesh.h"
 #include "GameFramework/Actor.h"
 #include "MeadowSim.h"
 #include "MeadowManager.generated.h"
 
 class AHordeGameMode;
 class AHordeManager;
+class UMaterialInterface;
+class UProceduralMeshComponent;
 class UTexture2D;
 
 /**
@@ -46,10 +49,17 @@ private:
 	void FindWarnings(const AHordeManager& Horde);
 	/** Hvor mye ilden her skal synes, 0..1. Lav der en Lancer sikter, og dempet under bosskamper. */
 	float GetShown(const FVector2f& Position) const;
-	/** Sender rutene til materialene og blomstene. Roed er brent gress, groenn er gloed. */
+	/** Flammene i fronten. Kostnaden foelger lengden paa den, og er borte naar ingenting brenner. */
+	void DrawFlames(const FVector& Near, float DeltaSeconds);
+	/** Sender rutene til materialene og blomstene. Roed er brent gress, groenn er gloed og blaa er hvor gammel asken er. */
 	void SendTexture();
 
 	UPROPERTY() TObjectPtr<UTexture2D> Texture;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> FlameMesh;
+	UPROPERTY() TObjectPtr<UMaterialInterface> FlameMaterial;
+	FEffektMesh Form;
+	TArray<FMeadowFlame> Flames;
+	float Clock = 0.f;
 
 	/** Strekket en fiende sikter langs. */
 	struct FLane

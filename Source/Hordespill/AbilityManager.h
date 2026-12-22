@@ -87,7 +87,6 @@ private:
 	void DrawBursts();
 	/** Trail og Burst for Fire, Sound og Bloom, med formene i Evner/EffektForm. */
 	void DrawForms();
-	void ShowForm(UProceduralMeshComponent* Mesh);
 	/** Det som staar opp av bakken i sporet og pulsen: flammer, lydstolper eller spirer. */
 	void PushGrowth(const FVector& Ground, double Tall, double Seed, EHordeEffect Effect);
 

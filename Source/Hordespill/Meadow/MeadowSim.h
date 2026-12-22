@@ -14,6 +14,8 @@ namespace Meadow
 
 	/** Saa lenge brenner en rute, og saa lenge er gresset borte foer det vokser fram igjen. */
 	inline constexpr float BurnTime = 2.0f;
+	/** Gresset er svidd saa fort, saa det er svart like bak flammene. */
+	inline constexpr float CharTime = 0.9f;
 	inline constexpr float AshTime = 10.f;
 	inline constexpr float GrowTime = 4.f;
 	/** Fra en rute tar fyr til naboene kan ta fyr. */
@@ -30,6 +32,19 @@ namespace Meadow
 	inline constexpr int32 MaxBurning = 150;
 	inline constexpr int32 MaxSpreading = 90;
 }
+
+/** En flamme som staar der ilden spiser seg videre. */
+struct FMeadowFlame
+{
+	FVector2f Place = FVector2f(0.f, 0.f);
+	/** Ut fra det som er brent, mot friskt gress. */
+	FVector2f Out = FVector2f(1.f, 0.f);
+	/** 0..1. */
+	float Strength = 0.f;
+	/** Den samme hele tiden flammen lever, saa den ikke skifter form. */
+	int32 Seed = 0;
+	bool bSmall = false;
+};
 
 /** Ren simulering av gress som brenner, sprer seg, blir aske og vokser fram igjen. Kjenner verken fiender eller tegning. */
 class FMeadowSim
@@ -65,6 +80,10 @@ public:
 	float GetBurnt(int32 Cell) const;
 	/** Hvor sterkt det brenner, 0..1. */
 	float GetFlame(int32 Cell) const;
+	/** Hvor gammel asken er, 0..1. 0 mens det brenner, og 1 naar gresset begynner aa vokse. */
+	float GetAge(int32 Cell) const;
+	/** Flammene naermere Near enn Reach, inntil Most. De staar langs kanten mot friskt gress, saa antallet foelger lengden paa fronten. */
+	void GetFlames(const FVector2f& Near, float Reach, int32 Most, TArray<FMeadowFlame>& Out) const;
 
 	/** INDEX_NONE utenfor rutenettet. */
 	static int32 CellAt(const FVector2f& Position);
@@ -84,6 +103,8 @@ private:
 	/** Delay er sekunder til flammene kommer. */
 	bool Light(int32 Cell, int32 Heat, int32 Limit, float Delay = 0.f);
 	void Spread(int32 Cell);
+	/** Det er noe igjen aa brenne her, saa en flamme ved siden av er i fronten. */
+	bool IsFresh(int32 Cell) const { return Cells[Cell].Stage == EStage::Grass || (Cells[Cell].Stage == EStage::Burning && Cells[Cell].Time <= 0.f); }
 
 	TArray<FCell> Cells;
 	TArray<int32> Active;

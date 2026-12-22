@@ -1,3 +1,5 @@
+#include "../Evner/EffektForm.h"
+#include "../Evner/EffektMesh.h"
 #include "../HordeSim.h"
 #include "../Meadow/MeadowSim.h"
 
@@ -176,6 +178,79 @@ bool FMeadowEnemyTest::RunTest(const FString& Parameters)
 	const float Before = Horde.GetState(0).Health;
 	Horde.Step(0.5f, FVector2f(-2900.f, -2900.f), true);
 	TestTrue(TEXT("og mister liv"), Horde.GetState(0).Health < Before);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMeadowFrontTest, "Hordespill.Eng.FlammeneStaarIFronten", MeadowTest::Flags)
+bool FMeadowFrontTest::RunTest(const FString& Parameters)
+{
+	using namespace MeadowTest;
+	constexpr int32 Plenty = 10000;
+	constexpr float Far = 20000.f;
+	TArray<FMeadowFlame> Flames;
+	FMeadowSim Sim = MakeMeadow();
+	Sim.GetFlames(Middle, Far, Plenty, Flames);
+	TestEqual(TEXT("ingen ild, ingen flammer"), Flames.Num(), 0);
+
+	Sim.Ignite(Middle, 10.f, 0);
+	Run(Sim, 1.f);
+	Sim.GetFlames(Middle, Far, Plenty, Flames);
+	TestEqual(TEXT("tre paa hver side av en rute"), Flames.Num(), 12);
+	for (const FMeadowFlame& Flame : Flames)
+	{
+		const FVector2f Offset = Flame.Place - Middle;
+		TestTrue(TEXT("de heller ut mot friskt gress"), Offset.X * Flame.Out.X + Offset.Y * Flame.Out.Y > 0.f);
+		TestTrue(TEXT("og staar ved ruten"), FMath::Abs(Offset.X) < 0.7f * Meadow::CellSize && FMath::Abs(Offset.Y) < 0.7f * Meadow::CellSize);
+	}
+	TArray<FMeadowFlame> Later;
+	Run(Sim, 0.2f);
+	Sim.GetFlames(Middle, Far, Plenty, Later);
+	TestTrue(TEXT("de staar stille mens de brenner"), Later.Num() == Flames.Num() && Later[0].Seed == Flames[0].Seed && Later[0].Place.X == Flames[0].Place.X);
+	Sim.GetFlames(Middle + FVector2f(3000.f, 0.f), 1000.f, Plenty, Flames);
+	TestEqual(TEXT("ingen langt unna"), Flames.Num(), 0);
+	Run(Sim, 1.f);
+	Sim.GetFlames(Middle, Far, Plenty, Flames);
+	TestEqual(TEXT("ingen i asken"), Flames.Num(), 0);
+	TestTrue(TEXT("asken er ny"), Sim.GetAge(FMeadowSim::CellAt(Middle)) < 0.1f);
+	Run(Sim, 0.5f * Meadow::AshTime);
+	TestTrue(TEXT("og blir eldre"), FMath::Abs(Sim.GetAge(FMeadowSim::CellAt(Middle)) - 0.5f) < 0.1f);
+
+	// En full flate har flammer rundt, og nesten ingen inni.
+	FMeadowSim Wide = MakeMeadow();
+	for (int32 X = -4; X <= 4; ++X) { for (int32 Y = -4; Y <= 4; ++Y) { Wide.Ignite(Middle + FVector2f(X * 100.f, Y * 100.f), 10.f, 0); } }
+	Run(Wide, 0.5f);
+	Wide.GetFlames(Middle, Far, Plenty, Flames);
+	int32 Inside = 0;
+	for (const FMeadowFlame& Flame : Flames) { Inside += FMath::Max(FMath::Abs(Flame.Place.X - 50.f), FMath::Abs(Flame.Place.Y - 50.f)) < 340.f ? 1 : 0; }
+	TestTrue(TEXT("fronten er tett"), Flames.Num() - Inside == 108);
+	TestTrue(TEXT("faa og smaa inni"), Inside > 0 && Inside < 30);
+	Wide.GetFlames(Middle, Far, EffektForm::MaxFront, Flames);
+	TestTrue(TEXT("aldri mer enn det er plass til"), Flames.Num() <= EffektForm::MaxFront);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMeadowFlameRoomTest, "Hordespill.Eng.FlammeneFaarPlass", MeadowTest::Flags)
+bool FMeadowFlameRoomTest::RunTest(const FString& Parameters)
+{
+	using namespace MeadowTest;
+	int32 Most = 0;
+	for (int32 Start = 0; Start < 4000; Start += 37)
+	{
+		TArray<FMeadowFlame> Flames;
+		for (int32 Index = 0; Index < EffektForm::MaxFront; ++Index)
+		{
+			FMeadowFlame& Flame = Flames.AddDefaulted_GetRef();
+			Flame.Strength = 1.f;
+			Flame.Seed = Start * 13 + Index;
+			Flame.bSmall = Flame.Seed % 3 != 0;
+		}
+		FEffektMesh Mesh(EffektForm::FrontRows);
+		Mesh.Begin(FVector(-1500.0, 0.0, 1500.0));
+		EffektForm::DrawFront(Mesh, Flames, Start * 0.013f);
+		Mesh.End();
+		Most = FMath::Max(Most, Mesh.GetUsedRows());
+	}
+	TestTrue(TEXT("alle flammene er med"), Most > 2000 && Most < EffektForm::FrontRows - 60);
 	return true;
 }
 

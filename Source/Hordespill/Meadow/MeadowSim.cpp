@@ -67,7 +67,7 @@ float FMeadowSim::GetBurnt(int32 Cell) const
 	const FCell& At = Cells[Cell];
 	switch (At.Stage)
 	{
-	case EStage::Burning: return FMath::Clamp(At.Time / Meadow::BurnTime, 0.f, 1.f);
+	case EStage::Burning: return FMath::Clamp(At.Time / Meadow::CharTime, 0.f, 1.f);
 	case EStage::Ash: return 1.f;
 	case EStage::Growing: return 1.f - FMath::Clamp(At.Time / Meadow::GrowTime, 0.f, 1.f);
 	default: return 0.f;
@@ -79,6 +79,59 @@ float FMeadowSim::GetFlame(int32 Cell) const
 	const FCell& At = Cells[Cell];
 	if (At.Stage != EStage::Burning) { return 0.f; }
 	return FMath::Clamp(FMath::Min(At.Time / 0.25f, (Meadow::BurnTime - At.Time) / 0.45f), 0.f, 1.f);
+}
+
+float FMeadowSim::GetAge(int32 Cell) const
+{
+	const FCell& At = Cells[Cell];
+	return At.Stage == EStage::Growing ? 1.f : At.Stage == EStage::Ash ? FMath::Clamp(At.Time / Meadow::AshTime, 0.f, 1.f) : 0.f;
+}
+
+void FMeadowSim::GetFlames(const FVector2f& Near, float Reach, int32 Most, TArray<FMeadowFlame>& Out) const
+{
+	using namespace Meadow;
+	Out.Reset();
+	// Rundt ruten, saa naboene i listen er naboer i rutenettet.
+	const struct { int32 Offset; FVector2f Way; } Sides[] = { { 1, FVector2f(1.f, 0.f) }, { GridSize, FVector2f(0.f, 1.f) }, { -1, FVector2f(-1.f, 0.f) }, { -GridSize, FVector2f(0.f, -1.f) } };
+	for (int32 Index = Active.Num() - 1; Index >= 0; --Index)
+	{
+		const int32 Cell = Active[Index];
+		const float Strength = GetFlame(Cell);
+		const FVector2f Center = CellCenter(Cell);
+		if (Strength <= 0.f || FVector2f::DistSquared(Center, Near) > Reach * Reach) { continue; }
+		// Fast tilfeldighet per rute, saa ingenting hopper.
+		FRandomStream Fixed(Cell * 7919 + 13);
+		bool bFront = false;
+		for (int32 Side = 0; Side < 4; ++Side)
+		{
+			// Ruten brenner, og da er den aldri i ytterste rad.
+			if (!IsFresh(Cell + Sides[Side].Offset)) { continue; }
+			bFront = true;
+			const FVector2f Way = Sides[Side].Way;
+			const FVector2f Along(-Way.Y, Way.X);
+			for (int32 Spot = -1; Spot <= 1; ++Spot)
+			{
+				if (Out.Num() >= Most) { return; }
+				// Hjoernene trekkes inn, ellers synes rutene.
+				const bool bCorner = Spot != 0 && IsFresh(Cell + Sides[(Side + (Spot > 0 ? 1 : 3)) % 4].Offset);
+				const float Push = 0.44f * CellSize - (bCorner ? 0.2f * CellSize : 0.f) + Fixed.FRandRange(-12.f, 12.f);
+				FMeadowFlame& Flame = Out.AddDefaulted_GetRef();
+				Flame.Place = Center + Way * Push + Along * (Spot * 0.32f * CellSize + Fixed.FRandRange(-10.f, 10.f));
+				Flame.Out = Way;
+				Flame.Strength = Strength;
+				Flame.Seed = Cell * 13 + Side * 3 + Spot + 1;
+				Flame.bSmall = Flame.Seed % 3 != 0;
+			}
+		}
+		// Inne i ilden staar bare en og annen liten, saa man ser at det fortsatt er varmt der.
+		if (bFront || Fixed.FRand() > 0.35f) { continue; }
+		if (Out.Num() >= Most) { return; }
+		FMeadowFlame& Flame = Out.AddDefaulted_GetRef();
+		Flame.Place = Center + FVector2f(Fixed.FRandRange(-30.f, 30.f), Fixed.FRandRange(-30.f, 30.f));
+		Flame.Strength = 0.6f * Strength;
+		Flame.Seed = Cell * 13 + 12;
+		Flame.bSmall = true;
+	}
 }
 
 bool FMeadowSim::Light(int32 Cell, int32 Heat, int32 Limit, float Delay)

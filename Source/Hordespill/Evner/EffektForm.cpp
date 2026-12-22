@@ -2,6 +2,7 @@
 
 #include "../AbilitySim.h"
 #include "../ElementEffects.h"
+#include "../Meadow/MeadowSim.h"
 #include "EffektMesh.h"
 #include "Math/RandomStream.h"
 
@@ -621,5 +622,31 @@ void EffektForm::DrawBurst(FEffektMesh& Mesh, EHordeEffect Effect, const FVector
 	case EHordeEffect::Rooted: EffektFormPriv::DrawBloomBurst(Mesh, Middle, Radius, Rise, Fall, Age); break;
 	case EHordeEffect::Resonance: EffektFormPriv::DrawSoundBurst(Mesh, Middle, Radius, Rise, Fall, Age, Clock); break;
 	default: EffektFormPriv::DrawFireBurst(Mesh, Middle, Radius, Rise, Fall, Age, Clock); break;
+	}
+}
+
+void EffektForm::DrawFront(FEffektMesh& Mesh, const TArray<FMeadowFlame>& Flames, float Clock)
+{
+	using namespace EffektFormPriv;
+	// Samme retning som vinden i gresset.
+	const FVector Wind(0.8, 0.6, 0.0);
+	for (const FMeadowFlame& Each : Flames)
+	{
+		FRandomStream Random(Each.Seed * 7919 + 13);
+		FFlame Flame;
+		// Litt ned i gresset, saa stilkene dekker foten.
+		Flame.Foot = FVector(Each.Place.X, Each.Place.Y, 0.0) + Up(0.6 * Ground);
+		Flame.HalfWide = (Each.bSmall ? 17.0 : 25.0) * Mix(0.55, 1.0, Each.Strength);
+		Flame.Tall = (Each.bSmall ? Random.FRandRange(52.f, 84.f) : Random.FRandRange(104.f, 136.f)) * Each.Strength;
+		Flame.Lean = FVector(Each.Out.X, Each.Out.Y, 0.0) * 0.22 + Wind * 0.16;
+		Flame.Sway = Random.FRandRange(0.5f, 1.f) * (Each.Seed % 2 ? 1.0 : -1.0);
+		Flame.Phase = Random.FRandRange(0.f, UE_TWO_PI);
+		Flame.bSmall = Each.bSmall;
+		DrawFlame(Mesh, Flame, Clock);
+		if (Each.Seed % 5) { continue; }
+		// Gnisten stiger og starter paa nytt.
+		const double Lift = FMath::Fmod(Clock * 0.9 + Random.FRand(), 1.0);
+		const double Size = Each.Strength * (1.0 - Lift);
+		DrawSpark(Mesh, Flame.Foot + (Flame.Lean + Wind * Lift) * (Flame.Tall * 0.8) + Up(Flame.Tall * (0.9 + 0.8 * Lift)), (Wind * 0.5 + Up(0.8)) * (26.0 * Size), 5.0 * Size);
 	}
 }
