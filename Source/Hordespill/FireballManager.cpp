@@ -130,12 +130,13 @@ void AFireballManager::Tick(float DeltaSeconds)
 	const bool bFighting = Ildri && Horde && Ildri->IsAlive() && !GameMode->IsRunOver();
 	if (!bFighting) { Sim.FadeOutBalls(); }
 
-	const FFireballStepResult Result = Sim.Step(DeltaSeconds, [Horde](const FVector& Start, const FVector& End)
+	const EHordeEffect Effect = Ildri ? EffectFor(Ildri->GetElement()) : EHordeEffect::None;
+	const FFireballStepResult Result = Sim.Step(DeltaSeconds, [Horde, Effect](const FVector& Start, const FVector& End)
 	{
 		FFireballHit Out;
 		if (Horde)
 		{
-			const FHordeHit Hit = Horde->HitAlongSegment(Start, End, Hordespill::FireballRadius, Hordespill::FireballDamage, FireballLook::Knockback, EHordeEffect::Burning);
+			const FHordeHit Hit = Horde->HitAlongSegment(Start, End, Hordespill::FireballRadius, Hordespill::FireballDamage, FireballLook::Knockback, Effect);
 			Out.bHit = Hit.bHit;
 			Out.bKilled = Hit.bKilled;
 			Out.Location = Hit.Location;

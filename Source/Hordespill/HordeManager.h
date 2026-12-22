@@ -5,6 +5,7 @@
 #include "HordeSim.h"
 #include "HordeManager.generated.h"
 
+class AEffectManager;
 class UInstancedStaticMeshComponent;
 
 struct FHordeHit
@@ -36,14 +37,19 @@ public:
 	/** For ytelsestest: hold bestanden paa Count (etterfyll straks). -1 = vanlig, voksende horde. */
 	void SetFixedPopulation(int32 Count);
 
+	/** Effekter og blomster paa slagfeltet. */
+	AEffectManager* GetEffects() const { return Effects; }
+
 	virtual void Tick(float DeltaSeconds) override;
 
 protected:
 	virtual void BeginPlay() override;
 
 private:
-	/** Slipper EXP for alle drap siden sist, uansett aarsak. */
+	/** Slipper EXP og planter blomster for alle drap siden sist, uansett aarsak. */
 	void HandleDeaths();
+	/** Effekten et treff skal gi, eller den som er tvunget fram med -HordeEffekt. */
+	EHordeEffect PickEffect(EHordeEffect Effect) const { return ForcedEffect == EHordeEffect::None ? Effect : ForcedEffect; }
 	/** Alle instansene av en kroppsdel. Fast antall per tegneplass. */
 	struct FPart
 	{
@@ -70,6 +76,9 @@ private:
 	void Draw();
 	void WriteSlot(int32 Slot, const FPose& Pose);
 	void SetFlash(int32 Slot, float Flash);
+	/** Farger kroppen etter effektene, saa de synes ogsaa langt unna. */
+	void SetTint(int32 Slot, const FHordeEffects& On);
+	static FLinearColor BodyColor(int32 Slot);
 
 	static constexpr int32 NumParts = 3;
 
@@ -77,12 +86,18 @@ private:
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Horns;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Eyes;
 
+	UPROPERTY() TObjectPtr<AEffectManager> Effects;
+	EHordeEffect ForcedEffect = EHordeEffect::None;
+	bool bEffectOnAll = false;
+
 	FPart Parts[NumParts];
 	/** Synlig forrige rute / denne ruten, per tegneplass. */
 	TArray<uint8> WasVisible;
 	TArray<uint8> IsVisible;
 	/** Sist opplastede treffblink per plass, saa custom data bare sendes ved endring. */
 	TArray<uint8> SentFlash;
+	/** Sist opplastede effektfarge per plass. */
+	TArray<uint8> SentTint;
 	int32 LastUsedSlots = 0;
 
 	FHordeSim Sim;

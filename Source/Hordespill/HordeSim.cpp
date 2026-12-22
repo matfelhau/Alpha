@@ -45,7 +45,7 @@ void FHordeSim::Reset(int32 Seed)
 	Radii.Reset();
 	States.Reset();
 	Effects.Reset();
-	Waves.Reset();
+	StruckWaves.Reset();
 	PendingWaves.Reset();
 	Dying.Reset();
 	Deaths.Reset();
@@ -495,7 +495,7 @@ void FHordeSim::StepEffects(float H, bool bDamage)
 				SimSplitLength(Positions[Index] - Wave.Position, States[Index].Facing * -1.f, Direction);
 				Hurt(Index, Direction, WaveDamage * Wave.Strength, WaveKnockback * Wave.Strength, EHordeEffect::None);
 			});
-			Waves.Add(Wave);
+			StruckWaves.Add(Wave);
 		}
 	}
 	PendingWaves.Reset();
