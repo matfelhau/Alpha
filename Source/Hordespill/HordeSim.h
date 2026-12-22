@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "CrushedRules.h"
 #include "ElementEffects.h"
+#include "Fiender/DangerSim.h"
 #include "Fiender/EnemyKinds.h"
 #include "HordespillTypes.h"
 #include "ReactionRules.h"
@@ -29,6 +30,8 @@ struct FHordeEnemyState
 	float HurtScale = 1.f;
 	/** Livet den startet med. */
 	float MaxHealth = 0.f;
+	/** Skaden i det siste treffet. Brann teller ikke. */
+	float LastHit = 0.f;
 	/** Et grunnangrep har truffet den foer. */
 	bool bHitBefore = false;
 
@@ -66,6 +69,8 @@ struct FHordeDeath
 	EHordeKind Kind = EHordeKind::Gloamling;
 	/** Var magnetisert, og etterlater skrap. */
 	bool bScrap = false;
+	/** Skaden i det siste treffet den tok. */
+	float LastHit = 0.f;
 };
 
 struct FHordeSimHit
@@ -201,8 +206,11 @@ public:
 	const TArray<FHordeHitMark>& GetMarks() const { return Marks; }
 	void ClearMarks() { Marks.Reset(); }
 	void SetMarking(bool bWanted) { bMarking = bWanted; }
+	/** Danger Level. Livet gjelder dem som kommer inn etter dette, skaden gjelder alle. Bossene er unntatt. Reset setter vanlig styrke. */
+	void SetStrength(const FHordeStrength& Wanted) { Strength = Wanted; }
+	const FHordeStrength& GetStrength() const { return Strength; }
 	/** Hvor sterke effektene er denne runden: brannskade, skaden fra sjokkboelger og hvor lenge roettene holder. Reset setter 1. */
-	void SetEffectStrength(float Strength) { EffectStrength = FMath::Max(0.f, Strength); }
+	void SetEffectStrength(float Wanted) { EffectStrength = FMath::Max(0.f, Wanted); }
 	float GetEffectStrength() const { return EffectStrength; }
 	/** Gjelder til det settes paa nytt. Reset endrer det ikke. */
 	void SetHitBonus(const FHordeHitBonus& Bonus) { HitBonus = Bonus; }
@@ -227,7 +235,9 @@ public:
 	const FVector2f& GetPosition(int32 Index) const { return Positions[Index]; }
 	const FVector2f& GetVelocity(int32 Index) const { return Velocities[Index]; }
 	float GetRadius(int32 Index) const { return Radii[Index]; }
-	float GetTouchDamage(int32 Index) const { return EnemyKinds::Get(States[Index].Kind).TouchDamage * States[Index].TouchScale; }
+	float GetTouchDamage(int32 Index) const { return EnemyKinds::Get(States[Index].Kind).TouchDamage * States[Index].TouchScale * GetDamageScale(States[Index].Kind); }
+	/** Det skaden fra denne typen ganges med. */
+	float GetDamageScale(EHordeKind Kind) const { return EnemyKinds::IsBoss(Kind) ? 1.f : Strength.Damage; }
 	const FHordeEnemyState& GetState(int32 Index) const { return States[Index]; }
 	const FHordeEffects& GetEffects(int32 Index) const { return Effects[Index]; }
 	const TArray<FHordeDying>& GetDying() const { return Dying; }
@@ -310,6 +320,7 @@ private:
 
 	FRandomStream Random;
 	float EffectStrength = 1.f;
+	FHordeStrength Strength;
 	FHordeHitBonus HitBonus;
 	float RootedDamage = 1.f;
 	EHordeEffect SecondEffect = EHordeEffect::None;

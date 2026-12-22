@@ -38,8 +38,8 @@ public:
 
 	/** Kortene runden skal starte med. */
 	const TArray<EHordeUpgrade>& BeginRun();
-	/** Gir Starlight for runden og bruker opp det den startet med. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
-	void EndRun(float Seconds);
+	/** Factor er det Danger Level ganger premien med. Gir Starlight for runden og bruker opp det den startet med. Kan det ikke lagres naa, beholdes det og lagres sammen med neste endring. */
+	void EndRun(float Seconds, float Factor = 1.f);
 	/** Starlight fra den siste runden. */
 	int32 GetLastReward() const { return LastReward; }
 

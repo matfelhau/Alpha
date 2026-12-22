@@ -85,9 +85,9 @@ void URundeLagSystem::Tick(float DeltaSeconds)
 
 	const AMenyActor* Menu = GameMode->GetMenu();
 	const ABossManager* Bosses = GameMode->GetHorde() ? GameMode->GetHorde()->GetBosses() : nullptr;
-	const bool bHidden = (Menu && Menu->IsHidingMeters()) || GameMode->IsRunOver() || (Bosses && Bosses->GetMoments().IsArriving());
+	const bool bHidden = (Menu && Menu->IsHidingMeters()) || GameMode->IsRunOver() || (Bosses && Bosses->GetMoments().IsTakingOver());
 	// Ankomsten fyller hele skjermen. Replikken til bossen kommer rett etterpaa.
-	View->Quiet = Bosses ? 1.f - Bosses->GetMoments().GetArrival() : 1.f;
+	View->Quiet = Bosses ? 1.f - Bosses->GetMoments().GetTakeover() : 1.f;
 	const float RunTime = GameMode->GetRunTime();
 	const float Passed = RunTime - LastRunTime;
 	if (Passed < 0.f) { StartRun(); }

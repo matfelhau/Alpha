@@ -110,9 +110,9 @@ const TArray<EHordeUpgrade>& UHordeProgress::BeginRun()
 	return RunBoons;
 }
 
-void UHordeProgress::EndRun(float Seconds)
+void UHordeProgress::EndRun(float Seconds, float Factor)
 {
-	LastReward = FWallet::GetReward(Seconds);
+	LastReward = FWallet::GetReward(Seconds * Factor);
 	Progress.Wallet.Earn(LastReward);
 	if (LastReward > 0) { Progress.Summons.Welcome(); }
 	const bool bSpend = Seconds >= ShopRules::BoonSeconds && RunBoons.Num() > 0;

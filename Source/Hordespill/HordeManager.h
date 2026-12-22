@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Fiender/DangerSim.h"
 #include "Fiender/EnemyShotSim.h"
 #include "Fiender/MonsterLook.h"
 #include "Fiender/MonsterSim.h"
@@ -90,6 +91,10 @@ public:
 	const TArray<FSkadetall>& GetNumbers() const { return Numbers.GetNumbers(); }
 	/** Skaden per sekund paa Training Ground. */
 	float GetDamagePerSecond() const { return Training.GetDamagePerSecond(); }
+	/** Hvor farlig horden er naa. */
+	const FDangerSim& GetDanger() const { return Danger; }
+	/** Nivaaet neste runde starter paa, 1 til 5, og om det stiger underveis. Til vanskeligere runder. Gjelder til det settes paa nytt. */
+	void SetDangerStart(int32 Level, bool bClimbs = true) { Danger.SetStart(Level, bClimbs); }
 	ABossManager* GetBosses() const { return Bosses; }
 	AChestManager* GetChests() const { return Chests; }
 	/** Om det er noen av typen ute naa. Alltid nei i maalinger med fast bestand. */
@@ -197,6 +202,7 @@ private:
 	FSkadetallListe Numbers;
 	FMonsterSim Brain;
 	FPatternSim Patterns;
+	FDangerSim Danger;
 	FTrainingSim Training;
 	FEnemyShotSim Shots;
 	FScrapSim Scrap;
