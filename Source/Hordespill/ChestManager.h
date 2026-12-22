@@ -19,6 +19,8 @@ public:
 
 	void ResetForRun();
 	void Drop(const FVector2f& Position, EHordeKind Boss) { Sim.Drop(Position, Boss); }
+	/** Kistene som ligger igjen paa banen. */
+	const TArray<FHordeChest>& GetChests() const { return Sim.GetChests(); }
 	/** bCanOpen er sant mens runden er i gang. */
 	void Update(float DeltaSeconds, const FVector2f& Player, bool bCanOpen, const AHordeGameMode& GameMode);
 
