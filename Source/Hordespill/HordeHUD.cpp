@@ -306,7 +306,11 @@ void AHordeHUD::DrawLevelUp(const AHordeGameMode& GameMode)
 	const APickupManager* Pickups = GameMode.GetPickups();
 	if (!Pickups) { return; }
 	const float Since = Pickups->GetTimeSinceLevelUp();
-	const float Shout = FMath::Clamp((1.6f - Since) / 0.4f, 0.f, 1.f);
+	const AHordeManager* Horde = GameMode.GetHorde();
+	const ABossManager* Bosses = Horde ? Horde->GetBosses() : nullptr;
+	// Ankomsten til en boss fyller hele skjermen.
+	const float Quiet = Bosses ? 1.f - Bosses->GetMoments().GetArrival() : 1.f;
+	const float Shout = FMath::Clamp((1.6f - Since) / 0.4f, 0.f, 1.f) * Quiet;
 	if (Shout <= 0.f) { return; }
 	const float Pop = 1.f + 0.35f * FMath::Exp(-Since * 9.f);
 	// Lavere og mindre under en bosskamp, saa den ikke dekker bossen og navnet paa angrepet.
@@ -322,6 +326,10 @@ void AHordeHUD::DrawWarning(const AHordeGameMode& GameMode)
 	FString Warning;
 	const float Strength = Bosses ? Bosses->GetAnnouncement(Warning) : 0.f;
 	if (Strength <= 0.f) { return; }
+	// Varselet gjelder til bossen er her. Da tar ankomsten over.
+	FString BossName;
+	float BossHealth = 0.f;
+	if (Bosses->GetBossBar(BossName, BossHealth) || Bosses->GetMoments().IsArriving()) { return; }
 	const float Pulse = 0.85f + 0.15f * FMath::Sin(static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds(), 1000.0)) * 7.f);
 	const float Y = ScreenH * 0.21f;
 	PutText(Warning, ScreenW * 0.5f, Y, 46.f, Tinted(Hordespill::Orange, Strength * Pulse), true, true);
