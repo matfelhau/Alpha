@@ -69,6 +69,8 @@ private:
 	void OnQuitPressed();
 	/** Q og E. Se AAbilityManager. */
 	void OnAbilityPressed(int32 Slot);
+	/** F og C. Se ATeamManager. */
+	void OnHelperPressed(int32 Helper);
 	void TryRestartAfterDeath();
 
 	FVector ReadMoveInput() const;
@@ -98,6 +100,7 @@ private:
 	UPROPERTY() TObjectPtr<UInputAction> ConfirmAction;
 	UPROPERTY() TObjectPtr<UInputAction> QuitAction;
 	UPROPERTY() TArray<TObjectPtr<UInputAction>> AbilityActions;
+	UPROPERTY() TArray<TObjectPtr<UInputAction>> HelperActions;
 
 	/** Null hvis mannequinen mangler; da brukes den enkle figuren under. */
 	UPROPERTY() TObjectPtr<UIldriFigure> Figure;

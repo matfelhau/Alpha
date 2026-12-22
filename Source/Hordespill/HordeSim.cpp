@@ -544,7 +544,7 @@ bool FHordeSim::HasEffect(int32 Index, EHordeEffect Effect) const
 	return false;
 }
 
-int32 FHordeSim::HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect)
+int32 FHordeSim::HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect, EHordeDamage Source)
 {
 	int32 Hits = 0;
 	const FVector2f Along = End - Start;
@@ -560,12 +560,12 @@ int32 FHordeSim::HitTrail(const FVector2f& Start, const FVector2f& End, float Ra
 		if (FVector2f::DistSquared(Positions[Index], Start + Along * Time) > Reach * Reach) { return; }
 		Guard += Interval;
 		++Hits;
-		Hurt(Index, FVector2f(0.f, 0.f), Damage, 0.f, Effect, EHordeDamage::Trail);
+		Hurt(Index, FVector2f(0.f, 0.f), Damage, 0.f, Effect, Source);
 	});
 	return Hits;
 }
 
-int32 FHordeSim::HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect)
+int32 FHordeSim::HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect, EHordeDamage Source)
 {
 	int32 Hits = 0;
 	ForEachInCircle(Center, Radius, [&](int32 Index)
@@ -573,7 +573,7 @@ int32 FHordeSim::HitBurst(const FVector2f& Center, float Radius, float Damage, f
 		FVector2f Direction;
 		SimSplitLength(Positions[Index] - Center, States[Index].Facing * -1.f, Direction);
 		++Hits;
-		Hurt(Index, Direction, Damage + (HasEffect(Index, Effect) ? Bonus : 0.f), Knockback, Effect, EHordeDamage::Burst);
+		Hurt(Index, Direction, Damage + (HasEffect(Index, Effect) ? Bonus : 0.f), Knockback, Effect, Source);
 	});
 	return Hits;
 }

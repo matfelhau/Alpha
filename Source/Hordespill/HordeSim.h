@@ -80,6 +80,9 @@ enum class EHordeDamage : uint8
 	Burst,
 	/** Brann og sjokkboelger. */
 	Effect,
+	/** Hver sin hjelper i Team of Three. */
+	AssistOne,
+	AssistTwo,
 	/** Resten, f.eks. horden som blir trampet ned av en boss. */
 	Other,
 	Count
@@ -132,9 +135,9 @@ public:
 	/** Som over, men bare det Reaches slipper gjennom, for sveip og andre former. */
 	void HitInCircle(const FVector2f& Center, float Radius, float Damage, float Knockback, EHordeEffect Effect, TBitArray<>& Struck, FReaches Reaches, TFunctionRef<void(const FHordeSimHit&)> OnHit, EHordeDamage Source = EHordeDamage::Basic);
 	/** Skader alle som beroerer strekket, hver fiende hoeyst en gang per Interval, ogsaa naar flere strekk overlapper. Ingen dytt. Gir antall treff. */
-	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect);
+	int32 HitTrail(const FVector2f& Start, const FVector2f& End, float Radius, float Damage, float Interval, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Trail);
 	/** En puls: alle innenfor faar skade og dytt, og Bonus i tillegg hvis de alt har effekten. Gir antall treff. */
-	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect);
+	int32 HitBurst(const FVector2f& Center, float Radius, float Damage, float Bonus, float Knockback, EHordeEffect Effect, EHordeDamage Source = EHordeDamage::Burst);
 	bool HasEffect(int32 Index, EHordeEffect Effect) const;
 	/** Den som gjoer mest skade av de levende som beroerer spilleren, og naermest ved likt. Ellers INDEX_NONE. */
 	int32 FindTouching(const FVector2f& PlayerPosition) const;

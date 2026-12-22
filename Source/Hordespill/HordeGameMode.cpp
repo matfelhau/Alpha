@@ -7,6 +7,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Evner/GardenManager.h"
+#include "Evner/TeamManager.h"
 #include "FireballManager.h"
 #include "GameText.h"
 #include "HordeHUD.h"
@@ -51,6 +52,7 @@ TArray<AActor*> AHordeGameMode::GetRunActors() const
 	Actors.Add(Slashes.Get());
 	Actors.Add(Abilities.Get());
 	Actors.Add(Garden.Get());
+	Actors.Add(Team.Get());
 	Actors.Add(Pickups.Get());
 	return Actors;
 }
@@ -68,6 +70,7 @@ void AHordeGameMode::StartPlay()
 	Slashes = World->SpawnActor<ASlashManager>();
 	Abilities = World->SpawnActor<AAbilityManager>();
 	Garden = World->SpawnActor<AGardenManager>();
+	Team = World->SpawnActor<ATeamManager>();
 	Pickups = World->SpawnActor<APickupManager>();
 	Super::StartPlay();
 	if (AMenyActor::IsWanted()) { Menu = World->SpawnActor<AMenyActor>(); }
@@ -180,6 +183,7 @@ void AHordeGameMode::RestartRun()
 	Slashes->ResetForRun();
 	Abilities->ResetForRun();
 	Garden->ResetForRun();
+	Team->ResetForRun();
 	Beat.Reset();
 	Pickups->ResetForRun();
 	if (AIldriPawn* Ildri = GetIldri()) { Ildri->ResetForRun(); }

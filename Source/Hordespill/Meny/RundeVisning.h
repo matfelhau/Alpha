@@ -16,6 +16,9 @@ struct FRundeEvne
 	FString Badge;
 	/** Paa vei mot slaget, 0..1, der 1 er naa. Under null for evner uten takt. */
 	float Pulse = -1.f;
+	/** Navnet paa hjelperen evnen tilhoerer, og elementet hennes. Tom for spillerens egne. */
+	FString Helper;
+	EHordeElement HelperElement = EHordeElement::Fire;
 
 	bool IsReady() const { return Left <= 0.f; }
 	/** Hvor mye av ventetiden som er gaatt, 0..1. */

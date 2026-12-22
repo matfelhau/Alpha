@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Evner/TeamSim.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "UObject/Object.h"
 #include "HordeRoster.generated.h"
@@ -246,6 +247,15 @@ public:
 	bool SetElement(FName CharacterId, EHordeElement Element);
 	FOnHordeElementChanged OnElementChanged;
 
+	/** Hjelperne i neste runde, hoeyst TeamRules::NumHelpers. Den valgte figuren er aldri med. */
+	TArray<FName> GetHelpers() const;
+	/** Figuren kan spilles, har en evne aa hjelpe med, og er ikke den valgte. */
+	bool CanHelp(FName Id) const;
+	/** Legger til eller tar bort. false naar hun ikke kan hjelpe, eller laget er fullt. Gjelder fra neste runde. */
+	bool ToggleHelper(FName Id);
+	/** Ogsaa naar en annen figur velges, for da kan laget se annerledes ut. */
+	FSimpleMulticastDelegate OnHelpersChanged;
+
 private:
 	friend struct FRosterTestAccess;
 	const UHordeRoster& GetRoster() const { return TestRoster ? *TestRoster : UHordeRoster::Get(); }
@@ -256,4 +266,5 @@ private:
 	/** Bare det som er byttet. */
 	TMap<FName, FName> Equipped;
 	TMap<FName, EHordeElement> ChosenElements;
+	FTeamPick Team;
 };
