@@ -89,6 +89,29 @@ FGoalFacts UHomeKeeper::GetFacts() const
 	return Facts;
 }
 
+FSecretFacts UHomeKeeper::GetSecretFacts() const
+{
+	FSecretFacts Facts;
+	const UHordeProgress* Progress = UGameInstance::GetSubsystem<UHordeProgress>(GetGameInstance());
+	if (!Progress) { return Facts; }
+	const FStatBook& Stats = Progress->GetStats();
+	Facts.StillSeconds = Stats.GetPeak(ERunPeak::StillSeconds).Value;
+	Facts.UnhurtSeconds = Stats.GetPeak(ERunPeak::UnhurtSeconds).Value;
+	Facts.LowestHealth = Stats.GetPeak(ERunPeak::LowestHealth).Value;
+	Facts.ShortestRun = Stats.GetPeak(ERunPeak::ShortestRun).Value;
+	Facts.Distance = Stats.GetPeak(ERunPeak::Distance).Value;
+	Facts.MostAlive = Stats.GetPeak(ERunPeak::MostAlive).Value;
+	Facts.MinuteKills = Stats.GetPeak(ERunPeak::MinuteKills).Value;
+	Facts.Bells = Progress->GetRecords().GetEnemy(EHordeKind::Bellwether).Kills;
+	return Facts;
+}
+
+bool UHomeKeeper::Reward(int32 Starlight)
+{
+	UHordeProgress* Progress = UGameInstance::GetSubsystem<UHordeProgress>(GetGameInstance());
+	return Progress && Progress->Grant(Starlight);
+}
+
 bool UHomeKeeper::Claim(FName Goal)
 {
 	UHordeProgress* Progress = UGameInstance::GetSubsystem<UHordeProgress>(GetGameInstance());
@@ -118,6 +141,11 @@ void UHomeKeeper::RefreshNews()
 	{
 		if (Status.State == EGoalState::Ready) { Items.Add({ News::Milestones, FName(FString(TEXT("goal.")) + Status.Goal->Id) }); }
 	}
+	const FSecretFacts Found = GetSecretFacts();
+	for (const FSecretGoal& Secret : SecretGoals::GetAll())
+	{
+		if (SecretGoals::IsFound(Secret, Found)) { Items.Add({ News::Secrets, FName(FString(TEXT("secret.")) + Secret.Id) }); }
+	}
 	for (const FMenySide& Page : TMeldt<FMenySide>::All())
 	{
 		if (Page.In.Contains(EMenyside::Main)) { Items.Add({ Page.Id, FName(TEXT("page.") + Page.Id.ToString()) }); }
@@ -133,7 +161,9 @@ void UHomeKeeper::RefreshNews()
 
 FString UHomeKeeper::GetNews(FName Place) const
 {
-	return HomeText::GetNews(Place, News::Count(Data.Home, Items, Place));
+	const int32 Count = News::Count(Data.Home, Items, Place);
+	if (Place == News::Milestones && Count == 0) { return GetNews(News::Secrets); }
+	return HomeText::GetNews(Place, Count);
 }
 
 void UHomeKeeper::MarkSeen(FName Place)

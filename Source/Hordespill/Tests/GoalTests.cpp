@@ -1,7 +1,10 @@
 #include "../Goals/GoalSim.h"
 #include "../Goals/GoalText.h"
 #include "../Goals/NextGoal.h"
+#include "../Fiender/PatternSim.h"
+#include "../Goals/RunQuest.h"
 #include "../Goals/SGoalSide.h"
+#include "../Goals/SecretGoal.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -232,6 +235,142 @@ bool FGoalTextTest::RunTest(const FString&)
 	TestTrue(TEXT("Fiende i en runde"), GoalText::GetName(Get(TEXT("SkitterHunt"))) == FString(TEXT("Defeat 40 Skitters in one run")));
 	TestTrue(TEXT("Klokke"), GoalText::GetCount(Get(TEXT("Time3")), 848) == FString(TEXT("14:08 / 15:00")));
 	TestTrue(TEXT("Aldri mer enn maalet"), GoalText::GetCount(Get(TEXT("Flowers2")), 7000) == FString(TEXT("5,000 / 5,000")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGoalWishTest, "Hordespill.Maal.Oensker", GoalTest::Flags)
+bool FGoalWishTest::RunTest(const FString&)
+{
+	FGoal Wish;
+	Wish.Id = TEXT("TestWish");
+	Wish.Measure = EGoalMeasure::Flowers;
+	Wish.Target = 50;
+	Wish.From = TEXT("juniper");
+	FGoalFacts Facts;
+	Facts.Flowers = 700;
+	FGoalBook Book;
+	TestTrue(TEXT("Ikke begynt foer det er tatt imot"), GoalRules::GetStatus(Wish, Facts, Book).Value == 0 && GoalRules::GetStatus(Wish, Facts, Book).State == EGoalState::Open);
+	TestTrue(TEXT("Tatt imot en gang"), GoalRules::Accept(Wish, Facts, Book) && !GoalRules::Accept(Wish, Facts, Book));
+	Facts.Flowers = 730;
+	TestEqual(TEXT("Teller bare det nye"), GoalRules::GetStatus(Wish, Facts, Book).Value, 30);
+	Facts.Flowers = 750;
+	TestTrue(TEXT("Klart"), GoalRules::GetStatus(Wish, Facts, Book).State == EGoalState::Ready);
+
+	Wish.Measure = EGoalMeasure::KindInRun;
+	Wish.Id = TEXT("TestWish2");
+	TestFalse(TEXT("Et maal per runde kan ikke vaere et oenske"), GoalRules::Accept(Wish, Facts, Book));
+	TestFalse(TEXT("Milestones er ikke oensker"), GoalRules::Accept(GoalTest::Get(TEXT("Kills1")), Facts, Book));
+	for (const FGoal& Goal : GoalRules::GetGoals()) { TestFalse(TEXT("Oensker i tabellen teller over flere runder"), Goal.IsWish() && Goal.IsPerRun()); }
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRunQuestDrawTest, "Hordespill.Maal.OppdrageneTrekkes", GoalTest::Flags)
+bool FRunQuestDrawTest::RunTest(const FString&)
+{
+	int32 Best = 0;
+	for (int32 Group = 0; Group < FRunQuests::Num; ++Group)
+	{
+		int32 Most = 0;
+		TestTrue(TEXT("Nok aa velge i"), FRunQuests::GetGroup(Group).Num() >= 2);
+		for (const FRunQuest& Quest : FRunQuests::GetGroup(Group))
+		{
+			TestTrue(TEXT("Maal, beloenning og tekst"), Quest.Target > 0 && Quest.Starlight > 0 && !GoalText::GetName(Quest).IsEmpty());
+			TestTrue(TEXT("Ikke loest fra start"), FRunQuests::GetValue(Quest, FRunQuestFacts()) < Quest.Target);
+			Most = FMath::Max(Most, Quest.Starlight);
+		}
+		Best += Most;
+	}
+	TestTrue(TEXT("Alle tre gir mindre enn to minutter i en runde"), Best <= 40);
+
+	FRunQuests Quests;
+	TestFalse(TEXT("Ingenting foer runden"), Quests.IsStarted());
+	const FRunQuest* Before[FRunQuests::Num] = {};
+	bool bAllNew = true;
+	TArray<const FRunQuest*> Seen;
+	for (int32 Seed = 0; Seed < 60; ++Seed)
+	{
+		Quests.Start(Seed);
+		for (int32 Index = 0; Index < FRunQuests::Num; ++Index)
+		{
+			const FRunQuest* Quest = Quests.GetRow(Index).Quest;
+			bAllNew &= Quest && Quest != Before[Index];
+			Before[Index] = Quest;
+			Seen.AddUnique(Quest);
+		}
+	}
+	TestTrue(TEXT("Nye i hver runde"), bAllNew);
+	TestEqual(TEXT("Alle kan komme"), Seen.Num(), FRunQuests::GetGroup(0).Num() + FRunQuests::GetGroup(1).Num() + FRunQuests::GetGroup(2).Num());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRunQuestRewardTest, "Hordespill.Maal.OppdrageneGirStarlight", GoalTest::Flags)
+bool FRunQuestRewardTest::RunTest(const FString&)
+{
+	FRunQuests Quests;
+	Quests.Start(3);
+	int32 All = 0;
+	for (int32 Index = 0; Index < FRunQuests::Num; ++Index) { All += Quests.GetRow(Index).Quest->Starlight; }
+	FRunQuestFacts Facts;
+	TestEqual(TEXT("Ingenting i starten"), Quests.Update(0.1f, Facts), 0);
+	Facts.Seconds = 900.f;
+	Facts.Level = 30;
+	Facts.Unhurt = 200.f;
+	Facts.Rings = 2;
+	for (int32& Kills : Facts.KillsByKind) { Kills = 600; }
+	TestEqual(TEXT("Alle tre"), Quests.Update(0.1f, Facts), All);
+	Facts = FRunQuestFacts();
+	TestEqual(TEXT("Aldri to ganger"), Quests.Update(1.f, Facts), 0);
+	TestTrue(TEXT("Loest blir staaende"), Quests.GetRow(0).bDone && Quests.GetRow(0).DoneTime > 0.f && Quests.GetRow(0).GetProgress() == 1.f);
+	Quests.Start(4);
+	TestFalse(TEXT("En ny runde begynner paa nytt"), Quests.GetRow(0).bDone || Quests.GetRow(1).bDone || Quests.GetRow(2).bDone);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRunQuestWatchTest, "Hordespill.Maal.RingerOgSkade", GoalTest::Flags)
+bool FRunQuestWatchTest::RunTest(const FString&)
+{
+	const FVector2f Here(100.f, 0.f);
+	const FVector2f Outside(100.f + PatternTuning::Distance + 1.f, 0.f);
+	FRunQuestWatch Watch;
+	Watch.Update(0.f, Here, 100.f, false);
+	Watch.Update(30.f, Here, 100.f, false);
+	TestEqual(TEXT("Uten skade"), Watch.GetUnhurt(), 30.f);
+	Watch.Update(31.f, Here, 80.f, false);
+	Watch.Update(33.f, Here, 95.f, false);
+	TestEqual(TEXT("Teller fra siste skade, og mer liv er ikke skade"), Watch.GetUnhurt(), 2.f);
+
+	Watch.Update(40.f, Here, 95.f, true);
+	Watch.Update(41.f, Here, 95.f, true);
+	TestEqual(TEXT("Fortsatt inne"), Watch.GetRings(), 0);
+	Watch.Update(45.f, Outside, 95.f, false);
+	Watch.Update(46.f, Outside, 95.f, false);
+	TestEqual(TEXT("Ute, og talt en gang"), Watch.GetRings(), 1);
+	Watch.Update(100.f, Here, 95.f, true);
+	Watch.Update(101.f + FRunQuestWatch::RingSeconds, Outside, 95.f, false);
+	TestEqual(TEXT("For sent"), Watch.GetRings(), 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSecretGoalTest, "Hordespill.Maal.Hemmelige", GoalTest::Flags)
+bool FSecretGoalTest::RunTest(const FString&)
+{
+	FSecretFacts Facts;
+	TestEqual(TEXT("Ingen er funnet fra start"), SecretGoals::CountFound(Facts), 0);
+	TArray<FName> Ids;
+	for (const FSecretGoal& Secret : SecretGoals::GetAll())
+	{
+		TestFalse(TEXT("Egen id"), Ids.Contains(FName(Secret.Id)));
+		Ids.Add(FName(Secret.Id));
+		TestTrue(TEXT("Navn, hint og tekst"), *Secret.Name != 0 && *Secret.Hint != 0 && *Secret.Text != 0);
+	}
+	Facts.StillSeconds = 59.0;
+	Facts.LowestHealth = 12.0;
+	Facts.ShortestRun = 95.0;
+	TestEqual(TEXT("Nesten er ikke nok"), SecretGoals::CountFound(Facts), 0);
+	Facts.StillSeconds = 60.0;
+	Facts.LowestHealth = 4.0;
+	Facts.ShortestRun = 21.0;
+	TestEqual(TEXT("Lavest er best for to av dem"), SecretGoals::CountFound(Facts), 3);
 	return true;
 }
 

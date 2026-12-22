@@ -26,7 +26,7 @@ FBox2f FHudPlass::GetHome(EHudDel Part, const FVector2f& Screen)
 	case EHudDel::Map: return MakeBox(W - 322.f, 90.f, 284.f, 284.f);
 	case EHudDel::Streak: return MakeBox(W - 340.f, 384.f, 330.f, 330.f);
 	case EHudDel::Helpers: return MakeBox(W - 460.f, H - 312.f, 412.f, 234.f);
-	case EHudDel::Quest: return MakeBox(0.f, 250.f, 560.f, 150.f);
+	case EHudDel::Quest: return MakeBox(0.f, 250.f, 560.f, 462.f);
 	default: return MakeBox(44.f, H - 300.f, 556.f, 220.f);
 	}
 }

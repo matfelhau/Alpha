@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "../Goals/SecretGoal.h"
 #include "HomeStore.h"
 #include "News.h"
 #include "Subsystems/GameInstanceSubsystem.h"
@@ -23,6 +24,9 @@ public:
 
 	/** Alt som er oppnaadd til naa. */
 	FGoalFacts GetFacts() const;
+	FSecretFacts GetSecretFacts() const;
+	/** Starlight for et oppdrag i runden. false naar det ikke kunne lagres. */
+	bool Reward(int32 Starlight);
 	/** Krysser av maalet og legger Starlight i lommeboken. false uten aa endre noe hvis det ikke er klart, eller ikke kan lagres. */
 	bool Claim(FName Goal);
 	void TogglePin(FName Goal);
