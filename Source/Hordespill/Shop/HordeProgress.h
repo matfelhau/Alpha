@@ -23,7 +23,7 @@ public:
 	/** Det samme for statistikken. */
 	void OpenHistory(const FStatStore& InStore);
 
-	const FWallet& GetWallet() const { return Wallet; }
+	const FWallet& GetWallet() const { return Progress.Wallet; }
 	const FRecordBook& GetRecords() const { return History.Records; }
 	/** Den detaljerte statistikken: kortene, summene, rekordene per runde og de siste rundene. */
 	const FStatBook& GetStats() const { return History.Stats; }
@@ -36,6 +36,16 @@ public:
 	/** Gjelder foerst naar det er lagret. false uten aa endre noe hvis det ikke gaar. */
 	bool Buy(EShopItem Item);
 	bool Exchange(int32 Amount);
+	const FSummonBook& GetSummons() const { return Progress.Summons; }
+	FSummonSaving GetSaving() const;
+	/** Tom uten aa betale noe hvis det ikke gaar, eller ikke kan lagres. */
+	TArray<FSummonResult> Summon(ESummonBanner Banner, int32 Count);
+	bool SetSummonTarget(ESummonBanner Banner, FName Target);
+	bool BuyFourStar(FName Weapon);
+	bool Temper(FName Weapon);
+	const FTalentBook& GetTalents() const { return Progress.Talents; }
+	/** Betaler med Embers. Merkes fra neste runde. */
+	bool UpgradeTalent(FName Figure, int32 Talent);
 	/** Siste forsoek paa aa lagre gikk ikke. Spilleren skal faa vite det. */
 	bool HasSaveFailed() const { return bSaveFailed || bHistoryFailed; }
 
@@ -51,15 +61,15 @@ public:
 
 private:
 	/** Lagrer Next, og lar den gjelde bare hvis det gikk. */
-	bool Commit(const FWallet& Next);
-	bool Save(const FWallet& Next);
+	bool Commit(const FProgress& Next);
+	bool Save(const FProgress& Next);
 	/** Skriver hele historikken, saa et nytt forsoek aldri teller en runde to ganger. */
 	void SaveHistory();
 	/** Proever det som ikke lot seg lagre sist, en gang til. */
 	void Retry();
 
 	TOptional<FProgressStore> Store;
-	FWallet Wallet;
+	FProgress Progress;
 	/** Har sin egen fil, se UStatSaveGame. */
 	TOptional<FStatStore> HistoryStore;
 	FRunHistory History;

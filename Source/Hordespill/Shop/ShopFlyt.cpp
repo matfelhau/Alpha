@@ -4,7 +4,8 @@
 
 void FShopFlyt::MoveTab(int32 Step)
 {
-	if (Step != 0) { ShowTab(Tab == EShopTab::Supplies ? EShopTab::Moonglass : EShopTab::Supplies); }
+	constexpr int32 Count = static_cast<int32>(EShopTab::Moonglass) + 1;
+	if (Step != 0) { ShowTab(static_cast<EShopTab>((static_cast<int32>(Tab) + (Step > 0 ? 1 : -1) + Count) % Count)); }
 }
 
 void FShopFlyt::ShowTab(EShopTab NewTab)
@@ -12,18 +13,25 @@ void FShopFlyt::ShowTab(EShopTab NewTab)
 	if (Tab == NewTab) { return; }
 	Tab = NewTab;
 	Marked = 0;
+	Yaw = 0.f;
+}
+
+int32 FShopFlyt::GetCount() const
+{
+	return Tab == EShopTab::Supplies ? FWallet::GetItems().Num() : Tab == EShopTab::Weapons ? NumWeapons : 0;
 }
 
 void FShopFlyt::Move(int32 Step)
 {
-	const int32 Count = FWallet::GetItems().Num();
-	if (Step == 0 || Tab != EShopTab::Supplies) { return; }
-	Marked = (Marked + (Step > 0 ? 1 : -1) + Count) % Count;
+	const int32 Count = GetCount();
+	if (Step != 0 && Count > 0) { Mark((Marked + (Step > 0 ? 1 : -1) + Count) % Count); }
 }
 
 void FShopFlyt::Mark(int32 Index)
 {
-	if (Tab == EShopTab::Supplies && FWallet::GetItems().IsValidIndex(Index)) { Marked = Index; }
+	if (Index < 0 || Index >= GetCount() || Index == Marked) { return; }
+	Marked = Index;
+	Yaw = 0.f;
 }
 
 void FShopFlyt::MoveExchange(int32 Step, int32 Moonglass)

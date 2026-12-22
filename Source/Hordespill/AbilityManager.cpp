@@ -20,6 +20,8 @@
 #include "IldriPawn.h"
 #include "Meadow/MeadowManager.h"
 #include "Meny/RundeVisning.h"
+#include "Talents/RunTalents.h"
+#include "Talents/TalentEffects.h"
 #include "Upgrades/UpgradeSim.h"
 
 namespace AbilityLook
@@ -113,14 +115,52 @@ void AAbilityManager::ResetForRun()
 {
 	Trail.Reset();
 	Bursts.Reset();
+	Repeat.Reset();
 	for (float& Time : Pressed) { Time = 0.f; }
 	// Figuren kan vaere byttet, og velges foerst naar runden er i gang.
 	bSlotsReady = false;
 }
 
+void AAbilityManager::SetUpTalents()
+{
+	const UHordeSelection* Selection = UHordeSelection::Get(this);
+	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
+	if (!Selection || !GameMode) { return; }
+	auto LevelOf = [this](FName Ability) { return RunTalents::GetLevel(this, Ability); };
+	const TArray<FName>& Abilities = Selection->GetSelected().Abilities;
+	BasicLevel = Abilities.Num() > 0 ? LevelOf(Abilities[0]) : 1;
+
+	// Fra grunntallene hver gang, saa ingenting blir med fra forrige runde.
+	FTrailSettings Laying;
+	TalentEffects::ApplyTrail(Laying, LevelOf(AbilityLook::TrailName));
+	Trail.SetSettings(Laying);
+	Burst = FBurstSettings();
+	TalentEffects::ApplyBurst(Burst, LevelOf(AbilityLook::BurstName));
+	if (AChordManager* Chords = GameMode->GetChords())
+	{
+		FChordSettings Rings;
+		FDropSettings Beats;
+		TalentEffects::ApplyChord(Rings, LevelOf(TEXT("PowerChord")));
+		TalentEffects::ApplyEncore(Rings, LevelOf(AbilityLook::EncoreName));
+		TalentEffects::ApplyDrop(Beats, LevelOf(AbilityLook::DropName));
+		Chords->SetSettings(Rings, Beats);
+	}
+	FOvergrowthSettings Vines;
+	TalentEffects::ApplyOvergrowth(Vines, LevelOf(AbilityLook::OvergrowthName));
+	if (AGardenManager* Garden = GameMode->GetGarden())
+	{
+		FHarvestSettings Harvesting;
+		TalentEffects::ApplyHarvest(Harvesting, LevelOf(AbilityLook::HarvestName));
+		Garden->SetSettings(Vines, Harvesting);
+	}
+	if (AHordeManager* Horde = GameMode->GetHorde()) { Horde->GetSim().SetRootedDamage(Vines.RootedDamage); }
+}
+
 void AAbilityManager::SetUpSlots()
 {
 	bSlotsReady = true;
+	// Foerst, for ventetidene leses under.
+	SetUpTalents();
 	const UHordeSelection* Selection = UHordeSelection::Get(this);
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	const AChordManager* Chords = GameMode ? GameMode->GetChords() : nullptr;
@@ -141,7 +181,11 @@ void AAbilityManager::SetUpSlots()
 		if (Ability == AbilityLook::TrailName) { Slot.Cooldown.Length = Trail.GetSettings().Cooldown; }
 		else if (Ability == AbilityLook::BurstName) { Slot.Cooldown.Length = Burst.Cooldown; }
 		else if (Ability == AbilityLook::DropName && Chords) { Slot.Cooldown.Length = 0.f; }
-		else if (Ability == AbilityLook::EncoreName && Chords) { Slot.Cooldown.Length = Chords->GetSettings().EncoreCooldown; }
+		else if (Ability == AbilityLook::EncoreName && Chords)
+		{
+			Slot.Cooldown.Length = Chords->GetSettings().EncoreCooldown;
+			Slot.Cooldown.Uses = Chords->GetSettings().EncoreUses;
+		}
 		else if (Ability == AbilityLook::OvergrowthName && Garden) { Slot.Cooldown.Length = Garden->GetOvergrowth().Cooldown; }
 		else if (Ability == AbilityLook::HarvestName && Garden) { Slot.Cooldown.Length = Garden->GetHarvest().Cooldown; }
 		else if (Ability == AbilityLook::DashName && Blaze) { Slot.Cooldown.Length = Blaze->GetDash().Cooldown; }
@@ -183,7 +227,29 @@ void AAbilityManager::Tick(float DeltaSeconds)
 	const FUpgradeFactors& Factors = GameMode->GetFactors();
 	TrailScale = Factors.Area;
 	const bool bFighting = Ildri->IsAlive() && !GameMode->IsRunOver();
-	if (!bFighting) { Trail.End(); }
+	if (!bFighting)
+	{
+		Trail.End();
+		Repeat.Reset();
+	}
+	if (Repeat.IsSet())
+	{
+		Repeat->Left -= DeltaSeconds;
+		if (Repeat->Left <= 0.f)
+		{
+			const FBurstRepeat Again = Repeat.GetValue();
+			Repeat.Reset();
+			UseBurst(Again.Position, Again.Effect, *Ildri, *Horde, Factors, Again.Source, Again.Crit, true);
+		}
+	}
+	Trail.Follow(DeltaSeconds, [this, Horde](const FVector2f& From, FVector2f& OutEnemy)
+	{
+		FVector Place = FVector::ZeroVector;
+		FVector Velocity = FVector::ZeroVector;
+		if (!Horde->FindNearest(FVector(FVector2D(From), 0.0), Trail.GetSettings().FollowSight, Place, Velocity)) { return false; }
+		OutEnemy = FVector2f(FVector2D(Place));
+		return true;
+	});
 	Trail.Step(DeltaSeconds, FVector2f(FVector2D(Ildri->GetActorLocation())), [&](const FVector2f& Start, const FVector2f& End)
 	{
 		if (!bFighting) { return; }
@@ -273,8 +339,9 @@ void AAbilityManager::Use(FName Ability, AIldriPawn& Ildri, AHordeManager& Horde
 	else if (Ability == AbilityLook::FinalPageName) { GameMode->GetInk()->TurnPage(Position); }
 }
 
-void AAbilityManager::UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, float Crit)
+void AAbilityManager::UseBurst(const FVector2f& Position, EHordeEffect Effect, AIldriPawn& Ildri, AHordeManager& Horde, const FUpgradeFactors& Factors, EHordeDamage Source, float Crit, bool bAgain)
 {
+	if (!bAgain && Burst.RepeatDelay > 0.f) { Repeat = FBurstRepeat{ Position, Effect, Source, Burst.RepeatDelay, Crit }; }
 	const int32 Hits = Horde.HitBurst(Position, Burst.Radius * Factors.Area, Burst.Damage * Factors.Damage * Crit, Burst.Bonus * Factors.Damage * Crit, Burst.Knockback, Effect, Source);
 	const AHordeGameMode* GameMode = AHordeGameMode::Get(this);
 	if (AMeadowManager* Meadow = GameMode ? GameMode->GetMeadow() : nullptr) { Meadow->Strike(Position, Burst.Radius * Factors.Area, Effect, AMeadowManager::AbilityHeat); }
@@ -317,7 +384,7 @@ void AAbilityManager::ShowSlots(float Speed) const
 		Ability.Icon = Slot.Ability;
 		Ability.Key = Keys[Index];
 		Ability.Cooldown = Slot.Cooldown.Length / Pace;
-		Ability.Left = Slot.Cooldown.Left / Pace;
+		Ability.Left = Slot.Cooldown.GetWait() / Pace;
 		if (Slot.Ability == AbilityLook::DropName)
 		{
 			const FBeatClock& Beat = GameMode->GetBeat();
@@ -325,6 +392,7 @@ void AAbilityManager::ShowSlots(float Speed) const
 			if (Chain > 0) { Ability.Badge = GameText::Chain(Chain); }
 			Ability.Pulse = 1.f - Beat.GetTimeToNext() / Beat.GetBeatLength();
 		}
+		else if (Slot.Cooldown.Uses > 1) { Ability.Badge = FString::FromInt(Slot.Cooldown.GetUsesLeft()); }
 		else if (Slot.Ability == AbilityLook::HarvestName || Slot.Ability == AbilityLook::GoldenHourName) { Ability.Badge = FString::FromInt(GameMode->GetGarden()->GetFlowerCount()); }
 		// Kanten slaar mens ringen kan sluttes.
 		else if (Slot.Ability == AbilityLook::StillwaterName && GameMode->GetRain()->HasRing()) { Ability.Pulse = FMath::Frac(GameMode->GetRunTime() * 2.f); }
@@ -427,7 +495,7 @@ void AAbilityManager::DrawTrail()
 		const double Strength = FMath::Min(1.f, Point.Age / 0.12f) * FMath::Clamp((Settings.Life - Point.Age) / 0.6f, 0.f, 1.f);
 		const FVector Ground(Point.Position.X, Point.Position.Y, 0.0);
 		// Fast tilfeldig tall per sted, saa ingenting hopper naar de eldste punktene fjernes.
-		const double Seed = FMath::Frac(Point.Position.X * 0.0137f + Point.Position.Y * 0.0213f) * UE_DOUBLE_TWO_PI;
+		const double Seed = FMath::Frac(Point.Home.X * 0.0137f + Point.Home.Y * 0.0213f) * UE_DOUBLE_TWO_PI;
 		const double Width = Settings.Radius * TrailScale * 2.0 * (0.55 + 0.45 * Strength);
 		// Flat glo paa bakken viser hvor bredt sporet er.
 		Balls.Push(Ground + FVector(0.0, 0.0, 1.0), FVector(Width, Width, 7.0 * Strength), FQuat::Identity, Carpet, 0.5f);

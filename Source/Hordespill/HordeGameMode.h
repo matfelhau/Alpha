@@ -149,10 +149,10 @@ private:
 	bool bRunOver = false;
 	bool bEndedEarly = false;
 	bool bRewarded = false;
-	/** Runden som er i gang, er oevelse, og gir verken Starlight eller rekorder. */
-	bool bPractice = false;
 	FTrainingSetup Training;
 	bool bTraining = false;
+	/** Hva denne runden startet som. Menyen avslutter treningen foer runden nullstilles. */
+	bool bRunIsTraining = false;
 
 	TArray<int32> BenchCounts;
 	int32 BenchIndex = -1;
