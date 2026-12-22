@@ -22,6 +22,15 @@ FRundeLagListe FRundeLagListe::Make()
 	return Out;
 }
 
+FRundeLagListe FRundeLagListe::MakeSample(const UObject* World)
+{
+	FRundeLagListe Out = Make();
+	auto IsEmpty = [World](const FDel& Part) { return !Part.Layer->ShowSample(World); };
+	Out.Under.RemoveAll(IsEmpty);
+	Out.Over.RemoveAll(IsEmpty);
+	return Out;
+}
+
 void FRundeLagListe::Read(const FRundeLagKilde& Source) const
 {
 	for (const FDel& Part : Under) { Part.Layer->Read(Source); }

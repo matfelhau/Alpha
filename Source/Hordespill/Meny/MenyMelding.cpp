@@ -24,5 +24,19 @@ const FMenySide* MenyMelding::FindSide(EMenyside Side) { return FindPart<FMenySi
 const FMenySide* MenyMelding::FindSide(EMenyvalg Choice) { return FindPart<FMenySide>(static_cast<int32>(Choice)); }
 const FMenyFane* MenyMelding::FindTab(EMenyfane Tab) { return FindPart<FMenyFane>(static_cast<int32>(Tab)); }
 const FMenySide* MenyMelding::FindBeforeRun() { return TMeldt<FMenySide>::All().FindByPredicate([](const FMenySide& Page) { return Page.bBeforeRun; }); }
+FName MenyMelding::GetName(EMenyvalg Choice)
+{
+	if (const FMenySide* Page = FindSide(Choice)) { return Page->Id; }
+	switch (Choice)
+	{
+	case EMenyvalg::Play: return TEXT("play");
+	case EMenyvalg::Characters: return TEXT("characters");
+	case EMenyvalg::Settings: return TEXT("settings");
+	case EMenyvalg::Updates: return TEXT("updates");
+	case EMenyvalg::Quit: return TEXT("quit");
+	default: return NAME_None;
+	}
+}
+
 TOptional<EMenyside> MenyMelding::GetSide(FName Id) { return GetValue<FMenySide, EMenyside>(Id); }
 TOptional<EMenyfane> MenyMelding::GetTab(FName Id) { return GetValue<FMenyFane, EMenyfane>(Id); }

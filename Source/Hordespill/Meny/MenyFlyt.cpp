@@ -77,7 +77,7 @@ int32 FMenyFlyt::GetNumRows() const
 	switch (Side)
 	{
 	case EMenyside::Upgrade: return NumCards;
-	case EMenyside::Settings: return FMenyInnstillinger::NumRows;
+	case EMenyside::Settings: return FMenyInnstillinger::GetRows(SettingsTab).Num();
 	default: return GetChoices(Side).Num();
 	}
 }
@@ -117,7 +117,10 @@ EMenyhandling FMenyFlyt::Choose(EMenyvalg Choice)
 		return First ? Open(First->Id) : StartRun();
 	}
 	case EMenyvalg::Characters: Enter(EMenyside::Characters); return EMenyhandling::None;
-	case EMenyvalg::Settings: Enter(EMenyside::Settings); return EMenyhandling::None;
+	case EMenyvalg::Settings:
+		SettingsTab = EMenyinnstillingsfane::Audio;
+		Enter(EMenyside::Settings);
+		return EMenyhandling::None;
 	case EMenyvalg::Updates: Enter(EMenyside::Updates); return EMenyhandling::None;
 	case EMenyvalg::Resume: return Back();
 	case EMenyvalg::Restart:
@@ -179,6 +182,12 @@ EMenyhandling FMenyFlyt::Back()
 void FMenyFlyt::MoveTab(int32 Step)
 {
 	if (Step == 0) { return; }
+	if (Side == EMenyside::Settings)
+	{
+		constexpr int32 Count = static_cast<int32>(EMenyinnstillingsfane::Count);
+		ShowSettingsTab(static_cast<EMenyinnstillingsfane>((static_cast<int32>(SettingsTab) + (Step > 0 ? 1 : -1) + Count) % Count));
+		return;
+	}
 	const TArray<EMenyfane> Tabs = GetTabs();
 	ShowTab(Tabs[(FMath::Max(0, Tabs.Find(Tab)) + (Step > 0 ? 1 : -1) + Tabs.Num()) % Tabs.Num()]);
 }
@@ -186,6 +195,13 @@ void FMenyFlyt::MoveTab(int32 Step)
 void FMenyFlyt::ShowTab(EMenyfane NewTab)
 {
 	if (Side == EMenyside::Characters) { Tab = NewTab; }
+}
+
+void FMenyFlyt::ShowSettingsTab(EMenyinnstillingsfane NewTab)
+{
+	if (Side != EMenyside::Settings || NewTab == SettingsTab) { return; }
+	SettingsTab = NewTab;
+	Marked = 0;
 }
 
 void FMenyFlyt::FinishEntering()

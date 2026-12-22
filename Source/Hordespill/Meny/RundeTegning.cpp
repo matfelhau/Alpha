@@ -31,6 +31,16 @@ void RundeTegning::Stroke(const FPen& Pen, const TArray<FVector2f>& Points, cons
 	FSlateDrawElement::MakeLines(Pen.Out, Pen.Layer + 2, Pen.Geometry.ToPaintGeometry(), Points, ESlateDrawEffect::None, Tint, true, Thickness);
 }
 
+void RundeTegning::DrawKey(const FPen& Pen, const FString& Key, const FVector2f& Center)
+{
+	const FSlateFontInfo Font = Body(13.f, EWeight::SemiBold);
+	float Ignored = 0.f;
+	const FVector2f Size(FMath::Max(30.f, Measure(Key, Font, Ignored) + 16.f), 26.f);
+	DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Center - Size * 0.5f, Size, Gold(0.75f * Pen.Fade));
+	DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Center - Size * 0.5f + FVector2f(1.5f, 1.5f), Size - FVector2f(3.f, 3.f), Ink(Pen.Fade));
+	Put(Pen, Key, Font, Center.X, Center.Y, EAlign::Center, Gold());
+}
+
 void RundeTegning::DrawIcon(const FPen& Pen, FName Icon, const FVector2f& Center, float Radius, const FLinearColor& Tint, float Thickness)
 {
 	auto Path = [&](std::initializer_list<FVector2f> Points)

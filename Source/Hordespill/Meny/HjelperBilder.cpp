@@ -9,8 +9,8 @@
 namespace
 {
 	constexpr float Radius = 78.f;
-	/** Nederst til hoeyre, under kartet og det som plukkes opp, og ved siden av evnene. */
-	constexpr float FromBottom = 172.f;
+	/** Nederst til hoeyre, under kartet og det som plukkes opp, og over EXP-linja med tallet sitt. */
+	constexpr float FromBottom = 222.f;
 	constexpr float FromRight = 138.f;
 	constexpr float Step = 232.f;
 
@@ -65,9 +65,7 @@ void FHjelperBilder::Draw(const RundeTegning::FPen& Pen, const FRundeVisning& Vi
 		}
 
 		const FVector2f Key = Center + FVector2f(-Size * 0.72f, -Size * 0.72f);
-		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Key - FVector2f(15.f, 13.f), FVector2f(30.f, 26.f), Gold(0.75f * Pen.Fade));
-		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Key - FVector2f(13.5f, 11.5f), FVector2f(27.f, 23.f), Ink(Pen.Fade));
-		Put(Pen, Helper.Ability.Key, Body(13.f, EWeight::SemiBold), Key.X, Key.Y, EAlign::Center, Gold());
+		DrawKey(Pen, Helper.Ability.Key, Key);
 		Put(Pen, Helper.AbilityName, Heading(24.f, 20), Center.X, Center.Y + Radius + 24.f, EAlign::Center, Cream());
 		Put(Pen, Helper.GetStatus(), Body(17.f, EWeight::SemiBold), Center.X, Center.Y + Radius + 50.f, EAlign::Center, Tint);
 	}

@@ -13,6 +13,7 @@
 #include "HordeManager.h"
 #include "HordespillTypes.h"
 #include "IldriPawn.h"
+#include "Meny/InnstillingLagring.h"
 #include "Meny/Lag/RundeLagLagring.h"
 #include "Meny/Lag/RundeLagSystem.h"
 #include "Meny/MenyActor.h"
@@ -129,7 +130,7 @@ void AHordeHUD::DrawHUD()
 		DrawHint(GameMode->GetRunTime());
 	}
 	const URundeLagSystem* Lag = URundeLagSystem::Get(this);
-	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()) && !(Lag && Lag->IsCountingDown() && FApp::HasFocus()))
+	if (GetWorld()->IsPaused() && !(Menu && Menu->IsPaused()) && !(Lag && Lag->IsCountingDown() && !UInnstillingLagring::IsAway()))
 	{
 		DrawRect(FLinearColor(0.02f, 0.01f, 0.03f, 0.6f), 0.f, 0.f, ScreenW, ScreenH);
 		PutText(GameText::Paused, ScreenW * 0.5f, ScreenH * 0.44f, 54.f, HordeHUDPriv::Tinted(Hordespill::Cream, 1.f), true, true);
@@ -369,9 +370,10 @@ void AHordeHUD::DrawHint(float RunTime)
 	using namespace HordeHUDPriv;
 	const float Alpha = FMath::Clamp(HintSeconds - RunTime, 0.f, 1.f);
 	if (Alpha <= 0.f) { return; }
-	PutText(GameText::MoveHint,
+	const FMenyTaster& Keys = UInnstillingLagring::GetCurrentKeys();
+	PutText(GameText::MoveHint(Keys.GetMoveNames()),
 		ScreenW * 0.5f, ScreenH - 282.f * Unit, 18.f, Tinted(Hordespill::Cream, Alpha), true, true);
-	PutText(GameText::KeyHint,
+	PutText(GameText::KeyHint(Keys.GetName(EMenytast::Restart, false), Keys.GetName(EMenytast::Pause, false)),
 		ScreenW * 0.5f, ScreenH - 248.f * Unit, 14.f, Tinted(Hordespill::Yellow, Alpha), true, false);
 }
 
@@ -421,5 +423,5 @@ void AHordeHUD::DrawDeathScreen(const AHordeGameMode& GameMode)
 	PutText(FString::FromInt(Kills), CentreX + ColumnOffset, CentreY + 32.f * Unit, 36.f, Tinted(Hordespill::Cream, Details), true, true);
 
 	const float Pulse = 0.8f + 0.2f * FMath::Sin(DeathTime * 4.f);
-	PutText(GameText::PressRestart, CentreX, CentreY + 130.f * Unit, 24.f, Tinted(Hordespill::Yellow, Details * Pulse), true, true);
+	PutText(GameText::PressRestart(UInnstillingLagring::GetCurrentKeys().GetName(EMenytast::Restart, false)), CentreX, CentreY + 130.f * Unit, 24.f, Tinted(Hordespill::Yellow, Details * Pulse), true, true);
 }

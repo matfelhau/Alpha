@@ -1,13 +1,40 @@
 #include "HomeKeeper.h"
 
 #include "../HordeRoster.h"
+#include "../Meny/MenyActor.h"
 #include "../Meny/MenyMelding.h"
 #include "../Shop/HordeProgress.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "HomeDrawing.h"
 #include "HomeText.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+
+namespace
+{
+	/** Prikken ved Characters og alle sidene i hovedmenyen. Gjoeres foerst naar spillet starter, for da er alle sidene meldt inn. */
+	void AddDots()
+	{
+		static TArray<TUniquePtr<TMeldt<FMenyPrikk>>> Dots;
+		if (Dots.Num() > 0) { return; }
+		TArray<FName> Places = { News::Characters };
+		for (const FMenySide& Page : TMeldt<FMenySide>::All())
+		{
+			if (!Page.Id.IsNone() && Page.In.Contains(EMenyside::Main)) { Places.AddUnique(Page.Id); }
+		}
+		for (const FName Place : Places)
+		{
+			Dots.Add(MakeUnique<TMeldt<FMenyPrikk>>(FMenyPrikk{ .Id = FName(TEXT("news.") + Place.ToString()), .Choice = Place,
+				.Line = [Place](AMenyActor& Menu)
+				{
+					const UHomeKeeper* Keeper = UHomeKeeper::Get(&Menu);
+					return Keeper ? Keeper->GetNews(Place) : FString();
+				},
+				.Draw = HomeDrawing::DrawNews }));
+		}
+	}
+}
 
 UHomeKeeper* UHomeKeeper::Get(const UObject* WorldContext)
 {
@@ -18,6 +45,7 @@ UHomeKeeper* UHomeKeeper::Get(const UObject* WorldContext)
 void UHomeKeeper::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
+	AddDots();
 	bSaving = !FParse::Param(FCommandLine::Get(), TEXT("MenyBilder"));
 	if (bSaving)
 	{
@@ -94,7 +122,13 @@ void UHomeKeeper::RefreshNews()
 	{
 		if (Page.In.Contains(EMenyside::Main)) { Items.Add({ Page.Id, FName(TEXT("page.") + Page.Id.ToString()) }); }
 	}
-	if (News::Start(Data.Home, Items)) { Save(); }
+	if (!News::Start(Data.Home, Items)) { return; }
+	Save();
+	// I bildene er en figur og beloenningene nye, saa prikkene synes.
+	if (!bSaving)
+	{
+		Data.Home.Seen.RemoveAll([](const FName& Id) { return Id == FName(TEXT("character.isolde")) || Id.ToString().StartsWith(TEXT("goal.")); });
+	}
 }
 
 FString UHomeKeeper::GetNews(FName Place) const

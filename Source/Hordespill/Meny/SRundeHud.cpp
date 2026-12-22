@@ -51,9 +51,7 @@ namespace RundeHudPriv
 			Put(Pen, Ability.Badge, Body(16.f, EWeight::SemiBold), Badge.X, Badge.Y, EAlign::Center, Cream());
 		}
 		const FVector2f Key(Center.X, Center.Y + 72.f);
-		DrawBox(Pen.Out, Pen.Layer + 1, Pen.Geometry, Key - FVector2f(15.f, 13.f), FVector2f(30.f, 26.f), Gold(0.75f * Pen.Fade));
-		DrawBox(Pen.Out, Pen.Layer + 2, Pen.Geometry, Key - FVector2f(13.5f, 11.5f), FVector2f(27.f, 23.f), Ink(Pen.Fade));
-		Put(Pen, Ability.Key, Body(13.f, EWeight::SemiBold), Key.X, Key.Y, EAlign::Center, Gold());
+		DrawKey(Pen, Ability.Key, Key);
 	}
 
 	const FLinearColor Alarm(FColor(0xFF, 0x5A, 0x5F));
@@ -231,8 +229,9 @@ namespace RundeHudPriv
 			const FLinearColor To = FMath::Lerp(FMath::Lerp(Blue, FLinearColor(FColor(0xA8, 0xCC, 0xFF)), Glow), Gold(), View.LevelFlash);
 			DrawGradient(Pen.Out, Pen.Layer + 3, Pen.Geometry, FVector2f(Left, Top), FVector2f(Reached, Tall), From.CopyWithNewOpacity(Pen.Fade), To.CopyWithNewOpacity(Pen.Fade), true);
 		}
-		const FVector2f Center(Pen.W * 0.5f, Top + Tall * 0.5f - 4.f);
-		constexpr float Radius = 40.f;
+		const FVector2f Center(Pen.W * 0.5f, Top + Tall * 0.5f - 6.f);
+		// Hele ruteren skal vaere innenfor skjermen.
+		constexpr float Radius = 35.f;
 		FPen Above = Pen;
 		Above.Layer += 3;
 		DrawDiamond(Above.Out, Above.Layer + 1, Above.Geometry, Center, Radius, Ink(Pen.Fade));

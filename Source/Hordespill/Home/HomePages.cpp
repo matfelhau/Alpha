@@ -313,7 +313,7 @@ namespace
 			const FSlateBrush* Portrait = HomePictures::FindPortrait(Each.Id);
 			return SNew(SHomeFlate).Draw([Owner = FOwner(&Menu), View, Portrait](const RundeTegning::FPen& Pen) mutable
 			{
-				if (Owner.IsValid()) { View.Progress = FMath::Clamp(Owner->GetSideTime() / 1.7f, 0.f, 1.f); }
+				if (Owner.IsValid()) { View.Progress = Owner->GetEnterProgress(); }
 				HomeDrawing::DrawLoading(Pen, View, Portrait);
 			});
 		} });
