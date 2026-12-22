@@ -27,6 +27,12 @@ public:
 	void ResetForRun(const FHordePlan& Plan, const FTrainingSetup* Training = nullptr);
 	/** Den andre bossen, til kampene med to. Denne styrer og tegner den. Settes en gang. */
 	void SetPartner(ABossManager* InPartner);
+	/** Reglene spilleren har valgt, se FBossSim::SetRules. Settes foer ResetForRun. */
+	void SetRules(float Pace, float Schedule)
+	{
+		Brain.SetRules(Pace, Schedule);
+		if (Partner) { Partner->SetRules(Pace, Schedule); }
+	}
 	/** Fra neste ankomst kommer begge bossene samtidig. */
 	void SetPair(bool bWanted) { bPair = bWanted; }
 	/** Hjernen, en gang per rute foer FHordeSim::Step. Ringene treffer gjennom Ildri. */
