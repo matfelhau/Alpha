@@ -20,6 +20,13 @@ struct FChordSettings
 	/** Encore spiller saa mange av de siste ringene om igjen. */
 	int32 EncoreRings = 5;
 	float EncoreCooldown = 10.f;
+	/** Faktor paa skaden i Encore. */
+	float EncorePower = 1.f;
+	/** Saa mange ganger kan Encore brukes paa rad. */
+	int32 EncoreUses = 1;
+	/** Hvert slag med dette nummeret gir en ring til like etter. 0 = aldri. */
+	int32 DoubleEvery = 0;
+	float DoubleDelay = 0.12f;
 };
 
 /** En lydring. Den staar der den ble slaatt, og treffer hver fiende hoeyst en gang. */
@@ -32,6 +39,8 @@ struct FChordRing
 	float Area = 1.f;
 	/** Faktor paa skaden, fra kjeden til Drop og fra kritiske slag. */
 	float Power = 1.f;
+	/** Stopper fiendene saa lenge, naar kjeden til Drop er full. */
+	float Stop = 0.f;
 	/** Burst for Encore, og hjelperens egen naar Lyric er med i laget. */
 	EHordeDamage Source = EHordeDamage::Basic;
 	TBitArray<> Struck;
@@ -79,8 +88,12 @@ public:
 	explicit FChordSim(const FChordSettings& InSettings = FChordSettings()) : Settings(InSettings) {}
 
 	void Reset() { Rings.Reset(); Latest.Reset(); }
+	/** Ved rundestart. */
+	void SetSettings(const FChordSettings& InSettings) { Settings = InSettings; }
 	/** Age er tiden siden slaget, saa ringen er like stor uansett bildefrekvens. */
-	void Play(const FVector2f& Center, int64 Beat, float Age, float Area = 1.f, float Power = 1.f);
+	void Play(const FVector2f& Center, int64 Beat, float Age, float Area = 1.f, float Power = 1.f, float Stop = 0.f);
+	/** Etter Play og PlayEchoes: ringen til paa hvert fjerde slag, med samme Age som i Play. */
+	void PlayDouble(float Age);
 	/** Spiller de siste ringene om igjen samtidig, der de ble slaatt og like sterke. Gir antallet. */
 	int32 Encore();
 	/** Count ringer paa samme sted samtidig, for Lyric som hjelper. De huskes ikke av Encore. */
@@ -107,6 +120,7 @@ private:
 		int64 Beat = 0;
 		float Area = 1.f;
 		float Power = 1.f;
+		float Stop = 0.f;
 	};
 
 	FChordRing& AddRing(const FPlayed& From, float Age);

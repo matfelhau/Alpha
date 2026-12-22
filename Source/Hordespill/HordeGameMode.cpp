@@ -348,7 +348,7 @@ void AHordeGameMode::RestartRun()
 
 void AHordeGameMode::PreparePlayer()
 {
-	UHordeProgress* Progress = Menu ? UHordeProgress::Get(this) : nullptr;
+	UHordeProgress* Progress = Menu && !bTraining ? UHordeProgress::Get(this) : nullptr;
 	const TConstArrayView<EHordeUpgrade> Boons = Progress ? TConstArrayView<EHordeUpgrade>(Progress->BeginRun()) : TConstArrayView<EHordeUpgrade>();
 	// Foerst, saa figuren starter med riktig liv.
 	Upgrades->ResetForRun(Boons);

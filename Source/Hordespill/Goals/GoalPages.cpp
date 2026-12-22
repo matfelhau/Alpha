@@ -136,7 +136,7 @@ namespace
 		bool bStarted = false;
 	};
 
-	const TMeldt<FMenySide> GoalsPage(FMenySide{ .Id = News::Milestones, .Title = GoalText::Milestones, .In = { EMenyside::Main }, .Order = 22, .Build = BuildGoals,
+	const TMeldt<FMenySide> GoalsPage(FMenySide{ .Id = News::Milestones, .Title = GoalText::Milestones, .In = { EMenyside::Main }, .Order = 21, .Build = BuildGoals,
 		.View = [](AMenyActor&) { FMenyUtsnitt View; View.bEmpty = true; return View; } });
 	const TMeldt<FMenyTillegg> NextPart(FMenyTillegg{ .Id = TEXT("next-goals"), .Side = EMenyside::Main, .Build = BuildNext });
 	const TMeldt<FRundeLag> QuestLayer(FRundeLag{ .Id = TEXT("quest"), .Order = 60, .bQuiet = true, .Place = EHudDel::Quest, .Make = []() -> TSharedRef<IRundeLag> { return MakeShared<FQuestLag>(); } });

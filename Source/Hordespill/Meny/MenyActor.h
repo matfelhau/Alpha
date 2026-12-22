@@ -263,9 +263,9 @@ private:
 	TSharedPtr<FRundeResultat> Result;
 	int32 ShownFigure = 0;
 	int32 ShownTalent = 0;
-	/** Tomme til lagringen fra shoppen (#46) er her. Da eier den begge. */
-	FTalentBook TalentBook;
-	int32 TalentEmbers = 0;
+	/** Bare til bilder. Ellers eier UHordeProgress begge. */
+	FTalentBook SampleTalents;
+	int32 SampleEmbers = 0;
 	bool bTalentSample = false;
 	FMenyInnstillinger Settings;
 	/** Slik det var sist det ble tatt i bruk. */
