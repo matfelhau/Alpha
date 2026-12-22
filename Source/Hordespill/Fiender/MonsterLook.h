@@ -51,6 +51,8 @@ namespace MonsterLook
 		float Lift;
 		/** Grader. */
 		float Yaw;
+		/** Farger den moerke kroppen. Hvit lar teksturen vaere som den er. */
+		FLinearColor Tint = FLinearColor::White;
 	};
 	const FModelLook& GetModel(EHordeKind Kind);
 
