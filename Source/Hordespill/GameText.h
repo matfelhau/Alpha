@@ -51,7 +51,6 @@ namespace GameText
 	inline const TCHAR* const KeyEscape = TEXT("Esc");
 	inline const TCHAR* const Back = TEXT("Back");
 	inline const TCHAR* const Selected = TEXT("Selected");
-	inline const TCHAR* const HintBrowse = TEXT("Browse");
 	inline const TCHAR* const Element = TEXT("Element");
 	inline const TCHAR* const Weapon = TEXT("Weapon");
 	inline const TCHAR* const Abilities = TEXT("Abilities");

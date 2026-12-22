@@ -7,6 +7,8 @@
 #include "MenyStil.h"
 #include "SMenyKnapp.h"
 #include "SMenyTegning.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SDPIScaler.h"
 #include "Widgets/SBoxPanel.h"
@@ -198,6 +200,31 @@ TSharedRef<SWidget> SMenyRot::BuildHint(const TCHAR* Key, const TCHAR* Meaning)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(9.f, 0.f, 34.f, 0.f) [ Text(Meaning, Body(15.f), Cream(0.85f)) ];
 }
 
+TSharedRef<SWidget> SMenyRot::BuildHints(bool bCanGoBack)
+{
+	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysUpDown, GameText::HintMove) ]
+		+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeyEnter, GameText::Select) ];
+	if (!bCanGoBack) { return Row; }
+	Row->AddSlot().AutoWidth()
+	[
+		// Ser ut som de andre, men kan ogsaa klikkes.
+		SNew(SBorder)
+		.BorderImage(FCoreStyle::Get().GetBrush("NoBorder"))
+		.Padding(0.f)
+		.Cursor(EMouseCursor::Hand)
+		.OnMouseButtonDown_Lambda([this](const FGeometry&, const FPointerEvent& Event)
+		{
+			if (Event.GetEffectingButton() != EKeys::LeftMouseButton) { return FReply::Unhandled(); }
+			if (Owner.IsValid()) { Owner->Back(); }
+			// Etter pausen har runden tatt tastaturet, og da skal menyen ikke ta det tilbake.
+			return GetSide() == EMenyside::Playing ? FReply::Handled() : FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse);
+		})
+		[ BuildHint(GameText::KeyEscape, GameText::Back) ]
+	];
+	return Row;
+}
+
 TSharedRef<SWidget> SMenyRot::BuildList(EMenyside Side, float Width)
 {
 	const TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
@@ -260,10 +287,7 @@ TSharedRef<SWidget> SMenyRot::BuildMain()
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(130.f, 0.f, 0.f, 48.f)
 		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysUpDown, GameText::HintMove) ]
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeyEnter, GameText::Select) ]
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeyEscape, GameText::Back) ]
+			BuildHints(true)
 		];
 }
 
@@ -312,18 +336,7 @@ TSharedRef<SWidget> SMenyRot::BuildCharacters()
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(100.f, 0.f, 0.f, 48.f)
 		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeysUpDown, GameText::HintBrowse) ]
-			+ SHorizontalBox::Slot().AutoWidth() [ BuildHint(GameText::KeyEnter, GameText::Select) ]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, -14.f)
-			[
-				SNew(SBox).WidthOverride(170.f).HeightOverride(48.f)
-				[
-					SNew(SMenyKnapp).Text(T(GameText::Back)).Size(18.f)
-					.Marked(false)
-					.OnPress_Lambda([this] { if (Owner.IsValid()) { Owner->Back(); } })
-				]
-			]
+			BuildHints(true)
 		];
 }
 
@@ -445,7 +458,8 @@ TSharedRef<SWidget> SMenyRot::BuildPaused()
 			+ SVerticalBox::Slot().AutoHeight() [ Text(GameText::Paused, Heading(54.f, 60), Cream()) ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 14.f, 0.f, 34.f) [ Rule(500.f, false) ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(-12.f, 0.f, 0.f, 0.f) [ BuildList(EMenyside::Paused, 480.f) ]
-		];
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(130.f, 0.f, 0.f, 48.f) [ BuildHints(true) ];
 }
 
 TSharedRef<SWidget> SMenyRot::BuildNumber(const TCHAR* Label, TFunction<FString(const AMenyActor&)> Value)
@@ -479,5 +493,6 @@ TSharedRef<SWidget> SMenyRot::BuildResult()
 				+ SHorizontalBox::Slot().AutoWidth() [ BuildNumber(GameText::Kills, [](const AMenyActor& Menu) { return FString::FromInt(Menu.GetKills()); }) ]
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 50.f, 0.f, 0.f) [ BuildList(EMenyside::Result, 420.f) ]
-		];
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(34.f, 0.f, 0.f, 48.f) [ BuildHints(false) ];
 }

@@ -46,6 +46,8 @@ private:
 	TSharedRef<SWidget> BuildList(EMenyside Side, float Width);
 	TSharedRef<SWidget> BuildNumber(const TCHAR* Label, TFunction<FString(const AMenyActor&)> Value);
 	TSharedRef<SWidget> BuildHint(const TCHAR* Key, const TCHAR* Meaning);
+	/** Tasthjelpen nederst, lik paa alle skjermene. */
+	TSharedRef<SWidget> BuildHints(bool bCanGoBack);
 
 	TWeakObjectPtr<AMenyActor> Owner;
 	TArray<FPage> Pages;
