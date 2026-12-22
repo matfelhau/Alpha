@@ -252,5 +252,32 @@ namespace GameText
 	inline const TCHAR* const WildGarden = TEXT("Wild Garden");
 	inline const TCHAR* const WildGardenText = TEXT("Reap goes all the way around you and reaches farther.");
 
+	inline const TCHAR* const Fusion = TEXT("Fusion");
+	inline const TCHAR* const Fuse = TEXT("Fuse");
+	inline const TCHAR* const HoldKey = TEXT("Hold");
+	inline const TCHAR* const HoldToFuse = TEXT("Hold to fuse");
+	inline const TCHAR* const FusionPreview = TEXT("Preview");
+	inline const TCHAR* const PreviewNow = TEXT("Now");
+	inline const TCHAR* const NotNow = TEXT("Not now");
+	inline const TCHAR* const KeyPreview = TEXT("E");
+	inline const TCHAR* const FusionActive = TEXT("Active");
+	inline FString LevelOf(int32 Level, int32 Max) { return FString::Printf(TEXT("Level %d / %d"), Level, Max); }
+	inline FString LevelsTo(int32 Missing, const FString& Name)
+	{
+		if (Missing <= 0) { return FString::Printf(TEXT("%s is ready"), *Name); }
+		if (Missing == 1) { return FString::Printf(TEXT("1 level to %s"), *Name); }
+		return FString::Printf(TEXT("%d levels to %s"), Missing, *Name);
+	}
+
+	// Rekkefoelgen og favorittene spilleren velger foer runden
+	inline const TCHAR* const CardPlan = TEXT("Card Plan");
+	inline const TCHAR* const AutoPick = TEXT("Auto Pick");
+	inline const TCHAR* const AutoPickText = TEXT("Picks the highest card on your list for you.");
+	inline const TCHAR* const YourFavourite = TEXT("Your favourite");
+	inline FString Favourites(int32 Count, int32 Max) { return FString::Printf(TEXT("Favourites %d / %d"), Count, Max); }
+	inline const TCHAR* const PickedForYou = TEXT("Picked for you");
+	inline const TCHAR* const HintFavourite = TEXT("Favourite / switch");
+	inline const TCHAR* const HintReorder = TEXT("Move card up / down");
+
 	inline const TCHAR* const Survive = TEXT("Survive the horde");
 }

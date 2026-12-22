@@ -59,7 +59,7 @@ private:
 	/** Page toner inn og ut etter hvilken skjerm som er oppe. */
 	void AddPage(const TSharedRef<class SOverlay>& Stack, EMenyside Side, const TSharedRef<SWidget>& Content, const FBuild& Build = nullptr);
 	/** Det som er meldt inn, faar tastene foer menyen. true naar tasten er brukt. */
-	bool SendToParts(const FGeometry& Geometry, const FKeyEvent& Event);
+	bool SendToParts(const FGeometry& Geometry, const FKeyEvent& Event, bool bUp = false);
 	TSharedRef<SWidget> BuildTitle();
 	TSharedRef<SWidget> BuildMain();
 	TSharedRef<SWidget> BuildCharacters();

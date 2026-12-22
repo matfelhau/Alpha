@@ -541,7 +541,7 @@ void AMenyActor::SetOffer(const TArray<FMenyKort>& Cards, const FMenyKortvalg& C
 	// Bare et kort som er nytt i tilbudet, snus. Etter Banish ligger de andre der fra foer.
 	const int32 Five = Cards.IndexOfByPredicate([this](const FMenyKort& Card)
 	{
-		return Card.Stars == 5 && !Offer.ContainsByPredicate([&Card](const FMenyKort& Old) { return Old.Stars == 5 && Old.Name == Card.Name; });
+		return Card.Stars == 5 && !Card.bFusion && !Offer.ContainsByPredicate([&Card](const FMenyKort& Old) { return Old.Stars == 5 && Old.Name == Card.Name; });
 	});
 	Maxed.Stop();
 	Reveal.Stop();

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
+#include "FusionRules.h"
 #include "UpgradeSim.h"
 #include "../Weapons/WeaponSim.h"
 #include "HordeUpgrades.generated.h"
@@ -46,6 +47,12 @@ public:
 	static FMenyKort MakeFusionCard(const FFusionRecipe& InRecipe);
 	/** Fusion-en spilleren har tatt i denne runden, eller null. */
 	const FFusionRecipe* GetFusion() const { return Sim.IsFused() ? Recipe : nullptr; }
+	FFusionPath GetFusionPath() const { return { Recipe, Recipe ? Sim.GetTaken(Recipe->Needs) : 0, Sim.IsFused() }; }
+	/** Kortet Auto Pick tok sist. Tallet oeker for hvert. */
+	const FMenyKort& GetAutoPicked() const;
+	int32 GetAutoPicks() const { return AutoPicks; }
+
+	UHordeUpgrades();
 
 private:
 	/** Kortet for et tilbud. Level er nivaaet spilleren har fra foer. */
@@ -56,6 +63,8 @@ private:
 	/** Tar kortet og lar det virke. true naar det naadde toppen. */
 	bool Take(int32 Index);
 	void ShowOffer();
+	/** Tar kortene etter listen til spilleren, uten aa stoppe runden. */
+	void PickForPlayer();
 	/** Lar nivaaene virke. MendLevels er nivaaer paa Mend. */
 	void Apply(int32 MendLevels);
 	EHordeElement GetElement() const;
@@ -68,4 +77,9 @@ private:
 	FWeaponSim Weapon;
 	/** Oppskriften til figuren og vaapenet i denne runden, eller null. */
 	const FFusionRecipe* Recipe = nullptr;
+	/** Valg som er tatt i runden. */
+	int32 Round = 0;
+	/** Aldri null. */
+	TSharedPtr<FMenyKort> AutoPicked;
+	int32 AutoPicks = 0;
 };

@@ -39,7 +39,7 @@ private:
 	TAttribute<EVisibility> ShownOn(EFace Face) const;
 	TSharedRef<SWidget> BuildFront(int32 Number) const;
 	TSharedRef<SWidget> BuildLevels() const;
-	TSharedRef<SWidget> BuildGoodWith() const;
+	TSharedRef<SWidget> BuildTag(const FString& Line, FName Icon, const FLinearColor& Tint) const;
 	TSharedRef<SWidget> BuildIcon(float Size) const;
 
 	FMenyKort Card;

@@ -7,10 +7,15 @@
 #include "../IldriPawn.h"
 #include "../Meny/MenyActor.h"
 #include "../Meny/MenyFigurer.h"
+#include "CardPlanStore.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogUpgrades, Log, All);
+
+UHordeUpgrades::UHordeUpgrades() : AutoPicked(MakeShared<FMenyKort>()) {}
+
+const FMenyKort& UHordeUpgrades::GetAutoPicked() const { return *AutoPicked; }
 
 void UHordeUpgrades::SetMenu(AMenyActor* InMenu)
 {
@@ -77,7 +82,21 @@ void UHordeUpgrades::AddLevels(int32 Levels)
 		while (Sim.IsChoosing()) { Take(0); }
 		return;
 	}
-	if (!bShown) { ShowOffer(); }
+	if (bShown) { return; }
+	if (UCardPlanStore::Get().IsAutoPick() && !AMenyActor::IsPhotographing()) { PickForPlayer(); }
+	else { ShowOffer(); }
+}
+
+void UHordeUpgrades::PickForPlayer()
+{
+	while (Sim.IsChoosing())
+	{
+		const int32 Index = UCardPlanStore::Get().GetPlan().Pick(Sim.GetOffer());
+		const FUpgradeOffer& Offer = Sim.GetOffer()[Index];
+		*AutoPicked = MakeOfferCard(Offer, Sim.GetTaken(Offer.Card));
+		++AutoPicks;
+		Take(Index);
+	}
 }
 
 void UHordeUpgrades::OnChoice(EKortvalg Choice, int32 Index)
@@ -89,6 +108,7 @@ void UHordeUpgrades::OnChoice(EKortvalg Choice, int32 Index)
 void UHordeUpgrades::OnPicked(int32 Index)
 {
 	const EHordeUpgrade Card = Sim.GetOffer().IsValidIndex(Index) ? Sim.GetOffer()[Index].Card : EHordeUpgrade::Count;
+	++Round;
 	// Neste tilbud venter til oeyeblikket er over.
 	if (Take(Index) && Menu.IsValid()) { Menu->ShowMaxed(MakeCard(Card, GetElement(), 0, UpgradeRules::MaxLevel)); }
 	else { ShowOffer(); }
@@ -113,6 +133,7 @@ void UHordeUpgrades::ShowOffer()
 	Choices.Rerolls = Sim.GetRerolls();
 	Choices.Banishes = Sim.GetBanishes();
 	Choices.Holds = Sim.GetHolds();
+	Choices.Round = Round;
 	if (Sim.GetHeld() != EHordeUpgrade::Count) { Choices.Held = MakeCard(Sim.GetHeld(), GetElement(), 0).Name; }
 	Menu->SetOffer(Cards, Choices);
 }
@@ -123,6 +144,7 @@ FMenyKort UHordeUpgrades::MakeOfferCard(const FUpgradeOffer& Offer, int32 Level)
 	FMenyKort Card = MakeCard(Offer.Card, GetElement(), Level, Offer.GetLevels());
 	Card.Stars = Offer.Stars;
 	Card.bLeveled = FUpgradeSim::IsLeveled(Offer);
+	Card.bFavourite = UCardPlanStore::Get().GetPlan().IsFavourite(Offer.Card);
 	if (UHordeSelection* Selection = UHordeSelection::Get(this))
 	{
 		const FName Ability = UpgradeRules::GetGoodWith(Offer.Card, Selection->GetSelected().Abilities);
@@ -134,6 +156,7 @@ FMenyKort UHordeUpgrades::MakeOfferCard(const FUpgradeOffer& Offer, int32 Level)
 FMenyKort UHordeUpgrades::MakeFusionCard(const FFusionRecipe& InRecipe)
 {
 	FMenyKort Card;
+	Card.bFusion = true;
 	Card.Icon = TEXT("Fusion");
 	Card.Name = InRecipe.Name;
 	Card.Text = InRecipe.Text;

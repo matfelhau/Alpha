@@ -34,6 +34,10 @@ struct FMenyKort
 	int32 Stars = 0;
 	/** Et vanlig kort med nivaaer, som kan fjernes og spares. */
 	bool bLeveled = false;
+	/** Fusion har sin egen skjerm, og snus ikke. */
+	bool bFusion = false;
+	/** En av favorittene spilleren har valgt. */
+	bool bFavourite = false;
 	/** Satt paa kort som hoerer til et element. De faar tegnet og fargen til det. */
 	TOptional<EHordeElement> Element;
 	/** Evnen kortet passer best til, av dem spilleren har. */
@@ -50,6 +54,8 @@ struct FMenyKortvalg
 	int32 Rerolls = 0;
 	int32 Banishes = 0;
 	int32 Holds = 0;
+	/** Nytt tall for hvert valg i runden, men det samme etter Reroll, Banish og Hold. */
+	int32 Round = 0;
 	/** Navnet paa kortet som er spart til neste nivaa. */
 	FString Held;
 	int32 GetLeft(EKortvalg Choice) const { return Choice == EKortvalg::Reroll ? Rerolls : Choice == EKortvalg::Banish ? Banishes : Holds; }
@@ -142,6 +148,9 @@ public:
 	 */
 	void SetOffer(const TArray<FMenyKort>& Cards, const FMenyKortvalg& Choices = FMenyKortvalg());
 	const FMenyKortvalg& GetCardChoices() const { return CardChoices; }
+	/** Fusion-skjermen er lagt bort i dette valget. Ved neste nivaa kommer den igjen. */
+	void HideFusion() { FusionHiddenRound = CardChoices.Round; }
+	bool IsFusionHidden() const { return FusionHiddenRound == CardChoices.Round; }
 	/** Det markerte kortet, eller null. */
 	const FMenyKort* GetMarkedCard() const;
 	/** Reroll, Banish eller Hold paa det markerte kortet. */
@@ -251,6 +260,7 @@ private:
 	FKortOeyeblikk Reveal;
 	int32 RevealCard = 0;
 	bool bFlipping = false;
+	int32 FusionHiddenRound = INDEX_NONE;
 	TArray<FMenyKort> Chest;
 	FString ChestBoss;
 	int32 ChestNumber = 0;

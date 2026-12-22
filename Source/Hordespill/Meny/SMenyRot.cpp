@@ -389,7 +389,7 @@ namespace
 	bool IsFlipKey(const FKey& Key) { return Key == EKeys::F || Key == EKeys::Gamepad_LeftShoulder; }
 }
 
-bool SMenyRot::SendToParts(const FGeometry& Geometry, const FKeyEvent& Event)
+bool SMenyRot::SendToParts(const FGeometry& Geometry, const FKeyEvent& Event, bool bUp)
 {
 	// Tilleggene ligger oppaa siden, og faar tastene foerst. Holdes i live her: en tast kan bytte skjerm.
 	TArray<TSharedPtr<SWidget>> Order;
@@ -400,7 +400,7 @@ bool SMenyRot::SendToParts(const FGeometry& Geometry, const FKeyEvent& Event)
 	if (GetSide() == EMenyside::Characters) { Order.Add(TabWidget); }
 	for (const TSharedPtr<SWidget>& Each : Order)
 	{
-		if (Each && Each->OnKeyDown(Geometry, Event).IsEventHandled()) { return true; }
+		if (Each && (bUp ? Each->OnKeyUp(Geometry, Event) : Each->OnKeyDown(Geometry, Event)).IsEventHandled()) { return true; }
 	}
 	return false;
 }
@@ -476,7 +476,9 @@ FReply SMenyRot::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 
 FReply SMenyRot::OnKeyUp(const FGeometry& Geometry, const FKeyEvent& Event)
 {
-	if (!Owner.IsValid() || !IsFlipKey(Event.GetKey())) { return FReply::Unhandled(); }
+	if (!Owner.IsValid()) { return FReply::Unhandled(); }
+	if (SendToParts(Geometry, Event, true)) { return FReply::Handled(); }
+	if (!IsFlipKey(Event.GetKey())) { return FReply::Unhandled(); }
 	Owner->SetFlipping(false);
 	return FReply::Handled();
 }

@@ -38,7 +38,11 @@ void SMenyKort::Construct(const FArguments& Args, const FMenyKort& InCard)
 	if (!Card.GoodWith.IsEmpty())
 	{
 		// Merket ligger over kanten paa kortet.
-		Faces->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, -20.f, 0.f, 0.f) [ SNew(SBox).Visibility(ShownOn(EFace::Front)) [ BuildGoodWith() ] ];
+		Faces->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, -20.f, 0.f, 0.f) [ SNew(SBox).Visibility(ShownOn(EFace::Front)) [ BuildTag(GameText::GoodWith(Card.GoodWith), TEXT("Check"), Good) ] ];
+	}
+	if (Card.bFavourite)
+	{
+		Faces->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, -20.f) [ SNew(SBox).Visibility(ShownOn(EFace::Front)) [ BuildTag(GameText::YourFavourite, NAME_None, Gold()) ] ];
 	}
 	ChildSlot [ Faces ];
 }
@@ -65,15 +69,15 @@ TSharedRef<SWidget> SMenyKort::BuildIcon(float Size) const
 	});
 }
 
-TSharedRef<SWidget> SMenyKort::BuildGoodWith() const
+TSharedRef<SWidget> SMenyKort::BuildTag(const FString& Line, FName Icon, const FLinearColor& Tint) const
 {
 	return SNew(SOverlay)
 		+ SOverlay::Slot()
 		[
-			SNew(SMenyTegning).Draw([](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+			SNew(SMenyTegning).Draw([Tint](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
 			{
 				const FVector2f Size = Geometry.GetLocalSize();
-				DrawBox(Out, Layer, Geometry, FVector2f::ZeroVector, Size, Good.CopyWithNewOpacity(0.55f * Fade));
+				DrawBox(Out, Layer, Geometry, FVector2f::ZeroVector, Size, Tint.CopyWithNewOpacity(0.55f * Fade));
 				DrawBox(Out, Layer + 1, Geometry, FVector2f(1.5f, 1.5f), Size - FVector2f(3.f, 3.f), Ink(Fade));
 			})
 		]
@@ -82,16 +86,17 @@ TSharedRef<SWidget> SMenyKort::BuildGoodWith() const
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SMenyTegning).Size(FVector2D(18.0, 18.0)).Draw([](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
+				SNew(SMenyTegning).Size(Icon.IsNone() ? FVector2D::ZeroVector : FVector2D(18.0, 18.0)).Draw([Icon, Tint](FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, float Fade)
 				{
+					if (Icon.IsNone()) { return; }
 					const FVector2f Size = Geometry.GetLocalSize();
 					const RundeTegning::FPen Pen{ Out, Layer, Geometry, Size.X, Size.Y, Fade };
-					RundeTegning::DrawIcon(Pen, TEXT("Check"), Size * 0.5f, 8.f, Good.CopyWithNewOpacity(Fade), 2.5f);
+					RundeTegning::DrawIcon(Pen, Icon, Size * 0.5f, 8.f, Tint.CopyWithNewOpacity(Fade), 2.5f);
 				})
 			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(9.f, 0.f, 0.f, 0.f)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(Icon.IsNone() ? 0.f : 9.f, 0.f, 0.f, 0.f)
 			[
-				SNew(STextBlock).Text(FText::FromString(GameText::GoodWith(Card.GoodWith))).Font(Body(18.f, EWeight::SemiBold)).ColorAndOpacity(Good)
+				SNew(STextBlock).Text(FText::FromString(Line)).Font(Body(18.f, EWeight::SemiBold)).ColorAndOpacity(Tint)
 			]
 		];
 }
@@ -205,7 +210,12 @@ int32 SMenyKort::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 	const float Fade = Style.GetColorAndOpacityTint().A;
 	const int32 Stars = Card.Stars;
 	const FLinearColor Wash = Card.Element.IsSet() ? MenyFigurer::GetTint(*Card.Element) : Gold();
-	DrawBox(Out, Layer, Geometry, FVector2f::ZeroVector, Size, Ink(0.86f * Fade));
+	if (Card.bFavourite && GetFace() != EFace::Cover)
+	{
+		// Mykt gyllent skinn rundt kanten.
+		for (const float Wide : { 22.f, 14.f, 7.f }) { DrawBox(Out, Layer, Geometry, FVector2f(-Wide, -Wide), Size + FVector2f(2.f * Wide, 2.f * Wide), Gold(0.13f * Fade)); }
+	}
+	DrawBox(Out, Layer, Geometry, FVector2f::ZeroVector, Size, Ink((Card.bFavourite ? 0.97f : 0.86f) * Fade));
 	DrawGradient(Out, Layer + 1, Geometry, FVector2f::ZeroVector, FVector2f(Size.X, Size.Y * 0.6f), Wash.CopyWithNewOpacity(((Card.Element.IsSet() ? 0.42f : 0.08f) + 0.2f * Glow) * Fade), Wash.CopyWithNewOpacity(0.f), false);
 	// Kort til elementet har fargen til det. Stjernene viser fortsatt sjeldenheten.
 	const FLinearColor Edge = Card.Element.IsSet() ? Wash : Stars > 0 ? Rarity(Stars) : Gold();
